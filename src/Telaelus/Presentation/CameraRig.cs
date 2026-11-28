@@ -193,6 +193,46 @@ public partial class CameraRig : Camera3D
         _dragging = false;
     }
 
+    /// <summary>
+    /// Moves the view's center to a ground point (the minimap's click and drag): the camera
+    /// detaches, as a drag does, and the center is kept inside <see cref="Bounds"/>.
+    /// </summary>
+    public void CenterOn(Vector3 ground)
+    {
+        CancelDrag();
+        Detached = true;
+        _slideTime = -1f;
+        _center = Clamp(new Vector3(ground.X, 0f, ground.Z));
+        Place();
+    }
+
+    /// <summary>The ground points under the view's four corners: top left, top right, bottom right, bottom left.</summary>
+    public Vector3[] GroundCorners()
+    {
+        Vector2 size = GetViewport().GetVisibleRect().Size;
+        return new[]
+        {
+            GroundPoint(Vector2.Zero),
+            GroundPoint(new Vector2(size.X, 0f)),
+            GroundPoint(size),
+            GroundPoint(new Vector2(0f, size.Y))
+        };
+    }
+
+    /// <summary>
+    /// The 2D rotation (radians) that turns the ground's axes (x right, z down) to match the screen:
+    /// the direction the camera looks along the ground points straight up.
+    /// </summary>
+    public static float ScreenTurn
+    {
+        get
+        {
+            float fx = -Offset.X;
+            float fz = -Offset.Z;
+            return -Mathf.Pi / 2f - Mathf.Atan2(fz, fx);
+        }
+    }
+
     /// <summary>Whether a world point is inside the visible view.</summary>
     public bool IsOnScreen(Vector3 world, Rect2 visible)
     {

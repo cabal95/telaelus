@@ -85,6 +85,9 @@ on-screen character and camera.
   explored area's bounding box (`Simulation.ExploredBounds`: the whole map on a bounded map
   without fog), so panning never shows ground beyond the fog's edge. The drag's motion and release
   are followed before the UI, so it keeps going over a panel. A detached camera stays put.
+- **The minimap** (presentation.md) moves the camera too: a left press on it centers the view on
+  the ground point under the pointer (`CenterOn`), detached and kept inside the explored bounds as
+  a drag is, and holding the button keeps it following the pointer. The player does not move.
 - **The destination ring** (`WalkMarker`): a thin accent ring on the ground at the walk's
   `Destination` while the player walks, fading out over 0.3 s once they stop.
 - **Coming back.** Space brings a detached camera back (a click to walk leaves it where it is: the

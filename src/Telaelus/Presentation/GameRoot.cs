@@ -35,6 +35,7 @@ public partial class GameRoot : Node3D
     private TopBar _topBar = null!;
     private HintOverlay _hint = null!;
     private Notifications _notifications = null!;
+    private Minimap _minimap = null!;
     private readonly System.Collections.Generic.List<SimEvent> _happened = new();
     private InventoryPanel _inventory = null!;
     private ResearchTree _researchTree = null!;
@@ -72,6 +73,7 @@ public partial class GameRoot : Node3D
     public TopBar TopBar => _topBar;
     public HintOverlay Hint => _hint;
     public Notifications Notifications => _notifications;
+    public Minimap Minimap => _minimap;
     public PointerRing Pointer => _pointer;
     public ChoiceDialog Choice => _choice;
     public Trainer Trainer => _trainer;
@@ -166,7 +168,12 @@ public partial class GameRoot : Node3D
             {
                 ["pins"] = new System.Text.Json.Nodes.JsonArray(_pins.Pinned.Select(t => (System.Text.Json.Nodes.JsonNode)t.ToString()).ToArray()),
                 ["zoom"] = _camera.ZoomLevel,
-                ["trainer"] = _trainer.Step
+                ["trainer"] = _trainer.Step,
+                ["minimap"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["shown"] = _minimap.Shown,
+                    ["scale"] = _minimap.MapScale
+                }
             }
         };
     }
@@ -192,6 +199,17 @@ public partial class GameRoot : Node3D
         if (presentation["zoom"] is System.Text.Json.Nodes.JsonNode zoom)
         {
             _camera.ZoomTo(zoom.GetValue<float>());
+        }
+        if (presentation["minimap"] is System.Text.Json.Nodes.JsonObject minimap)
+        {
+            if (minimap["shown"] is System.Text.Json.Nodes.JsonNode shown)
+            {
+                _minimap.Shown = shown.GetValue<bool>();
+            }
+            if (minimap["scale"] is System.Text.Json.Nodes.JsonNode scale)
+            {
+                _minimap.SetScale(scale.GetValue<int>());
+            }
         }
         if (presentation["trainer"] is System.Text.Json.Nodes.JsonNode step)
         {
@@ -323,6 +341,8 @@ public partial class GameRoot : Node3D
         _notifications.Paused = paused;
         _notifications.Covered = _dialogs.CapturesWorldInput;
         _notifications.Refresh(_sim, _dialogs.UiSize);
+        _minimap.Visible = _minimap.Shown && !_dialogs.CapturesWorldInput;
+        _minimap.Refresh(_sim, _dialogs.UiSize);
         ShowHappened();
         _trainer.Update(delta);
         _debug.Refresh(_sim, _perf);
@@ -443,6 +463,10 @@ public partial class GameRoot : Node3D
         else if (@event is InputEventKey t && t.Pressed && !t.Echo && t.PhysicalKeycode == Key.T)
         {
             OpenResearchTree();
+        }
+        else if (@event is InputEventKey m && m.Pressed && !m.Echo && m.PhysicalKeycode == Key.M)
+        {
+            _minimap.Shown = !_minimap.Shown;
         }
         else if (@event is InputEventKey n && n.Pressed && !n.Echo && n.PhysicalKeycode == Key.N)
         {
@@ -694,6 +718,13 @@ public partial class GameRoot : Node3D
         };
         _notifications.Initialize(_dialogs);
         _dialogs.AddOverlay(_notifications);
+        _minimap = new Minimap
+        {
+            Name = "Minimap"
+        };
+        _minimap.Initialize(_sim, _camera);
+        _dialogs.AddOverlay(_minimap);
+        _dialogs.Register("minimap", _minimap);
 
         _buildMenu = new BuildMenu
         {

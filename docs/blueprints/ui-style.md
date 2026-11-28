@@ -21,7 +21,8 @@ or sizes. The code lives in `src/Telaelus/Presentation/Ui/`.
   neither does anything.
 - **Overlay**: part of the screen rather than something opened: always shown (the top bar),
   shown while it applies (the hint overlay, the notifications), or toggled by the player (the
-  debug overlay). An overlay never takes keys and never closes anything.
+  debug overlay, the minimap). An overlay never takes keys and never closes anything. The
+  minimap is the one overlay that takes mouse clicks and drags, and only inside its circle.
 
 Modals and panels are **dialogs** in code (`Dialog`, with a `DialogKind` of `Modal` or `Panel`,
 owned by the `DialogHost`); overlays are `HudOverlay`s, except the debug overlay, which is its own
@@ -187,6 +188,13 @@ The two kinds place themselves:
     (tooltip "Stop the trainer") asks to stop the trainer.
 - **Pointer ring** (`PointerRing`): the trainer's marker on the ground, an `Accent` ring 2.4
   units across that pulses (its size by 8% and its opacity between 0.45 and 0.85, every 1.2 s).
+- **Minimap** (`Minimap`): a disc 256 units across (`Minimap.Diameter`), `Gap` in from the
+  right and bottom edges, filled with `MinimapColors.Unexplored` (0.04, 0.05, 0.05) and edged by a
+  1-unit `TextDim` rim; the map is clipped to the disc. Markers, not scaled with the map: the
+  player a 3-unit-radius `Accent` dot with a 1-unit `Unexplored` outline, the HQ a 6-unit `Text`
+  square, the main view's footprint a 1-unit `Text` outline at 60%. Every minimap color (terrain,
+  feature, deposit, unexplored) lives in `MinimapColors`; every terrain, both features, and every
+  deposit has one. It shows no tooltip.
 - **Debug overlay** (`DebugOverlay`): F3 toggles it; it starts hidden. Two lines of outlined text
   (readable over bright ground) in the top-left corner below the top bar: the world line (the
   seed or the bounded map's name, the biome and terrain under the player, their chunk and map

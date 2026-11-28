@@ -195,6 +195,36 @@ ui-style.md. There is no text HUD; the screen holds:
   `UserSettings.TrainerAsked` is false; asking sets it, in `user://settings.cfg`). Later, the game
   menu's Trainer starts it from the first step. Test runs (`--scenario=` or `--control-port=`)
   never ask and never read or write the settings file.
+- **Minimap** (`Minimap`, look in ui-style.md): a disc in the bottom-right corner showing the
+  explored world around the camera's ground point (`CameraRig.GroundCenter`), turned to match the
+  screen: the rotation comes from `CameraRig.Offset` (`CameraRig.ScreenTurn`), so the direction
+  the camera looks along the ground points up and screen right is +x, -z. Its scale is 1, 2, or 4
+  UI units per map cell (`Minimap.Scales`; 2 at start, 128 map cells across the disc).
+  - Each explored map cell shows its field's deposit color (a motherlode on all four of its
+    cells), else its feature's (mountain or river), else its terrain's (`MinimapColors`); a
+    worked-out field shows its terrain. Unexplored cells, and chunks not yet generated, are dark.
+    Over the cells: the main view's ground footprint (`CameraRig.GroundCorners`) as an outline,
+    the HQ as a square, and the player as a dot. Buildings are not drawn.
+  - Each generated chunk is one 64 x 64 image, a pixel per map cell, shown with nearest
+    filtering. A chunk is painted when it first comes into the disc and repainted when cells in
+    it are revealed (`CellsRevealed`), when a chunk is generated, or when its fields change (the
+    minimap compares each chunk's fields once a second, so a worked-out field can take up to a
+    second to show). A debug change to the map (`MapChanged`) drops every image.
+  - It is clipped to the disc by geometry: each chunk is drawn as its quad cut to a 96-sided
+    polygon of the disc (`Geometry2D.IntersectPolygons`, with UVs mapped back to the chunk), the
+    view outline is cut the same way, and a marker outside the disc is not drawn. It does not use
+    Godot's clip-children mask, which renders through an offscreen buffer that some GPUs garble in
+    a window wider than 2048 pixels.
+  - A left press on the disc moves the camera to the ground point under the pointer
+    (`CameraRig.CenterOn`: detached, kept inside the explored bounds as a drag is) and, while the
+    button is held, the camera follows the pointer; for the drag the map holds the center it had
+    at the press, so the point under the pointer is the point the camera goes to. Space brings the
+    camera back as usual. The wheel over the disc steps the scale (down zooms out) and never
+    zooms the camera. A right click or Ctrl + left click on it does nothing (no walk). The disc
+    takes the mouse inside its circle only; its square's corners belong to the world.
+  - M shows or hides it (unless a modal is open); it is hidden under a modal and stays beside a
+    panel. Whether it is shown and its scale are saved in the save's presentation part
+    (`"minimap": { "shown", "scale" }`); a new game, or a save without the entry, shows it at 2.
 - **Debug overlay** (`DebugOverlay`, F3, hidden at start): the world line for exploring (for
   example `seed 1234   Highlands / Rock   chunk (1, -2)   cell (87, -101)`) and the performance
   line (see Performance below), in the top-left corner below the top bar, behind everything else.

@@ -78,6 +78,13 @@ public static class StateSnapshot
                 ["target"] = Pair(root.Camera.GroundCenter.X, root.Camera.GroundCenter.Z),
                 ["detached"] = root.Camera.Detached
             },
+            ["minimap"] = new JsonObject
+            {
+                ["shown"] = root.Minimap.Visible,
+                ["scale"] = root.Minimap.MapScale,
+                ["center"] = Pair(root.Minimap.Center.X * Simulation.FineCellsPerMapCell, root.Minimap.Center.Y * Simulation.FineCellsPerMapCell),
+                ["colorsComplete"] = MinimapColors.Complete()
+            },
             ["ui"] = Ui(root),
             ["buildings"] = Buildings(sim),
             ["trucks"] = Trucks(sim),

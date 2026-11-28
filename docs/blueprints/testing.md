@@ -435,6 +435,9 @@ pausing it and stepping frame by frame.
   `hoveredField` and `focusedField` (the same for resource fields);
   `camera` (`zoom`: world units across 720 pixels, `target` [x, z]: the ground point at the view's
   center, `detached`: whether a drag has moved it off the player);
+  `minimap` (`shown`: on screen, so false while hidden by M or under a modal; `scale`: UI units per
+  map cell; `center` [x, z]: the world point at its middle; `colorsComplete`: every terrain,
+  feature, and deposit has a minimap color);
   `fields` (`id`, `type`, `mapCell`, `amount`, `stage`, `visibleModels`, `explored`, `growing`,
   `motherlode` or null);
   `app` (`loading`, `menu`, or `game`; before a game the snapshot is only `app`, `loading` (the
@@ -596,6 +599,12 @@ pausing it and stepping frame by frame.
   with the player under an open panel, Space jumps the camera back; a 2-pixel drag is a click that
   walks; a right click to walk leaves a panned camera where it is, and Space then slides it back; the camera stops at the map's edge; a drag over the build menu does nothing; a Ctrl +
   left drag in build mode places nothing),
+  `minimap` (on generated world 1: shown at scale 2 with every color present; a trail of
+  teleports reveals a path; a click 10 pixels above the disc's center moves the camera 5 map cells
+  along the view, detached, without walking; a drag moves it with the pointer; a click far into
+  the dark stops at the explored area's edge; a right click on it does not walk; the wheel steps
+  the scale to 1 and then 4 without zooming the camera; M hides and shows it; the build menu hides
+  it; its hidden state and scale come back through a save and load),
   `fog` (on the empty map with fog, a field beyond sight is not drawn and cannot be hovered;
   coming into sight reveals it, and it stays revealed after the player leaves),
   `hud` (the debug overlay starts hidden and F3 toggles it; the top bar starts with no pins on the

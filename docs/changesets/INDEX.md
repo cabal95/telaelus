@@ -314,6 +314,9 @@ Newest last. One line each; open the file for the full spec.
 - **2611271909-world-survey-tool** - Adds `src/Telaelus.Survey`, a console tool that prints each
   chunk's biome mix and fields around a world's spawn (from a seed or a save), and with `--find`
   lists every field of a resource.
+- **2611271940-minimap** - Adds a minimap in the bottom-right corner: the explored world around the
+  camera, turned to match the screen, with fields in their resource colors; a click moves the
+  camera there, M hides it, and the wheel over it changes its scale.
 
 ## Adding a changeset
 
