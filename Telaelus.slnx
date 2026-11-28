@@ -3,6 +3,7 @@
     <Project Path="src/Telaelus/Telaelus.csproj" />
     <Project Path="src/Telaelus.Sim/Telaelus.Sim.csproj" />
     <Project Path="src/Telaelus.Sim.Tests/Telaelus.Sim.Tests.csproj" />
+    <Project Path="src/Telaelus.Survey/Telaelus.Survey.csproj" />
     <Project Path="src/Telaelus.Integration.Tests/Telaelus.Integration.Tests.csproj" />
   </Folder>
 </Solution>

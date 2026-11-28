@@ -76,6 +76,10 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
 - Rewrite the demo save after changing `src/Telaelus.Sim/DemoTown.cs`: `<godot.editor> --path
   src/Telaelus --resolution 1280x720 -- --write-demo-save` (windowed; writes
   `src/Telaelus/assets/saves/demo.save` and `demo.png`)
+- Survey a world's fields around its spawn (biome mix and field counts per chunk; `--find` lists
+  every field of a resource): `dotnet run --project src/Telaelus.Survey -- --save "Save 1"
+  [--radius 2] [--find Quartz]` (or `--seed <n>`). See
+  [docs/blueprints/world-generation.md](docs/blueprints/world-generation.md).
 - Headless runtime check: `<godot.editor> --headless --path src/Telaelus --quit-after 20` (stderr
   should be empty on success)
 - Export builds: `python ci/export.py setup` once (downloads the Godot editor and templates into

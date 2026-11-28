@@ -311,6 +311,9 @@ Newest last. One line each; open the file for the full spec.
   zips attached and generated notes, a prerelease for a prerelease tag.
 - **2611262141-readme-showcase** - A `showcase` scenario builds a busy, fully working town of 55
   buildings of 36 types, and its screenshot heads the README's "The game" section.
+- **2611271909-world-survey-tool** - Adds `src/Telaelus.Survey`, a console tool that prints each
+  chunk's biome mix and fields around a world's spawn (from a seed or a save), and with `--find`
+  lists every field of a resource.
 
 ## Adding a changeset
 

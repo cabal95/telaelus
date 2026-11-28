@@ -190,6 +190,28 @@ second hash picks the type by weight, and the field takes the biome's amount for
   two. Rolled fields on or touching the block are dropped. `GeneratedChunk.Motherlodes` carries
   it to the world.
 
+### Survey tool
+
+`src/Telaelus.Survey` is a console tool that reports what generation puts around a world's spawn,
+for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n>
+| --save <name or path>) [--radius <r>] [--find <resource>]...`.
+
+- **The world:** `--seed` takes a seed; `--save` reads the seed from a `.save` file, given as a
+  path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
+  A save whose world is not generated is refused. The tool builds `new WorldGenerator(seed,
+  PlanetDefs.Starter)` as the game does, so the spawn, starter set, and chunks match the game's.
+- **The grid:** the chunks within `--radius` (default 2, a 5 x 5 grid) of the spawn chunk. For
+  each it prints the field count (rolled fields plus the starter set), the biomes by cell count
+  and share, the fields by type and share, and any motherlode with its yields and cell; then the
+  grid's totals: field count, biome shares, each resource's count and share, and motherlodes by
+  kind.
+- **Find:** each `--find <resource>` (the enum name or display name, ignoring case and spaces)
+  lists every field of that resource in the grid, nearest the spawn first, with its map cell,
+  chunk, offset from the spawn cell, straight-line distance in map cells, biome, and whether it is
+  a starter-set field, then the grid's motherlodes that yield it. An unknown name prints the valid
+  names and exits with code 2.
+- It only reads: it writes nothing and runs no simulation steps.
+
 ## Related
 
 - terrain.md (the terrain, biome, and feature model; the test map), resources.md (deposits and
