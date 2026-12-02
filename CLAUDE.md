@@ -80,6 +80,11 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   every field of a resource): `dotnet run --project src/Telaelus.Survey -- --save "Save 1"
   [--radius 2] [--find Quartz]` (or `--seed <n>`). See
   [docs/blueprints/world-generation.md](docs/blueprints/world-generation.md).
+- Work out what a goal costs from the definitions alone (buildings, research, items, and raw
+  resources; default goal `launch`): `dotnet run --project src/Telaelus.Bots -- bom [--goal
+  tier:2] [--prefer Charcoal] [--json]`. Run its tests with `dotnet test src/Telaelus.Bots.Tests`
+  (engine-free; must pass before a changeset touching `src/Telaelus.Bots` is stamped). See
+  [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Headless runtime check: `<godot.editor> --headless --path src/Telaelus --quit-after 20` (stderr
   should be empty on success)
 - Export builds: `python ci/export.py setup` once (downloads the Godot editor and templates into

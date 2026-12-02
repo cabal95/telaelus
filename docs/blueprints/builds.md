@@ -104,7 +104,7 @@ actions.
 - Both jobs check out the whole history and its tags (`fetch-depth: 0`), which the version needs.
 - **test** (`ubuntu-latest`), on pushes to `main`, `v*` tags, pull requests, and by hand: run the
   export script's self-test and print the version (before anything is restored, as the export job
-  reads it), set up Godot, `dotnet build Telaelus.slnx`, import, then the sim tests and the integration tests (with
+  reads it), set up Godot, `dotnet build Telaelus.slnx`, import, then the sim tests, the bots tests, and the integration tests (with
   `GODOT_EDITOR` from setup).
 - **export** (after test, only on `v*` tags and manual runs from the Actions tab, so pushes to
   `main` and pull requests only test): `export.py export --platform all`, then each build's zip

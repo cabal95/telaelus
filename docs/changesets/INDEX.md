@@ -317,6 +317,9 @@ Newest last. One line each; open the file for the full spec.
 - **2611271940-minimap** - Adds a minimap in the bottom-right corner: the explored world around the
   camera, turned to match the screen, with fields in their resource colors; a click moves the
   camera there, M hides it, and the wheel over it changes its scale.
+- **2612011941-bill-of-materials** - Adds `src/Telaelus.Bots` with a `bom` command that works out
+  from the definitions what a goal (default: launching a ship) costs in buildings, research,
+  items, and raw resources, with input preferences (`--prefer Charcoal`) and a time floor.
 
 ## Adding a changeset
 

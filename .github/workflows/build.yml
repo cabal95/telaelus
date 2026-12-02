@@ -41,6 +41,8 @@ jobs:
         run: python ci/export.py import
       - name: Sim tests
         run: dotnet test src/Telaelus.Sim.Tests --no-build
+      - name: Bots tests
+        run: dotnet test src/Telaelus.Bots.Tests --no-build
       - name: Integration tests
         run: dotnet test src/Telaelus.Integration.Tests --no-build
 

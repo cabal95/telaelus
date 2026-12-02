@@ -4,6 +4,8 @@
     <Project Path="src/Telaelus.Sim/Telaelus.Sim.csproj" />
     <Project Path="src/Telaelus.Sim.Tests/Telaelus.Sim.Tests.csproj" />
     <Project Path="src/Telaelus.Survey/Telaelus.Survey.csproj" />
+    <Project Path="src/Telaelus.Bots/Telaelus.Bots.csproj" />
+    <Project Path="src/Telaelus.Bots.Tests/Telaelus.Bots.Tests.csproj" />
     <Project Path="src/Telaelus.Integration.Tests/Telaelus.Integration.Tests.csproj" />
   </Folder>
 </Solution>
