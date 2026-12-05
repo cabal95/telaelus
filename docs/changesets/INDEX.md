@@ -349,6 +349,10 @@ Newest last. One line each; open the file for the full spec.
 - **2612051557-bot-bridge-judgement** - Lays a bridge only when the sim's path search finds no
   walk round over explored ground, or a long one, and only one toward each frontier, cutting the
   bridges a run builds from a median of 7 to 2.5.
+- **2612051634-ui-polish** - Sorts the inventory by name, shows a Battery Bank's top rate, lets the
+  build menu browse locked tiers, moves the Trainer to the main menu as Learn to Play, outlines
+  completed research in green, gives road and bridge costs per tile, and draws the inventory's
+  Pin toggle as a pin icon.
 
 ## Adding a changeset
 

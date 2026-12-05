@@ -114,8 +114,8 @@ The two kinds place themselves:
 - **Game menu** (`GameMenu`, a modal titled "Paused", id `gameMenu`): Escape opens it when nothing
   else takes Escape (no open dialog, not in build mode), and the frame behind it is kept as the
   thumbnail for a save made from it. Buttons, 40 tall, one centered stack twice as wide as its
-  widest button (the button pattern): Resume, Save Game, Load Game,
-  Trainer (starts the trainer from its first step and closes the menu), Main Menu, and Quit; Resume takes the place of the Close button. Main Menu and Quit with unsaved
+  widest button (the button pattern): Resume, Save Game, Load Game, Main Menu, and Quit (the
+  trainer starts from the main menu's Learn to Play, presentation.md); Resume takes the place of the Close button. Main Menu and Quit with unsaved
   progress swap the buttons for "Unsaved progress will be lost." in `Warning` with Leave without
   saving and Cancel. A status line under them in `TextDim` says what just happened ("Saved as
   Save 1", or why a load failed).
@@ -247,7 +247,9 @@ Which control or display does which job, so new UI picks from this list instead 
 6. **Icon toggle** (`IconToggle`): one icon button with two looks, for **a binary that has a
    natural icon and acts on the thing itself**: a building's on/off as the power symbol, `Good`
    on and `TextDim` off (off is the player's choice, not a problem), with a tooltip ("On: click
-   to turn off", "Off: click to turn on"). A two-word binary like Queue / Hold is a segmented
+   to turn off", "Off: click to turn on"); an inventory row's pin, `Accent` upright when pinned
+   and `TextDim` tilted when not, with "Unpin from the top bar" or "Pin to the top bar". A
+   two-word binary like Queue / Hold is a segmented
    picker instead.
 7. **Step buttons** (`StepButton`): for **a number the player sets**, between "-" and "+", the
    value in the middle.
@@ -301,8 +303,11 @@ Which control or display does which job, so new UI picks from this list instead 
   widest label; `SetVisible` hides or shows a choice; `Step(direction)` is an arrow's press.
   Setting `Selected` from code raises nothing; a step raises `Chosen`. It registers at its id,
   with "id/prev", "id/next", and "id/current".
-- **Icon toggle** (`IconToggle`): a flat 24-unit button with a 20-unit icon, tinted by `On`
-  through the button's icon colors; hover draws the `Accent` outline over `CellHover`.
+- **Icon toggle** (`IconToggle`): a flat button 4 units wider than its icon (20 units by default,
+  the inventory's pin 22), which it draws itself: `OnColor` (`Good` by default) while on, `TextDim`
+  while off (`OffHoverColor` under the mouse) and turned by `OffTilt`, and at half opacity while
+  disabled, when the tooltip is `DisabledTip` if it has one. Hover draws the `Accent` outline over
+  `CellHover`.
 - **Section heading** (`SectionHeading`): the heading of the pattern above.
 - **Progress bars:** 8 units tall, a `Cell` track with an `Accent` fill, radius 3.
 - **Turntables** (`TurntableView`): a live 180-unit view of a building turning once every 18

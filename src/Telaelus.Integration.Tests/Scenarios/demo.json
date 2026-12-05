@@ -3,7 +3,7 @@
   "name": "demo",
   "description": "The demo save: the main menu offers Demo, and loading it opens the mining town at the widest zoom with its pins, everything powered, Material Transfer under way, four trucks, and its Smelters still making Iron a minute later.",
   "steps": [
-    { "expect": "ui.menu.buttons", "equals": ["New Game", "Demo", "Quit"] },
+    { "expect": "ui.menu.buttons", "equals": ["New Game", "Learn to Play", "Demo", "Quit"] },
     { "loadDemo": {} },
     { "expect": "app", "equals": "game" },
     { "expect": "ui.unsaved", "equals": false },

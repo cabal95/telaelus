@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "trainer",
-  "description": "The trainer in a generated world: the first New Game's question starts it; each of its 13 steps shows on the step card and is done by doing it (walking, panning, zooming, bringing the view back, gathering Wood, the inventory, choosing, turning, and placing a Lumber Camp, its panel, collecting from it, the network, research and the game menu), reading Done before the next; the pointer ring marks the trees and the camp; a step already done completes at once; it ends with a lasting toast; the card's X asks to stop it; a save keeps the step.",
+  "description": "The trainer in a generated world: the first New Game's question starts it; each of its 13 steps shows on the step card and is done by doing it (walking, panning, zooming, bringing the view back, gathering Wood, the inventory, choosing, turning, and placing a Lumber Camp, its panel, collecting from it, the network, research and the game menu), reading Done before the next; the pointer ring marks the trees and the camp; a step already done completes at once; it ends with a lasting toast; the card's X asks to stop it; a save keeps the step; the game menu has no Trainer.",
   "steps": [
     { "newGame": {} },
     { "wait": 2 },
@@ -122,7 +122,7 @@
     { "wait": 2 },
     { "clickUi": { "id": "trainer/close" } },
     { "wait": 2 },
-    { "expect": "ui.choice", "equals": "Stop the trainer? The game menu's Trainer starts it again." },
+    { "expect": "ui.choice", "equals": "Stop the trainer? Learn to Play on the main menu starts it again." },
     { "clickUi": { "id": "choice/no" } },
     { "wait": 2 },
     { "expect": "ui.trainer.step", "equals": 3 },
@@ -138,11 +138,8 @@
     { "wait": 2 },
     { "expect": "ui.trainer", "equals": null },
 
-    { "comment": "The game menu's Trainer starts it again from the first step.", "press": "Escape" },
+    { "comment": "The game menu no longer offers it; Learn to Play on the main menu does (menu.json).", "press": "Escape" },
     { "wait": 2 },
-    { "clickUi": { "id": "gameMenu/Trainer" } },
-    { "wait": 2 },
-    { "expect": "ui.open", "equals": null },
-    { "expect": "ui.trainer.step", "equals": 1 }
+    { "expect": "ui.buttons", "equals": ["Resume", "Save Game", "Load Game", "Main Menu", "Quit"] }
   ]
 }

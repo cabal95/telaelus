@@ -866,7 +866,8 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   or Escape, cancels it; Escape again leaves build mode. The ghost is a plate on each tile of
   the drag (or the tile under the pointer before one starts): green to lay, amber where the stock
   runs out, red where it cannot go, and a remove tint on what a removing drag would take. The
-  placement tooltip names the tool and, during a drag, the tiles and cost ("Road: 7 tiles, 28
+  placement tooltip names the tool, the cost of one tile ("4 Stone a tile, 8 on Sand, Snow, and
+  Mud"; "12 Wood and 4 Stone a tile; straight over water"), and, during a drag, the tiles and cost ("Road: 7 tiles, 28
   Stone", short amounts marked) or what is wrong with a bridge, and the keys ("Drag to lay
   Shift-drag to remove   Esc cancel").
 - The build menu lists the buildings one tier at a time (a tier picker; Road and Bridge among Tier

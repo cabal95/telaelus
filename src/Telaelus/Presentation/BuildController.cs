@@ -750,9 +750,11 @@ public partial class BuildController : Node3D
         }
         else
         {
+            IReadOnlyList<ResourceAmount> cost = BuildMenu.TileCost(tool);
+            string tile = string.Join(" and ", cost.Select(c => $"{c.Amount:0} {ResourceDefs.For(c.Type).Name}"));
             lines.Add(tool == LineTool.Road
-                ? new TipLine("1 Stone a cell, 2 on Sand, Snow, and Mud")
-                : new TipLine("3 Wood and 1 Stone a cell; straight over water"));
+                ? new TipLine($"{tile} a tile, {string.Join(" and ", cost.Select(c => $"{2f * c.Amount:0}"))} on Sand, Snow, and Mud")
+                : new TipLine($"{tile} a tile; straight over water"));
         }
         lines.Add(new TipLine("Drag to lay   Shift-drag to remove   Esc cancel", UiTheme.TextDim));
         return lines;
@@ -830,9 +832,19 @@ public partial class BuildController : Node3D
                 lines.Add(new TipLine($"{role}: {HudOverlay.CapacityText(_sim, capacity, demand, supply)}",
                     HudOverlay.CapacityColor(reading.Demand + demand, reading.Supply + supply)));
             }
+            if (def.StoreCapacity > 0f)
+            {
+                lines.Add(new TipLine(StoreText(def)));
+            }
         }
         lines.Add(new TipLine("R rotate   Esc cancel", UiTheme.TextDim));
         return lines;
+    }
+
+    /// <summary>What a storing building holds and how fast it gives it back: "Stores 6000 Power, gives up to 50 at a time".</summary>
+    public static string StoreText(BuildingDef def)
+    {
+        return $"Stores {def.StoreCapacity:0} Power, gives up to {def.StoreRate:0} at a time";
     }
 
     private void TryPlaceAtMouse()

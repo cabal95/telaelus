@@ -277,7 +277,7 @@ public static class StateSnapshot
         if (root.Dialogs.Current == root.Inventory)
         {
             var rows = new JsonArray();
-            foreach ((ResourceType type, string name, int amount, string section, bool discovered, int? limit, bool pinned) in root.Inventory.Rows)
+            foreach ((ResourceType type, string name, int amount, string section, bool discovered, int? limit, bool pinned, string? pinTip) in root.Inventory.Rows)
             {
                 rows.Add(new JsonObject
                 {
@@ -287,7 +287,8 @@ public static class StateSnapshot
                     ["limit"] = limit,
                     ["section"] = section,
                     ["discovered"] = discovered,
-                    ["pinned"] = pinned
+                    ["pinned"] = pinned,
+                    ["pinTip"] = pinTip
                 });
             }
             ui["inventory"] = rows;
@@ -309,7 +310,7 @@ public static class StateSnapshot
         if (root.Dialogs.Current == root.ResearchTree)
         {
             var cards = new JsonArray();
-            foreach ((ResearchProject project, bool running, float progress, bool selected, bool locked) in root.ResearchTree.Cards)
+            foreach ((ResearchProject project, bool running, float progress, bool selected, bool locked, string outline) in root.ResearchTree.Cards)
             {
                 cards.Add(new JsonObject
                 {
@@ -317,7 +318,8 @@ public static class StateSnapshot
                     ["running"] = running,
                     ["progress"] = Round(progress),
                     ["selected"] = selected,
-                    ["locked"] = locked
+                    ["locked"] = locked,
+                    ["outline"] = outline
                 });
             }
             var sections = new JsonArray();
@@ -362,6 +364,7 @@ public static class StateSnapshot
             ui["cells"] = cells;
             ui["tier"] = root.BuildMenu.Tier;
             ui["tiers"] = Tiers(root.BuildMenu.TierCells);
+            ui["lockedNote"] = root.BuildMenu.LockedNote;
         }
         if (root.Dialogs.Current == root.BuildingDetail && root.BuildingDetail.Building is Building building)
         {
@@ -603,15 +606,15 @@ public static class StateSnapshot
     }
 
     // A tier picker's cells: label, whether it can be chosen, and whether it is checked (never, today).
-    private static JsonArray Tiers(System.Collections.Generic.IReadOnlyList<(string Label, bool Enabled, bool Checked)> cells)
+    private static JsonArray Tiers(System.Collections.Generic.IReadOnlyList<(string Label, bool Locked, bool Checked)> cells)
     {
         var list = new JsonArray();
-        foreach ((string label, bool enabled, bool isChecked) in cells)
+        foreach ((string label, bool locked, bool isChecked) in cells)
         {
             list.Add(new JsonObject
             {
                 ["label"] = label,
-                ["enabled"] = enabled,
+                ["locked"] = locked,
                 ["checked"] = isChecked
             });
         }

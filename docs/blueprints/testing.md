@@ -294,7 +294,7 @@ pausing it and stepping frame by frame.
     does; a queueing processor refuses it), `queueCraft` `{ anchor, recipe, count }` (queues an
     order at the processor at that anchor, as its Craft button does; fails when it does not queue
     or its queue is full),
-    `newGame` `{ seed? }` (see above), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
+    `newGame` `{ seed?, trainer? }` (see above; `trainer: true` starts it as Learn to Play does), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
     dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next command runs
     once the loaded game is in play; fails when the save cannot be loaded), `loadDemo` (`{}`;
     loads the demo save, as the menu's Demo does), `setTimeOfDay` (a number from 0 up to 1, 0.5 midday), `placeRoad` and `placeBridge`
@@ -382,13 +382,13 @@ pausing it and stepping frame by frame.
   `playTime` (game seconds played) and `unsaved` (unsaved progress), while the game menu is open
   its `buttons`, `confirm` (the question shown, or null), and `status`, while the save dialog is
   open its `name` and `confirm`, while the load dialog is open its `savesPrompt` (the list's question or null) and `saves` (each `name`, `outdated`, and
-  `loadable`) and `confirm`, and while the build menu is open, its `tier` (1 to 4), `tiers` (each picker cell's `label`,
-  `enabled`, and `checked`), and `cells`, the chosen tier's cells in display order (on Tier 1
+  `loadable`) and `confirm`, and while the build menu is open, its `tier` (1 to 4), `lockedNote` (the warning line while a locked tier is chosen, else null), `tiers` (each picker cell's `label`,
+  `locked`, and `checked`), and `cells`, the chosen tier's cells in display order (on Tier 1
   `Road` and `Bridge` sorted in by name, locked levels last), each `type`, `level`, `state`
   (`affordable`, `unaffordable`, or `locked`), and `label`; while the research tree is open, its `header`, `sections` (each tier's
   `tier`, `heading` as shown, `locked`, and `checked` when every project of the tier is complete),
-  its `cards` (every project, each `project`, `running`, `progress` 0 to 1, `selected`, and
-  `locked`), and its `drawer` (the selected `project`, its `state` as shown,
+  its `cards` (every project, each `project`, `running`, `progress` 0 to 1, `selected`,
+  `locked`, and `outline`: `running`, `complete`, `selected`, or `none`), and its `drawer` (the selected `project`, its `state` as shown,
   `button`, `enabled`, `fee`, `time`, and `progress` 0 to 1); while the
   detail panel is open, `building` (its id), `strip` (the status strip in order, each entry's
   `id` (`switch` for the on/off toggle, then `network`, `power`, `water`, `sand`, `charge`,
@@ -417,7 +417,7 @@ pausing it and stepping frame by frame.
   (`remaining`, `workedBy`); while the inventory is open, `inventory`: the chosen choice's rows in
   display order, each `type`, `name` (its label as shown, "Wood (30 / 100)" or "Coal"), `amount`,
   `limit` (null for a Cargo or unlimited resource), `section` (`raw`, `tier1` to `tier4`),
-  `discovered`, and `pinned`, `inventoryChoice` ("Resources", "Tier 1"), `inventoryArrows`
+  `discovered`, `pinned`, and `pinTip` (its pin's tooltip as shown, or null for a row with no pin), `inventoryChoice` ("Resources", "Tier 1"), `inventoryArrows`
   (`prev` and `next`, whether each arrow can step), `inventoryPicker` (`currentWidth`, the current
   cell's width, and `nextX`, the right arrow's x in the picker), and `cargo`, the Cargo row's
   text); `buildings` (`id`, `type`, `level`, `anchor`, `facing`, `width`, `depth`,
@@ -490,7 +490,7 @@ pausing it and stepping frame by frame.
   the scenario runner sizes it to 1280 x 720, and the UI lays out and UI clicks land as they do
   windowed.
 - **A scenario starts at the main menu.** Its first command runs once the loading screen is done
-  (the models loaded and the pictures drawn, so screenshots show them). `newGame` `{ seed? }` goes
+  (the models loaded and the pictures drawn, so screenshots show them). `newGame` `{ seed?, trainer? }` goes
   into a new game whatever the current state, from the menu or replacing the game in play (the seed
   when given, else the scenario seed, 1); the next command runs a frame later. Every game scenario
   begins with it; commands that need a game fail with "no game yet: start one with newGame" before
@@ -636,8 +636,8 @@ pausing it and stepping frame by frame.
   to one cycle; back in Queue mode, by clicking the Queue cell, with an empty queue; windowed screenshots making and holding),
   `refining` (a Steel Mill's Auto input picker and its note and recipe text; an Electrolyzer on
   Hydrogen feeding a Fuel Plant to Rocket Fuel; no ship bill on the top bar),
-  `menu` (the loading screen done and the menu showing its title, its version label (matching "v0.2.0" or "v0.2.1-dev.5 (3b42f27)"), and New Game, Demo, and Quit; `newGame`
-  going into a game, and a second replacing it with a fresh world; windowed screenshots of the menu
+  `menu` (the loading screen done and the menu showing its title, its version label (matching "v0.2.0" or "v0.2.1-dev.5 (3b42f27)"), and New Game, Learn to Play, Demo, and Quit; `newGame`
+  going into a game, and a second replacing it with a fresh world; a Learn to Play game on trainer step 1 with no question; windowed screenshots of the menu
   and the game),
   `save-load` (Escape opening the game menu and standing the game still; Save Game saving "Save
   1" through the dialog; Load Game asking first with unsaved progress and bringing the saved
@@ -656,7 +656,7 @@ pausing it and stepping frame by frame.
   sections, Tiers 2 and 3 headed with the research that unlocks them; selecting Steel Works showing
   it in the drawer; starting Material Transfer from the drawer taking its fee; pausing keeping
   progress; resuming without a second fee; the project completing, Advanced Material Transfer
-  staying locked until Steel Works unlocks tier 2; then Tier 1's heading checked and Advanced
+  staying locked until Steel Works unlocks tier 2; a running card outlined `running` and a complete one `complete`; then Tier 1's heading checked and Advanced
   Material Transfer's card selected, available; and an online Mine's Iron Ore reaching storage),
   `power-consumers` (at midday a Solar Array's 60 Power charging a Battery Bank at 50, with the
   clock, power, and store readouts; at night the bank carrying a Drill Rig at Normal; a Fission
@@ -672,7 +672,7 @@ pausing it and stepping frame by frame.
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and
-  Stop; a save resuming the step; the game menu's Trainer starting it again),
+  Stop; a save resuming the step; the game menu without a Trainer button),
   `notifications` (no toasts in a new world; seeding Wood showing only "Discovered: Wood"; the
   build menu hiding the stack and holding its time, a discovery
   under it joining the hidden stack, all showing again once it closes and gone after 5 s; a finished project's lasting toast held while
@@ -701,10 +701,10 @@ pausing it and stepping frame by frame.
   online line; a selected hub's panel shows it online and only its own coverage),
   `storage` (Wood at the HQ's 100 shows full, in red, on the top bar and the harvest hint says Storage
   full; a Silo raises the limit to 400 and harvesting resumes; the inventory's Cargo row; a
-  discovery pinning itself, unpinning and pinning again from the inventory in table order, and
-  the bar filling at 8 so a ninth discovery does not pin itself; the Silo's detail lists what it adds),
+  discovery pinning itself, unpinning and pinning again from the inventory in table order, the pin's tooltip, and
+  the bar filling at 8 so a ninth discovery does not pin itself and its row's pin is disabled with "The top bar holds 8: unpin one first"; the Silo's detail lists what it adds),
   `inventory` (it opens on Resources, every raw row named and darkened with "Not yet found";
-  a field in sight and a held resource are discovered, pinned, and move to the top; the right
+  the rows in name order within discovered and undiscovered; a field in sight and a held resource are discovered, pinned, and move to the top; the right
   arrow steps to Tier 1, whose rows say "Not yet made", and stops there while Tier 2 is locked; it
   reopens on Tier 1; after Steel Works the arrow reaches Tier 2's 13 rows),
   `arrow-picker` (the current cell keeping one width so the right arrow never moves; each arrow
@@ -715,8 +715,8 @@ pausing it and stepping frame by frame.
   switches it; empty ground, B, and Escape close it; the panel is a third of the window wide; Destroy shows
   its refund on hover, asks once, then refunds half the cost),
   `build-menu` (B opens the menu on Tier 1, Road and Bridge sorted in with the buildings,
-  affordable in color and short ones gray; a locked tier's cell disabled, its tooltip naming the
-  research, a click on it doing nothing; a level whose research is not done a locked cell, last,
+  affordable in color and short ones gray; a locked tier chosen showing "Locked: unlocked by Steel Works research" and its buildings as
+  locked cells, a click on one keeping the menu open; a level whose research is not done a locked cell, last,
   its tooltip naming that research and a click on it doing nothing; after Steel Works Tier 2
   showing its 12 open buildings and 7 locked levels and the menu reopening on the tier last viewed; the modal menu stops the world; a hover shows the
   description and then the cost; B, Escape, and Close close it; clicking an unaffordable cell

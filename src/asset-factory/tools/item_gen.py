@@ -938,6 +938,16 @@ def icon_speed(_rnd):
     return m, mat.mats
 
 
+def icon_pin(_rnd):
+    """A push pin upright in a light neutral (the UI tints it): a round head, a collar, and a needle to a point."""
+    m, mat = Mesh(), Materials()
+    head = [(0.36 * math.cos(2 * math.pi * k / 20), 0.24 + 0.36 * math.sin(2 * math.pi * k / 20)) for k in range(20)]
+    _slab(m, mat("icon_mono"), mat("icon_mono", 0.75), head)
+    _slab(m, mat("icon_mono"), mat("icon_mono", 0.75), [(-0.26, -0.2), (0.26, -0.2), (0.16, -0.04), (-0.16, -0.04)])
+    _slab(m, mat("icon_mono"), mat("icon_mono", 0.75), [(-0.08, -0.2), (0.0, -0.56), (0.08, -0.2)])
+    return m, mat.mats
+
+
 ICONS = {
     "icon_sun": icon_sun,
     "icon_moon": icon_moon,
@@ -951,6 +961,7 @@ ICONS = {
     "icon_network": icon_network,
     "icon_check": icon_check,
     "icon_speed": icon_speed,
+    "icon_pin": icon_pin,
 }
 
 

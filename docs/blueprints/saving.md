@@ -5,7 +5,7 @@
 A game can be saved and loaded. The sim writes its whole state to a versioned save and reads one
 back, so a loaded game continues exactly as the saved one would have. Saves live in the player's
 data folder as named saves plus two rotating autosaves. The main menu offers Continue and Load
-Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Trainer, Main Menu, Quit).
+Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main Menu, Quit).
 
 ## Current state
 

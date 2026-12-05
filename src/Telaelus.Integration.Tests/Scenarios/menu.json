@@ -1,14 +1,14 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "menu",
-  "description": "The app's start: the loading screen runs to the end and gives way to the main menu over the town (New Game, Demo, and Quit); newGame goes into a game, and a second newGame replaces it with a fresh world.",
+  "description": "The app's start: the loading screen runs to the end and gives way to the main menu over the town (New Game, Learn to Play, Demo, and Quit); newGame goes into a game, a second newGame replaces it with a fresh world, and newGame with the trainer (Learn to Play) starts the trainer at once.",
   "steps": [
     { "comment": "A scenario's first command runs once loading is done.", "expect": "app", "equals": "menu" },
     { "expect": "loading", "equals": 1 },
     { "expect": "ui.open", "equals": "mainMenu" },
     { "expect": "ui.menu.title", "equals": "Telaelus" },
     { "comment": "The version from the git tags: v0.2.0, or v0.2.1-dev.5 (3b42f27) between tags.", "expect": "ui.menu.version", "matches": "^v\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.]+ \\([0-9a-f]{7}\\))?$" },
-    { "expect": "ui.menu.buttons", "equals": ["New Game", "Demo", "Quit"] },
+    { "expect": "ui.menu.buttons", "equals": ["New Game", "Learn to Play", "Demo", "Quit"] },
     { "wait": 30 },
     { "screenshot": "menu" },
 
@@ -22,6 +22,13 @@
 
     { "comment": "A second newGame replaces the game with a fresh world.", "newGame": { "seed": 2 } },
     { "expect": "app", "equals": "game" },
-    { "expect": "stockpile.Wood", "equals": 0 }
+    { "expect": "stockpile.Wood", "equals": 0 },
+    { "expect": "ui.trainer", "equals": null },
+
+    { "comment": "Learn to Play starts a game with the trainer on its first step, without asking.", "newGame": { "trainer": true } },
+    { "wait": 2 },
+    { "expect": "app", "equals": "game" },
+    { "expect": "ui.choice", "equals": null },
+    { "expect": "ui.trainer.step", "equals": 1 }
   ]
 }

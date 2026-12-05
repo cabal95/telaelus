@@ -646,7 +646,7 @@ public partial class BuildingDetail : Dialog
         bool storage = def.Storage != StorageRole.None;
         _toggle.Visible = !storage;
         _toggle.On = building.Enabled;
-        _toggle.Icon ??= _icons.Icon("power_switch");
+        _toggle.Picture ??= _icons.Icon("power_switch");
         _strip.Show(StripEntries(building));
 
         bool works = !storage && !def.IsHub;
@@ -1408,7 +1408,7 @@ public partial class BuildingDetail : Dialog
             : "holding";
         Tone tone = !live ? Tone.Dim : doing == "discharging" ? Tone.Warning : Tone.Normal;
         return new StatusEntry("charge", _icons.For(ResourceType.Battery), $"{Mathf.FloorToInt(100f * building.Charge / def.StoreCapacity)}%", tone,
-            $"{Mathf.FloorToInt(building.Charge)} / {def.StoreCapacity:0}, {doing}");
+            $"{Mathf.FloorToInt(building.Charge)} / {def.StoreCapacity:0}, {doing}; gives up to {def.StoreRate:0} at a time");
     }
 
     /// <summary>The fuel burning in a burner: its icon and the seconds left ("22 s"), or null while nothing burns.</summary>

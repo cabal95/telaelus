@@ -172,6 +172,37 @@ public partial class SegmentedPicker : HBoxContainer
         }
     }
 
+    /// <summary>
+    /// Marks an option as dimmed (its label in <c>TextDim</c>) while it can still be chosen, with a
+    /// tooltip shown on hover (null for none): a choice that shows something not yet available.
+    /// </summary>
+    public void SetDimmed(int index, bool dimmed, string? tooltip = null)
+    {
+        if (index < 0 || index >= _labels.Count)
+        {
+            return;
+        }
+        _enabled[index] = true;
+        _tips[index] = tooltip;
+        if (IsDropdown)
+        {
+            _dropdown.SetItemDisabled(index, false);
+            _dropdown.SetItemTooltip(index, tooltip ?? "");
+            return;
+        }
+        _cells[index].Disabled = false;
+        if (dimmed)
+        {
+            _cells[index].AddThemeColorOverride("font_color", UiTheme.TextDim);
+            _cells[index].AddThemeColorOverride("font_hover_color", UiTheme.TextDim.Lightened(0.35f));
+        }
+        else
+        {
+            _cells[index].RemoveThemeColorOverride("font_color");
+            _cells[index].RemoveThemeColorOverride("font_hover_color");
+        }
+    }
+
     /// <summary>Chooses an option by its label as the player does (raising <see cref="Chosen"/>); false without one or when it is disabled.</summary>
     public bool Choose(string label)
     {

@@ -198,6 +198,7 @@ public partial class AppRoot : Node
             Name = "MainMenu"
         };
         _menu.NewGameRequested += () => NewGame(null);
+        _menu.LearnToPlayRequested += () => NewGame(null, trainer: true);
         _menu.LoadRequested += name =>
         {
             if (LoadGame(name) is string problem)
@@ -217,13 +218,16 @@ public partial class AppRoot : Node
         Current = Stage.Menu;
     }
 
-    /// <summary>Goes into a new game, from the menu or replacing the game in play: a new world from the seed (or <see cref="ReadSeed"/>).</summary>
-    public GameRoot NewGame(int? seed)
+    /// <summary>
+    /// Goes into a new game, from the menu or replacing the game in play: a new world from the seed (or
+    /// <see cref="ReadSeed"/>), with the trainer running from its first step when <paramref name="trainer"/>.
+    /// </summary>
+    public GameRoot NewGame(int? seed, bool trainer = false)
     {
-        return StartGame(seed ?? ReadSeed(), null);
+        return StartGame(seed ?? ReadSeed(), null, trainer);
     }
 
-    private GameRoot StartGame(int? seed, SaveFile? save)
+    private GameRoot StartGame(int? seed, SaveFile? save, bool trainer = false)
     {
         ClearStage();
         var game = new GameRoot
@@ -232,6 +236,7 @@ public partial class AppRoot : Node
         };
         game.Initialize(this, seed ?? 0, save, Icons, BuildingPictures, FieldPictures);
         game.AskTrainer = save is null && !UserSettings.TestRun && !UserSettings.TrainerAsked;
+        game.StartTrainer = save is null && trainer;
         AddChild(game);
         Game = game;
         Current = Stage.Game;

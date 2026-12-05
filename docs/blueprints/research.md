@@ -139,7 +139,8 @@ because they will later gain prerequisites of their own.)
   and `PanelEdge` before. A card shows only
   the project's icon (`icons/<project>`, as `icons/material_transfer`) and name, and while the project
   runs, "Running" in `Accent`, an `Accent` outline, and a thin progress bar along its foot. A
-  Locked card is drawn at half opacity; the selected card is lighter with a `Text` outline.
+  complete card has a `Good` outline (kept when it is selected). A Locked card is drawn at half
+  opacity; the selected card is lighter with a `Text` outline.
   Clicking a card selects it. The tree opens on the running project, else the first Available or
   Paused one, else the first, scrolled so its card is in view.
 - **The drawer** shows the selected project: its icon and name, its state ("Available", "Running"

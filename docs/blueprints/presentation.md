@@ -27,7 +27,8 @@ planned multiplayer feasible.
     behind it (`assets/ui/blur.gdshader`: the screen texture at mip 2.5, mixed 27.5% toward the panel
     tint). At the left third, from 30% down and 48 units in: the title ("Telaelus", twice `TitleSize`) and the
     buttons, 44 units tall, left aligned, `BodySize` + 4: **Continue** (shown when there is a
-    loadable save; it loads the newest), **New Game** (Enter does the same), **Load Game**
+    loadable save; it loads the newest), **New Game** (Enter does the same), **Learn to Play** (a
+    new game with the trainer running from its first step, without the question), **Load Game**
     (disabled with no saves; it shows the save list (`SaveList`, as in the load dialog) under a
     "Load Game" title in place of the buttons, with Back), **Demo** (shown when the demo save is in
     the game; it loads it, saving.md), and **Quit**. Options is planned before Quit. Escape does nothing on the menu.
@@ -192,8 +193,10 @@ ui-style.md. There is no text HUD; the screen holds:
   overlay, and the open dialog.
 - **Starting the trainer:** the first New Game on a machine asks "Learn to play?" (Start trainer /
   Skip) once the game opens (`GameRoot.AskTrainer`, set by `AppRoot` when no save is loading and
-  `UserSettings.TrainerAsked` is false; asking sets it, in `user://settings.cfg`). Later, the game
-  menu's Trainer starts it from the first step. Test runs (`--scenario=` or `--control-port=`)
+  `UserSettings.TrainerAsked` is false; asking sets it, in `user://settings.cfg`). The main menu's
+  Learn to Play starts a new game with it on its first step (`AppRoot.NewGame(seed, trainer: true)`,
+  `GameRoot.StartTrainer`), never asking, and sets `TrainerAsked` too. Stopping it asks "Stop the
+  trainer? Learn to Play on the main menu starts it again." Test runs (`--scenario=` or `--control-port=`)
   never ask and never read or write the settings file.
 - **Minimap** (`Minimap`, look in ui-style.md): a disc in the bottom-right corner showing the
   explored world around the camera's ground point (`CameraRig.GroundCenter`), turned to match the
@@ -247,16 +250,19 @@ ui-style.md. There is no text HUD; the screen holds:
   Cargo pool, "Cargo (40 / 150)" (in `Warning` when full); then an arrow picker (`inventory/tier`,
   ui-style.md) over "Resources" (the raw resources), then "Tier 1" to "Tier 4", a tier not yet
   unlocked hidden (its items cannot be made); then the chosen one's resources. The discovered come
-  first, then the undiscovered, each group in table order; rows move as resources are discovered.
+  first, then the undiscovered, each group in name order (ignoring case); rows move as resources
+  are discovered.
   The panel reopens on the last choice viewed ("Resources" the first time); the choice is not
   saved and starts again with a new game or a load. A discovered row is its icon, "Wood (45 / 100)" (the amount alone for
   a Cargo or unlimited resource, as "Iron (23)"; demand over supply for Sand and Water, as "Water
   (2 / 4)", colored by its state), including those at 0, in `Warning` when storage has no room for
-  another unit, and a Pin toggle at the right ("Pin", or "Pinned" when on the top
-  bar) that pins or unpins it, disabled with "The top bar holds 8: unpin one first" while 8 are
-  pinned and it is not one (none for Sand and Water, which have their own top bar readouts); an
-  undiscovered row is darkened: its icon tinted `Silhouette` and its name in `TextDim`, with no
-  amount or pin, and a tooltip, "Not yet found" for a raw resource or "Not yet made" for an item. The
+  another unit, and a pin at the right, an icon toggle (ui-style.md) the size of the row's icon
+  that pins or unpins it: the `pin` icon upright in `Accent` while on the top bar, tilted 45
+  degrees in `TextDim` (`Text` on hover) while not, its tooltip "Unpin from the top bar" or "Pin to
+  the top bar"; disabled and faded, with "The top bar holds 8: unpin one first", while 8 are pinned
+  and it is not one. Sand and Water have no pin (they have their own top bar readouts), and a row
+  with no pin keeps its space empty so the rows line up. An undiscovered row is darkened: its icon
+  tinted `Silhouette` and its name in `TextDim`, with no amount or pin, and a tooltip, "Not yet found" for a raw resource or "Not yet made" for an item. The
   body scrolls. Like every panel, opening it closes a building's detail panel and the other way
   round.
 - **Research tree** (`ResearchTree`, a modal titled "Research"): T opens it; see research.md for
@@ -265,8 +271,10 @@ ui-style.md. There is no text HUD; the screen holds:
 - **Build menu** (`BuildMenu`, a modal titled "Buildings"): B opens it (leaving build
   mode) and B, Escape, the Close button, or a click on the backdrop closes it. At its top a
   segmented tier picker (`buildMenu/tier`: "Tier 1" to "Tier 4"); a tier not yet unlocked
-  (research.md) is a disabled cell whose tooltip names its research ("Unlocked by Steel Works
-  research"). The menu opens on the tier last viewed, the highest unlocked the first time; the
+  (research.md) is dimmed (`TextDim`) but can still be chosen, its tooltip naming its research
+  ("Unlocked by Steel Works research"). A locked tier chosen shows a line under the picker in
+  `Warning`, "Locked: unlocked by Steel Works research" (`BuildMenu.LockedNote`), and all its
+  buildings as locked cells. The menu opens on the tier last viewed, the highest unlocked the first time; the
   choice is not saved and starts again with a new game or a load. Below, a grid of 112-unit square
   cells, as many columns as fit, scrolling when taller than the panel allows: the chosen tier's
   buildings (never the HQ), each level of a leveled family its own cell in its level's tier
@@ -277,7 +285,7 @@ ui-style.md. There is no text HUD; the screen holds:
   one closes the menu and selects that line tool, buildings.md). A building's cell shows its
   picture and name, in full color when affordable and in grayscale when not. A level whose tier is
   open but whose research is not done is a **locked** cell, after the others (by name): its picture
-  grayscale and dimmed, its name in `TextDim`. Hovering a cell outlines it and shows its tooltip:
+  grayscale and dimmed, its name in `TextDim` (every cell of a locked tier is one). Hovering a cell outlines it and shows its tooltip:
   its description (buildings.md) in `TextDim` broken into lines of about 44 characters
   (`TipLine.Wrapped`), then its cost, or for a locked cell what it needs ("Needs Powered Mining
   research", and "Deep Mining needs Powered Mining" while that project's own prerequisite is not
@@ -304,7 +312,7 @@ ui-style.md. There is no text HUD; the screen holds:
      when its own draws or the daylight slow it, a Solar Array), `Warning` "+0" offline
      ("Offline: supplies no Power"); dim while switched off or supplying nothing; a Battery Bank's
      **charge** (the battery icon and "53%"; tooltip "3200 / 6000, charging", or "discharging" in
-     `Warning`, "full", "holding"); the **fuel burning** in a burner (the fuel's icon and "22 s";
+     `Warning`, "full", "holding", then "; gives up to 50 at a time" from `StoreRate`); the **fuel burning** in a burner (the fuel's icon and "22 s";
      tooltip "Coal, 22 s left", and on a building that makes things the fuel's boost, "Coal, 22 s
      left, +30% speed"; no entry while nothing burns); **Speed** (the `speed` gauge icon, not on a
      storage building or hub, and only while its speed is not exactly 100%; buildings.md,
@@ -423,7 +431,8 @@ ui-style.md. There is no text HUD; the screen holds:
   work" for anything else, for the spot (`WouldBeOnline`), for each
   capacity type the building draws or supplies, that and the network's figure with it added when
   the spot is online ("Draws 2 Sand: Sand 4 / 2", "Supplies 16 Water: Water 2 / 20", colored by the
-  state that would give), and the dim hint "R rotate   Esc cancel". Outside build mode the same tooltip names the truck nearest the
+  state that would give), for a building that stores Power "Stores 6000 Power, gives up to 50 at a
+  time" (`StoreCapacity`, `StoreRate`), and the dim hint "R rotate   Esc cancel". Outside build mode the same tooltip names the truck nearest the
   pointer (within 28 pixels of its middle): "Truck" in the accent color over its state, or, with
   no truck there, an empty worked-out cell under the pointer ("Worked-out Crude Oil"). The ghost of
   a Forester snaps (`SnapAnchor`) to map cells. Field outlines and the hover outline fit a

@@ -173,7 +173,8 @@ public sealed class ScenarioCommand
                     int? seed = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("seed", out JsonElement sd)
                         ? (int)Number(sd, "seed")
                         : null;
-                    return e => e.NewGame(seed);
+                    bool trainer = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("trainer", out JsonElement tr) && tr.GetBoolean();
+                    return e => e.NewGame(seed, trainer);
                 }
             case "saveGame":
                 {

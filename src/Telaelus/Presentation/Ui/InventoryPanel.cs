@@ -32,17 +32,21 @@ public partial class InventoryPanel : Dialog
     private ArrowPicker _picker = null!;
     private int _choice;
 
-    private sealed record Row(PanelContainer Panel, TextureRect Icon, Label Label, Button Pin);
+    private sealed record Row(PanelContainer Panel, TextureRect Icon, Label Label, IconToggle Pin);
 
     public override DialogKind Kind => DialogKind.Panel;
 
     public override string Id => "inventory";
 
-    /// <summary>The shown rows in display order (type, its label, amount, section, discovered, its own limit or null, pinned), for the snapshot.</summary>
-    public IEnumerable<(ResourceType Type, string Name, int Amount, string Section, bool Discovered, int? Limit, bool Pinned)> Rows =>
+    /// <summary>
+    /// The shown rows in display order (type, its label, amount, section, discovered, its own limit or
+    /// null, pinned, and its pin's tooltip or null when the row has no pin), for the snapshot.
+    /// </summary>
+    public IEnumerable<(ResourceType Type, string Name, int Amount, string Section, bool Discovered, int? Limit, bool Pinned, string? PinTip)> Rows =>
         Ordered(_choice)
             .Select(type => (type, _rows[type].Label.Text, HudOverlay.Whole(_sim, type), SectionId(Tier(type)), _sim.IsDiscovered(type),
-                HudOverlay.WholeLimit(_sim, type), _pins.IsPinned(type)));
+                HudOverlay.WholeLimit(_sim, type), _pins.IsPinned(type),
+                _rows[type].Pin.MouseFilter == MouseFilterEnum.Ignore ? null : _rows[type].Pin.Tip));
 
     /// <summary>The arrow picker's choice as shown ("Resources", "Tier 1"), for the snapshot.</summary>
     public string Choice => Label(_choice);
@@ -62,12 +66,13 @@ public partial class InventoryPanel : Dialog
 
     private static string Label(int tier) => tier == 0 ? "Resources" : BuildMenu.TierLabel(tier);
 
-    /// <summary>A tier's resources: discovered first, then undiscovered, each in table order.</summary>
+    /// <summary>A tier's resources: discovered first, then undiscovered, each by name.</summary>
     private IEnumerable<ResourceType> Ordered(int tier)
     {
         return Enum.GetValues<ResourceType>()
             .Where(type => Tier(type) == tier)
-            .OrderBy(type => _sim.IsDiscovered(type) ? 0 : 1);
+            .OrderBy(type => _sim.IsDiscovered(type) ? 0 : 1)
+            .ThenBy(type => ResourceDefs.For(type).Name, StringComparer.OrdinalIgnoreCase);
     }
 
     public void Initialize(Simulation sim, ResourceIcons icons, ResourcePins pins)
@@ -147,14 +152,15 @@ public partial class InventoryPanel : Dialog
         label.MouseFilter = MouseFilterEnum.Ignore;
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         line.AddChild(label);
-        var pin = new Button
+        var pin = new IconToggle(Host, "Unpin from the top bar", "Pin to the top bar", IconSize)
         {
             Name = "Pin",
-            Text = "Pin",
-            ToggleMode = true,
-            FocusMode = FocusModeEnum.None
+            OnColor = UiTheme.Accent,
+            OffHoverColor = UiTheme.Text,
+            OffTilt = Mathf.Pi / 4f,
+            DisabledTip = $"The top bar holds {ResourcePins.Max}: unpin one first",
+            SizeFlagsVertical = SizeFlags.ShrinkCenter
         };
-        pin.AddThemeFontSizeOverride("font_size", UiTheme.SmallSize);
         pin.Pressed += () => _pins.Toggle(type);
         line.AddChild(pin);
         Host.Register(Id + "/pin/" + type, pin);
@@ -199,11 +205,13 @@ public partial class InventoryPanel : Dialog
         row.Icon.Texture ??= _icons.For(type);
         bool discovered = _sim.IsDiscovered(type);
         bool pinned = _pins.IsPinned(type);
-        row.Pin.Visible = discovered && ResourcePins.CanPin(type);
-        row.Pin.SetPressedNoSignal(pinned);
-        row.Pin.Text = pinned ? "Pinned" : "Pin";
-        row.Pin.Disabled = !pinned && _pins.IsFull;
-        row.Pin.TooltipText = row.Pin.Disabled ? $"The top bar holds {ResourcePins.Max}: unpin one first" : "";
+        row.Pin.Picture ??= _icons.Icon("pin");
+        // A row with no pin keeps its space, so the rows line up.
+        bool canPin = discovered && ResourcePins.CanPin(type);
+        row.Pin.Modulate = canPin ? Colors.White : Colors.Transparent;
+        row.Pin.MouseFilter = canPin ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+        row.Pin.On = pinned;
+        row.Pin.Disabled = !canPin || (!pinned && _pins.IsFull);
         if (discovered)
         {
             row.Icon.Modulate = Colors.White;

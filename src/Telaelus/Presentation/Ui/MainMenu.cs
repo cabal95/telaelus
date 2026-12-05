@@ -25,6 +25,7 @@ public partial class MainMenu : Node
 
     public event Action? NewGameRequested;
     public event Action? DemoRequested;
+    public event Action? LearnToPlayRequested;
     public event Action? QuitRequested;
 
     /// <summary>Raised with a save's name to load (Continue loads the newest).</summary>
@@ -113,6 +114,7 @@ public partial class MainMenu : Node
         });
         continueButton.Visible = newest is not null;
         AddButton(column, "New Game", () => NewGameRequested?.Invoke());
+        AddButton(column, "Learn to Play", () => LearnToPlayRequested?.Invoke());
         Button load = AddButton(column, "Load Game", ShowLoad);
         load.Disabled = saves.Count == 0;
         Button demo = AddButton(column, "Demo", () => DemoRequested?.Invoke());

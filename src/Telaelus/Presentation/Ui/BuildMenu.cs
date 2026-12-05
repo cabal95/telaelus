@@ -38,6 +38,7 @@ public partial class BuildMenu : Dialog
     private ResourceIcons _icons = null!;
     private GridContainer _grid = null!;
     private SegmentedPicker _tierPicker = null!;
+    private Label _lockedNote = null!;
     private int _tier;
     private readonly Dictionary<LineTool, InfraCell> _infra = new();
     // Each building level's cell, by its id: the level's name without spaces ("DrillRig").
@@ -61,16 +62,26 @@ public partial class BuildMenu : Dialog
     /// <summary>The tier shown, 1 to 4 (for the snapshot).</summary>
     public int Tier => _tier;
 
-    /// <summary>The tier picker's cells (label, enabled, and never checked here), for the snapshot.</summary>
-    public IReadOnlyList<(string Label, bool Enabled, bool Checked)> TierCells => Enumerable.Range(0, ResourceDefs.MaxTier)
-        .Select(i => (TierLabel(i + 1), _tierPicker.IsEnabled(i), false))
+    /// <summary>The tier picker's cells (label, whether the tier is locked, and never checked here), for the snapshot.</summary>
+    public IReadOnlyList<(string Label, bool Locked, bool Checked)> TierCells => Enumerable.Range(0, ResourceDefs.MaxTier)
+        .Select(i => (TierLabel(i + 1), i + 1 > _sim.UnlockedTier, false))
         .ToList();
+
+    /// <summary>The warning shown over a locked tier's buildings, or null on an unlocked tier (for the snapshot).</summary>
+    public string? LockedNote => _lockedNote.Visible ? _lockedNote.Text : null;
 
     // The shown cells' keys: a LineTool's or BuildingType's name.
     private List<string> _order = new();
 
     /// <summary>"Tier 2".</summary>
     public static string TierLabel(int tier) => "Tier " + tier;
+
+    /// <summary>"Locked: unlocked by Steel Works research": the warning over a locked tier's buildings.</summary>
+    public static string LockedText(int tier)
+    {
+        string by = UnlockedBy(tier);
+        return "Locked: " + char.ToLowerInvariant(by[0]) + by[1..];
+    }
 
     /// <summary>"Unlocked by Steel Works research": the tooltip on a locked tier's cell.</summary>
     public static string UnlockedBy(int tier)
@@ -102,6 +113,10 @@ public partial class BuildMenu : Dialog
             Refresh();
         };
         Body.AddChild(_tierPicker);
+
+        _lockedNote = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Warning);
+        _lockedNote.HorizontalAlignment = HorizontalAlignment.Center;
+        Body.AddChild(_lockedNote);
 
         _grid = new GridContainer
         {
@@ -156,9 +171,14 @@ public partial class BuildMenu : Dialog
         for (int tier = 1; tier <= ResourceDefs.MaxTier; tier++)
         {
             bool unlocked = tier <= _sim.UnlockedTier;
-            _tierPicker.SetEnabled(tier - 1, unlocked, unlocked ? null : UnlockedBy(tier));
+            _tierPicker.SetDimmed(tier - 1, !unlocked, unlocked ? null : UnlockedBy(tier));
         }
         _tierPicker.Selected = _tier - 1;
+        _lockedNote.Visible = _tier > _sim.UnlockedTier;
+        if (_lockedNote.Visible)
+        {
+            _lockedNote.Text = LockedText(_tier);
+        }
 
         // A level whose research is not done still shows in its (open) tier, locked.
         var states = new Dictionary<string, BuildCellState>();

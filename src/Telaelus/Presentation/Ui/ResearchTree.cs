@@ -80,9 +80,9 @@ public partial class ResearchTree : Dialog
     public string HeaderText => _header.Text;
 
     /// <summary>Each card as shown (project, whether it shows running, its progress 0 to 1, selected, locked), for the snapshot.</summary>
-    public IEnumerable<(ResearchProject Project, bool Running, float Progress, bool Selected, bool Locked)> Cards =>
+    public IEnumerable<(ResearchProject Project, bool Running, float Progress, bool Selected, bool Locked, string Outline)> Cards =>
         ResearchDefs.All.Select(p => (p, _cards[p].Indicator.Visible, (float)_cards[p].Bar.Value, p == Selected,
-            _sim.StateOf(p) == ResearchState.Locked));
+            _sim.StateOf(p) == ResearchState.Locked, _cards[p].Outline));
 
     /// <summary>The drawer as shown (project, state, button text and whether enabled, fee, time, progress 0 to 1), for the snapshot.</summary>
     public (ResearchProject Project, string State, string Button, bool Enabled, string Fee, string Time, float Progress) DrawerShown =>
@@ -424,6 +424,9 @@ public partial class ResearchTree : Dialog
             GuiInput += OnInput;
         }
 
+        /// <summary>What the outline shows: "running" (Accent), "complete" (Good), "selected" (Text), or "none".</summary>
+        public string Outline { get; private set; } = "none";
+
         public void Refresh()
         {
             Simulation sim = _tree._sim;
@@ -436,8 +439,10 @@ public partial class ResearchTree : Dialog
             Modulate = state == ResearchState.Locked ? new Color(1f, 1f, 1f, 0.5f) : Colors.White;
             bool selected = _tree.Selected == _project;
             _style.BgColor = selected ? UiTheme.CellHover : UiTheme.Cell;
-            _style.BorderColor = running ? UiTheme.Accent : UiTheme.Text;
-            _style.SetBorderWidthAll(selected || running ? UiTheme.OutlineWidth : 0);
+            bool complete = state == ResearchState.Complete;
+            Outline = running ? "running" : complete ? "complete" : selected ? "selected" : "none";
+            _style.BorderColor = running ? UiTheme.Accent : complete ? UiTheme.Good : UiTheme.Text;
+            _style.SetBorderWidthAll(Outline == "none" ? 0 : UiTheme.OutlineWidth);
         }
 
         private void OnInput(InputEvent @event)

@@ -80,6 +80,9 @@ public partial class GameRoot : Node3D
 
     /// <summary>Whether this new game asks "Learn to play?" once it opens (the first New Game on a machine).</summary>
     public bool AskTrainer { get; set; }
+
+    /// <summary>Whether a new game starts the trainer at once, without asking (the main menu's Learn to Play).</summary>
+    public bool StartTrainer { get; set; }
     public InventoryPanel Inventory => _inventory;
     public ResearchTree ResearchTree => _researchTree;
     public FieldDetail FieldDetail => _fieldDetail;
@@ -140,7 +143,16 @@ public partial class GameRoot : Node3D
         {
             PinDiscovered(fresh: false);
         }
-        if (_save is null && AskTrainer)
+        if (_save is null && StartTrainer)
+        {
+            // Learn to Play answers the first New Game's question too.
+            if (!UserSettings.TestRun)
+            {
+                UserSettings.TrainerAsked = true;
+            }
+            _trainer.Start();
+        }
+        else if (_save is null && AskTrainer)
         {
             UserSettings.TrainerAsked = true;
             AskStartTrainer();
@@ -246,7 +258,7 @@ public partial class GameRoot : Node3D
 
     private void AskStopTrainer()
     {
-        _choice.Ask("Trainer", "Stop the trainer? The game menu's Trainer starts it again.",
+        _choice.Ask("Trainer", "Stop the trainer? Learn to Play on the main menu starts it again.",
             "Stop", _trainer.Stop, "Keep going", () => { });
     }
 
@@ -788,11 +800,6 @@ public partial class GameRoot : Node3D
         _gameMenu.SaveRequested += () => _dialogs.Open(_saveDialog);
         _gameMenu.LoadRequested += () => _dialogs.Open(_loadDialog);
         _gameMenu.MainMenuRequested += () => App.ReturnToMenu();
-        _gameMenu.TrainerRequested += () =>
-        {
-            _dialogs.Close(_gameMenu);
-            _trainer.Start();
-        };
         _gameMenu.QuitRequested += () => GetTree().Quit();
         _saveDialog.SaveRequested += name =>
         {

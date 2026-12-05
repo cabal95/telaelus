@@ -289,7 +289,7 @@
       }
     },
     "newGame": {
-      "description": "Go into a new game whatever the current state: from the main menu it starts one, in a game it replaces it. The seed defaults to the scenario seed (1). The next command runs a frame later.",
+      "description": "Go into a new game whatever the current state: from the main menu it starts one, in a game it replaces it. The seed defaults to the scenario seed (1); trainer starts the trainer as Learn to Play does. The next command runs a frame later.",
       "type": "object",
       "required": ["newGame"],
       "additionalProperties": false,
@@ -298,7 +298,8 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "seed": { "type": "integer" }
+            "seed": { "type": "integer" },
+            "trainer": { "type": "boolean", "description": "Start the trainer at once from its first step, as the main menu's Learn to Play does." }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

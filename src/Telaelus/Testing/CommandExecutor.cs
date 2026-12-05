@@ -371,11 +371,15 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
-    /// <summary>Goes into a new game whatever the current state (from the menu, or replacing the game in play); the next command runs a frame later.</summary>
-    public StepOutcome NewGame(int? seed)
+    /// <summary>
+    /// Goes into a new game whatever the current state (from the menu, or replacing the game in play),
+    /// with the trainer running as the main menu's Learn to Play starts it when <paramref name="trainer"/>;
+    /// the next command runs a frame later.
+    /// </summary>
+    public StepOutcome NewGame(int? seed, bool trainer = false)
     {
         ClearInput();
-        _app.NewGame(seed ?? AppRoot.ScenarioSeed);
+        _app.NewGame(seed ?? AppRoot.ScenarioSeed, trainer);
         _waitFrames = 1;
         return StepOutcome.Ok;
     }
