@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Telaelus.Bots.Planning;
+using Telaelus.Bots.Run;
 using Telaelus.Sim;
 
 namespace Telaelus.Bots;
 
 /// <summary>
-/// Engine-free tools that plan and (later) play the game to test balance. Commands:
-/// <c>bom</c> prints what a goal costs, worked out from the definitions alone.
+/// Engine-free tools that plan and play the game to test balance. Commands: <c>bom</c> prints what
+/// a goal costs, worked out from the definitions alone; <c>run</c> plays the game headless with
+/// bots, many at once, and writes a report per run and a summary.
 /// </summary>
 public static class Program
 {
@@ -18,7 +22,14 @@ public static class Program
         + "      What a goal costs: buildings, research, items, and raw resources.\n"
         + "      --goal    launch (default), tier:<n>, item:<resource>:<count>, building:<type>[:<level>]\n"
         + "      --prefer  a resource to pick wherever it is an option (\"Charcoal\"); repeatable\n"
-        + "      --json    print JSON instead of Markdown";
+        + "      --json    print JSON instead of Markdown\n"
+        + "  run [--seeds <list>] [--bot-seeds <list>] [--goal <goal>] [--label <name>] [--max-hours <h>]\n"
+        + "      [--threads <n>] [--timeline] [--out <dir>]\n"
+        + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
+        + "      Writes runs/<world>-<bot>.json, summary.json, and summary.md to --out\n"
+        + "      (default test-output/bots/<timestamp>-<label>/).\n"
+        + "  explored --save <name or path>\n"
+        + "      How much of the world a save has explored, measured the same way as a run's report.";
 
     public static int Main(string[] args)
     {
@@ -31,10 +42,49 @@ public static class Program
         {
             case "bom":
                 return Bom(args[1..]);
+            case "run":
+                return RunBots(args[1..]);
+            case "explored":
+                return Explored(args[1..]);
             default:
                 Console.Error.WriteLine(Usage);
                 return 2;
         }
+    }
+
+    private static int Explored(string[] args)
+    {
+        if (args.Length != 2 || args[0] != "--save")
+        {
+            Console.Error.WriteLine(Usage);
+            return 2;
+        }
+        string path = ResolveSave(args[1]);
+        SaveFile file = SaveFormat.Read(File.ReadAllBytes(path));
+        Simulation sim = Simulation.FromSave(file.Sim);
+        Console.WriteLine($"Save: {path}");
+        foreach (string line in Exploration.Lines(Exploration.Measure(sim)))
+        {
+            Console.WriteLine(line);
+        }
+        return 0;
+    }
+
+    /// <summary>A save path as given, or a save name looked up in the game's saves folder.</summary>
+    private static string ResolveSave(string save)
+    {
+        if (File.Exists(save))
+        {
+            return save;
+        }
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Godot", "app_userdata", "Telaelus", "saves");
+        string named = Path.Combine(folder, save.EndsWith(".save", StringComparison.OrdinalIgnoreCase) ? save : save + ".save");
+        if (File.Exists(named))
+        {
+            return named;
+        }
+        throw new FileNotFoundException($"No save at {save} or {named}");
     }
 
     private static int Bom(string[] args)
@@ -75,6 +125,79 @@ public static class Program
         BillOfMaterials bom = BillOfMaterials.For(goal, new InputPreferences(preferred));
         Console.WriteLine(json ? BomReport.Json(bom) : BomReport.Markdown(bom));
         return 0;
+    }
+
+    private static int RunBots(string[] args)
+    {
+        Goal goal = new LaunchGoal();
+        IReadOnlyList<int> seeds = SeedList.Parse("1-24");
+        IReadOnlyList<int> botSeeds = SeedList.Parse("1");
+        string label = "run";
+        double maxHours = 10;
+        int threads = Environment.ProcessorCount;
+        bool timeline = false;
+        string? outDir = null;
+        try
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                string value = i + 1 < args.Length ? args[i + 1] : "";
+                switch (args[i])
+                {
+                    case "--seeds":
+                        seeds = SeedList.Parse(value);
+                        i++;
+                        break;
+                    case "--bot-seeds":
+                        botSeeds = SeedList.Parse(value);
+                        i++;
+                        break;
+                    case "--goal":
+                        goal = Goal.Parse(value);
+                        i++;
+                        break;
+                    case "--label":
+                        label = value.Length > 0 && value.All(c => char.IsLetterOrDigit(c) || c is '-' or '_')
+                            ? value
+                            : throw new FormatException($"Bad label \"{value}\": use letters, digits, - and _.");
+                        i++;
+                        break;
+                    case "--max-hours":
+                        maxHours = double.TryParse(value, out double hours) && hours > 0
+                            ? hours
+                            : throw new FormatException($"Bad --max-hours \"{value}\".");
+                        i++;
+                        break;
+                    case "--threads":
+                        threads = int.TryParse(value, out int n) && n > 0 ? n : throw new FormatException($"Bad --threads \"{value}\".");
+                        i++;
+                        break;
+                    case "--timeline":
+                        timeline = true;
+                        break;
+                    case "--out":
+                        outDir = value.Length > 0 ? value : throw new FormatException("--out needs a folder.");
+                        i++;
+                        break;
+                    default:
+                        Console.Error.WriteLine(Usage);
+                        return 2;
+                }
+            }
+        }
+        catch (FormatException error)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 2;
+        }
+
+        string root = Runner.RepoRoot();
+        string dir = outDir is null
+            ? Path.Combine(root, "test-output", "bots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{label}")
+            : Path.GetFullPath(outDir, root);
+        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, timeline, dir);
+        IReadOnlyList<RunReport> reports = Runner.RunAll(options, Console.Out);
+        return reports.Any(r => r.Outcome == RunOutcome.Crashed) ? 1 : 0;
     }
 
     /// <summary>A resource that is an option somewhere: an alternative recipe input or a fuel.</summary>

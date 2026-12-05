@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Telaelus.Bots.Planning;
+using Telaelus.Sim;
+
+namespace Telaelus.Bots.Bot;
+
+/// <summary>
+/// Capacity shortfalls. For each capacity type in a Blackout, or a Brownout past its tolerance:
+/// fix a supply that fell (fuel, network) rather than build; shed idle load (switching off idle
+/// consumers nothing current needs); build supply when shedding cannot help or keeps recurring.
+/// Switched-off buildings are switched back on when they are needed and the type has room.
+/// </summary>
+public sealed partial class PlannerBot
+{
+    private readonly List<(int Id, CapacityType Type)> _shed = new();
+    private readonly Dictionary<CapacityType, List<double>> _shedTimes = new();
+    private readonly double?[] _shortSince;
+    private readonly float[] _lastSupply;
+
+    private void CapacityNeed()
+    {
+        SwitchBackOn();
+        foreach (CapacityType type in Simulation.CapacityTypes)
+        {
+            int off = _shed.Count(s => s.Type == type);
+            if (off > 0)
+            {
+                _context.Recorder.SwitchedOff(type, off * Settings.ThinkSeconds);
+            }
+            CapacityReading reading = Sim.Capacity(type);
+            int t = (int)type;
+            if (reading.State == CapacityState.Normal)
+            {
+                _shortSince[t] = null;
+                _lastSupply[t] = reading.Supply;
+                continue;
+            }
+            if (_shortSince[t] is null)
+            {
+                _shortSince[t] = _context.Time;
+                _context.Recorder.Shortfall(type, supplyFell: reading.Supply < _lastSupply[t] - 0.01f);
+            }
+            if (FixSupply(type))
+            {
+                continue;
+            }
+            if (ShedsInWindow(type) < Settings.ShedLimit && ShedCandidate(type) is Building idle)
+            {
+                if (_context.Act("switch off", $"{idle.Def.Name} #{idle.Id} ({type})", () => Sim.SetBuildingEnabled(idle.Id, false)))
+                {
+                    _shed.Add((idle.Id, type));
+                    ShedTimesOf(type).Add(_context.Time);
+                    _context.Recorder.Shed(type);
+                }
+                continue;
+            }
+            if (reading.State == CapacityState.Brownout && _context.Time - _shortSince[t]!.Value < Settings.BrownoutToleranceMinutes * 60)
+            {
+                continue;
+            }
+            BuildProvider(type, forShortfall: true, null);
+        }
+    }
+
+    /// <summary>A supply problem: a rested burner is switched back on, a provider waiting for fuel gets fuel, one offline gets the network back. True when one was found.</summary>
+    private bool FixSupply(CapacityType type)
+    {
+        if (WakeRested(type))
+        {
+            return true;
+        }
+        foreach (Building provider in Sim.Buildings.Where(b => b.Enabled && b.Def.Supply(type) > 0f).OrderBy(b => b.Id))
+        {
+            BuildingStatus status = Sim.BuildingStatusOf(provider);
+            if (status.IdleReason == "Waiting for fuel")
+            {
+                DemandFuel(provider.Def, waiting: true);
+                CollectFuelByHand(provider.Def);
+                return true;
+            }
+            if (!provider.Online)
+            {
+                ExtendNetwork(provider.Position);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Walks to a collector's buffer holding a fuel the burner takes, to collect it by hand.</summary>
+    private void CollectFuelByHand(BuildingDef burner)
+    {
+        Building? holder = Sim.Buildings
+            .Where(b => b.Def.IsCollector && !Skipped(b) && burner.Fuels.Any(f => b.Output.GetValueOrDefault(f) >= 1f))
+            .OrderBy(b => b.Position.DistanceTo(Sim.Player.Position))
+            .ThenBy(b => b.Id)
+            .FirstOrDefault();
+        if (holder is not null)
+        {
+            Claim(new CollectTask(holder));
+        }
+    }
+
+    private List<double> ShedTimesOf(CapacityType type)
+    {
+        if (!_shedTimes.TryGetValue(type, out List<double>? times))
+        {
+            times = new List<double>();
+            _shedTimes[type] = times;
+        }
+        return times;
+    }
+
+    private int ShedsInWindow(CapacityType type)
+    {
+        double since = _context.Time - Settings.ShedWindowMinutes * 60;
+        return ShedTimesOf(type).Count(time => time >= since);
+    }
+
+    /// <summary>
+    /// The next consumer of a type to switch off: switched on, online, idle (or a collector of only
+    /// Plenty resources), never a provider, hub, store, or Depot, and not needed now. A Research Lab
+    /// with no project comes first, then the latest plan step a building serves, then by id.
+    /// </summary>
+    private Building? ShedCandidate(CapacityType type)
+    {
+        return Sim.Buildings
+            .Where(b => b.Enabled && b.Online && b.Def.Draw(type) > 0f && !b.Def.IsProvider && !b.Def.IsHub
+                && b.Def.Storage == StorageRole.None && b.Def.TruckSlots == 0
+                && (Sim.BuildingStatusOf(b).State == BuildingState.Idle || CollectsOnlyPlenty(b))
+                && !IsNeeded(b))
+            .OrderBy(b => b.Def.Researches && Sim.ActiveResearch is null ? 0 : 1)
+            .ThenByDescending(StepServed)
+            .ThenBy(b => b.Id)
+            .FirstOrDefault();
+    }
+
+    private bool CollectsOnlyPlenty(Building building)
+    {
+        if (!building.Def.IsCollector)
+        {
+            return false;
+        }
+        IEnumerable<ResourceType> types = building.CurrentField is ResourceField field
+            ? new[]
+            {
+                field.Type
+            }
+            : building.Def.Works;
+        return types.All(IsPlenty);
+    }
+
+    private int StepServed(Building building)
+    {
+        PlanStep? step = _plan.Steps.FirstOrDefault(s => s.Building is BuildingKey key && key.Type == building.Type && key.Level == building.Level);
+        return step?.Index ?? _plan.Steps.Count;
+    }
+
+    /// <summary>Whether a building is needed now: a lab with research to do, a maker or extractor of something short.</summary>
+    private bool IsNeeded(Building building)
+    {
+        if (building.Def.Researches)
+        {
+            return Sim.ActiveResearch is not null
+                || _plan.Steps.Any(s => s.Project is ResearchProject p && !_done[s.Index] && Sim.CanStartResearch(p));
+        }
+        if (building.Def.IsExtractor)
+        {
+            return building.Def.Works.Any(r => WaitedOn(r) && ExtractorsOf(r).Any(b => b.Id == building.Id));
+        }
+        return building.Recipes.Any(recipe => WaitedOn(recipe.Outputs[0].Type) && !CollectsOnlyPlenty(building));
+    }
+
+    /// <summary>Switches a building the bot switched off back on once it is needed and its draws fit, building supply for a draw that does not.</summary>
+    private void SwitchBackOn()
+    {
+        _shed.RemoveAll(entry => Sim.BuildingById(entry.Id) is not Building b || b.Enabled);
+        foreach ((int id, CapacityType _) in _shed.ToList())
+        {
+            Building building = Sim.BuildingById(id)!;
+            if (!IsNeeded(building))
+            {
+                continue;
+            }
+            // Switched off, its draw counts as no demand, so no shortfall would ever build the supply it needs.
+            if (building.Def.Draws.OrderBy(pair => pair.Key).FirstOrDefault(pair => !CapacityFits(pair.Key, pair.Value)) is { Value: > 0f } unfit)
+            {
+                BuildProvider(unfit.Key, forShortfall: false, null);
+                return;
+            }
+            if (_context.Act("switch on", $"{building.Def.Name} #{id}", () => Sim.SetBuildingEnabled(id, true)))
+            {
+                _shed.RemoveAll(entry => entry.Id == id);
+            }
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Whether a new draw fits a type with headroom: the nominal supply of the switched-on, online
+    /// providers, less what the switched-on, online consumers draw and the new draw, keeps the
+    /// headroom fraction of the supply free.
+    /// </summary>
+    private bool CapacityFits(CapacityType type, float draw)
+    {
+        if (draw <= 0f)
+        {
+            return true;
+        }
+        float supply = 0f;
+        float demand = 0f;
+        foreach (Building building in Sim.Buildings)
+        {
+            if (building.Enabled && building.Online)
+            {
+                supply += building.Def.Supply(type);
+                demand += building.Def.Draw(type);
+            }
+        }
+        return supply > 0f && supply - demand - draw >= Settings.HeadroomFraction * supply - 0.001f;
+    }
+
+    private const double RiverCheckSeconds = 60;
+    private const float RiverSearchRadius = 80f;
+
+    private double _riverCheckedAt = double.NegativeInfinity;
+    private bool _riverSpot;
+
+    /// <summary>Whether an explored spot across a straight river would take a Water Wheel, checked at most once a minute.</summary>
+    private bool RiverSpotKnown()
+    {
+        if (_context.Time - _riverCheckedAt >= RiverCheckSeconds)
+        {
+            _riverCheckedAt = _context.Time;
+            _riverSpot = Placement.Find(Sim, _context.Random, BuildingType.WaterWheel, Hq.Position, RiverSearchRadius, requireOnline: false) is not null;
+        }
+        return _riverSpot;
+    }
+
+    /// <summary>
+    /// Builds a provider of a type (fueling or reconnecting an existing one comes first): for Power a
+    /// Water Wheel when an explored river takes one, else the Burner Generator; the Water Pump beside water, the Sand Collector on sand (a Rock Crusher
+    /// once tier 2 is open and no sand is known).
+    /// </summary>
+    private void BuildProvider(CapacityType type, bool forShortfall, BuildingKey? key)
+    {
+        if (FixSupply(type))
+        {
+            return;
+        }
+        BuildingKey provider = key ?? Makers.ProviderOf(type);
+        if (key is null && type == CapacityType.Sand && !Sim.IsDiscovered(ResourceType.Sand) && Sim.UnlockedTier >= 2)
+        {
+            provider = new BuildingKey(BuildingType.RockCrusher, 1);
+        }
+        // Power that burns nothing comes first, as players build it: a Water Wheel wherever an explored river allows one.
+        if (key is null && type == CapacityType.Power && RiverSpotKnown())
+        {
+            provider = new BuildingKey(BuildingType.WaterWheel, 1);
+        }
+        if (Build(provider, null, $"supplies {type}") == BuildResult.Placed)
+        {
+            _context.Recorder.ProviderBuilt(type, forShortfall);
+        }
+    }
+}

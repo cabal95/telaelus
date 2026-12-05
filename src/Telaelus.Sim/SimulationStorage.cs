@@ -20,10 +20,11 @@ public sealed partial class Simulation
     public static float StorageAdded(Building building, ResourceType type)
     {
         ResourceStorage storage = ResourceDefs.For(type).Storage;
-        if (!storage.IsPerType)
-        {
-            return 0f;
-        }
+        return storage.IsPerType ? StorageAdded(building, type, storage) : 0f;
+    }
+
+    private static float StorageAdded(Building building, ResourceType type, ResourceStorage storage)
+    {
         return building.Def.Storage switch
         {
             StorageRole.Hq => storage.HqBase,
@@ -36,7 +37,8 @@ public sealed partial class Simulation
     /// <summary>A per-type resource's limit; infinite for Cargo resources (see <see cref="CargoPool"/>) and unlimited ones.</summary>
     public float StorageLimit(ResourceType type)
     {
-        if (!ResourceDefs.For(type).Storage.IsPerType)
+        ResourceStorage storage = ResourceDefs.For(type).Storage;
+        if (!storage.IsPerType)
         {
             return float.PositiveInfinity;
         }
@@ -45,7 +47,7 @@ public sealed partial class Simulation
         {
             if (building.Online)
             {
-                limit += StorageAdded(building, type);
+                limit += StorageAdded(building, type, storage);
             }
         }
         return limit;

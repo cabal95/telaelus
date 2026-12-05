@@ -158,7 +158,8 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 
 - `DistanceToField(point, field)` is the distance from a point to the nearest point of the field's
   map-cell square (0 inside). `FieldsInRange(point, radius, types)` returns the non-depleted fields
-  of any of the given types (or of one type) within a radius by that measure.
+  of any of the given types (or of one type) within a radius by that measure, in id order; a radius
+  covering fewer map cells than there are fields looks up only those cells.
 
 ### Selecting a field
 

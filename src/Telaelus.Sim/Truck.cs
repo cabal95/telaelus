@@ -66,7 +66,7 @@ public static class TruckDefs
 /// <summary>
 /// A Depot's truck: it drives a collector's buffer to the HQ on its own (see
 /// Simulation.StepTrucks). Trucks are units, not buildings: they occupy no cells and pass through
-/// the player and each other.
+/// the player and each other, though nothing can be placed on the cell one stands on.
 /// </summary>
 public sealed class Truck
 {

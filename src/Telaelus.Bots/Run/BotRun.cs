@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Telaelus.Bots.Bot;
+using Telaelus.Sim;
+
+namespace Telaelus.Bots.Run;
+
+/// <summary>What one run plays: the goal, the seeds, the limits, and the label it is filed under.</summary>
+public sealed record RunSpec(
+    Goal Goal,
+    int WorldSeed,
+    int BotSeed,
+    string Label = "run",
+    double MaxHours = 10,
+    bool Timeline = false,
+    string Commit = "unknown")
+{
+    public BotSettings Settings { get; init; } = new();
+}
+
+/// <summary>
+/// One run: makes the world, then steps it at the game's fixed step, calling the bot every think,
+/// until the goal is met (Reached), the plan stops moving (Stalled), time runs out (Timeout), or
+/// something throws (Crashed).
+/// </summary>
+public static class BotRun
+{
+    public const double StepSeconds = 1.0 / 30.0;
+
+    /// <summary>A run on the Starter planet generated from the world seed, as New Game makes it.</summary>
+    public static RunReport Play(RunSpec spec)
+    {
+        return Play(spec, () => new Simulation(WorldSettings.Generated(spec.WorldSeed)));
+    }
+
+    /// <summary>A run on a world the caller makes (tests hand in one prepared with the sim's debug tools).</summary>
+    public static RunReport Play(RunSpec spec, Func<Simulation> world)
+    {
+        var watch = Stopwatch.StartNew();
+        var random = new BotRandom(spec.BotSeed);
+        BotSettings settings = spec.Settings.Drawn(random);
+        var recorder = new RunRecorder(spec.Timeline);
+        var header = new RunHeader(spec.Label, spec.Goal.ToString(), spec.WorldSeed, spec.BotSeed, spec.Commit, settings);
+        PlannerBot? bot = null;
+        Simulation? sim = null;
+        // The reason held longest since plan progress last moved: the last think's reason alone can be a passing dip.
+        var blockerSeconds = new Dictionary<string, double>();
+        try
+        {
+            sim = world();
+            var context = new BotContext(sim, recorder, settings, random);
+            bot = new PlannerBot(spec.Goal, context);
+            int stepsPerThink = Math.Max(1, (int)Math.Round(settings.ThinkSeconds / StepSeconds));
+            double limit = spec.MaxHours * 3600;
+            double time = 0;
+            int lastProgress = -1;
+            int lastExplored = -1;
+            float lastResearch = -1f;
+            double progressAt = 0;
+            int blockersProgress = -1;
+            while (true)
+            {
+                context.Time = time;
+                recorder.Now = time;
+                context.ActionsLeft = settings.ActionsPerThink;
+                bot.Think(context);
+                recorder.Sample(sim, settings.ThinkSeconds, bot.Progress);
+                if (bot.Progress != blockersProgress)
+                {
+                    blockersProgress = bot.Progress;
+                    blockerSeconds.Clear();
+                }
+                if (bot.Blocker is string blocker)
+                {
+                    blockerSeconds[blocker] = blockerSeconds.GetValueOrDefault(blocker) + settings.ThinkSeconds;
+                }
+                for (int i = 0; i < stepsPerThink; i++)
+                {
+                    sim.Step(StepSeconds);
+                }
+                time += settings.ThinkSeconds;
+                recorder.Now = time;
+                if (spec.Goal.IsMet(sim))
+                {
+                    recorder.Milestone("Goal met", spec.Goal.ToString());
+                    return Finish(RunOutcome.Reached, null);
+                }
+                // Exploring new ground and running research count as progress: a search for a far
+                // deposit or a long research on one lab is not a stall.
+                float research = sim.ActiveResearch is ResearchProject project ? sim.ResearchProgress(project) : 0f;
+                if (bot.Progress != lastProgress || sim.ExploredCount != lastExplored || research != lastResearch)
+                {
+                    lastProgress = bot.Progress;
+                    lastExplored = sim.ExploredCount;
+                    lastResearch = research;
+                    progressAt = time;
+                }
+                if (time - Math.Max(progressAt, recorder.LastMilestone) >= settings.StallMinutes * 60)
+                {
+                    return Finish(RunOutcome.Stalled, null);
+                }
+                if (time >= limit)
+                {
+                    return Finish(RunOutcome.Timeout, null);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            return Finish(RunOutcome.Crashed, error.ToString());
+        }
+
+        RunReport Finish(RunOutcome outcome, string? crash)
+        {
+            ExplorationMetrics? exploration = sim is not null && crash is null
+                ? Exploration.Measure(sim, recorder.CellsOverTime, recorder.ExploringSeconds)
+                : null;
+            return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, LongestBlocker() ?? (outcome == RunOutcome.Stalled ? "unknown" : null),
+                crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Preferred ?? Array.Empty<ResourceType>(), exploration);
+        }
+
+        string? LongestBlocker()
+        {
+            return blockerSeconds.Count == 0
+                ? bot?.Blocker
+                : blockerSeconds.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key, StringComparer.Ordinal).First().Key;
+        }
+    }
+}

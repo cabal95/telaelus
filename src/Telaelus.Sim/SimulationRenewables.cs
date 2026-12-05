@@ -21,13 +21,12 @@ public sealed partial class Simulation
     // ---- Placement -------------------------------------------------------
 
     /// <summary>
-    /// The footprint's cells pass the standard rule (in bounds, explored, free, buildable, not the
-    /// player's), with no field on them other than <paramref name="allowed"/>. A building on a
+    /// The footprint's cells pass the standard rule (in bounds, explored, free, buildable, no player
+    /// or truck on it), with no field on them other than <paramref name="allowed"/>. A building on a
     /// motherlode stands on the motherlode, so its cells need only be walkable ground.
     /// </summary>
     private bool CellsFree(BuildingDef def, int anchorX, int anchorZ, Facing facing, ResourceField? allowed, Func<int, int, bool>? also = null)
     {
-        (int playerX, int playerZ) = CellAt(Player.Position.X, Player.Position.Z);
         (int width, int depth) = def.Footprint(facing);
         for (int x = anchorX; x < anchorX + width; x++)
         {
@@ -38,7 +37,7 @@ public sealed partial class Simulation
                     ? TerrainDefs.For(TerrainAt(x, z)).Walkable && !FeatureBlocks(x, z)
                     : IsBuildable(x, z);
                 if (!InBounds(x, z) || !IsExplored(MapCellOf(x), MapCellOf(z)) || _occupied.Contains((x, z)) || !ground
-                    || (field is not null && !ReferenceEquals(field, allowed)) || (x == playerX && z == playerZ)
+                    || (field is not null && !ReferenceEquals(field, allowed)) || UnitOn(x, z)
                     || (also is not null && !also(x, z)))
                 {
                     return false;

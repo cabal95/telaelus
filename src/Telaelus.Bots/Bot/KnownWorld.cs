@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Telaelus.Sim;
+
+namespace Telaelus.Bots.Bot;
+
+/// <summary>
+/// What the player has seen, kept up to date from the sim's reveal events rather than searched
+/// for: per deposit, the fields in an explored map cell sorted by distance from the HQ, the
+/// explored Sand map cells the same way, and the frontier (unexplored in-bounds map cells next to
+/// an explored one). A world without fog has no
+/// reveal events and no frontier, so its fields are re-read whenever the field count changes.
+/// </summary>
+public sealed class KnownWorld
+{
+    private readonly Simulation _sim;
+    private readonly Vector3 _home;
+    private readonly Dictionary<ResourceType, List<(float Distance, ResourceField Field)>> _fields = new();
+    private readonly HashSet<int> _known = new();
+    private readonly HashSet<(int X, int Z)> _frontier = new();
+    private readonly List<(float Distance, int X, int Z)> _sand = new();
+    private int _syncedCount = -1;
+
+    public KnownWorld(Simulation sim, Vector3 home)
+    {
+        _sim = sim;
+        _home = home;
+        if (!sim.World.Fog)
+        {
+            return;
+        }
+        sim.CellsRevealed += Revealed;
+        if (sim.ExploredBounds is (int minX, int minZ, int maxX, int maxZ))
+        {
+            var explored = new List<(int, int)>();
+            for (int x = minX; x <= maxX; x++)
+            {
+                for (int z = minZ; z <= maxZ; z++)
+                {
+                    if (sim.IsExplored(x, z))
+                    {
+                        explored.Add((x, z));
+                    }
+                }
+            }
+            Revealed(explored);
+        }
+    }
+
+    public IReadOnlyCollection<(int X, int Z)> Frontier => _frontier;
+
+    /// <summary>Explored Sand map cells, nearest the HQ first (in a world with fog).</summary>
+    public IReadOnlyList<(float Distance, int X, int Z)> Sand => _sand;
+
+    /// <summary>The known fields of a deposit, nearest the HQ first (ties by id), with worked-out ones dropped; growing ones stay.</summary>
+    public IReadOnlyList<(float Distance, ResourceField Field)> Fields(ResourceType type)
+    {
+        if (!_sim.World.Fog && _syncedCount != _sim.Fields.Count)
+        {
+            _syncedCount = _sim.Fields.Count;
+            foreach (ResourceField field in _sim.Fields)
+            {
+                Know(field);
+            }
+        }
+        if (!_fields.TryGetValue(type, out List<(float Distance, ResourceField Field)>? list))
+        {
+            return Array.Empty<(float, ResourceField)>();
+        }
+        list.RemoveAll(entry => entry.Field.Depleted);
+        return list;
+    }
+
+    private void Revealed(IReadOnlyList<(int MapX, int MapZ)> cells)
+    {
+        foreach ((int x, int z) in cells)
+        {
+            _frontier.Remove((x, z));
+            AddFrontier(x + 1, z);
+            AddFrontier(x - 1, z);
+            AddFrontier(x, z + 1);
+            AddFrontier(x, z - 1);
+            if (_sim.FieldAt(x * Simulation.FineCellsPerMapCell, z * Simulation.FineCellsPerMapCell) is ResourceField field)
+            {
+                Know(field);
+            }
+            if (_sim.MapTerrainAt(x, z) == TerrainType.Sand)
+            {
+                Vector3 center = Simulation.MapCellCenter(x, z);
+                var entry = (center.DistanceTo(_home), x, z);
+                int index = _sand.BinarySearch(entry);
+                _sand.Insert(index < 0 ? ~index : index, entry);
+            }
+        }
+    }
+
+    private void AddFrontier(int x, int z)
+    {
+        if (_sim.MapInBounds(x, z) && !_sim.IsExplored(x, z))
+        {
+            _frontier.Add((x, z));
+        }
+    }
+
+    private void Know(ResourceField field)
+    {
+        if (field.IsMotherlode || field.Depleted || !_known.Add(field.Id))
+        {
+            return;
+        }
+        if (!_fields.TryGetValue(field.Type, out List<(float Distance, ResourceField Field)>? list))
+        {
+            list = new List<(float, ResourceField)>();
+            _fields[field.Type] = list;
+        }
+        var entry = (Simulation.DistanceToField(_home, field), field);
+        int index = list.BinarySearch(entry, Comparer<(float Distance, ResourceField Field)>.Create(
+            (a, b) => (a.Distance, a.Field.Id).CompareTo((b.Distance, b.Field.Id))));
+        list.Insert(index < 0 ? ~index : index, entry);
+    }
+}

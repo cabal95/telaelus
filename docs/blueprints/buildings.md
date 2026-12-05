@@ -162,9 +162,10 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   bounds, explored (fog of war, simulation.md), buildable (`IsBuildable`: Grass, Sand, Snow, or Rock with no blocking feature, so a
   river bank is buildable but its channel and a mountain are not; see terrain.md), unoccupied,
   and not covered by a resource field, and no unit is inside the
-  footprint. Today the only unit is the player, whose cell is the fine cell their position floors
-  to (`CellAt`), the same point test movement collision uses, so a building can go exactly where
-  the player could not walk into. A building may be placed right next to the player. No building
+  footprint. The units are the player and the trucks; a unit's cell is the fine cell its position
+  floors to (`CellAt`), the same point test movement collision uses, so a building can go exactly
+  where the player could not walk into, and never on top of a truck. A building may be placed
+  right next to a unit. No building
   may sit on a resource. The rule is the definition's `Placement`: Standard is the rule above;
   BesideWater adds that at least one footprint cell is edge-adjacent (not corner) to ShallowWater,
   DeepWater, or river channel; OnSand adds that every footprint cell is Sand terrain;
@@ -350,7 +351,8 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 - **A truck** (`Truck`, in `Trucks`) carries one resource at a time, up to `TruckDefs.Capacity`
   (20), at `TruckDefs.Speed` (3 units per second, half the player's 6; 4.5 on a road) times the
   terrain speed under it, and loads and unloads at `TruckDefs.LoadSecondsPerUnit` (0.25 s a unit:
-  5 s for a full load). Trucks occupy no cells and pass through the player and each other.
+  5 s for a full load). Trucks occupy no cells and pass through the player and each other, but
+  nothing can be placed on the cell a truck stands on (the placement rule above).
 - **Balance:** one truck keeps up with about three base collectors 40 units from the HQ (four at
   20, two at 80); a Depot's four trucks serve about twelve near the HQ. Unloading on the HQ's
   pad costs a little when the pad faces away from the collectors (two trucks deliver about 92% of
@@ -418,7 +420,9 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 - A path is the list of cell centers to drive through. A truck searches only on dispatch, on
   leaving a collector or the HQ, and when the next cell of its path has become impassable (a
   building placed on it), when it searches again for the same end; a collector it then cannot
-  reach is dropped and counted unreachable.
+  reach is dropped and counted unreachable. A truck walled in by buildings never waits: with a
+  load and no way to the HQ it jumps to the pad's front and joins the line to unload, and empty
+  with no way home it jumps to its bay and parks.
 
 ### Recipes and refining
 

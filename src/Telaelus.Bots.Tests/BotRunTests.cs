@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Telaelus.Bots.Bot;
+using Telaelus.Bots.Run;
+using Telaelus.Sim;
+
+namespace Telaelus.Bots.Tests;
+
+public class BotRunTests
+{
+    private const int World = 1;
+    private const float FieldAmount = 5000f;
+
+    /// <summary>The empty map (its HQ in the corner at fine cell 56, 2) with two forests, a quarry, Copper Ore, Limestone, and a sand patch, and optionally Iron Ore and Coal.</summary>
+    private static Simulation Prepared(bool ironOre = true, bool coal = true)
+    {
+        var sim = new Simulation(WorldSettings.Empty);
+        sim.Debug.TeleportPlayer(40f, 14f);
+        sim.Debug.PlaceField(ResourceType.Wood, 9, 1, FieldAmount);
+        sim.Debug.PlaceField(ResourceType.Wood, 9, 6, FieldAmount);
+        sim.Debug.PlaceField(ResourceType.Stone, 13, 7, FieldAmount);
+        for (int x = 10; x <= 13; x++)
+        {
+            for (int z = 2; z <= 4; z++)
+            {
+                sim.Debug.SetTerrain(x, z, TerrainType.Sand);
+            }
+        }
+        if (ironOre)
+        {
+            sim.Debug.PlaceField(ResourceType.IronOre, 8, 10, FieldAmount);
+        }
+        sim.Debug.PlaceField(ResourceType.CopperOre, 13, 10, FieldAmount);
+        sim.Debug.PlaceField(ResourceType.Limestone, 10, 8, FieldAmount);
+        if (coal)
+        {
+            sim.Debug.PlaceField(ResourceType.Coal, 12, 11, FieldAmount);
+        }
+        return sim;
+    }
+
+    private static RunSpec Spec(string goal, int botSeed = 1, double maxHours = 3)
+    {
+        return new RunSpec(Goal.Parse(goal), World, botSeed, MaxHours: maxHours);
+    }
+
+    [Fact]
+    public void IronIsReachedWithinHalfAnHour()
+    {
+        RunReport report = BotRun.Play(Spec("item:Iron:20"));
+
+        Assert.Equal(RunOutcome.Reached, report.Outcome);
+        Assert.True(report.GameSeconds <= 30 * 60, $"took {report.GameSeconds / 60:0.0} minutes");
+        Assert.Empty(report.RefusedDetails);
+    }
+
+    [Fact]
+    public void TierTwoIsReached()
+    {
+        RunReport report = BotRun.Play(Spec("tier:2"));
+
+        Assert.True(report.Outcome == RunOutcome.Reached, $"{report.Outcome} at {report.GameSeconds:0} s: {report.Blocker}");
+    }
+
+    [Fact]
+    public void ARunIsDeterministicSerialOrParallel()
+    {
+        RunSpec[] specs =
+        {
+            Spec("item:Iron:20", 1),
+            Spec("item:Iron:20", 2),
+            Spec("item:Iron:20", 3)
+        };
+        string[] serial = specs.Select(spec => Fingerprint(BotRun.Play(spec))).ToArray();
+        string[] again = specs.Select(spec => Fingerprint(BotRun.Play(spec))).ToArray();
+        var parallel = new string[specs.Length];
+        Parallel.For(0, specs.Length, i => parallel[i] = Fingerprint(BotRun.Play(specs[i])));
+
+        Assert.Equal(serial, again);
+        Assert.Equal(serial, parallel);
+    }
+
+    private static string Fingerprint(RunReport report)
+    {
+        return $"{report.Outcome} {report.GameSeconds} {report.CommandDigest} {report.CommandCount} "
+            + string.Join(";", report.Milestones.Select(m => $"{m.Name}@{m.Seconds}"));
+    }
+
+    [Fact]
+    public void BotSeedsVaryThePlayButAllFinish()
+    {
+        List<RunReport> reports = Enumerable.Range(1, 10)
+            .AsParallel()
+            .Select(seed => BotRun.Play(Spec("item:Steel:50", seed), () => Prepared()))
+            .ToList();
+
+        Assert.All(reports, report => Assert.Equal(RunOutcome.Reached, report.Outcome));
+        Assert.True(reports.Select(r => r.CommandDigest).Distinct().Count() > 1);
+        Assert.True(reports.Select(r => r.GameSeconds).Distinct().Count() > 1);
+    }
+
+    [Fact]
+    public void AResourceNeverFoundStallsAndNamesIt()
+    {
+        RunSpec spec = Spec("item:Quartz:5") with
+        {
+            Settings = new BotSettings
+            {
+                MaxExploreRadius = 8,
+                StallMinutes = 10
+            }
+        };
+
+        RunReport report = BotRun.Play(spec, () => Prepared());
+
+        Assert.Equal(RunOutcome.Stalled, report.Outcome);
+        Assert.Contains("Quartz", report.Blocker);
+    }
+
+    [Fact]
+    public void NoCoalFallsBackToCharcoal()
+    {
+        RunReport report = BotRun.Play(Spec("item:Iron:10"), () => Prepared(coal: false));
+
+        Assert.Equal(RunOutcome.Reached, report.Outcome);
+        Assert.Contains(report.Milestones, m => m.Name == "Coal to Charcoal");
+        Assert.Contains("Charcoal", report.Preferences);
+    }
+
+    [Fact]
+    public void CoalAtHandNeedsNoFallback()
+    {
+        RunReport report = BotRun.Play(Spec("item:Iron:10"), () => Prepared());
+
+        Assert.Null(report.Crash);
+        Assert.Equal(RunOutcome.Reached, report.Outcome);
+        Assert.DoesNotContain(report.Milestones, m => m.Name.EndsWith(" to Charcoal"));
+    }
+
+    [Fact]
+    public void AResourceNoChoiceReplacesStillBlocks()
+    {
+        RunSpec spec = Spec("item:Iron:10") with
+        {
+            Settings = new BotSettings
+            {
+                StallMinutes = 10
+            }
+        };
+
+        RunReport report = BotRun.Play(spec, () => Prepared(ironOre: false));
+
+        Assert.Equal(RunOutcome.Stalled, report.Outcome);
+        Assert.Contains("Iron Ore", report.Blocker);
+        Assert.DoesNotContain(report.Milestones, m => m.Name.EndsWith(" to Charcoal"));
+    }
+}

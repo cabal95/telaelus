@@ -124,6 +124,14 @@ public static class ResourceDefs
         [ResourceType.Engine] = Refined("Engine", 4, ResourceStorage.Pooled(25f))
     };
 
+    // The table by type number, for the lookups the sim makes every tick (null where a type has no definition).
+    private static readonly ResourceDef?[] ByIndex = BuildIndex();
+
+    /// <summary>The deposits a player can harvest by hand.</summary>
+    public static readonly IReadOnlyList<ResourceType> HandHarvestables = Enum.GetValues<ResourceType>()
+        .Where(type => Table.TryGetValue(type, out ResourceDef? def) && def.HandHarvestable)
+        .ToList();
+
     /// <summary>The fuels, longest-burning first (the order the Best fuel choice tries them).</summary>
     public static readonly IReadOnlyList<ResourceType> Fuels = Enum.GetValues<ResourceType>()
         .Where(type => For(type).BurnSeconds is not null)
@@ -137,9 +145,20 @@ public static class ResourceDefs
 
     public static ResourceDef For(ResourceType type)
     {
-        return Table.TryGetValue(type, out ResourceDef? def)
+        int index = (int)type;
+        return (uint)index < (uint)ByIndex.Length && ByIndex[index] is ResourceDef def
             ? def
             : throw new ArgumentOutOfRangeException(nameof(type), type, "no resource definition");
+    }
+
+    private static ResourceDef?[] BuildIndex()
+    {
+        var index = new ResourceDef?[Enum.GetValues<ResourceType>().Max(type => (int)type) + 1];
+        foreach ((ResourceType type, ResourceDef def) in Table)
+        {
+            index[(int)type] = def;
+        }
+        return index;
     }
 
     private static ResourceDef Deposit(string name, float gatherSeconds, ResourceStorage storage, bool handHarvestable = true)

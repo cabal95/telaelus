@@ -213,9 +213,6 @@ public sealed partial class Simulation
             return special;
         }
 
-        // The player's cell, by the same point test movement collision uses.
-        (int playerX, int playerZ) = CellAt(Player.Position.X, Player.Position.Z);
-
         (int width, int depth) = def.Footprint(facing);
         bool besideWater = false;
         for (int x = anchorX; x < anchorX + width; x++)
@@ -226,7 +223,7 @@ public sealed partial class Simulation
                 {
                     return false;
                 }
-                if (x == playerX && z == playerZ)
+                if (UnitOn(x, z))
                 {
                     return false;
                 }
@@ -279,14 +276,13 @@ public sealed partial class Simulation
         {
             return false;
         }
-        (int playerX, int playerZ) = CellAt(Player.Position.X, Player.Position.Z);
         (int width, int depth) = BuildingDefs.For(type).Footprint(facing);
         for (int x = anchorX; x < anchorX + width; x++)
         {
             for (int z = anchorZ; z < anchorZ + depth; z++)
             {
                 if (MapCellOf(x) != mapX || MapCellOf(z) != mapZ || !InBounds(x, z) || !IsExplored(mapX, mapZ)
-                    || _occupied.Contains((x, z)) || !(IsBuildable(x, z) || IsRiverChannel(x, z)) || (x == playerX && z == playerZ))
+                    || _occupied.Contains((x, z)) || !(IsBuildable(x, z) || IsRiverChannel(x, z)) || UnitOn(x, z))
                 {
                     return false;
                 }
@@ -742,13 +738,34 @@ public sealed partial class Simulation
     public List<ResourceField> FieldsInRange(Vector3 point, float radius, IReadOnlyList<ResourceType> types)
     {
         var result = new List<ResourceField>();
-        foreach (ResourceField field in _fields)
+        int minX = MapCellOf((int)Mathf.Floor(point.X - radius));
+        int maxX = MapCellOf((int)Mathf.Floor(point.X + radius));
+        int minZ = MapCellOf((int)Mathf.Floor(point.Z - radius));
+        int maxZ = MapCellOf((int)Mathf.Floor(point.Z + radius));
+        if ((long)(maxX - minX + 1) * (maxZ - minZ + 1) >= _fields.Count)
         {
-            if (Contains(types, field.Type) && field.Workable && DistanceToField(point, field) <= radius)
+            foreach (ResourceField field in _fields)
             {
-                result.Add(field);
+                if (Contains(types, field.Type) && field.Workable && DistanceToField(point, field) <= radius)
+                {
+                    result.Add(field);
+                }
+            }
+            return result;
+        }
+        // A small radius looks up only the map cells it covers (a field is indexed under each of its cells).
+        for (int x = minX; x <= maxX; x++)
+        {
+            for (int z = minZ; z <= maxZ; z++)
+            {
+                if (_fieldsByMapCell.TryGetValue((x, z), out ResourceField? field) && !result.Contains(field)
+                    && Contains(types, field.Type) && field.Workable && DistanceToField(point, field) <= radius)
+                {
+                    result.Add(field);
+                }
             }
         }
+        result.Sort((a, b) => a.Id.CompareTo(b.Id));
         return result;
     }
 
@@ -835,12 +852,8 @@ public sealed partial class Simulation
     {
         ResourceField? best = null;
         float bestDistance = HarvestRange;
-        foreach (ResourceField field in _fields)
+        foreach (ResourceField field in FieldsInRange(Player.Position, HarvestRange, ResourceDefs.HandHarvestables))
         {
-            if (!ResourceDefs.For(field.Type).HandHarvestable || !field.Workable)
-            {
-                continue;
-            }
             float distance = DistanceToField(Player.Position, field);
             if (distance <= bestDistance)
             {

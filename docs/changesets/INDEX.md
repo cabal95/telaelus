@@ -320,6 +320,10 @@ Newest last. One line each; open the file for the full spec.
 - **2612011941-bill-of-materials** - Adds `src/Telaelus.Bots` with a `bom` command that works out
   from the definitions what a goal (default: launching a ship) costs in buildings, research,
   items, and raw resources, with input preferences (`--prefer Charcoal`) and a time floor.
+- **2612041957-balance-bots** - Adds a `run` command that plays generated worlds headless with a
+  planner bot, many at once, and reports milestones, lost time, and outcomes per run with a
+  summary; also an `explored` command, a few sim speedups, and two truck rules (nothing placed on
+  a truck; a walled-in truck jumps to the HQ's pad or its bay).
 
 ## Adding a changeset
 

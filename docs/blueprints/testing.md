@@ -565,6 +565,15 @@ pausing it and stepping frame by frame.
   the .NET runtime writes `crash-<pid>.dmp` in the run's folder when it dies (type 2, with heap,
   by default: enough for managed stacks in `dotnet-dump`). No system setting changes.
 
+### Bot runs
+
+- **`dotnet run --project src/Telaelus.Bots -c Release -- run [--seeds 1-24] [--bot-seeds 1]
+  [--goal launch]`** plays generated worlds headless with the planner bot and writes one report
+  per run plus `summary.md` and `summary.json` under `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`.
+  It measures balance (milestone times, capacity shortfalls, idle reasons) rather than passing or
+  failing. See bots.md, "Bot runs". The bot's own tests are in `src/Telaelus.Bots.Tests`
+  (`dotnet test src/Telaelus.Bots.Tests`).
+
 ### Integration tests
 
 - **Project:** `src/Telaelus.Integration.Tests/`, xUnit, separate from the engine-free sim tests. A

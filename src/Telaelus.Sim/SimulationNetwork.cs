@@ -194,8 +194,12 @@ public sealed partial class Simulation
         float bestDistance = Math.Min(HarvestRange, fieldDistance);
         foreach (Building building in _buildings)
         {
+            if (building.OutputCount <= RoomTolerance)
+            {
+                continue;
+            }
             float distance = DistanceToReach(Player.Position, building);
-            if (distance <= bestDistance && building.OutputCount > RoomTolerance)
+            if (distance <= bestDistance)
             {
                 bestDistance = distance;
                 best = building;

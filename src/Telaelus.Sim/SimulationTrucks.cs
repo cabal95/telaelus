@@ -203,6 +203,26 @@ public sealed partial class Simulation
 
     private Building? Hq => _buildings.Find(b => b.Def.Storage == StorageRole.Hq);
 
+    /// <summary>
+    /// Whether the player or a truck stands on a fine cell (by the point test movement collision
+    /// uses), so no building is placed on top of them.
+    /// </summary>
+    private bool UnitOn(int x, int z)
+    {
+        if (CellAt(Player.Position.X, Player.Position.Z) == (x, z))
+        {
+            return true;
+        }
+        foreach (Truck truck in _trucks)
+        {
+            if (CellAt(truck.Position.X, truck.Position.Z) == (x, z))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void StepTrucks(double dt)
     {
         foreach (Truck truck in _trucks)
@@ -427,7 +447,8 @@ public sealed partial class Simulation
     /// <summary>
     /// Drives along the path for one tick at the truck's speed over the terrain under it; true on
     /// arrival. A path cell that has become impassable (a building placed on it) makes it search
-    /// again for the same end; with no way left, it drops what it was doing.
+    /// again for the same end; with no way left, it drops a trip to a collector, and jumps to the
+    /// HQ's pad with a load or to its bay on the way home.
     /// </summary>
     private bool Drive(Truck truck, float dt)
     {
@@ -481,6 +502,20 @@ public sealed partial class Simulation
             }
             DropJob(truck);
         }
-        // Otherwise (loaded with no way to the HQ, or no way home) it keeps its path and waits, trying again each tick.
+        else if (truck.State == TruckState.ToHq && Hq is Building hq)
+        {
+            // Walled in (or built over) with a load: it jumps to the HQ's pad rather than wait for ever.
+            truck.Position = PadFront(hq);
+            SetPath(truck, new List<Vector3>());
+            ArriveAtHq(truck);
+        }
+        else if (truck.State == TruckState.ToDepot)
+        {
+            // Walled in on the way home: it jumps to its bay.
+            truck.State = TruckState.Parked;
+            truck.Position = BayPosition(truck.Depot, truck.Bay);
+            truck.Heading = FrontOf(truck.Depot);
+            SetPath(truck, new List<Vector3>());
+        }
     }
 }

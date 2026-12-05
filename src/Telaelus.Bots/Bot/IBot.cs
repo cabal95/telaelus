@@ -1,0 +1,60 @@
+using System;
+using Telaelus.Bots.Run;
+using Telaelus.Sim;
+
+namespace Telaelus.Bots.Bot;
+
+/// <summary>A bot: called every think with the run's context, it plays through the sim's public commands.</summary>
+public interface IBot
+{
+    void Think(BotContext context);
+
+    /// <summary>What the bot is stuck on, or null.</summary>
+    string? Blocker { get; }
+
+    /// <summary>The plan's progress: steps done. A run that sees no progress and no milestone for a while has stalled.</summary>
+    int Progress { get; }
+}
+
+/// <summary>
+/// What a bot sees on a think: the sim, the clock, and the action budget. Every command that
+/// changes the world goes through <see cref="Act"/>, which spends the budget and records it.
+/// </summary>
+public sealed class BotContext
+{
+    public BotContext(Simulation sim, RunRecorder recorder, BotSettings settings, BotRandom random)
+    {
+        Sim = sim;
+        Recorder = recorder;
+        Settings = settings;
+        Random = random;
+    }
+
+    public Simulation Sim { get; }
+
+    public RunRecorder Recorder { get; }
+
+    public BotSettings Settings { get; }
+
+    public BotRandom Random { get; }
+
+    /// <summary>Game seconds since the run began.</summary>
+    public double Time { get; set; }
+
+    public int ActionsLeft { get; set; }
+
+    public bool CanAct => ActionsLeft > 0;
+
+    /// <summary>Issues a command if the budget allows; it spends one action whether or not the sim accepts it.</summary>
+    public bool Act(string kind, string detail, Func<bool> command)
+    {
+        if (ActionsLeft <= 0)
+        {
+            return false;
+        }
+        ActionsLeft--;
+        bool ok = command();
+        Recorder.Command(kind, detail, ok);
+        return ok;
+    }
+}

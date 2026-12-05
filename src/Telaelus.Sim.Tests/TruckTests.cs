@@ -281,6 +281,69 @@ public class TruckTests
     }
 
     [Fact]
+    public void NothingCanBePlaced_OnTheCellATruckStandsOn()
+    {
+        (Simulation sim, Building depot, Building _) = Haul(12f);
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+        SimTestHelpers.Seconds(sim, 2.0);
+        Assert.Equal(TruckState.ToCollector, truck.State);
+        (int x, int z) = Simulation.CellAt(truck.Position.X, truck.Position.Z);
+
+        Assert.False(sim.CanPlace(BuildingType.Warehouse, x - 1, z - 1, Facing.North));
+        Assert.Throws<System.InvalidOperationException>(
+            () => sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 1, z - 1, Facing.North));
+    }
+
+    /// <summary>Four Warehouses in a pinwheel round a truck's cell, covering all eight neighbours.</summary>
+    private static void WallIn(Simulation sim, Truck truck)
+    {
+        (int x, int z) = Simulation.CellAt(truck.Position.X, truck.Position.Z);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 3, z - 2, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x, z - 3, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x + 1, z, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 2, z + 1, Facing.North);
+    }
+
+    [Fact]
+    public void ALoadedTruckWalledIn_JumpsToTheHqsPad_AndDelivers()
+    {
+        (Simulation sim, Building depot, Building _) = Haul(12f);
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+        for (int i = 0; i < 30 * 60 && truck.State != TruckState.ToHq; i++)
+        {
+            SimTestHelpers.Ticks(sim, 1);
+        }
+        SimTestHelpers.Seconds(sim, 2.0);
+        Assert.Equal(TruckState.ToHq, truck.State);
+
+        WallIn(sim, truck);
+        SimTestHelpers.Ticks(sim, 1);
+        Assert.NotEqual(TruckState.ToHq, truck.State);
+
+        SimTestHelpers.Seconds(sim, 30.0);
+        Assert.Equal(12f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
+    }
+
+    [Fact]
+    public void ATruckWalledInOnTheWayHome_JumpsToItsBay()
+    {
+        (Simulation sim, Building depot, Building _) = Haul(12f);
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+        for (int i = 0; i < 30 * 120 && !(truck.State == TruckState.ToDepot && SimTestHelpers.Stock(sim, ResourceType.IronOre) > 0f); i++)
+        {
+            SimTestHelpers.Ticks(sim, 1);
+        }
+        SimTestHelpers.Seconds(sim, 2.0);
+        Assert.Equal(TruckState.ToDepot, truck.State);
+
+        WallIn(sim, truck);
+        SimTestHelpers.Ticks(sim, 1);
+
+        Assert.Equal(TruckState.Parked, truck.State);
+        Assert.Equal(Simulation.BayPosition(depot, 0), truck.Position);
+    }
+
+    [Fact]
     public void ATruck_DrivesRoundItsDepotsShed_NotThroughIt()
     {
         Simulation sim = EmptyMap();

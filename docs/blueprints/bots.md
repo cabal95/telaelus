@@ -4,8 +4,9 @@
 
 Balance tooling that needs no Godot: `src/Telaelus.Bots`, a console app referencing only
 `Telaelus.Sim`. It reads the game's definitions to work out what a goal costs (the bill of
-materials), so balance changes can be checked against numbers instead of long play sessions. Its
-planning code is a library inside the app, tested by `src/Telaelus.Bots.Tests`.
+materials), and plays the sim headless with bots toward a goal (bot runs), so balance changes can
+be checked against numbers instead of long play sessions. Its planning code is a library inside
+the app, tested by `src/Telaelus.Bots.Tests`.
 
 ## Current state
 
@@ -15,8 +16,8 @@ planning code is a library inside the app, tested by `src/Telaelus.Bots.Tests`.
   with the code-style analyzers on as in the other projects. `src/Telaelus.Bots.Tests` is an xUnit
   project referencing it. Both are in `Telaelus.slnx`, and the GitHub workflow runs the tests
   (builds.md).
-- `dotnet run --project src/Telaelus.Bots -- <command>`. The one command is `bom`. No command or
-  an unknown one prints usage and exits with code 2.
+- `dotnet run --project src/Telaelus.Bots -- <command>`. The commands are `bom` and `run`. No
+  command or an unknown one prints usage and exits with code 2.
 
 ### Goals
 
@@ -126,6 +127,181 @@ planning code is a library inside the app, tested by `src/Telaelus.Bots.Tests`.
 - It prints Markdown (a header with the goal and preferences, then Buildings, Research, Items,
   Raw resources with an All row, Capacity, Time floor, and Notes, with game times as `h:mm:ss`) or,
   with `--json`, the result as JSON with enums as names.
+
+### Bot runs
+
+`dotnet run --project src/Telaelus.Bots -c Release -- run [--seeds <list>] [--bot-seeds <list>]
+[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--timeline] [--out <dir>]`
+
+- `--seeds` (default `1-24`) and `--bot-seeds` (default `1`) are lists of ranges and commas
+  (`1-24`, `3,7,10-12`; `Run/SeedList.cs`). Every world seed runs once with every bot seed. Each
+  world is `WorldSettings.Generated(seed)`, as New Game makes it.
+- `--goal` takes the goal syntax above (default `launch`); `--label` (letters, digits, `-`, `_`;
+  default `run`) names the output folder and is recorded in every report; `--max-hours` (default
+  10) ends a run as Timeout; `--threads` defaults to the processor count; `--timeline` adds a
+  sample every 60 game seconds to each report; `--out` defaults to
+  `test-output/bots/<yyyyMMdd-HHmmss>-<label>/` under the repo root.
+- The console prints one line per run (seeds, outcome, game time, wall time), or past 100 runs a
+  progress line every 5%, then the outcome counts and the summary's path. Exit code 0 when every
+  run ends, 1 when any crashed, 2 for bad arguments.
+
+**The run loop** (`Run/BotRun.cs`). A run makes the world, then steps it at 1/30 s, calling the
+bot every `ThinkSeconds` (1 game second) with a budget of `ActionsPerThink` (1) world-changing
+commands (placing, upgrading, demolishing, research, holds and queues, trucks, switching a
+building on or off). Walking and the harvest intent are free. A run ends **Reached** when the goal
+is met, **Stalled** when neither the plan's progress, any milestone, the explored map cell
+count, nor the running research's progress moves for `StallMinutes` (60; a long search for a far
+deposit, or a long research on one lab, is not a stall), **Timeout** at `--max-hours`, or **Crashed** on an exception (with the stack trace); one
+run's crash never stops the others. `BotRun.Play` also takes a world factory, so tests hand it a
+world prepared with the debug tools.
+
+**Fair play.** The bot reads public sim state and acts only through public commands. It never
+touches `Simulation.Debug` or `DebugTools`, which `FairPlayTests` checks in the assembly's
+metadata. It sees only explored cells and discovered resources, places anywhere explored, and
+walks (at the player's speed) to harvest, collect, and explore.
+
+**Determinism and bot seeds** (`Bot/BotRandom.cs`). The sim has no randomness, and the bot's only
+randomness is its bot seed, split into streams that each have their own `Random`, so a change to
+one kind of choice does not reshuffle the others: **Ties** (placement spots and fields within 10%
+of the best), **Order** (which of the first ready plan steps comes first), **Thresholds** (each
+threshold setting scaled once per run by 0.75 to 1.25; `ShedLimit` and `StorageLookahead` rounded,
+at least 1), **Explore** (near ties among frontier cells), and
+**Research** (support projects). A world seed, bot seed, and commit always give the same run, and
+runs share nothing, so parallel runs equal serial ones. Two comparisons follow: many bot seeds
+compared by distribution, or the same pairs compared one to one.
+
+**The bot** (`Bot/PlannerBot*.cs`). `PlannerBot` plays to a goal from its **plan** (`Bot/Plan.cs`):
+the goal's bill of materials with the bot's input preferences, as ordered steps (each needed
+building, expanded by count, and each project, by tier, then dependency order). A step is done
+when enough buildings stand at its level or above (higher levels count for lower ones). Progress
+is steps done; once all are done, the goal bill's fraction in storage is added. The step worked
+is kept while it stays ready; otherwise the Order stream picks among the first three ready ones.
+
+Each think it runs its needs in order, each spending from the shared budget:
+
+1. **Upkeep** (`PlannerBot.Upkeep.cs`): an extractor whose fields ran out ("No fields in range"
+   for 60 s) is demolished, its refund and buffer coming back. A fuel-burning provider the load
+   does not need (removing it would still leave 30% of the remaining supply free) is switched off
+   to save fuel, at most one a minute; a rested one is switched back on before any shedding or
+   building for its type. A fuel deposit (Wood, Coal) below its extractor's cost, or below what is
+   wanted of it (capped at its storage: a Mine waiting on 25 Wood while burners eat every unit),
+   while something burns it, with no extractor working or for 180 s, is **saved**: its consumers are switched off
+   one at a time and an extractor for it is added; saving ends with that new extractor or once the
+   stock is back above half its storage, and the switched-off buildings come back on.
+2. **Capacity** (`PlannerBot.Capacity.cs`): for each type in Blackout, or in Brownout past
+   `BrownoutToleranceMinutes` (2): fix a supply that fell first (wake a rested burner; get fuel to
+   a burner "Waiting for fuel", collecting a buffer of it by hand; reconnect an offline provider),
+   then **shed** idle consumers (a Research Lab with no project first, then by the latest plan
+   step served, then id; a collector of only Plenty resources counts as idle; never a provider,
+   hub, store, Depot, or anything needed now), then build the type's provider when shedding cannot
+   help or has happened `ShedLimit` (3) times in `ShedWindowMinutes` (10). Shed buildings are
+   switched back on when needed and their draw fits; a needed one whose draw does not fit builds
+   the provider (switched off, its draw is no demand, so no shortfall would). Before placing a consumer, the bot keeps
+   `HeadroomFraction` (10%) of supply free, building a provider first when it would not.
+3. **Storage** (`Bot/StorageManager.cs`): the largest batch per resource (a cost, a fee, a
+   recipe's inputs, the goal bill) over the next `StorageLookahead` (3) steps; when a limit is
+   under it, the class store (or a Warehouse for Cargo). A Warehouse also comes when a wanted
+   Cargo item is short and has no room for one more unit (the pool is full of finished parts). A
+   step waiting on a batch that cannot fit is Blocked. A resource at its limit with nothing waiting on it is **Plenty**: no more makers,
+   trucks, or hand trips for it.
+4. **Hauling** (`PlannerBot.Hauling.cs`): collectors holding or working a resource the network
+   does not carry (all before Material Transfer), that the plan needs and storage has room for,
+   are wanted. Without a Depot the bot collects the fullest wanted buffer by hand once half full
+   and builds one. With one, it buys a truck per `CollectorsPerTruck` (3) wanted collectors, and
+   more whenever a wanted buffer sits "Full: waiting for pickup" with no truck on it; with every
+   bay full, another Depot.
+5. **Research**: no project running and a planned one startable: start it.
+6. **The next step**: do it if it can be done now; otherwise every missing resource becomes
+   **demand** (`PlannerBot.Demand.cs`).
+7. **Throughput**: with nothing above to act on, one more extractor or maker for the resource the
+   plan has waited on longest (not Plenty, followed down its inputs), when affordable without
+   starving the plan and every existing one is Working (and, for an untransferred deposit, the
+   trucks keep up).
+
+**Demand.** A made item needs a standing maker set to Hold it (`SetHold`, target what the plan
+still needs) or `SetRecipe` for makers without a queue; a maker keeps its hold while that item is
+short and takes up items no other maker is making first, except that a maker whose recipe waits
+on an input it can make itself (an Electronics Works holding Circuits that waits for Copper Wire)
+switches to that input first. A second maker comes only after the item
+has waited `OverbuildMinutes` (5) with every maker busy. Inputs and fuel are demanded in turn
+(fuel choices stay on Best). A raw deposit needs an online extractor working its nearest explored
+field to the HQ; until the first extractor is affordable the player harvests by hand. **What the
+player has seen** (`Bot/KnownWorld.cs`) is kept from the sim's `CellsRevealed` events rather than
+searched for: per deposit, the fields in explored cells sorted by distance from the HQ, and the
+frontier (unexplored cells next to explored ones). A resource not yet found is **explored** for
+(`Bot/Explorer.cs`), and so is Sand while a building that stands on Sand has no spot, and Water while one that
+stands beside water has none: the player
+heads for a frontier cell in the nearest ring from the HQ (within 10% of it), taking one near
+where it stands so it follows the edge around; up to `MaxExploreRadius` (320 map cells), which
+also covers a deposit whose known fields the network could not reach, since the way round to them
+may lie farther out. The walk follows the route over explored map cells the
+player can walk (tested at each cell's center, so rocks and trees count as well as terrain) to the frontier cell (`Bot/MapRoute.cs`): to a waypoint 40 map cells along it while the route
+is longer, then to the explored cell beside the frontier cell, from where its sight shows the strip
+beyond. It never aims into the fog, where a path search cannot arrive and so searches its whole
+limit (and, cut short, may stop on a lake shore without a step taken). With no route it walks
+straight at the cell. The walk goes on in legs while each leg leaves less of the route to go, up to
+40 legs; a frontier cell the player stops short of without seeing is given up for good.
+
+**Player tasks.** The player does one task per think, the highest priority claimed: collecting a
+buffer by hand (5), bootstrap harvesting for an unaffordable first extractor (4), exploring (3),
+idle harvesting (1). A collect the sim would serve from another building is skipped for 300 s. Collectors no truck can
+reach (`NoTruckCanReach`: too far for one path search, or across water) are collected by hand. A
+walk that stops short where one path search ends walks on from there while each leg gets at least
+4 units nearer. One that gets no nearer (a band of rocks between) follows the route over explored
+walkable map cells instead, in legs of up to 40 cells as exploring does, and is given up when there
+is no route or a leg leaves no less of it.
+
+**Building.** Locked buildings are unlocked first; a planned higher level upgrades a building one
+level below when one stands. **Placement** (`Bot/Placement.cs`) searches explored cells outward
+from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),
+keeping a one-cell clear ring free of buildings and fields and requiring the spot to be online,
+with near ties picked by the Ties stream. When the only fit is offline, a Small Hub is placed
+nearest the target that links to an online hub, and again on later thinks until it is covered.
+The search stays within link reach of the online hub nearest the target, on the side toward it,
+and each hub must stand nearer the target than every hub already placed. A link takes the larger
+of the two radii, so a Relay (link 90) links as far to a Small Hub as to another Relay: while the
+target is farther than 90 from every online hub (and the bot can pay for a Relay now) the chain
+places Relays first, and otherwise Small Hubs first, which cost no Iron. Either way, when the first kind has no spot (Mud or water wider than a Small Hub's link
+in the way) the other is tried. When neither can step straight toward the target (a lake wider than a Relay's link),
+the bot finds the shortest run of explored, buildable map cells from a cell the network reaches to
+the target (`Bot/MapRoute.cs` over buildable cells, breadth-first over 8 neighbours, worked out again whenever a hub
+is added) and steps the chain the same way toward the cell 6 along it (20 while placing Relays), so the chain walks around
+the obstacle. When explored ground joins no route, it is looked for again at most every 30 s while
+exploring reveals new ground; until
+then the spot counts as having none, so an extractor moves on to its next field. A field with no buildable spot in reach even off the network (Mud all round) is given up for
+good; one the network could not reach is tried again after 600 s. A building on Sand searches
+beside the nearest seen Sand cells; a Sand cell with no spot is skipped for good, and one the
+network could not reach for 600 s.
+
+**Falling back** (`Bot/Fallback.cs`). When a raw resource that is only one option of a choice
+(Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, and another option
+can be sourced, the bot adds that option to its preferences, records a milestone ("Coal to
+Charcoal"), and re-plans. A resource that is no option anywhere it is needed stays the blocker.
+
+**Blocker.** The bot keeps a one-line description of what it is stuck on ("Copper Ore not found
+within 8 map cells", "waiting for 40 Steel for Vault"). A run that ends without reaching its goal
+reports the description held for the most thinks since plan progress last moved, not the last
+think's, which can be a passing dip in a stock.
+
+**Metrics** (`Run/RunRecorder.cs`, `Run/RunReport.cs`). Outcome, game and wall seconds, seeds,
+label, goal, drawn settings, and the commit; milestones (each discovery, building type and level
+placed, project, tier, fallback, goal met) and the ended preferences; per capacity type the
+Brownout and Blackout seconds, shortfalls by cause, sheds, seconds switched off, and providers
+built for a shortfall or ahead; per resource the seconds Blocked and Plenty, and stores built;
+idle building-seconds by status reason; player time walking, harvesting, collecting, and
+standing; exploration (explored map cells, the farthest from the HQ, per deposit the fields known
+and the nearest one's distance, explored cells every 30 game minutes, and seconds spent exploring,
+in `Run/Exploration.cs`); commands and refused commands by kind (a refused command is a bot bug), a digest of the
+command sequence; and with `--timeline` the samples.
+
+**Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json` per run, and
+`summary.json` and `summary.md`: outcome counts with each Stalled run's blocker (grouped when
+many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
+reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th
+percentiles; Brownout and Blackout time per type; the ten largest idle reasons; storage Blocked
+time; and exploration (explored cells, farthest, nearest field per deposit, and exploring time).
+`explored --save <name or path>` measures a save's exploration the same way, to compare a bot run
+with a player's game (a save's nearest fields leave out fields already worked out). With several worlds and several bot seeds, it repeats per world seed.
 
 ## Related
 
