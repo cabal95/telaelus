@@ -20,9 +20,14 @@ on-screen character and camera.
 - **The path** is the trucks' A* (buildings.md, Paths) with the player's rule: a cell is passable
   when it is in bounds, its chunk exists, it is **explored**, and it is walkable. So a path never
   crosses the fog and never shows what lies under it. A target in a reachable cell ends on the
-  point itself; a blocked one (water, a mountain, a building, a field, beyond the map's edge, or
-  under the fog) ends on the reachable cell nearest it (by the search's distance estimate). With
-  no step to take, `WalkTo` returns false and the player stays.
+  point itself. A target on something standing on walkable ground (a building, a field, a
+  blocking feature) ends beside it, on the side nearest by path: a 4-direction flood over the
+  explored, unwalkable cells on walkable ground from the target's cell finds the blocked area
+  (`BlockedArea`, up to `MaxBlockedFlood`, 1,024 cells), and the search ends on the first passable
+  cell sharing an edge with it, its estimate the octile distance to the area's bounds widened by
+  one cell. Any other blocked target (water, lava, a mountain, beyond the map's edge, under the
+  fog, or an area past the flood limit) ends on the reachable cell nearest it (by the search's
+  distance estimate). With no step to take, `WalkTo` returns false and the player stays.
 - **Each tick** (before revealing, see simulation.md) the player moves along the path at `Speed`
   times the speed multiplier of the cell under them at the tick's start: the road speed 1.5 on a
   road or bridge, else the terrain's (Sand and Snow 0.75, Mud 0.6, others 1; see terrain.md). A
@@ -41,8 +46,9 @@ on-screen character and camera.
 - **A right click, or a left click with Ctrl, over the world walks** the player to the ground
   under the pointer. It is the same press that pans the camera: released before the pointer has
   moved more than 4 pixels it is a click and walks (`GameRoot._Input`, through
-  `BuildController.PointerGround`); past that it is a drag and pans. On a building, a field, or
-  water it walks to the nearest reachable ground. It walks in build mode too, and leaves an open
+  `BuildController.PointerGround`); past that it is a drag and pans. On a building or a field it
+  walks to the ground beside it nearest by path; on water, to the reachable ground nearest the
+  click. It walks in build mode too, and leaves an open
   panel open. A press over a panel, a modal, or the top bar never walks.
 - A left click (no Ctrl) never walks: on a building or field it opens its panel, on open ground
   it closes an open side panel, and in build mode it places.

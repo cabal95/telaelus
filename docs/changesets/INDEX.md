@@ -324,6 +324,10 @@ Newest last. One line each; open the file for the full spec.
   planner bot, many at once, and reports milestones, lost time, and outcomes per run with a
   summary; also an `explored` command, a few sim speedups, and two truck rules (nothing placed on
   a truck; a walled-in truck jumps to the HQ's pad or its bay).
+- **2612042135-bot-run-performance** - Makes bot runs about three times faster (a full 24-world
+  run in 316 s, from 949 s): a walk to a building, field, or feature heads for its near edge, the
+  path search's estimate stops assuming roads where there are none, and the search does less work
+  per cell.
 
 ## Adding a changeset
 

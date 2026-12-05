@@ -46,12 +46,13 @@
     { "press": "Escape" },
     { "wait": 1 },
 
-    { "comment": "A right click on the Smelter walks to the ground beside it.", "aimAt": { "world": [45.5, 30.5] } },
+    { "comment": "A right click on the Smelter walks to the ground beside it, on the side nearest by path.", "aimAt": { "world": [45.5, 30.5] } },
     { "click": { "button": "right" } },
     { "wait": 2 },
-    { "expect": "player.destination", "equals": [43.5, 30.5] },
+    { "expect": "player.destination", "equals": [43.5, 29.5] },
     { "wait": 60 },
     { "expect": "player.position[0]", "approx": 43.5 },
+    { "expect": "player.position[1]", "approx": 29.5 },
 
     { "comment": "A pond at map cells (9, 5) and (10, 5): fine x 36 to 43, z 20 to 23.", "changeTiles": { "type": "ShallowWater", "cells": [[9, 5], [10, 5]] } },
     { "comment": "A right click on the pond walks to the nearest ground beside it: its south shore, one cell from the click.", "aimAt": { "world": [38.5, 23.5] } },

@@ -85,6 +85,93 @@ public class MovementTests
     }
 
     [Fact]
+    public void WalkingToABuilding_EndsBesideIt_OnTheSideNearestByPath()
+    {
+        Simulation sim = EmptyMap();
+        // A Warehouse at x 36..38, z 29..31; the player comes from the south-west, so the edge
+        // cell nearest by path is its south side's west end, not a cell facing its center.
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 36, 29, Facing.North);
+        SimTestHelpers.Teleport(sim, 30.5f, 40.5f);
+
+        Assert.True(sim.WalkTo(37.5f, 30.5f));
+        SimTestHelpers.Seconds(sim, 4.0);
+
+        Assert.Equal(36.5f, sim.Player.Position.X, 3);
+        Assert.Equal(32.5f, sim.Player.Position.Z, 3);
+        Assert.False(sim.Player.Walking);
+    }
+
+    [Fact]
+    public void WalkingToABuilding_FromBesideIt_TakesNoStep()
+    {
+        Simulation sim = EmptyMap();
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 36, 29, Facing.North);
+        SimTestHelpers.Teleport(sim, 37.5f, 32.5f);
+
+        Assert.False(sim.WalkTo(37.5f, 30.5f));
+        Assert.False(sim.Player.Walking);
+    }
+
+    [Fact]
+    public void WalkingToAField_EndsAtItsEdge_NearestByPath()
+    {
+        Simulation sim = EmptyMap();
+        // Fields on map cells (5, 5) and (6, 5): fine x 20 to 27, z 20 to 23. The player comes from
+        // due south of x 24, so the edge cell nearest by path is straight north of them, not the
+        // one below the target.
+        sim.Debug.PlaceField(ResourceType.Wood, 5, 5);
+        sim.Debug.PlaceField(ResourceType.Wood, 6, 5);
+        SimTestHelpers.Teleport(sim, 24.5f, 34.5f);
+
+        Assert.True(sim.WalkTo(21.5f, 23.5f));
+        SimTestHelpers.Seconds(sim, 8.0);
+
+        Assert.Equal(24.5f, sim.Player.Position.X, 3);
+        Assert.Equal(24.5f, sim.Player.Position.Z, 3);
+        Assert.False(sim.Player.Walking);
+    }
+
+    [Fact]
+    public void ClickingIntoAPond_WalksToTheShoreNearestTheClick()
+    {
+        Simulation sim = EmptyMap();
+        // The same shape as the fields above, but water: a pond keeps the nearest-cell rule.
+        sim.Debug.SetTerrain(5, 5, TerrainType.ShallowWater);
+        sim.Debug.SetTerrain(6, 5, TerrainType.ShallowWater);
+        SimTestHelpers.Teleport(sim, 24.5f, 34.5f);
+
+        Assert.True(sim.WalkTo(21.5f, 23.5f));
+        SimTestHelpers.Seconds(sim, 8.0);
+
+        Assert.Equal(21.5f, sim.Player.Position.X, 3);
+        Assert.Equal(24.5f, sim.Player.Position.Z, 3);
+        Assert.False(sim.Player.Walking);
+    }
+
+    [Fact]
+    public void ClickingFarIntoABigLake_WalksToTheShoreNearestTheTarget()
+    {
+        Simulation sim = EmptyMap();
+        // Map cells (4..12, 3..10): water at fine x 16 to 51, z 12 to 43, more than a walk floods
+        // for an edge. The target (34, 40) is 4 cells from the south shore and 19 from the west.
+        for (int x = 4; x <= 12; x++)
+        {
+            for (int z = 3; z <= 10; z++)
+            {
+                sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
+            }
+        }
+        SimTestHelpers.Teleport(sim, 8.5f, 28.5f);
+
+        Assert.True(sim.WalkTo(34.5f, 40.5f));
+        SimTestHelpers.Seconds(sim, 20.0);
+
+        Assert.Equal(34.5f, sim.Player.Position.X, 3);
+        Assert.Equal(44.5f, sim.Player.Position.Z, 3);
+        Assert.False(sim.Player.Walking);
+    }
+
+    [Fact]
     public void Player_WithNoWayOut_DoesNotWalk()
     {
         Simulation sim = EmptyMap();

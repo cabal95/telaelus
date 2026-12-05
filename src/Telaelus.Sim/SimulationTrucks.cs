@@ -305,13 +305,15 @@ public sealed partial class Simulation
     private bool TryDispatch(Truck truck)
     {
         var candidates = new List<(Building Building, float Load)>();
+        // Nothing changes while it looks, so each resource's room is worked out once, not per collector.
+        var rooms = new Dictionary<ResourceType, float>();
         foreach (Building building in _buildings)
         {
             if (!building.Def.IsCollector || !building.Online || TruckFor(building) is not null || _unreachable.Contains((building.Id, truck.Id)))
             {
                 continue;
             }
-            float load = LoadFor(building, truck).Amount;
+            float load = LoadFor(building, truck, rooms).Amount;
             bool full = building.Def.OutputBuffer > 0f && building.OutputCount >= building.Def.OutputBuffer - RoomTolerance;
             if (load >= TruckDefs.DispatchAt - RoomTolerance || (full && load >= 1f))
             {
@@ -360,14 +362,20 @@ public sealed partial class Simulation
     /// up to its capacity and to what storage has room for once the loads other trucks are carrying
     /// there are counted (the most-held first on a tie); none (0) when storage can take none of it.
     /// </summary>
-    private (ResourceType? Type, float Amount) LoadFor(Building collector, Truck truck)
+    private (ResourceType? Type, float Amount) LoadFor(Building collector, Truck truck, Dictionary<ResourceType, float>? rooms = null)
     {
         ResourceType? best = null;
         float bestLoad = 0f;
         float bestHeld = 0f;
         foreach ((ResourceType type, float held) in collector.Output)
         {
-            float load = MathF.Floor(Math.Min(Math.Min(held, TruckDefs.Capacity), RoomForTruck(type, truck)) + RoomTolerance);
+            float room;
+            if (rooms is null || !rooms.TryGetValue(type, out room))
+            {
+                room = RoomForTruck(type, truck);
+                rooms?.Add(type, room);
+            }
+            float load = MathF.Floor(Math.Min(Math.Min(held, TruckDefs.Capacity), room) + RoomTolerance);
             if (load > bestLoad || (load == bestLoad && load > 0f && held > bestHeld))
             {
                 best = type;

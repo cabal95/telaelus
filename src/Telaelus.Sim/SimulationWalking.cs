@@ -42,16 +42,34 @@ public sealed partial class Simulation
             && IsWalkable(x, z);
     }
 
-    // Plans the path to the target: false (and the walk stopped) when there is no step to take.
+    /// <summary>The most cells a blocked target's area may hold for a walk to head for its edge.</summary>
+    private const int MaxBlockedFlood = 1024;
+
+    // Plans the path to the target: false (and the walk stopped) when there is no step to take. A
+    // target on a cell nobody can stand on (a building, a field, a rock, a pond) heads for the edge
+    // of the blocked area it lies in, so the search ends there instead of running to its limit.
     private bool PlanWalk()
     {
         Vector3 target = Player.Target!.Value;
         (int gx, int gz) = CellAt(target.X, target.Z);
-        PathResult result = FindPath(Player.Position, (x, z) => x == gx && z == gz,
-            (x, z) => Octile(Math.Abs(x - gx), Math.Abs(z - gz)), PlayerCanWalk, closest: true);
+        PathResult result;
+        bool toEdge = false;
+        if (!PlayerCanWalk(gx, gz) && BlockedArea(gx, gz) is (HashSet<long> area, int minX, int minZ, int maxX, int maxZ))
+        {
+            toEdge = true;
+            result = FindPath(Player.Position,
+                (x, z) => area.Contains(PathKey(x + 1, z)) || area.Contains(PathKey(x - 1, z))
+                    || area.Contains(PathKey(x, z + 1)) || area.Contains(PathKey(x, z - 1)),
+                (x, z) => OctileToRect(x, z, minX - 1, minZ - 1, maxX + 1, maxZ + 1), PlayerCanWalk, closest: true);
+        }
+        else
+        {
+            result = FindPath(Player.Position, (x, z) => x == gx && z == gz,
+                (x, z) => Octile(Math.Abs(x - gx), Math.Abs(z - gz)), PlayerCanWalk, closest: true);
+        }
         _walkPlannedAt = ExploredCount;
         List<Vector3> path = result.Path!;
-        if (result.Reached)
+        if (result.Reached && !toEdge)
         {
             // End on the point itself, not its cell's center.
             if (path.Count > 0)
@@ -71,6 +89,52 @@ public sealed partial class Simulation
         Player.Path.Clear();
         Player.Path.AddRange(path);
         return true;
+    }
+
+    /// <summary>
+    /// The explored cells joined by edges to a blocked cell that something stands on (a building,
+    /// a field, a feature: the ground itself is walkable), with their bounds; null when the area is
+    /// larger than <see cref="MaxBlockedFlood"/>, or the cell is water, lava, or under the fog (the
+    /// walk then searches for the target itself and ends on the reachable cell nearest it).
+    /// </summary>
+    private (HashSet<long> Area, int MinX, int MinZ, int MaxX, int MaxZ)? BlockedArea(int x, int z)
+    {
+        bool Blocked(int cx, int cz)
+        {
+            return InBounds(cx, cz) && IsChunkGenerated(Chunk.Of(MapCellOf(cx)), Chunk.Of(MapCellOf(cz)))
+                && IsExplored(MapCellOf(cx), MapCellOf(cz)) && !IsWalkable(cx, cz)
+                && TerrainDefs.For(TerrainAt(cx, cz)).Walkable;
+        }
+
+        if (!Blocked(x, z))
+        {
+            return null;
+        }
+        var area = new HashSet<long>(CellKeyComparer.Instance) { PathKey(x, z) };
+        var queue = new Queue<(int X, int Z)>();
+        queue.Enqueue((x, z));
+        (int minX, int minZ, int maxX, int maxZ) = (x, z, x, z);
+        while (queue.Count > 0)
+        {
+            (int cx, int cz) = queue.Dequeue();
+            foreach ((int dx, int dz) in PathSteps.AsSpan(0, 4))
+            {
+                int nx = cx + dx;
+                int nz = cz + dz;
+                if (area.Contains(PathKey(nx, nz)) || !Blocked(nx, nz))
+                {
+                    continue;
+                }
+                if (area.Count >= MaxBlockedFlood)
+                {
+                    return null;
+                }
+                area.Add(PathKey(nx, nz));
+                queue.Enqueue((nx, nz));
+                (minX, minZ, maxX, maxZ) = (Math.Min(minX, nx), Math.Min(minZ, nz), Math.Max(maxX, nx), Math.Max(maxZ, nz));
+            }
+        }
+        return (area, minX, minZ, maxX, maxZ);
     }
 
     private void WalkPlayer(double dt)

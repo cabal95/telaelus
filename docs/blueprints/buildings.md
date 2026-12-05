@@ -407,7 +407,10 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   without cutting corners, each step costing its length over the terrain speed of the cell it
   enters (`CellSpeed`: a road or bridge's 1.5, else the terrain's, so Mud and Sand cost more, a
   path goes round them when that is cheaper, and takes a road where it saves time; the estimate is
-  the octile distance at road speed, so the search stays exact). Bridge cells are walkable, so a
+  the octile distance over the fastest step's speed, the road speed while any road or bridge
+  exists and else 1, so it never overestimates and paths stay the cheapest). Each search keeps
+  one table entry per cell it touches (passability and speed worked out once, cost, and where it
+  came from), reused between searches. Bridge cells are walkable, so a
   path crosses water only on a bridge. A cell is
   passable when it is walkable (`IsWalkable`), explored, and its chunk already exists (a search
   never generates the world), for trucks and the player alike, so a truck never drives through

@@ -85,6 +85,45 @@ public sealed partial class Simulation
     /// </summary>
     private readonly record struct PathResult(List<Vector3>? Path, bool Reached);
 
+    // A searched cell: its passability and speed (tested once per search), and once reached, the
+    // cheapest cost found to it and the cell it came from.
+    private struct PathNode
+    {
+        public bool Passable;
+        public float Speed;
+        public float Cost;
+        public long Came;
+    }
+
+    // Reused by every search (cleared, not reallocated); a search never runs inside another.
+    private readonly Dictionary<long, PathNode> _pathNodes = new(CellKeyComparer.Instance);
+
+    /// <summary>
+    /// Hashes a packed cell key by mixing its bits: a long's own hash folds its halves together
+    /// (x XOR z), which gives nearby cells the same few hashes.
+    /// </summary>
+    private sealed class CellKeyComparer : IEqualityComparer<long>
+    {
+        public static readonly CellKeyComparer Instance = new();
+
+        public bool Equals(long a, long b)
+        {
+            return a == b;
+        }
+
+        public int GetHashCode(long key)
+        {
+            ulong mixed = (ulong)key * 0x9E3779B97F4A7C15UL;
+            return (int)(mixed >> 32);
+        }
+    }
+    private readonly PriorityQueue<(int X, int Z), float> _pathOpen = new();
+
+    private static long PathKey(int x, int z)
+    {
+        return ((long)x << 32) | (uint)z;
+    }
+
     private PathResult FindPath(Vector3 from, Func<int, int, bool> isGoal, Func<int, int, float> estimate,
         Func<int, int, bool> passable, bool closest = false)
     {
@@ -93,16 +132,33 @@ public sealed partial class Simulation
         {
             return new PathResult(new List<Vector3>(), true);
         }
-        var open = new PriorityQueue<(int X, int Z), float>();
-        var cost = new Dictionary<(int, int), float> { [(sx, sz)] = 0f };
-        var came = new Dictionary<(int, int), (int, int)>();
+        Dictionary<long, PathNode> nodes = _pathNodes;
+        PriorityQueue<(int X, int Z), float> open = _pathOpen;
+        nodes.Clear();
+        open.Clear();
+
+        // The node for a cell, its passability and speed tested on first sight.
+        ref PathNode Node(int x, int z)
+        {
+            ref PathNode node = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(nodes, PathKey(x, z), out bool exists);
+            if (!exists)
+            {
+                node.Passable = passable(x, z);
+                node.Speed = node.Passable ? CellSpeed(x, z) : 0f;
+                node.Cost = float.PositiveInfinity;
+            }
+            return ref node;
+        }
+
+        long startKey = PathKey(sx, sz);
+        Node(sx, sz).Cost = 0f;
         open.Enqueue((sx, sz), estimate(sx, sz));
         int expansions = 0;
         (int X, int Z) nearest = (sx, sz);
         float nearestLeft = estimate(sx, sz);
         while (open.TryDequeue(out (int X, int Z) cell, out float priority))
         {
-            float here = cost[cell];
+            float here = nodes[PathKey(cell.X, cell.Z)].Cost;
             float left = estimate(cell.X, cell.Z);
             if (priority - left > here + 1e-4f)
             {
@@ -110,7 +166,7 @@ public sealed partial class Simulation
             }
             if (isGoal(cell.X, cell.Z) && cell != (sx, sz))
             {
-                return new PathResult(Rebuild(came, cell, (sx, sz)), true);
+                return new PathResult(Rebuild(nodes, cell, startKey), true);
             }
             if (left < nearestLeft)
             {
@@ -125,51 +181,60 @@ public sealed partial class Simulation
             {
                 int nx = cell.X + dx;
                 int nz = cell.Z + dz;
-                if (!passable(nx, nz))
+                ref PathNode next = ref Node(nx, nz);
+                if (!next.Passable)
                 {
                     continue;
                 }
                 bool diagonal = dx != 0 && dz != 0;
-                if (diagonal && (!passable(cell.X + dx, cell.Z) || !passable(cell.X, cell.Z + dz)))
+                if (diagonal && (!Node(cell.X + dx, cell.Z).Passable || !Node(cell.X, cell.Z + dz).Passable))
                 {
                     continue;
                 }
-                float step = (diagonal ? MathF.Sqrt(2f) : 1f) / CellSpeed(nx, nz);
-                float next = here + step;
-                if (cost.TryGetValue((nx, nz), out float known) && known <= next)
+                // Node() may have grown the table, so take the neighbour's node afresh.
+                next = ref Node(nx, nz);
+                float cost = here + (diagonal ? MathF.Sqrt(2f) : 1f) / next.Speed;
+                if (next.Cost <= cost)
                 {
                     continue;
                 }
-                cost[(nx, nz)] = next;
-                came[(nx, nz)] = cell;
-                open.Enqueue((nx, nz), next + estimate(nx, nz));
+                next.Cost = cost;
+                next.Came = PathKey(cell.X, cell.Z);
+                open.Enqueue((nx, nz), cost + estimate(nx, nz));
             }
         }
-        return closest ? new PathResult(Rebuild(came, nearest, (sx, sz)), false) : new PathResult(null, false);
+        return closest ? new PathResult(Rebuild(nodes, nearest, startKey), false) : new PathResult(null, false);
     }
 
-    private static List<Vector3> Rebuild(Dictionary<(int, int), (int, int)> came, (int X, int Z) goal, (int X, int Z) start)
+    private static List<Vector3> Rebuild(Dictionary<long, PathNode> nodes, (int X, int Z) goal, long start)
     {
         var cells = new List<Vector3>();
-        (int X, int Z) cell = goal;
-        while (cell != start)
+        long key = PathKey(goal.X, goal.Z);
+        while (key != start)
         {
-            cells.Add(new Vector3(cell.X + 0.5f, 0f, cell.Z + 0.5f));
-            cell = came[cell];
+            int x = (int)(key >> 32);
+            int z = (int)(uint)key;
+            cells.Add(new Vector3(x + 0.5f, 0f, z + 0.5f));
+            key = nodes[key].Came;
         }
         cells.Reverse();
         return cells;
     }
 
-    /// <summary>The least the rest of a path could cost: its octile distance at road speed, the fastest ground (so A* stays exact).</summary>
-    private static float Octile(int dx, int dz)
+    /// <summary>
+    /// The least the rest of a path could cost: its octile distance at the fastest speed a step can
+    /// have (so A* stays exact): the road speed while any road or bridge exists, else 1, since no
+    /// walkable terrain is faster.
+    /// </summary>
+    private float Octile(int dx, int dz)
     {
         int low = Math.Min(dx, dz);
         int high = Math.Max(dx, dz);
-        return (high - low + low * MathF.Sqrt(2f)) / RoadSpeed;
+        float fastest = _roadCells.Count > 0 || _bridgeCells.Count > 0 ? RoadSpeed : 1f;
+        return (high - low + low * MathF.Sqrt(2f)) / fastest;
     }
 
-    private static float OctileToRect(int x, int z, int minX, int minZ, int maxX, int maxZ)
+    private float OctileToRect(int x, int z, int minX, int minZ, int maxX, int maxZ)
     {
         int dx = x < minX ? minX - x : x > maxX ? x - maxX : 0;
         int dz = z < minZ ? minZ - z : z > maxZ ? z - maxZ : 0;

@@ -317,7 +317,8 @@ public class TruckTests
         Assert.Equal(TruckState.ToHq, truck.State);
 
         WallIn(sim, truck);
-        SimTestHelpers.Ticks(sim, 1);
+        // It may first finish crossing its own cell; then it finds the wall.
+        SimTestHelpers.Seconds(sim, 1.0);
         Assert.NotEqual(TruckState.ToHq, truck.State);
 
         SimTestHelpers.Seconds(sim, 30.0);
@@ -337,7 +338,8 @@ public class TruckTests
         Assert.Equal(TruckState.ToDepot, truck.State);
 
         WallIn(sim, truck);
-        SimTestHelpers.Ticks(sim, 1);
+        // It may first finish crossing its own cell; then it finds the wall.
+        SimTestHelpers.Seconds(sim, 1.0);
 
         Assert.Equal(TruckState.Parked, truck.State);
         Assert.Equal(Simulation.BayPosition(depot, 0), truck.Position);

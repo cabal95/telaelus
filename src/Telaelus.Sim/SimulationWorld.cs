@@ -16,6 +16,36 @@ public sealed partial class Simulation
     public const int LoadRadius = 1;
 
     private readonly Dictionary<(int ChunkX, int ChunkZ), Chunk> _chunks = new();
+
+    // The chunk found last: lookups come in runs over neighbouring cells (a path search, a reveal),
+    // so most skip the dictionary. Replaced whole, so a reader never sees a torn pair.
+    private ChunkHit? _lastChunk;
+
+    private sealed record ChunkHit(int ChunkX, int ChunkZ, Chunk Chunk);
+
+    /// <summary>The generated chunk at chunk coordinates, if there is one (never generates).</summary>
+    private bool TryGetChunk(int chunkX, int chunkZ, out Chunk chunk)
+    {
+        if (_lastChunk is ChunkHit hit && hit.ChunkX == chunkX && hit.ChunkZ == chunkZ)
+        {
+            chunk = hit.Chunk;
+            return true;
+        }
+        if (_chunks.TryGetValue((chunkX, chunkZ), out Chunk? found))
+        {
+            _lastChunk = new ChunkHit(chunkX, chunkZ, found);
+            chunk = found;
+            return true;
+        }
+        chunk = null!;
+        return false;
+    }
+
+    private void ClearChunks()
+    {
+        _chunks.Clear();
+        _lastChunk = null;
+    }
     private WorldGenerator? _generator;
 
     /// <summary>What kind of world this is, and its seed and planet when generated.</summary>
@@ -32,7 +62,7 @@ public sealed partial class Simulation
 
     public bool IsChunkGenerated(int chunkX, int chunkZ)
     {
-        return _chunks.ContainsKey((chunkX, chunkZ));
+        return TryGetChunk(chunkX, chunkZ, out _);
     }
 
     /// <summary>Where the player starts: the bounded map's center, or the generator's spawn point.</summary>
@@ -60,7 +90,7 @@ public sealed partial class Simulation
     {
         _blackoutRaised.Clear();
         World = settings;
-        _chunks.Clear();
+        ClearChunks();
         _fields.Clear();
         _fieldsByMapCell.Clear();
         _buildings.Clear();
@@ -136,7 +166,7 @@ public sealed partial class Simulation
 
     private Chunk GetOrGenerateChunk(int chunkX, int chunkZ)
     {
-        if (_chunks.TryGetValue((chunkX, chunkZ), out Chunk? chunk))
+        if (TryGetChunk(chunkX, chunkZ, out Chunk chunk))
         {
             return chunk;
         }

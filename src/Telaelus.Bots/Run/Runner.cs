@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -47,7 +48,9 @@ public static class Runner
         int lastPercent = 0;
         object gate = new();
         var watch = Stopwatch.StartNew();
-        Parallel.For(0, pairs.Count, new ParallelOptions
+        // One run at a time to whichever thread is free, in order: Parallel.For's ranges can queue a
+        // long run behind another on one thread while the rest sit idle.
+        Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, pairs.Count), EnumerablePartitionerOptions.NoBuffering), new ParallelOptions
         {
             MaxDegreeOfParallelism = Math.Max(1, options.Threads)
         }, i =>

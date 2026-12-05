@@ -148,7 +148,7 @@ public sealed partial class Simulation
             Fog = data.World.Fog
         };
         _generator = World.Kind == WorldKind.Generated ? new WorldGenerator(World.Seed, World.Planet!) : null;
-        _chunks.Clear();
+        ClearChunks();
         _fields.Clear();
         _fieldsByMapCell.Clear();
         _buildings.Clear();

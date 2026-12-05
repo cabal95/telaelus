@@ -57,7 +57,7 @@ public sealed partial class Simulation
         {
             return true;
         }
-        if (!_chunks.TryGetValue((Chunk.Of(mapX), Chunk.Of(mapZ)), out Chunk? chunk))
+        if (!TryGetChunk(Chunk.Of(mapX), Chunk.Of(mapZ), out Chunk chunk))
         {
             return false;
         }
