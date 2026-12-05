@@ -29,12 +29,14 @@ public sealed partial class Simulation
 
     private void PathCellsReset()
     {
+        TilesReset();
         _regionsStale = true;
     }
 
     /// <summary>Cells in a fine-cell rectangle became passable (opened) or may have stopped being so.</summary>
     private void PathCellsChanged(int x0, int z0, int x1, int z1, bool opened)
     {
+        TilesChanged(x0, z0, x1, z1);
         if (_regionsStale)
         {
             return;

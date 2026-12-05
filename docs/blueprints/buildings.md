@@ -432,6 +432,18 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   the start cell (or, when it has none, as on a Depot's apron, of the walkable cells within 2 of
   it) against those of the goal (the cells beside the building, or the goal cell or those within 2
   of it). When both sides have regions and share none, there is no path and no search runs.
+- **Long trips** (`SimulationLegs.cs`). The world is cut into tiles of 8 by 8 map cells, each
+  labelling its walkable cells (the player's passability) into pieces, the parts that join inside
+  the tile (4-connected); pieces of neighbouring tiles sharing a border edge are joined. A tile is
+  relabelled, when next read, after any change inside it that walk regions hear of; a reset or
+  load drops all tiles; they are never saved. When a search (a truck's, or any of the player's
+  walk searches) ends without reaching its goal and its start and goal lie on pieces, an A* over
+  pieces (piece centres, each step its length times the pieces' mean cell cost) finds a route,
+  and the route is refined 3 pieces at a time: each leg a search confined to those pieces and
+  their neighbours, toward the piece 3 steps on, the last to the real goal. The legs join into the
+  path. With no route, or a leg that fails, the first search's result stands. So a trip of any
+  length whose ends are joined arrives; its path is about 2% to 3% longer than the cheapest, while
+  a trip the first search finishes keeps its exact path.
 - A path is the list of cell centers to drive through. A truck searches only on dispatch, on
   leaving a collector or the HQ, and when the next cell of its path has become impassable (a
   building placed on it), when it searches again for the same end; a collector it then cannot

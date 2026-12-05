@@ -64,21 +64,26 @@ public sealed partial class Simulation
         {
             // No goal cell can be reached: walk to the reachable cell nearest the target.
             toEdge = true;
-            result = FindPath(Player.Position, (x, z) => x == nx && z == nz,
-                (x, z) => Octile(Math.Abs(x - nx), Math.Abs(z - nz)), PlayerCanWalk, closest: true);
+            Func<int, int, bool> atNearest = (x, z) => x == nx && z == nz;
+            Func<int, int, float> toNearest = (x, z) => Octile(Math.Abs(x - nx), Math.Abs(z - nz));
+            result = WithLegs(FindPath(Player.Position, atNearest, toNearest, PlayerCanWalk, closest: true),
+                Player.Position, PiecesNear(nx, nz), nx, nz, atNearest, toNearest, PlayerCanWalk);
         }
         else if (blocked is (HashSet<long> area, int minX, int minZ, int maxX, int maxZ))
         {
             toEdge = true;
-            result = FindPath(Player.Position,
-                (x, z) => area.Contains(PathKey(x + 1, z)) || area.Contains(PathKey(x - 1, z))
-                    || area.Contains(PathKey(x, z + 1)) || area.Contains(PathKey(x, z - 1)),
-                (x, z) => OctileToRect(x, z, minX - 1, minZ - 1, maxX + 1, maxZ + 1), PlayerCanWalk, closest: true);
+            Func<int, int, bool> beside = (x, z) => area.Contains(PathKey(x + 1, z)) || area.Contains(PathKey(x - 1, z))
+                || area.Contains(PathKey(x, z + 1)) || area.Contains(PathKey(x, z - 1));
+            Func<int, int, float> toRect = (x, z) => OctileToRect(x, z, minX - 1, minZ - 1, maxX + 1, maxZ + 1);
+            result = WithLegs(FindPath(Player.Position, beside, toRect, PlayerCanWalk, closest: true),
+                Player.Position, PiecesWhere(minX - 1, minZ - 1, maxX + 1, maxZ + 1, beside), gx, gz, beside, toRect, PlayerCanWalk);
         }
         else
         {
-            result = FindPath(Player.Position, (x, z) => x == gx && z == gz,
-                (x, z) => Octile(Math.Abs(x - gx), Math.Abs(z - gz)), PlayerCanWalk, closest: true);
+            Func<int, int, bool> atTarget = (x, z) => x == gx && z == gz;
+            Func<int, int, float> toTarget = (x, z) => Octile(Math.Abs(x - gx), Math.Abs(z - gz));
+            result = WithLegs(FindPath(Player.Position, atTarget, toTarget, PlayerCanWalk, closest: true),
+                Player.Position, PiecesNear(gx, gz), gx, gz, atTarget, toTarget, PlayerCanWalk);
         }
         _walkPlannedAt = ExploredCount;
         List<Vector3> path = result.Path!;

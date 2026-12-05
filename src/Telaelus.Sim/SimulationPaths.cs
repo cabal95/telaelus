@@ -64,8 +64,11 @@ public sealed partial class Simulation
         {
             return null;
         }
-        return FindPath(from, (x, z) => IsBesideRect(ax, az, width, depth, x, z),
-            (x, z) => OctileToRect(x, z, ax - 1, az - 1, ax + width, az + depth), (x, z) => IsPassable(x, z, home)).Path;
+        Func<int, int, bool> beside = (x, z) => IsBesideRect(ax, az, width, depth, x, z);
+        Func<int, int, float> toRect = (x, z) => OctileToRect(x, z, ax - 1, az - 1, ax + width, az + depth);
+        Func<int, int, bool> passable = (x, z) => IsPassable(x, z, home);
+        return WithLegs(FindPath(from, beside, toRect, passable), from, PiecesWhere(ax - 1, az - 1, ax + width, az + depth, beside),
+            ax + width / 2, az + depth / 2, beside, toRect, passable).Path;
     }
 
     private static bool IsBesideRect(int ax, int az, int width, int depth, int x, int z)
@@ -83,8 +86,10 @@ public sealed partial class Simulation
         {
             return null;
         }
-        return FindPath(from, (x, z) => x == goalX && z == goalZ, (x, z) => Octile(Math.Abs(x - goalX), Math.Abs(z - goalZ)),
-            (x, z) => IsPassable(x, z, home)).Path;
+        Func<int, int, bool> atGoal = (x, z) => x == goalX && z == goalZ;
+        Func<int, int, float> toGoal = (x, z) => Octile(Math.Abs(x - goalX), Math.Abs(z - goalZ));
+        Func<int, int, bool> passable = (x, z) => IsPassable(x, z, home);
+        return WithLegs(FindPath(from, atGoal, toGoal, passable), from, PiecesNear(goalX, goalZ), goalX, goalZ, atGoal, toGoal, passable).Path;
     }
 
     /// <summary>
