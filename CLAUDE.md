@@ -85,10 +85,15 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   tier:2] [--prefer Charcoal] [--json]`. Run its tests with `dotnet test src/Telaelus.Bots.Tests`
   (engine-free; must pass before a changeset touching `src/Telaelus.Bots` is stamped). See
   [docs/blueprints/bots.md](docs/blueprints/bots.md).
+- Check whether generated worlds can meet a goal from the fields in the bot's reach, without
+  playing them (seconds; use it when tuning field frequency or amounts): `dotnet run --project
+  src/Telaelus.Bots -- check [--seeds 1-24] [--goal launch]`. See "Pre-check" in
+  [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Play generated worlds headless with the planner bot and measure the playthroughs: `dotnet run
   --project src/Telaelus.Bots -c Release -- run [--seeds 1-24] [--bot-seeds 1] [--goal launch]
-  [--label <name>]` (reports and `summary.md` in `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`).
-  See "Bot runs" in [docs/blueprints/bots.md](docs/blueprints/bots.md).
+  [--label <name>] [--force]` (reports and `summary.md` in
+  `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`; a world the pre-check finds unwinnable ends at
+  once unless `--force`). See "Bot runs" in [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Measure a save's exploration the same way a bot run reports it (explored cells, farthest from the
   HQ, fields known per deposit): `dotnet run --project src/Telaelus.Bots -- explored --save "Save 1"`.
 - Headless runtime check: `<godot.editor> --headless --path src/Telaelus --quit-after 20` (stderr

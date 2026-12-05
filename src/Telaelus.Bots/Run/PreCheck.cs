@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Telaelus.Bots.Bot;
+using Telaelus.Bots.Planning;
+using Telaelus.Sim;
+
+namespace Telaelus.Bots.Run;
+
+/// <summary>One raw resource in a pre-check: what the goal needs, what is in reach, and from how many fields.</summary>
+public sealed record PreCheckLine(string Resource, double Needed, double InReach, int Fields, double? Nearest)
+{
+    public bool Short => Needed > InReach + 1e-6;
+
+    /// <summary>In reach divided by needed (1 or more is enough).</summary>
+    public double Ratio => Needed <= 0 ? double.PositiveInfinity : InReach / Needed;
+}
+
+/// <summary>A pre-check's verdict: whether the goal can be met, the reason if not, the inputs it judged, and every needed resource.</summary>
+public sealed record PreCheckResult(bool Winnable, string? Blocker, IReadOnlyList<string> Preferences, int Reach, IReadOnlyList<PreCheckLine> Lines)
+{
+    /// <summary>The line with the least in reach for what is needed.</summary>
+    public PreCheckLine? Tightest => Lines.Where(l => l.Needed > 0).OrderBy(l => l.Ratio).FirstOrDefault();
+}
+
+/// <summary>
+/// Whether a goal can be met from the fields the bot could ever reach: for every raw resource the
+/// bill of materials needs, the fields within the explore radius (plus the sight margin) of the HQ
+/// must hold enough. A short resource the bot's fallback can switch away from is judged with the
+/// switch. Reads its own copy of the world, so the run it guards plays as if unchecked. See the
+/// Bots blueprint.
+/// </summary>
+public static class PreCheck
+{
+    /// <summary>How far past the last frontier cell the explorer walks to it still reveals, in map cells.</summary>
+    public static readonly int SightMargin = (int)Math.Ceiling(Simulation.SightRadius / Simulation.FineCellsPerMapCell) + 1;
+
+    public static PreCheckResult Of(Goal goal, Func<Simulation> world, int exploreRadius, InputPreferences preferences)
+    {
+        Simulation sim = world();
+        Building hq = sim.Buildings.First(b => b.Def.Storage == StorageRole.Hq);
+        (int fx, int fz) = Simulation.CellAt(hq.Position.X, hq.Position.Z);
+        int hx = Simulation.MapCellOf(fx);
+        int hz = Simulation.MapCellOf(fz);
+        int reach = exploreRadius + SightMargin;
+        sim.GenerateChunksWithin(hx, hz, reach);
+
+        var available = new Dictionary<ResourceType, double>();
+        var fields = new Dictionary<ResourceType, int>();
+        var nearest = new Dictionary<ResourceType, double>();
+        foreach (ResourceField field in sim.Fields)
+        {
+            if (!field.Workable)
+            {
+                continue;
+            }
+            double distance = Distance(field, hx, hz);
+            if (distance > reach)
+            {
+                continue;
+            }
+            available[field.Type] = available.GetValueOrDefault(field.Type) + field.Amount;
+            fields[field.Type] = fields.GetValueOrDefault(field.Type) + 1;
+            nearest[field.Type] = Math.Min(nearest.GetValueOrDefault(field.Type, double.MaxValue), distance);
+        }
+        foreach ((ResourceType type, float amount) in sim.Stockpile)
+        {
+            available[type] = available.GetValueOrDefault(type) + amount;
+        }
+
+        BillOfMaterials bom = BillOfMaterials.For(goal, preferences);
+        var order = bom.Raw.Select(r => r.Resource).ToList();
+        Dictionary<ResourceType, double> need = Needs(bom);
+        string? blocker = null;
+        while (true)
+        {
+            ResourceType? shortOf = order.Cast<ResourceType?>()
+                .FirstOrDefault(r => need.GetValueOrDefault(r!.Value) > available.GetValueOrDefault(r.Value) + 1e-6);
+            if (shortOf is not ResourceType blocked)
+            {
+                break;
+            }
+            InputPreferences current = preferences;
+            if (Fallback.Instead(blocked, current, sim, CanSource) is not ResourceType instead)
+            {
+                blocker = Blocker(blocked);
+                break;
+            }
+            // The bot switches once the blocked resource's fields run out, so the playthrough is
+            // the old bill as far as those fields go and the new one for the rest.
+            double done = Math.Clamp(available.GetValueOrDefault(blocked) / need[blocked], 0, 1);
+            preferences = preferences.With(instead);
+            BillOfMaterials next = BillOfMaterials.For(goal, preferences);
+            Dictionary<ResourceType, double> nextNeed = Needs(next);
+            foreach (ResourceType type in need.Keys.Union(nextNeed.Keys).ToList())
+            {
+                need[type] = done * need.GetValueOrDefault(type) + (1 - done) * nextNeed.GetValueOrDefault(type);
+            }
+            order.AddRange(next.Raw.Select(r => r.Resource).Where(r => !order.Contains(r)));
+
+            bool CanSource(ResourceType type) => Sourceable(type, current, available);
+        }
+
+        var lines = order
+            .Where(r => need.GetValueOrDefault(r) > 1e-6)
+            .Select(r => new PreCheckLine(Names.Of(r), Math.Ceiling(Math.Round(need[r], 3)), Math.Floor(available.GetValueOrDefault(r)),
+                fields.GetValueOrDefault(r), nearest.TryGetValue(r, out double d) ? Math.Round(d, 1) : null))
+            .ToList();
+        return new PreCheckResult(blocker is null, blocker, preferences.Preferred.Select(Names.Of).ToList(), reach, lines);
+
+        string Blocker(ResourceType type)
+        {
+            double needed = Math.Ceiling(Math.Round(need[type], 3));
+            int count = fields.GetValueOrDefault(type);
+            if (count == 0)
+            {
+                return $"{Names.Of(type)}: need {needed:0}, none within {reach} map cells";
+            }
+            string plural = count == 1 ? "field" : "fields";
+            return $"{Names.Of(type)}: need {needed:0}, {Math.Floor(available.GetValueOrDefault(type)):0} in reach"
+                + $" ({count} {plural}, nearest {nearest[type]:0} map cells)";
+        }
+    }
+
+    /// <summary>Each raw resource's total in a bill.</summary>
+    private static Dictionary<ResourceType, double> Needs(BillOfMaterials bom)
+    {
+        return bom.Raw.ToDictionary(r => r.Resource, r => r.Total);
+    }
+
+    /// <summary>Whether an option can be sourced from what is in reach: a deposit with any, or a made item whose chosen raw inputs can.</summary>
+    private static bool Sourceable(ResourceType type, InputPreferences preferences, IReadOnlyDictionary<ResourceType, double> available)
+    {
+        if (Makers.IsDeposit(type))
+        {
+            return available.GetValueOrDefault(type) > 0;
+        }
+        Maker maker = Makers.MakerOf(type);
+        for (int i = 0; i < maker.Recipe.Inputs.Count; i++)
+        {
+            ResourceType input = preferences.Choose(maker.Recipe.OptionsFor(i));
+            if (input == type || !Sourceable(input, preferences, available))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>Straight-line map cells from the HQ's map cell to the nearest cell of a field.</summary>
+    private static double Distance(ResourceField field, int hx, int hz)
+    {
+        int dx = Math.Max(0, Math.Max(field.MapX - hx, hx - (field.MapX + field.Size - 1)));
+        int dz = Math.Max(0, Math.Max(field.MapZ - hz, hz - (field.MapZ + field.Size - 1)));
+        return Math.Sqrt(dx * dx + dz * dz);
+    }
+}

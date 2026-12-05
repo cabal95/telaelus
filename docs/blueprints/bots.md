@@ -16,7 +16,8 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   with the code-style analyzers on as in the other projects. `src/Telaelus.Bots.Tests` is an xUnit
   project referencing it. Both are in `Telaelus.slnx`, and the GitHub workflow runs the tests
   (builds.md).
-- `dotnet run --project src/Telaelus.Bots -- <command>`. The commands are `bom` and `run`. No
+- `dotnet run --project src/Telaelus.Bots -- <command>`. The commands are `bom`, `check`, `run`
+  and `explored`. No
   command or an unknown one prints usage and exits with code 2.
 
 ### Goals
@@ -128,10 +129,56 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   Raw resources with an All row, Capacity, Time floor, and Notes, with game times as `h:mm:ss`) or,
   with `--json`, the result as JSON with enums as names.
 
+### Pre-check
+
+Before a run plays, `PreCheck.Of` (`Run/PreCheck.cs`) judges whether the goal can be met from the
+fields the bot could ever reach, and the run ends at once as **Unwinnable** when it cannot.
+
+- **The world it reads.** It makes its own copy of the run's world from the same factory and
+  generates every chunk overlapping the square within reach of the HQ (`GenerateChunksWithin`,
+  which explores nothing; a bounded world already holds all its chunks). The run's own world never
+  sees those chunks, so a checked run plays exactly as a forced one. Amounts are the sim's own: a
+  biome's amount for the type, `StarterFieldAmount` for starters, any debug amount a test set.
+- **Reach.** A field counts when its nearest cell lies within the drawn `MaxExploreRadius` (320)
+  plus `SightMargin` (`SightRadius` in map cells, plus one: 7) of the HQ's map cell, measured in a
+  straight line as the explorer measures it, since the explorer sees that far past the last
+  frontier cell it walks to. Water and mountains are not checked, so a counted field may be out of
+  reach in fact.
+- **What counts.** Only fields the bot can work (`Workable`): not motherlodes, which the bot skips,
+  and nothing from Deep Mines or Deep Wells, which it does not build. Each adds its amount, and the
+  HQ's starting stock adds too.
+- **What is needed.** Each raw resource's total in the bill of materials for the goal and the
+  starting preferences (none for a run). The bill leaves out generator fuel, hubs, roads, Depots,
+  and speed research, so it is a floor: the check bails only runs that cannot win, and a run that
+  passes can still run short.
+- **Switching inputs.** For the first short resource (in the bill's order) the check asks
+  `Fallback.Instead` what the bot would switch to, with "any in reach" as its sourcing test. The
+  bot switches once the short resource's fields run out, so the need becomes a blend: the old bill
+  as far as the short resource's supply goes, the new bill (with the switch preferred) for the
+  rest. This repeats until nothing is short (pass) or a short resource has no switch left
+  (Unwinnable).
+- **Verdict.** `PreCheckResult`: whether winnable, the blocker (`Rare Earths: need 10, 9 in reach
+  (13 fields, nearest 123 map cells)`, or `..., none within 327 map cells`), the preferences it
+  ended with, the reach, and per needed resource a line with needed, in reach, field count, and the
+  nearest field's distance. Every run report carries it, forced or not.
+
+### The `check` command
+
+`dotnet run --project src/Telaelus.Bots -- check [--seeds <list>] [--goal <goal>] [--prefer
+<resource>]... [--radius <map cells>] [--json]` runs the pre-check on each world seed (default
+`1-24`, in parallel) without playing it, for tuning how often deposits appear and how much each
+field holds. It prints (`Run/PreCheckReport.cs`) how many worlds are winnable, a line per world
+(verdict, tightest resource as in reach over needed, preferences), and per resource how many worlds
+are short, the lowest and median ratio, and the three tightest worlds; `--json` prints each world's
+verdict as JSON. The 24 default worlds take about 4 seconds. At the current amounts every world
+passes the launch with plenty to spare (the tightest, Coal and Crude Oil, have about 90 times the
+need in reach).
+
 ### Bot runs
 
 `dotnet run --project src/Telaelus.Bots -c Release -- run [--seeds <list>] [--bot-seeds <list>]
-[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--timeline] [--out <dir>]`
+[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--timeline] [--force] [--out
+<dir>]`
 
 - `--seeds` (default `1-24`) and `--bot-seeds` (default `1`) are lists of ranges and commas
   (`1-24`, `3,7,10-12`; `Run/SeedList.cs`). Every world seed runs once with every bot seed. Each
@@ -139,7 +186,8 @@ the app, tested by `src/Telaelus.Bots.Tests`.
 - `--goal` takes the goal syntax above (default `launch`); `--label` (letters, digits, `-`, `_`;
   default `run`) names the output folder and is recorded in every report; `--max-hours` (default
   10) ends a run as Timeout; `--threads` defaults to the processor count; `--timeline` adds a
-  sample every 60 game seconds to each report; `--out` defaults to
+  sample every 60 game seconds to each report; `--force` plays a world the pre-check finds
+  unwinnable (its report still carries the verdict); `--out` defaults to
   `test-output/bots/<yyyyMMdd-HHmmss>-<label>/` under the repo root.
 - Runs are handed to the threads one at a time as each thread frees up (`Runner.RunAll`), so a
   slow world never waits queued behind another on a busy thread. The full run (`--seeds 1-24
@@ -147,11 +195,14 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   take a little over 2 minutes each). Twelve runs at once slow each other down: a world takes three
   to four times as long in the full run as alone (world 2: 131 s against 35 s), so compare
   speed-ups on single worlds run alone.
-- The console prints one line per run (seeds, outcome, game time, wall time), or past 100 runs a
+- The console prints one line per run (seeds, outcome, game time, wall time, and the blocker for a
+  Stalled or Unwinnable run), or past 100 runs a
   progress line every 5%, then the outcome counts and the summary's path. Exit code 0 when every
   run ends, 1 when any crashed, 2 for bad arguments.
 
-**The run loop** (`Run/BotRun.cs`). A run makes the world, then steps it at 1/30 s, calling the
+**The run loop** (`Run/BotRun.cs`). A run first runs the pre-check; unless `RunSpec.Force` is set,
+an unwinnable goal ends it at once as **Unwinnable**, at game time 0 with the pre-check's blocker.
+Otherwise it makes the world, then steps it at 1/30 s, calling the
 bot every `ThinkSeconds` (1 game second) with a budget of `ActionsPerThink` (1) world-changing
 commands (placing, upgrading, demolishing, research, holds and queues, trucks, switching a
 building on or off). Walking and the harvest intent are free. A run ends **Reached** when the goal
@@ -302,11 +353,12 @@ in `Run/Exploration.cs`); commands and refused commands by kind (a refused comma
 command sequence; and with `--timeline` the samples.
 
 **Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json` per run, and
-`summary.json` and `summary.md`: outcome counts with each Stalled run's blocker (grouped when
-many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
+`summary.json` and `summary.md`: outcome counts with each Unwinnable run's blocker, each Stalled
+run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
 reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th
 percentiles; Brownout and Blackout time per type; the ten largest idle reasons; storage Blocked
 time; and exploration (explored cells, farthest, nearest field per deposit, and exploring time).
+The statistics leave out Unwinnable runs, which never played.
 `explored --save <name or path>` measures a save's exploration the same way, to compare a bot run
 with a player's game (a save's nearest fields leave out fields already worked out). With several worlds and several bot seeds, it repeats per world seed.
 

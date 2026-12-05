@@ -166,6 +166,25 @@ public sealed partial class Simulation
         }
     }
 
+    /// <summary>
+    /// Generates every chunk overlapping the square of map cells within a radius of a map cell,
+    /// without exploring any of it. A bounded world already holds all its chunks, so does nothing.
+    /// </summary>
+    public void GenerateChunksWithin(int mapX, int mapZ, int radius)
+    {
+        if (_generator is null)
+        {
+            return;
+        }
+        for (int cx = Chunk.Of(mapX - radius); cx <= Chunk.Of(mapX + radius); cx++)
+        {
+            for (int cz = Chunk.Of(mapZ - radius); cz <= Chunk.Of(mapZ + radius); cz++)
+            {
+                GetOrGenerateChunk(cx, cz);
+            }
+        }
+    }
+
     private Chunk GetOrGenerateChunk(int chunkX, int chunkZ)
     {
         if (TryGetChunk(chunkX, chunkZ, out Chunk chunk))

@@ -18,12 +18,16 @@ public sealed record RunSpec(
     string Commit = "unknown")
 {
     public BotSettings Settings { get; init; } = new();
+
+    /// <summary>Plays the run even when the pre-check finds the goal cannot be met.</summary>
+    public bool Force { get; init; }
 }
 
 /// <summary>
 /// One run: makes the world, then steps it at the game's fixed step, calling the bot every think,
 /// until the goal is met (Reached), the plan stops moving (Stalled), time runs out (Timeout), or
-/// something throws (Crashed).
+/// something throws (Crashed). First the pre-check reads a copy of the world; unless forced, a goal
+/// it cannot meet ends the run at once (Unwinnable).
 /// </summary>
 public static class BotRun
 {
@@ -47,8 +51,14 @@ public static class BotRun
         Simulation? sim = null;
         // The reason held longest since plan progress last moved: the last think's reason alone can be a passing dip.
         var blockerSeconds = new Dictionary<string, double>();
+        PreCheckResult? check = null;
         try
         {
+            check = PreCheck.Of(spec.Goal, world, settings.MaxExploreRadius, Planning.InputPreferences.None);
+            if (!check.Winnable && !spec.Force)
+            {
+                return Finish(RunOutcome.Unwinnable, null);
+            }
             sim = world();
             var context = new BotContext(sim, recorder, settings, random);
             bot = new PlannerBot(spec.Goal, context);
@@ -117,8 +127,11 @@ public static class BotRun
             ExplorationMetrics? exploration = sim is not null && crash is null
                 ? Exploration.Measure(sim, recorder.CellsOverTime, recorder.ExploringSeconds)
                 : null;
-            return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, LongestBlocker() ?? (outcome == RunOutcome.Stalled ? "unknown" : null),
-                crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Preferred ?? Array.Empty<ResourceType>(), exploration);
+            string? blocker = outcome == RunOutcome.Unwinnable
+                ? check?.Blocker
+                : LongestBlocker() ?? (outcome == RunOutcome.Stalled ? "unknown" : null);
+            return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, blocker,
+                crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Preferred ?? Array.Empty<ResourceType>(), exploration, check);
         }
 
         string? LongestBlocker()

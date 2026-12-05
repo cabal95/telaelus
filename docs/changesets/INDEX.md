@@ -339,6 +339,10 @@ Newest last. One line each; open the file for the full spec.
   explored map.
 - **2612051222-storage-and-research-caches** - Keeps storage limits and research speed parts until what sets them changes,
   instead of recomputing them on every check, so the slowest worlds run about 1.6 times faster.
+- **2612051337-bot-precheck** - Checks before a bot run whether the fields in the bot's reach hold
+  enough of every raw resource the goal needs (switching inputs as the bot would), ending a run
+  that cannot win at once as Unwinnable; adds `run --force` and a `check` command for tuning field
+  frequency and amounts.
 
 ## Adding a changeset
 

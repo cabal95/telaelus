@@ -10,8 +10,9 @@ namespace Telaelus.Bots;
 
 /// <summary>
 /// Engine-free tools that plan and play the game to test balance. Commands: <c>bom</c> prints what
-/// a goal costs, worked out from the definitions alone; <c>run</c> plays the game headless with
-/// bots, many at once, and writes a report per run and a summary.
+/// a goal costs, worked out from the definitions alone; <c>check</c> judges whether worlds can meet a
+/// goal from the fields in the bot's reach; <c>run</c> plays the game headless with bots, many at
+/// once, and writes a report per run and a summary.
 /// </summary>
 public static class Program
 {
@@ -23,9 +24,13 @@ public static class Program
         + "      --goal    launch (default), tier:<n>, item:<resource>:<count>, building:<type>[:<level>]\n"
         + "      --prefer  a resource to pick wherever it is an option (\"Charcoal\"); repeatable\n"
         + "      --json    print JSON instead of Markdown\n"
+        + "  check [--seeds <list>] [--goal <goal>] [--prefer <resource>]... [--radius <map cells>] [--json]\n"
+        + "      Whether each world can meet the goal from the fields within the bot's explore radius\n"
+        + "      (default 320), without playing it: the verdict and the tightest resource per world.\n"
         + "  run [--seeds <list>] [--bot-seeds <list>] [--goal <goal>] [--label <name>] [--max-hours <h>]\n"
-        + "      [--threads <n>] [--timeline] [--out <dir>]\n"
+        + "      [--threads <n>] [--timeline] [--force] [--out <dir>]\n"
         + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
+        + "      A world the pre-check finds unwinnable ends at once; --force plays it anyway.\n"
         + "      Writes runs/<world>-<bot>.json, summary.json, and summary.md to --out\n"
         + "      (default test-output/bots/<timestamp>-<label>/).\n"
         + "  explored --save <name or path>\n"
@@ -44,6 +49,8 @@ public static class Program
                 return Bom(args[1..]);
             case "run":
                 return RunBots(args[1..]);
+            case "check":
+                return Check(args[1..]);
             case "explored":
                 return Explored(args[1..]);
             default:
@@ -136,6 +143,7 @@ public static class Program
         double maxHours = 10;
         int threads = Environment.ProcessorCount;
         bool timeline = false;
+        bool force = false;
         string? outDir = null;
         try
         {
@@ -175,6 +183,9 @@ public static class Program
                     case "--timeline":
                         timeline = true;
                         break;
+                    case "--force":
+                        force = true;
+                        break;
                     case "--out":
                         outDir = value.Length > 0 ? value : throw new FormatException("--out needs a folder.");
                         i++;
@@ -195,9 +206,70 @@ public static class Program
         string dir = outDir is null
             ? Path.Combine(root, "test-output", "bots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{label}")
             : Path.GetFullPath(outDir, root);
-        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, timeline, dir);
+        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, timeline, dir, force);
         IReadOnlyList<RunReport> reports = Runner.RunAll(options, Console.Out);
         return reports.Any(r => r.Outcome == RunOutcome.Crashed) ? 1 : 0;
+    }
+
+    private static int Check(string[] args)
+    {
+        Goal goal = new LaunchGoal();
+        IReadOnlyList<int> seeds = SeedList.Parse("1-24");
+        var preferred = new List<ResourceType>();
+        int radius = new Bot.BotSettings().MaxExploreRadius;
+        bool json = false;
+        try
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                string value = i + 1 < args.Length ? args[i + 1] : "";
+                switch (args[i])
+                {
+                    case "--seeds":
+                        seeds = SeedList.Parse(value);
+                        i++;
+                        break;
+                    case "--goal":
+                        goal = Goal.Parse(value);
+                        i++;
+                        break;
+                    case "--prefer":
+                        preferred.Add(ParsePreference(value));
+                        i++;
+                        break;
+                    case "--radius":
+                        radius = int.TryParse(value, out int r) && r > 0 ? r : throw new FormatException($"Bad --radius \"{value}\".");
+                        i++;
+                        break;
+                    case "--json":
+                        json = true;
+                        break;
+                    default:
+                        Console.Error.WriteLine(Usage);
+                        return 2;
+                }
+            }
+        }
+        catch (FormatException error)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 2;
+        }
+
+        var preferences = new InputPreferences(preferred);
+        List<(int World, PreCheckResult Result)> results = seeds
+            .AsParallel()
+            .AsOrdered()
+            .Select(seed => (seed, PreCheck.Of(goal, () => new Simulation(WorldSettings.Generated(seed)), radius, preferences)))
+            .ToList();
+        Console.WriteLine(json
+            ? System.Text.Json.JsonSerializer.Serialize(results.Select(r => new
+            {
+                r.World,
+                r.Result
+            }), Runner.Json)
+            : PreCheckReport.Markdown(goal.ToString(), results));
+        return 0;
     }
 
     /// <summary>A resource that is an option somewhere: an alternative recipe input or a fuel.</summary>

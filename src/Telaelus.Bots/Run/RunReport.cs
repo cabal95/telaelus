@@ -9,7 +9,8 @@ public enum RunOutcome
     Reached,
     Stalled,
     Timeout,
-    Crashed
+    Crashed,
+    Unwinnable
 }
 
 /// <summary>Something first reached, at game seconds: a discovery, a building, a project, a tier, a fallback, the goal.</summary>
@@ -70,4 +71,5 @@ public sealed record RunReport(
     IReadOnlyList<string> RefusedDetails,
     string CommandDigest,
     int CommandCount,
-    IReadOnlyList<TimelineSample>? Timeline);
+    IReadOnlyList<TimelineSample>? Timeline,
+    PreCheckResult? PreCheck);

@@ -20,7 +20,8 @@ public sealed record RunnerOptions(
     double MaxHours,
     int Threads,
     bool Timeline,
-    string OutDir);
+    string OutDir,
+    bool Force = false);
 
 /// <summary>
 /// Runs every (world seed, bot seed) pair in parallel, each its own <see cref="BotRun"/>, writes
@@ -56,7 +57,10 @@ public static class Runner
         }, i =>
         {
             (int world, int bot) = pairs[i];
-            var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, options.Timeline, commit);
+            var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, options.Timeline, commit)
+            {
+                Force = options.Force
+            };
             RunReport report = BotRun.Play(spec);
             reports[i] = report;
             File.WriteAllText(Path.Combine(runsDir, $"{world}-{bot}.json"), JsonSerializer.Serialize(report, Json));
@@ -66,7 +70,7 @@ public static class Runner
                 if (pairs.Count <= 100)
                 {
                     console.WriteLine($"world {world,4} bot {bot,4}  {report.Outcome,-8} {Planning.BomReport.Time(report.GameSeconds),9} game  {report.WallSeconds,6:0.0}s wall"
-                        + (report.Outcome == RunOutcome.Stalled ? $"  ({report.Blocker})" : ""));
+                        + (report.Outcome is RunOutcome.Stalled or RunOutcome.Unwinnable ? $"  ({report.Blocker})" : ""));
                 }
                 else
                 {

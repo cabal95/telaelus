@@ -49,14 +49,16 @@ public sealed record SummaryGroup(
     IReadOnlyList<Stat> ExploringTime);
 
 /// <summary>
-/// A set of runs summarized: outcome counts, stalled and crashed runs, fallbacks, refused commands,
-/// and per group the statistics of each milestone, capacity shortfall, idle reason, and storage wait.
+/// A set of runs summarized: outcome counts, unwinnable, stalled and crashed runs, fallbacks, refused
+/// commands, and per group the statistics of each milestone, capacity shortfall, idle reason, and
+/// storage wait over the runs that played (not the unwinnable ones).
 /// </summary>
 public sealed record Summary(
     string Label,
     string Goal,
     string Commit,
     IReadOnlyDictionary<string, int> Outcomes,
+    IReadOnlyList<string> Unwinnable,
     IReadOnlyList<string> Stalled,
     IReadOnlyDictionary<string, int> Blockers,
     IReadOnlyList<string> Crashed,
@@ -70,9 +72,13 @@ public sealed record Summary(
     {
         var outcomes = Enum.GetValues<RunOutcome>()
             .ToDictionary(o => o.ToString(), o => reports.Count(r => r.Outcome == o));
+        var unwinnable = reports.Where(r => r.Outcome == RunOutcome.Unwinnable)
+            .Select(r => $"{r.WorldSeed}-{r.BotSeed}: {r.Blocker}")
+            .ToList();
         var stalled = reports.Where(r => r.Outcome == RunOutcome.Stalled)
             .Select(r => $"{r.WorldSeed}-{r.BotSeed}: {r.Blocker}")
             .ToList();
+        reports = reports.Where(r => r.Outcome != RunOutcome.Unwinnable).ToList();
         var blockers = reports.Where(r => r.Outcome == RunOutcome.Stalled)
             .GroupBy(r => r.Blocker ?? "unknown")
             .OrderByDescending(g => g.Count())
@@ -105,7 +111,7 @@ public sealed record Summary(
                 groups.Add(GroupOf($"World {world.Key}", world.ToList()));
             }
         }
-        return new Summary(label, goal, commit, outcomes, stalled, blockers, crashed, fallbacks, refused, groups);
+        return new Summary(label, goal, commit, outcomes, unwinnable, stalled, blockers, crashed, fallbacks, refused, groups);
     }
 
     private static SummaryGroup GroupOf(string name, IReadOnlyList<RunReport> reports)
@@ -177,6 +183,16 @@ public sealed record Summary(
         md.AppendLine();
         md.AppendLine("Outcomes: " + string.Join(", ", Outcomes.Select(pair => $"{pair.Value} {pair.Key}")) + ".");
         md.AppendLine();
+        if (Unwinnable.Count > 0)
+        {
+            md.AppendLine("## Unwinnable");
+            md.AppendLine();
+            foreach (string run in Unwinnable)
+            {
+                md.AppendLine($"- {run}");
+            }
+            md.AppendLine();
+        }
         if (Stalled.Count > 0)
         {
             md.AppendLine("## Stalled");

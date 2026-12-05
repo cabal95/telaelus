@@ -101,7 +101,7 @@ public class BotRunTests
     }
 
     [Fact]
-    public void AResourceNeverFoundStallsAndNamesIt()
+    public void AResourceNeverFoundStallsAndNamesItWhenForced()
     {
         RunSpec spec = Spec("item:Quartz:5") with
         {
@@ -109,13 +109,15 @@ public class BotRunTests
             {
                 MaxExploreRadius = 8,
                 StallMinutes = 10
-            }
+            },
+            Force = true
         };
 
         RunReport report = BotRun.Play(spec, () => Prepared());
 
         Assert.Equal(RunOutcome.Stalled, report.Outcome);
         Assert.Contains("Quartz", report.Blocker);
+        Assert.False(report.PreCheck!.Winnable);
     }
 
     [Fact]
@@ -139,20 +141,22 @@ public class BotRunTests
     }
 
     [Fact]
-    public void AResourceNoChoiceReplacesStillBlocks()
+    public void AResourceNoChoiceReplacesStillBlocksWhenForced()
     {
         RunSpec spec = Spec("item:Iron:10") with
         {
             Settings = new BotSettings
             {
                 StallMinutes = 10
-            }
+            },
+            Force = true
         };
 
         RunReport report = BotRun.Play(spec, () => Prepared(ironOre: false));
 
         Assert.Equal(RunOutcome.Stalled, report.Outcome);
         Assert.Contains("Iron Ore", report.Blocker);
+        Assert.StartsWith("Iron Ore: need ", report.PreCheck!.Blocker);
         Assert.DoesNotContain(report.Milestones, m => m.Name.EndsWith(" to Charcoal"));
     }
 }
