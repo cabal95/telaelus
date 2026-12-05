@@ -63,6 +63,7 @@ public sealed partial class Simulation
     /// <summary>Recomputes which buildings are online: a flood fill over the switched-on hubs from the HQ, then a coverage pass.</summary>
     private void RecomputeNetwork()
     {
+        StorageChanged();
         var online = new List<Building>();
         var queue = new Queue<Building>();
         foreach (Building building in _buildings)

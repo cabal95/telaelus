@@ -16,6 +16,48 @@ public sealed partial class Simulation
 {
     private const float RoomTolerance = 1e-4f;
 
+    // Per-type limits and the Cargo pool, worked out once and kept until what sets them can change:
+    // the network (which buildings stand, are online, and at what level) or a Silo's resource.
+    private readonly float[] _storageLimits = new float[Enum.GetValues<ResourceType>().Length];
+    private float _cargoPool;
+    private bool _storageLimitsKnown;
+
+    private void StorageChanged()
+    {
+        _storageLimitsKnown = false;
+    }
+
+    private void KnowStorageLimits()
+    {
+        if (_storageLimitsKnown)
+        {
+            return;
+        }
+        Array.Clear(_storageLimits);
+        _cargoPool = 0f;
+        foreach (Building building in _buildings)
+        {
+            if (!building.Online)
+            {
+                continue;
+            }
+            _cargoPool += building.Def.CargoPool;
+            if (building.Def.Storage == StorageRole.None)
+            {
+                continue;
+            }
+            for (int i = 0; i < _storageLimits.Length; i++)
+            {
+                ResourceStorage storage = ResourceDefs.For((ResourceType)i).Storage;
+                if (storage.IsPerType)
+                {
+                    _storageLimits[i] += StorageAdded(building, (ResourceType)i, storage);
+                }
+            }
+        }
+        _storageLimitsKnown = true;
+    }
+
     /// <summary>What a building adds to a per-type resource's limit right now.</summary>
     public static float StorageAdded(Building building, ResourceType type)
     {
@@ -42,15 +84,8 @@ public sealed partial class Simulation
         {
             return float.PositiveInfinity;
         }
-        float limit = 0f;
-        foreach (Building building in _buildings)
-        {
-            if (building.Online)
-            {
-                limit += StorageAdded(building, type, storage);
-            }
-        }
-        return limit;
+        KnowStorageLimits();
+        return _storageLimits[(int)type];
     }
 
     /// <summary>The Cargo pool's size: what the HQ and the Warehouses add.</summary>
@@ -58,15 +93,8 @@ public sealed partial class Simulation
     {
         get
         {
-            float pool = 0f;
-            foreach (Building building in _buildings)
-            {
-                if (building.Online)
-                {
-                    pool += building.Def.CargoPool;
-                }
-            }
-            return pool;
+            KnowStorageLimits();
+            return _cargoPool;
         }
     }
 
@@ -150,6 +178,7 @@ public sealed partial class Simulation
             return false;
         }
         building.SiloResource = type;
+        StorageChanged();
         return true;
     }
 

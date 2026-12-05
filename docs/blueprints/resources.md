@@ -187,7 +187,10 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   buildings.md: a storage building out of a hub's reach adds nothing), of what it adds
   (`StorageAdded`): the HQ adds the resource's **HQ base**, a Silo set to it adds its
   **Silo step**, and a class store of its class (Stockyard for Bulk, Tank Farm for Fluid, Vault for
-  Secure) adds its **class step**. The amounts (placeholders for tuning):
+  Secure) adds its **class step**. Every limit and the Cargo pool are worked out together once
+  and kept until the network is recomputed (a building placed, removed, upgraded, or switched on
+  or off), a Silo's resource changes, or a save loads or the world resets. The amounts
+  (placeholders for tuning):
 
   | Resources | HQ base | Silo step | Class step |
   |---|---|---|---|

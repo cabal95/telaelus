@@ -49,6 +49,10 @@ public sealed partial class Simulation
     /// <summary>A family's research part and the complete project it comes from (the largest), or null.</summary>
     public (ResearchProject From, float Bonus)? ResearchBonusOf(BuildingType family)
     {
+        if (_researchBonus.TryGetValue(family, out (ResearchProject From, float Bonus)? known))
+        {
+            return known;
+        }
         (ResearchProject From, float Bonus)? best = null;
         foreach (ResearchProject project in _researched)
         {
@@ -58,7 +62,16 @@ public sealed partial class Simulation
                 best = (project, bonus);
             }
         }
+        _researchBonus[family] = best;
         return best;
+    }
+
+    // Each family's research part, worked out once and kept until a project completes or research resets.
+    private readonly Dictionary<BuildingType, (ResearchProject From, float Bonus)?> _researchBonus = new();
+
+    private void ResearchedChanged()
+    {
+        _researchBonus.Clear();
     }
 
     public ResearchState StateOf(ResearchProject project)
@@ -164,6 +177,7 @@ public sealed partial class Simulation
         if (done >= work)
         {
             _researched.Add(project);
+            ResearchedChanged();
             ActiveResearch = null;
             Raise(new SimEvent(SimEventKind.ResearchComplete)
             {
@@ -206,6 +220,7 @@ public sealed partial class Simulation
         _researchProgress.Clear();
         _researchPaid.Clear();
         _researched.Clear();
+        ResearchedChanged();
         ActiveResearch = null;
     }
 
@@ -216,6 +231,7 @@ public sealed partial class Simulation
         if (seconds >= work)
         {
             _researched.Add(project);
+            ResearchedChanged();
             _researchPaid.Add(project);
             if (ActiveResearch == project)
             {

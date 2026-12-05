@@ -337,6 +337,8 @@ Newest last. One line each; open the file for the full spec.
 - **2612050830-long-trip-legs** - Finishes a search that runs out on a reachable trip by refining a
   route over coarse tiles a few tiles at a time, so trucks and walks reach the far side of a large
   explored map.
+- **2612051222-storage-and-research-caches** - Keeps storage limits and research speed parts until what sets them changes,
+  instead of recomputing them on every check, so the slowest worlds run about 1.6 times faster.
 
 ## Adding a changeset
 

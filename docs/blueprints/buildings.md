@@ -292,7 +292,9 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
     (`BuildingDef.Speed` less `BaseSpeed`): +75% at level 2, +115% at level 3. A Smelter's levels
     and a deep level's site add nothing.
   - **Research:** its family's process speed research (`Simulation.ResearchBonusOf`, research.md):
-    +25% after a family's first step, +50% after its second, which replaces the first.
+    +25% after a family's first step, +50% after its second, which replaces the first. Each
+    family's part is worked out once and kept until a project completes, research resets, or a
+    save loads.
   - **Fuel:** for a fuel-burning building that is not a provider (the Smelter, Glassworks, Kiln),
     the fuel burning now (`FuelSpeed` less 1: Coal +30%, Charcoal +15%, Wood 0; resources.md).
   - **Shortage:** the slowest speed of the types it draws (1 when it draws none), and 0 offline.

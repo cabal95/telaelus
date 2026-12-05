@@ -153,6 +153,7 @@ public sealed partial class Simulation
         _fields.Clear();
         _fieldsByMapCell.Clear();
         _buildings.Clear();
+        StorageChanged();
         _workedOut.Clear();
         _trucks.Clear();
         _unreachable.Clear();
@@ -322,6 +323,7 @@ public sealed partial class Simulation
                 _researched.Add(p.Project);
             }
         }
+        ResearchedChanged();
         foreach (int[] t in data.RoadTiles)
         {
             _roadTiles.Add((t[0], t[1]));

@@ -95,6 +95,7 @@ public sealed partial class Simulation
         _fields.Clear();
         _fieldsByMapCell.Clear();
         _buildings.Clear();
+        StorageChanged();
         _workedOut.Clear();
         _trucks.Clear();
         _unreachable.Clear();
