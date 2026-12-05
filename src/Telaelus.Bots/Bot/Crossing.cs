@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Godot;
 using Telaelus.Sim;
@@ -10,29 +9,32 @@ public readonly record struct Span(int FromX, int FromZ, int ToX, int ToZ, int T
 
 /// <summary>
 /// Finding a bridge toward something the player cannot reach: near the player and near the
-/// target, every straight span that starts on ground the player can walk to and lands on explored,
-/// walkable ground the player cannot get to without it, valid as the sim judges bridges. Ground counts as cut off when it is
-/// in another walk region, or when explored ground gives no way round to it shorter than
-/// <see cref="DetourMargin"/> plus the span (a river can always be walked round at its source,
-/// so both banks share a region, but the source may be a hundred cells away or unexplored). The
-/// best has the least walk to its near end plus straight distance from its far end to the target,
-/// preferring a far end joined to the target.
+/// target, every straight span valid as the sim judges bridges that starts on ground the player
+/// can walk to and lands on explored, walkable ground. The best has the least walk to its near end
+/// plus straight distance from its far end to the target, preferring a far end joined to the
+/// target. Spans are taken best first, and the first whose far landing is cut off wins: in another
+/// walk region, or with no path to it from the near landing (the sim's own search over explored
+/// ground) shorter than the straight way plus <see cref="DetourMargin"/>. (A river can always be
+/// walked round at its source, so both banks share a region, but the source may be a hundred
+/// cells away or unexplored.)
 /// </summary>
 public static class Crossing
 {
     /// <summary>How far from the player or the target (fine cells, each way) a span's near end may be.</summary>
     public const int SearchRadius = 64;
 
-    /// <summary>Map cells a walk round over explored ground may add to a span before a bridge is worth laying.</summary>
+    /// <summary>Map cells a walk round may add to a span before a bridge is worth laying.</summary>
     public const int DetourMargin = 30;
 
-    // How far (map cells walked) the walk round is followed; anything farther counts as cut off.
-    private const int DetourLimit = 400;
+    /// <summary>The most spans in the player's own region checked with a path search in one look.</summary>
+    public const int MaxDetourChecks = 8;
 
     // Added to a span whose far end is not joined to an explored, walkable target.
     private const float OtherRegionPenalty = 1000f;
 
     private static readonly (int X, int Z)[] Directions = { (1, 0), (-1, 0), (0, 1), (0, -1) };
+
+    private readonly record struct Candidate(Span Span, float Score, bool SameRegion, Vector3 Near, int LandX, int LandZ);
 
     public static Span? Find(Simulation sim, (int X, int Z) targetMapCell)
     {
@@ -46,10 +48,8 @@ public static class Crossing
         Vector3 goal = Simulation.MapCellCenter(targetMapCell.X, targetMapCell.Z);
         (int gx, int gz) = Simulation.CellAt(goal.X, goal.Z);
         int goalRegion = sim.WalkRegionOf(gx, gz);
-        Dictionary<(int X, int Z), int> walked = WalkedFrom(sim, Simulation.MapCellOf(px), Simulation.MapCellOf(pz));
 
-        Span? best = null;
-        float bestScore = float.MaxValue;
+        var candidates = new List<Candidate>();
         var seen = new HashSet<(int X, int Z)>();
         foreach ((int cx, int cz) in new[] { (px, pz), (gx, gz) })
         {
@@ -65,94 +65,89 @@ public static class Crossing
                     }
                     foreach ((int dx, int dz) in Directions)
                     {
-                        if (TileIn(sim, tx + 2 * dx, tz + 2 * dz, home))
+                        if (TileIn(sim, tx + 2 * dx, tz + 2 * dz, home)
+                            || ShortestSpan(sim, tx, tz, dx, dz, home) is not (Span span, int far, int landX, int landZ))
                         {
                             continue;
                         }
-                        for (int k = 1; k <= Simulation.MaxBridgeTiles; k++)
-                        {
-                            int fx = tx + 2 * dx;
-                            int fz = tz + 2 * dz;
-                            int lx = tx + 2 * dx * k;
-                            int lz = tz + 2 * dz * k;
-                            if (sim.BridgeProblem(Simulation.BridgeLine(fx, fz, lx, lz)) is not null)
-                            {
-                                continue;
-                            }
-                            int far = sim.WalkRegionOf(lx + 2 * dx, lz + 2 * dz);
-                            if (far == 0 || !sim.IsExplored(Simulation.MapCellOf(lx + 2 * dx), Simulation.MapCellOf(lz + 2 * dz))
-                                || (far == home && !CutOff(walked, tx, tz, lx + 2 * dx, lz + 2 * dz)))
-                            {
-                                continue;
-                            }
-                            Vector3 near = new(tx + 1, 0, tz + 1);
-                            Vector3 landing = new(lx + 2 * dx + 1, 0, lz + 2 * dz + 1);
-                            float score = at.DistanceTo(near) + landing.DistanceTo(goal)
-                                + (goalRegion != 0 && far == goalRegion ? 0f : OtherRegionPenalty);
-                            if (score < bestScore)
-                            {
-                                bestScore = score;
-                                best = new Span(fx, fz, lx, lz, k);
-                            }
-                            break;
-                        }
+                        Vector3 near = new(tx + 1, 0, tz + 1);
+                        Vector3 landing = new(landX + 1, 0, landZ + 1);
+                        float score = at.DistanceTo(near) + landing.DistanceTo(goal)
+                            + (goalRegion != 0 && far == goalRegion ? 0f : OtherRegionPenalty);
+                        candidates.Add(new Candidate(span, score, far == home, near, landX, landZ));
                     }
                 }
             }
         }
-        return best;
+
+        candidates.Sort((a, b) => a.Score.CompareTo(b.Score));
+        int checks = 0;
+        foreach (Candidate candidate in candidates)
+        {
+            if (!candidate.SameRegion)
+            {
+                return candidate.Span;
+            }
+            if (checks++ >= MaxDetourChecks)
+            {
+                break;
+            }
+            if (LongWayRound(sim, candidate))
+            {
+                return candidate.Span;
+            }
+        }
+        return null;
     }
 
     /// <summary>
-    /// Whether the landing tile at (toX, toZ) is cut off from the near tile at (fromX, fromZ): no walk
-    /// round to it over explored ground, or one more than <see cref="DetourMargin"/> longer than
-    /// the straight way.
+    /// The shortest valid span from a tile in a direction that lands on explored, walkable ground,
+    /// with the landing's walk region and corner cell; null when none does.
     /// </summary>
-    private static bool CutOff(Dictionary<(int X, int Z), int> walked, int fromX, int fromZ, int toX, int toZ)
+    private static (Span Span, int Far, int LandX, int LandZ)? ShortestSpan(Simulation sim, int tx, int tz, int dx, int dz, int home)
     {
-        (int X, int Z) near = (Simulation.MapCellOf(fromX), Simulation.MapCellOf(fromZ));
-        (int X, int Z) far = (Simulation.MapCellOf(toX), Simulation.MapCellOf(toZ));
-        if (!walked.TryGetValue(far, out int farSteps))
+        int fx = tx + 2 * dx;
+        int fz = tz + 2 * dz;
+        for (int k = 1; k <= Simulation.MaxBridgeTiles; k++)
         {
-            return true;
-        }
-        int nearSteps = walked.TryGetValue(near, out int steps) ? steps : 0;
-        int straight = Math.Max(Math.Abs(far.X - near.X), Math.Abs(far.Z - near.Z));
-        return farSteps - nearSteps > straight + DetourMargin;
-    }
-
-    /// <summary>Steps (8 neighbours) from a map cell to every explored, walkable map cell within <see cref="DetourLimit"/>.</summary>
-    private static Dictionary<(int X, int Z), int> WalkedFrom(Simulation sim, int x0, int z0)
-    {
-        var steps = new Dictionary<(int X, int Z), int>
-        {
-            [(x0, z0)] = 0
-        };
-        var queue = new Queue<(int X, int Z)>();
-        queue.Enqueue((x0, z0));
-        while (queue.Count > 0)
-        {
-            (int x, int z) = queue.Dequeue();
-            int next = steps[(x, z)] + 1;
-            if (next > DetourLimit)
+            int lx = tx + 2 * dx * k;
+            int lz = tz + 2 * dz * k;
+            if (sim.BridgeProblem(Simulation.BridgeLine(fx, fz, lx, lz)) is not null)
             {
                 continue;
             }
-            for (int dx = -1; dx <= 1; dx++)
+            int landX = lx + 2 * dx;
+            int landZ = lz + 2 * dz;
+            int far = sim.WalkRegionOf(landX, landZ);
+            if (far == 0 || !sim.IsExplored(Simulation.MapCellOf(landX), Simulation.MapCellOf(landZ)))
             {
-                for (int dz = -1; dz <= 1; dz++)
-                {
-                    (int X, int Z) cell = (x + dx, z + dz);
-                    if ((dx != 0 || dz != 0) && !steps.ContainsKey(cell) && sim.MapInBounds(cell.X, cell.Z)
-                        && sim.IsExplored(cell.X, cell.Z) && MapRoute.Walkable(sim, cell.X, cell.Z))
-                    {
-                        steps[cell] = next;
-                        queue.Enqueue(cell);
-                    }
-                }
+                return null;
             }
+            return (new Span(fx, fz, lx, lz, k), far, landX, landZ);
         }
-        return steps;
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the walk from a span's near tile to its far landing, by the sim's path search over
+    /// explored ground, is missing or longer than the straight way plus <see cref="DetourMargin"/>.
+    /// </summary>
+    private static bool LongWayRound(Simulation sim, Candidate candidate)
+    {
+        List<Vector3>? path = sim.FindPathTo(candidate.Near, candidate.LandX, candidate.LandZ);
+        if (path is null)
+        {
+            return true;
+        }
+        float length = 0f;
+        Vector3 from = candidate.Near;
+        foreach (Vector3 point in path)
+        {
+            length += from.DistanceTo(point);
+            from = point;
+        }
+        float straight = candidate.Near.DistanceTo(new Vector3(candidate.LandX + 1, 0, candidate.LandZ + 1));
+        return length > straight + DetourMargin * Simulation.FineCellsPerMapCell;
     }
 
     /// <summary>Whether all four cells of a tile are in a walk region.</summary>

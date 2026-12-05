@@ -316,17 +316,21 @@ walk could not reach) asks for a crossing toward it, one at a time. After the st
 bot looks within `SearchRadius` (64 fine cells) of the player and of the target for every straight
 span that starts beside a tile wholly in the player's walk region, is a valid bridge as the sim
 judges it (a Straight river or ShallowWater under every tile, at most `MaxBridgeTiles`), and lands
-on explored ground that is **cut off**: in another walk region, or in the player's own region but
-with no walk round over explored, walkable map cells (followed up to 400 cells) shorter than the
-straight way plus `DetourMargin` (30). (A river can always be walked round at its source, so both
-banks share a region however far away the source is.) It keeps the shortest span per tile and
-direction. The best has the least distance from the player to its near end plus from its far
-landing to the target, with 1000 added unless the landing is in the target's own region. Short of
-the cost (12 Wood and 4 Stone a tile), it demands Wood and Stone; otherwise it lays the bridge
-(milestone "Built Bridge"), the explorer tries again the frontier cells it gave up within 48 map
-cells of the landing (the rest stay given up, so the bot does not walk back to every lake shore
-near the HQ), and the unreachable fields and skipped collects are all tried again. With no span,
-it looks again only once the explored cell count has grown.
+on explored, walkable ground; the shortest per tile and direction. Each scores the distance from
+the player to its near end plus from its far landing to the target, with 1000 added unless the
+landing is in the target's own region. Spans are taken best first, and the first whose landing is
+**cut off** is laid: one in another walk region at once; one in the player's own region only when
+the sim's path search over explored ground (`FindPathTo`, the test the player's walk uses) from
+its near tile finds no path to the landing, or one longer than the straight way plus
+`DetourMargin` (30 map cells). At most `MaxDetourChecks` (8) such searches are made in one look.
+(A river can always be walked round at its source, so both banks share a region however far away
+the source is.) Short of the cost (12 Wood and 4 Stone a tile), it demands Wood and Stone;
+otherwise it lays the bridge (milestone "Built Bridge"), the explorer tries again the frontier
+cells it gave up within 48 map cells of the landing (the rest stay given up, so the bot does not
+walk back to every lake shore near the HQ), and the unreachable fields and skipped collects are
+all tried again. With no span, it looks again only once the explored cell count has grown. A
+frontier cell given up within `BridgedRadius` (24 map cells) of where an earlier exploring bridge
+was aimed asks for no crossing: that bridge did not reach it, and another beside it rarely will.
 
 **Building.** Locked buildings are unlocked first; a planned higher level upgrades a building one
 level below when one stands. **Placement** (`Bot/Placement.cs`) searches explored cells outward

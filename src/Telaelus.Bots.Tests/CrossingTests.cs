@@ -1,3 +1,4 @@
+using Telaelus.Bots.Bot;
 using Telaelus.Bots.Run;
 using Telaelus.Sim;
 
@@ -34,6 +35,22 @@ public class CrossingTests
         return sim;
     }
 
+    /// <summary>
+    /// <see cref="Divided"/> with the way round (map cells 12 to 15 on the strip's row) left open, but
+    /// a Small Hub on the center fine cell of each: the player walks past them, though no map cell
+    /// there has a walkable center.
+    /// </summary>
+    private static Simulation DividedWithHubsInTheGap()
+    {
+        Simulation sim = Divided(wallEndX: 11);
+        int fine = Simulation.FineCellsPerMapCell;
+        for (int x = 12; x <= 15; x++)
+        {
+            sim.Debug.PlaceBuilding(BuildingType.SmallHub, x * fine + fine / 2, WallZ * fine + fine / 2, Facing.North);
+        }
+        return sim;
+    }
+
     private static RunSpec Spec(string goal)
     {
         return new RunSpec(Goal.Parse(goal), 1, 1, MaxHours: 3);
@@ -57,5 +74,21 @@ public class CrossingTests
 
         Assert.True(report.Outcome == RunOutcome.Reached, $"{report.Outcome} at {report.GameSeconds:0} s: {report.Blocker}");
         Assert.Equal(0, report.Bridges);
+    }
+
+    [Fact]
+    public void ACrossingIsFoundOverWaterThatWallsTheMap()
+    {
+        Simulation sim = Divided();
+
+        Assert.NotNull(Crossing.Find(sim, (8, 11)));
+    }
+
+    [Fact]
+    public void NoCrossingIsFound_WhenTheWayRoundPassesCellsWithBlockedCenters()
+    {
+        Simulation sim = DividedWithHubsInTheGap();
+
+        Assert.Null(Crossing.Find(sim, (8, 11)));
     }
 }

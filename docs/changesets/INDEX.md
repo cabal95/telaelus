@@ -346,6 +346,9 @@ Newest last. One line each; open the file for the full spec.
 - **2612051458-traced-rivers** - Traces rivers downhill from upland sources, so they run for
   hundreds of map cells with no diagonal gaps, adds river measures to the survey tool, and teaches
   the planner bot to bridge water and rivers between it and what it needs.
+- **2612051557-bot-bridge-judgement** - Lays a bridge only when the sim's path search finds no
+  walk round over explored ground, or a long one, and only one toward each frontier, cutting the
+  bridges a run builds from a median of 7 to 2.5.
 
 ## Adding a changeset
 
