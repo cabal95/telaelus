@@ -529,6 +529,7 @@ public sealed partial class Simulation
                 _occupied.Remove((x, z));
             }
         }
+        PathCellsChanged(building.AnchorX, building.AnchorZ, building.AnchorX + building.Width - 1, building.AnchorZ + building.Depth - 1, opened: true);
         RecomputeNetwork();
         TrucksOnBuildingsChanged(building, added: false);
         RenewablesOnBuildingRemoved(building);
@@ -673,6 +674,7 @@ public sealed partial class Simulation
                 _occupied.Add((x, z));
             }
         }
+        PathCellsChanged(anchorX, anchorZ, anchorX + building.Width - 1, anchorZ + building.Depth - 1, opened: false);
         RecomputeNetwork();
         TrucksOnBuildingsChanged(building, added: true);
         RenewablesOnBuildingAdded(building);
@@ -791,6 +793,8 @@ public sealed partial class Simulation
                 seen |= IsExplored(x, z);
             }
         }
+        PathCellsChanged(field.MapX * FineCellsPerMapCell, field.MapZ * FineCellsPerMapCell,
+            (field.MapX + field.Size) * FineCellsPerMapCell - 1, (field.MapZ + field.Size) * FineCellsPerMapCell - 1, opened: false);
         if (seen)
         {
             DiscoverField(field);
@@ -809,6 +813,8 @@ public sealed partial class Simulation
                 _fieldsByMapCell.Remove((x, z));
             }
         }
+        PathCellsChanged(field.MapX * FineCellsPerMapCell, field.MapZ * FineCellsPerMapCell,
+            (field.MapX + field.Size) * FineCellsPerMapCell - 1, (field.MapZ + field.Size) * FineCellsPerMapCell - 1, opened: true);
         if (ReferenceEquals(HarvestTarget, field))
         {
             HarvestTarget = null;

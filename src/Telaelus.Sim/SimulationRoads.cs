@@ -389,6 +389,7 @@ public sealed partial class Simulation
             foreach ((int, int) cell in CellsOf(tile))
             {
                 _bridgeCells[cell] = bridge;
+                PathCellsChanged(cell.Item1, cell.Item2, cell.Item1, cell.Item2, opened: true);
             }
         }
         RoadsChanged();
@@ -419,6 +420,7 @@ public sealed partial class Simulation
                 foreach ((int, int) cell in CellsOf(tile))
                 {
                     _bridgeCells.Remove(cell);
+                    PathCellsChanged(cell.Item1, cell.Item2, cell.Item1, cell.Item2, opened: false);
                 }
             }
             Add(refund, BridgeCost(bridge.Tiles.Count), 1f);
@@ -472,6 +474,7 @@ public sealed partial class Simulation
         _roadCells.Clear();
         _bridges.Clear();
         _bridgeCells.Clear();
+        PathCellsReset();
         RoadVersion++;
     }
 

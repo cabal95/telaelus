@@ -89,6 +89,7 @@ public sealed partial class Simulation
     private void ResetWorldNow(WorldSettings settings)
     {
         _blackoutRaised.Clear();
+        PathCellsReset();
         World = settings;
         ClearChunks();
         _fields.Clear();
@@ -190,6 +191,11 @@ public sealed partial class Simulation
             AddMotherlode(kind, mapX, mapZ);
         }
         DiscoverChunkWithoutFog(generated.Chunk);
+        if (!World.Fog)
+        {
+            int fine = Chunk.Size * FineCellsPerMapCell;
+            PathCellsChanged(chunkX * fine, chunkZ * fine, (chunkX + 1) * fine - 1, (chunkZ + 1) * fine - 1, opened: true);
+        }
         ChunkGenerated?.Invoke(chunkX, chunkZ);
         return generated.Chunk;
     }

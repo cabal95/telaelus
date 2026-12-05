@@ -331,6 +331,9 @@ Newest last. One line each; open the file for the full spec.
 - **2612042305-truck-unreachable-retry** - A truck that found no path to a collector searches for it again only once
   more ground is explored and 5 game seconds have passed, not on every newly explored map cell;
   a field running out now also lets it search again at once.
+- **2612050827-walk-regions** - Tracks which walkable cells join up, so a walk into the fog or onto
+  water heads straight for the nearest reachable cell and a truck search between cut-off ground
+  returns at once instead of running to the search limit.
 
 ## Adding a changeset
 

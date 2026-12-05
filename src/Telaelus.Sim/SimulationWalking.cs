@@ -54,7 +54,20 @@ public sealed partial class Simulation
         (int gx, int gz) = CellAt(target.X, target.Z);
         PathResult result;
         bool toEdge = false;
-        if (!PlayerCanWalk(gx, gz) && BlockedArea(gx, gz) is (HashSet<long> area, int minX, int minZ, int maxX, int maxZ))
+        EnsureRegions();
+        (int px, int pz) = CellAt(Player.Position.X, Player.Position.Z);
+        int home = RegionAt(px, pz);
+        var blocked = PlayerCanWalk(gx, gz) ? null : BlockedArea(gx, gz);
+        bool reachable = home == 0 || (PlayerCanWalk(gx, gz) && RegionAt(gx, gz) == home)
+            || (blocked is (HashSet<long> touched, _, _, _, _) && AreaTouchesRegion(touched, home));
+        if (!reachable && NearestInRegion(home, gx, gz, px, pz) is (int nx, int nz))
+        {
+            // No goal cell can be reached: walk to the reachable cell nearest the target.
+            toEdge = true;
+            result = FindPath(Player.Position, (x, z) => x == nx && z == nz,
+                (x, z) => Octile(Math.Abs(x - nx), Math.Abs(z - nz)), PlayerCanWalk, closest: true);
+        }
+        else if (blocked is (HashSet<long> area, int minX, int minZ, int maxX, int maxZ))
         {
             toEdge = true;
             result = FindPath(Player.Position,
@@ -135,6 +148,23 @@ public sealed partial class Simulation
             }
         }
         return (area, minX, minZ, maxX, maxZ);
+    }
+
+    private bool AreaTouchesRegion(HashSet<long> area, int region)
+    {
+        foreach (long key in area)
+        {
+            int x = (int)(key >> 32);
+            int z = (int)(uint)key;
+            foreach ((int dx, int dz) in PathSteps.AsSpan(0, 4))
+            {
+                if (RegionAt(x + dx, z + dz) == region)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void WalkPlayer(double dt)

@@ -428,7 +428,10 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   drives round. "Beside" a building is a cell sharing an
   edge with its footprint. A search gives up as unreachable after 60,000 cells; the player's
   search then (or when its goal cannot be reached) gives the path to the cell it found nearest the
-  goal.
+  goal. `FindPathBeside` and `FindPathTo` first compare walk regions (player.md): the regions of
+  the start cell (or, when it has none, as on a Depot's apron, of the walkable cells within 2 of
+  it) against those of the goal (the cells beside the building, or the goal cell or those within 2
+  of it). When both sides have regions and share none, there is no path and no search runs.
 - A path is the list of cell centers to drive through. A truck searches only on dispatch, on
   leaving a collector or the HQ, and when the next cell of its path has become impassable (a
   building placed on it), when it searches again for the same end; a collector it then cannot

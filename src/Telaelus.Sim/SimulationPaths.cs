@@ -60,6 +60,10 @@ public sealed partial class Simulation
     public List<Vector3>? FindPathBeside(Vector3 from, Building building, Building? home = null)
     {
         (int ax, int az, int width, int depth) = ReachOf(building);
+        if (CertainlyUnreachable(from, RegionsBeside(ax, az, width, depth)))
+        {
+            return null;
+        }
         return FindPath(from, (x, z) => IsBesideRect(ax, az, width, depth, x, z),
             (x, z) => OctileToRect(x, z, ax - 1, az - 1, ax + width, az + depth), (x, z) => IsPassable(x, z, home)).Path;
     }
@@ -74,6 +78,11 @@ public sealed partial class Simulation
     /// <summary>The cheapest path from a world point to one fine cell, or null when it cannot be reached.</summary>
     public List<Vector3>? FindPathTo(Vector3 from, int goalX, int goalZ, Building? home = null)
     {
+        EnsureRegions();
+        if (CertainlyUnreachable(from, RegionsNear(goalX, goalZ)))
+        {
+            return null;
+        }
         return FindPath(from, (x, z) => x == goalX && z == goalZ, (x, z) => Octile(Math.Abs(x - goalX), Math.Abs(z - goalZ)),
             (x, z) => IsPassable(x, z, home)).Path;
     }

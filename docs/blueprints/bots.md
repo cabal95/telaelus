@@ -143,8 +143,8 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   `test-output/bots/<yyyyMMdd-HHmmss>-<label>/` under the repo root.
 - Runs are handed to the threads one at a time as each thread frees up (`Runner.RunAll`), so a
   slow world never waits queued behind another on a busy thread. The full run (`--seeds 1-24
-  --max-hours 30 --threads 12`) takes about 5 minutes (316 s, 2,300 core-seconds; the slowest
-  worlds, 2 and 24, take about 3.5 minutes each).
+  --max-hours 30 --threads 12`) takes about 4 minutes (235 s, 2,070 core-seconds; the slowest
+  worlds, 12 and 2, take about 2.9 and 2.5 minutes).
 - The console prints one line per run (seeds, outcome, game time, wall time), or past 100 runs a
   progress line every 5%, then the outcome counts and the summary's path. Exit code 0 when every
   run ends, 1 when any crashed, 2 for bad arguments.

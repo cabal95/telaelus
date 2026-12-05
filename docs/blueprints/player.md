@@ -25,9 +25,25 @@ on-screen character and camera.
   explored, unwalkable cells on walkable ground from the target's cell finds the blocked area
   (`BlockedArea`, up to `MaxBlockedFlood`, 1,024 cells), and the search ends on the first passable
   cell sharing an edge with it, its estimate the octile distance to the area's bounds widened by
-  one cell. Any other blocked target (water, lava, a mountain, beyond the map's edge, under the
-  fog, or an area past the flood limit) ends on the reachable cell nearest it (by the search's
-  distance estimate). With no step to take, `WalkTo` returns false and the player stays.
+  one cell. When no goal cell can be reached (a target on water, lava, a mountain, beyond the
+  map's edge, under the fog, in an area past the flood limit, or on ground no path joins), the
+  walk ends on the **reachable cell nearest the target**: the cell of the player's walk region
+  (see Walk regions) with the least octile distance to the target cell, found by scanning square
+  rings outward from it up to 1,024 fine cells (`NearestInRegion`; ties to the cell nearer the
+  player, then the lower z, then the lower x), and the search runs to that one cell. Past 1,024
+  cells, or with the player on no region, the search runs as for a reachable target and ends on
+  the cell it found nearest the goal. With no step to take, `WalkTo` returns false and the
+  player stays.
+- **Walk regions** (`SimulationRegions.cs`) label every fine cell the player can walk so that two
+  cells share a region exactly when a path joins them, ignoring the search limit (steps never cut
+  corners, so regions are 4-connected). Labels live per chunk, with a union-find over label
+  numbers. Opening cells (exploring a map cell, a chunk generated with fog off, a building or a
+  used-up field removed, a bridge built) labels them and joins their neighbours. Closing cells (a
+  building placed, a field added, a bridge removed) clears their labels, then checks that the
+  labelled cells just round them that shared a region still join within 24 fine cells; when that
+  cannot be shown the labels are stale. Stale labels are rebuilt with one flood over every
+  walkable, explored cell the next time a region is asked for; a world reset, loading, clearing
+  roads, and `Debug` terrain or feature edits mark them stale. Regions are derived, never saved.
 - **Each tick** (before revealing, see simulation.md) the player moves along the path at `Speed`
   times the speed multiplier of the cell under them at the tick's start: the road speed 1.5 on a
   road or bridge, else the terrain's (Sand and Snow 0.75, Mud 0.6, others 1; see terrain.md). A

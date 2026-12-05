@@ -59,6 +59,9 @@ and mirrors it onto nodes.
 
 - `Simulation.Save()` captures the whole state as plain data (`SaveData`); `Simulation.Load` puts
   a save's state back, rebuilding what is derived, and `Simulation.FromSave` makes a sim from one.
+  Walk regions (player.md) are derived and never saved: loading marks them stale, and the first
+  query after it floods every walkable, explored cell once (about half a second for 4 million
+  cells).
   A loaded sim continues exactly as the saved one would have. The format, the files, and the UI
   are in saving.md.
 
