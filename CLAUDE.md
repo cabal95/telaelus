@@ -78,7 +78,8 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   `src/Telaelus/assets/saves/demo.save` and `demo.png`)
 - Survey a world's fields around its spawn (biome mix and field counts per chunk; `--find` lists
   every field of a resource): `dotnet run --project src/Telaelus.Survey -- --save "Save 1"
-  [--radius 2] [--find Quartz]` (or `--seed <n>`). See
+  [--radius 2] [--find Quartz]` (or `--seed <n>`); `-- --rivers [--seeds 1-8] [--radius 5]`
+  measures river lengths, joins, and ends instead. See
   [docs/blueprints/world-generation.md](docs/blueprints/world-generation.md).
 - Work out what a goal costs from the definitions alone (buildings, research, items, and raw
   resources; default goal `launch`): `dotnet run --project src/Telaelus.Bots -- bom [--goal

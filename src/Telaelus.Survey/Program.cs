@@ -19,7 +19,9 @@ public static class Program
         + "  --save    a save name in the game's saves folder (\"Save 1\") or a path to a .save file\n"
         + "  --radius  chunks from the spawn chunk on each side (default 2, a 5 x 5 grid)\n"
         + "  --find    a resource (\"Quartz\", \"Iron Ore\", \"IronOre\"); lists every field of it in the grid,\n"
-        + "            nearest the spawn first, plus motherlodes that yield it. Repeat for more resources.";
+        + "            nearest the spawn first, plus motherlodes that yield it. Repeat for more resources.\n"
+        + "  --rivers  river measures instead: sizes, share of land, ends, and generation time\n"
+        + "  --seeds   with --rivers, a range of world seeds (\"1-8\", the default)";
 
     public static int Main(string[] args)
     {
@@ -27,6 +29,9 @@ public static class Program
         string? save = null;
         int radius = 2;
         var finds = new List<ResourceType>();
+        bool rivers = false;
+        IReadOnlyList<int> seeds = Enumerable.Range(1, 8).ToList();
+        int? riverRadius = null;
         for (int i = 0; i < args.Length; i++)
         {
             string value = i + 1 < args.Length ? args[i + 1] : "";
@@ -42,6 +47,17 @@ public static class Program
                     break;
                 case "--radius":
                     radius = int.Parse(value);
+                    riverRadius = radius;
+                    i++;
+                    break;
+                case "--rivers":
+                    rivers = true;
+                    break;
+                case "--seeds":
+                    string[] ends = value.Split('-');
+                    int first = int.Parse(ends[0]);
+                    int last = ends.Length > 1 ? int.Parse(ends[1]) : first;
+                    seeds = Enumerable.Range(first, last - first + 1).ToList();
                     i++;
                     break;
                 case "--find":
@@ -58,6 +74,12 @@ public static class Program
                     Console.Error.WriteLine(Usage);
                     return 2;
             }
+        }
+
+        if (rivers)
+        {
+            Rivers.Print(seed is int one ? new[] { one } : seeds, riverRadius ?? 5);
+            return 0;
         }
 
         if (save is not null)

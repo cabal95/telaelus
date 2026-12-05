@@ -26,14 +26,14 @@ public sealed record GeneratedChunk(Chunk Chunk, IReadOnlyList<(ResourceType Typ
 /// temperature, moisture, ruggedness, volcanic hot spots), in climate bands whose
 /// widths are set from the planet's weights. Within a biome, cells take its base
 /// terrain plus noise patches; mountains follow ridged noise in Highlands and
-/// Tundra (broken into segments) with rare single peaks elsewhere; rivers follow
-/// the zero line of their own noise field and flow downhill over a hidden
-/// elevation field; deposits are placed by a hash per cell. The spawn is the center
+/// Tundra (broken into segments) with rare single peaks elsewhere; rivers are
+/// traced downhill from upland sources (WorldGeneratorRivers.cs); deposits are
+/// placed by a hash per cell. The spawn is the center
 /// of chunk (0, 0) if the player can walk out from there, otherwise the first of a
 /// seeded series of nearby cells that has an exit; the area around it is clear
 /// Grassland.
 /// </summary>
-public sealed class WorldGenerator
+public sealed partial class WorldGenerator
 {
     public const int RegionSpacing = 24;
 
@@ -60,9 +60,6 @@ public sealed class WorldGenerator
     private const int SaltRidge = 11000;
     private const int SaltRangeBreak = 12000;
     private const int SaltPeak = 13000;
-    private const int SaltRiver = 14000;
-    private const int SaltRiverMask = 15000;
-    private const int SaltElevation = 16000;
     private const int SaltDeposit = 17000;
     private const int SaltDepositType = 18000;
     private const int SaltSpawn = 19000;
@@ -471,6 +468,7 @@ public sealed class WorldGenerator
         SpawnCell = cell;
         _spawnSite = NearestSite(cell.X, cell.Z);
         _siteBiomes.Clear();
+        ForgetRivers();
     }
 
     /// <summary>
@@ -679,39 +677,6 @@ public sealed class WorldGenerator
         return false;
     }
 
-    // ---- Rivers ----------------------------------------------------------
-
-    /// <summary>
-    /// Whether a cell lies on a river line: where the mask allows, and the river noise
-    /// changes sign between the cell and its east or south neighbor. <paramref name="sign"/>
-    /// caches each cell's noise sign for the chunk (0 unknown, 1 negative, 2 non-negative),
-    /// indexed from (<paramref name="ox"/>, <paramref name="oz"/>).
-    /// </summary>
-    private bool RiverLineAt(int x, int z, sbyte[,] sign, int ox, int oz)
-    {
-        if (Noise.Fbm(Seed, SaltRiverMask, x, z, 60f, 2) <= 0.3f)
-        {
-            return false;
-        }
-        bool here = RiverSign(x, z, sign, ox, oz);
-        return here != RiverSign(x + 1, z, sign, ox, oz) || here != RiverSign(x, z + 1, sign, ox, oz);
-    }
-
-    private bool RiverSign(int x, int z, sbyte[,] sign, int ox, int oz)
-    {
-        ref sbyte cached = ref sign[x - ox, z - oz];
-        if (cached == 0)
-        {
-            cached = Noise.Fbm(Seed, SaltRiver, x, z, 48f, 3) >= 0f ? (sbyte)2 : (sbyte)1;
-        }
-        return cached == 2;
-    }
-
-    private float ElevationAt(int x, int z)
-    {
-        return Noise.Fbm(Seed, SaltElevation, x, z, 140f, 4) + 0.35f * Noise.Ridged(Seed, SaltRidge, x, z, 26f, 3);
-    }
-
     // ---- Chunks ----------------------------------------------------------
 
     /// <summary>Generates one chunk: every cell's biome, terrain, feature, river flow, and its fields.</summary>
@@ -771,7 +736,7 @@ public sealed class WorldGenerator
         terrain = coast;
 
         var feature = new MapFeature[n, n];
-        var riverSign = new sbyte[n + 1, n + 1];
+        Dictionary<(int X, int Z), Facing> rivers = RiverCellsIn(ox + 2, oz + 2, ox + n - 3, oz + n - 3);
         for (int i = 2; i < n - 2; i++)
         {
             for (int j = 2; j < n - 2; j++)
@@ -782,7 +747,7 @@ public sealed class WorldGenerator
                 {
                     feature[i, j] = MapFeature.Mountain;
                 }
-                else if (TerrainDefs.For(terrain[i, j]).TakesFeatures && !InSpawnClearing(x, z) && RiverLineAt(x, z, riverSign, ox, oz))
+                else if (rivers.ContainsKey((x, z)))
                 {
                     feature[i, j] = MapFeature.River;
                 }
@@ -801,7 +766,7 @@ public sealed class WorldGenerator
                 chunk.Features[li, lj] = feature[i, j];
                 if (feature[i, j] == MapFeature.River)
                 {
-                    chunk.RiverFlow[li, lj] = FlowOf(ox, oz, i, j, terrain, feature);
+                    chunk.RiverFlow[li, lj] = rivers[(ox + i, oz + j)];
                 }
             }
         }
@@ -817,52 +782,6 @@ public sealed class WorldGenerator
         {
             Motherlodes = lodes
         };
-    }
-
-    /// <summary>
-    /// A river cell flows to its lowest neighbor that is a river cell or water (water
-    /// counts as lowest), when that is lower than the cell; with no lower such
-    /// neighbor it flows to its lowest river neighbor; with none, toward its lowest
-    /// neighbor, which leaves it a Pool.
-    /// </summary>
-    private Facing FlowOf(int ox, int oz, int i, int j, TerrainType[,] terrain, MapFeature[,] feature)
-    {
-        float here = ElevationAt(ox + i, oz + j);
-        Facing? bestWet = null;
-        float bestWetElevation = float.MaxValue;
-        Facing? bestRiver = null;
-        float bestRiverElevation = float.MaxValue;
-        Facing lowest = Facing.North;
-        float lowestElevation = float.MaxValue;
-        foreach (Facing edge in new[] { Facing.North, Facing.East, Facing.South, Facing.West })
-        {
-            (int dx, int dz) = Simulation.EdgeOffset(edge);
-            int ni = i + dx;
-            int nj = j + dz;
-            bool water = TerrainDefs.IsWater(terrain[ni, nj]);
-            bool river = feature[ni, nj] == MapFeature.River;
-            float elevation = water ? float.MinValue : ElevationAt(ox + ni, oz + nj);
-            if ((water || river) && elevation < bestWetElevation)
-            {
-                bestWetElevation = elevation;
-                bestWet = edge;
-            }
-            if (river && elevation < bestRiverElevation)
-            {
-                bestRiverElevation = elevation;
-                bestRiver = edge;
-            }
-            if (elevation < lowestElevation)
-            {
-                lowestElevation = elevation;
-                lowest = edge;
-            }
-        }
-        if (bestWet is Facing down && bestWetElevation < here)
-        {
-            return down;
-        }
-        return bestRiver ?? lowest;
     }
 
     /// <summary>

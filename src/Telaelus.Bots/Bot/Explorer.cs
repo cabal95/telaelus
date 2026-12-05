@@ -16,7 +16,8 @@ namespace Telaelus.Bots.Bot;
 /// </summary>
 public sealed class Explorer
 {
-    private readonly HashSet<(int, int)> _givenUp = new();
+    private readonly HashSet<(int X, int Z)> _givenUp = new();
+    private (int X, int Z)? _lastGivenUp;
     private (int X, int Z)? _target;
 
     public Explorer(BotRandom random)
@@ -53,7 +54,7 @@ public sealed class Explorer
                 {
                     return Simulation.MapCellCenter(tx, tz);
                 }
-                _givenUp.Add((tx, tz));
+                GiveUp((tx, tz));
             }
             _target = null;
         }
@@ -90,7 +91,7 @@ public sealed class Explorer
         {
             return Simulation.MapCellCenter(cellX, cellZ);
         }
-        _givenUp.Add((cellX, cellZ));
+        GiveUp((cellX, cellZ));
         _target = null;
         return Next(sim, known, home, radius);
     }
@@ -123,5 +124,29 @@ public sealed class Explorer
     public void Stop()
     {
         _target = null;
+    }
+
+    /// <summary>The last frontier cell given up since it was taken, or null.</summary>
+    public (int X, int Z)? TakeGivenUp()
+    {
+        (int X, int Z)? cell = _lastGivenUp;
+        _lastGivenUp = null;
+        return cell;
+    }
+
+    /// <summary>
+    /// Tries the given-up frontier cells within <paramref name="radius"/> map cells of a cell again
+    /// (a bridge there may reach them); cells given up elsewhere stay given up.
+    /// </summary>
+    public void Retry((int X, int Z) near, int radius)
+    {
+        _givenUp.RemoveWhere(c => (c.X - near.X) * (c.X - near.X) + (c.Z - near.Z) * (c.Z - near.Z) <= radius * radius);
+        _lastGivenUp = null;
+    }
+
+    private void GiveUp((int X, int Z) cell)
+    {
+        _givenUp.Add(cell);
+        _lastGivenUp = cell;
     }
 }

@@ -397,6 +397,40 @@ public class TruckTests
         Assert.True(sim.NoTruckCanReach(island));
     }
 
+    [Fact]
+    public void ABridgeToAnIsland_LetsATruckHaulFromItsCollector()
+    {
+        Simulation sim = EmptyMap();
+        for (int x = 4; x <= 7; x++)
+        {
+            for (int z = 4; z <= 6; z++)
+            {
+                if (z != 5 || x == 4 || x == 7)
+                {
+                    sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
+                }
+            }
+        }
+        Building island = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 20, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 24, 20, Facing.North);
+        island.Output[ResourceType.IronOre] = 15f;
+        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, DepotX, DepotZ, Facing.North);
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+        SimTestHelpers.Ticks(sim, 2);
+        Assert.True(sim.NoTruckCanReach(island));
+
+        // Two tiles east across map cell (7, 5), from the island's free strip to the mainland.
+        sim.Debug.SeedStockpile(ResourceType.Wood, 24f);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 8f);
+        Assert.True(sim.TryLayBridge(28, 22, 30, 22));
+        SimTestHelpers.Seconds(sim, Simulation.UnreachableRetrySeconds + 1.0);
+
+        Assert.False(sim.NoTruckCanReach(island));
+        Assert.Equal(TruckState.ToCollector, truck.State);
+        SimTestHelpers.Seconds(sim, 300.0);
+        Assert.Equal(15f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
+    }
+
     /// <summary>
     /// The empty map with fog: only the map cells around the player at the center start explored.
     /// A Mine stands on explored map cell (2, 7), ringed by water but for map cell (1, 7), so its only

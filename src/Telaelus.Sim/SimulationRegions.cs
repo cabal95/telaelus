@@ -211,6 +211,17 @@ public sealed partial class Simulation
         }
     }
 
+    /// <summary>
+    /// The walk region of a fine cell: two cells with the same nonzero region are joined by
+    /// explored ground the player can walk; 0 when the player cannot walk the cell. A region's
+    /// number can change when regions join, so compare numbers read at the same time.
+    /// </summary>
+    public int WalkRegionOf(int x, int z)
+    {
+        EnsureRegions();
+        return RegionAt(x, z);
+    }
+
     /// <summary>The region of a fine cell (0 when the player cannot walk it).</summary>
     private int RegionAt(int x, int z)
     {

@@ -72,4 +72,6 @@ public sealed record RunReport(
     string CommandDigest,
     int CommandCount,
     IReadOnlyList<TimelineSample>? Timeline,
-    PreCheckResult? PreCheck);
+    PreCheckResult? PreCheck,
+    int Bridges,
+    int BridgeTiles);

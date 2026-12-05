@@ -107,6 +107,7 @@ public sealed partial class PlannerBot : IBot
             CapacityNeed();
         }
         StorageNeed();
+        CrossingNeed();
         HaulingNeed();
         ResearchNeed();
         StepNeed();
@@ -585,6 +586,7 @@ public sealed partial class PlannerBot : IBot
                     if (!WalkToward(harvest.Field.Center))
                     {
                         _unreachable.Add(harvest.Field.Id);
+                        RequestCrossing((harvest.Field.MapX, harvest.Field.MapZ));
                     }
                 }
                 break;
@@ -607,6 +609,8 @@ public sealed partial class PlannerBot : IBot
                     if (!WalkToward(collect.Building.Position))
                     {
                         _skipUntil[collect.Building.Id] = _context.Time + SkipSeconds;
+                        (int cx, int cz) = Simulation.CellAt(collect.Building.Position.X, collect.Building.Position.Z);
+                        RequestCrossing((Simulation.MapCellOf(cx), Simulation.MapCellOf(cz)));
                     }
                 }
                 break;

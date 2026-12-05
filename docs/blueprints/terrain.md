@@ -73,7 +73,10 @@ it (None out of bounds). A feature adds its own blocking on top of the terrain's
   adjacent), Junction (three), Cross (four).
 - **Channel** (`IsRiverChannel(x, z)`): the middle 2 x 2 fine cells of a river cell, plus a 2-wide
   arm from the center to each connected edge. It marks flowing water, as distinct from still
-  ShallowWater.
+  ShallowWater. A river's upstream end (an End whose one connection is downstream) leaves the
+  fine cells on its far side as walkable bank, so the player can always walk round a river's
+  source and one river never walls a map in two. Generated rivers are always joined edge to edge
+  (world-generation.md).
 
 ### Walk and build rules
 

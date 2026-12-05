@@ -57,7 +57,7 @@ an integer hash, smooth value noise, fractal octaves, and ridged noise; engine-f
 deterministic), so chunks can be generated in any order and agree along their borders. A chunk is
 generated with a 4-cell margin of its neighbors' cells so that every lookup across its border sees
 what the neighbor chunk itself holds. Within a chunk, region site positions are computed once into
-a small grid and each cell's river noise sign at most once, rather than per lookup. A chunk takes
+a small grid, rather than per lookup; river traces are cached per generator (below). A chunk takes
 about 1.5 ms in a Release build (about 6 ms in Debug, as the tests run); building a generator (its
 climate bands and the spawn search, which generates the chunks around the spawn) about 25 ms in
 Release (about 125 ms in Debug). Profiling shows no single hot spot: the time is the noise itself
@@ -121,14 +121,31 @@ noise field breaks them into segments, so ranges always have passes. Grassland, 
 Volcanic cells get a rare single peak (a hash below 0.003). Mountains only go on terrain that takes
 features.
 
-**Rivers.** River cells lie along the zero line of a river noise field (crossings between a cell
-and its east or south neighbor), on land that takes features and is not a mountain, only where a
-mask field allows, so rivers run as streams tens of cells long rather than map-wide walls. Flow uses
-a hidden elevation field (fractal noise raised along the mountain ridges; the world stays flat):
-each river cell flows to its lowest neighbor that is a river cell or water (water counting as
-lowest) when that is lower than the cell; otherwise to its lowest river neighbor; and with no river
-or water beside it, toward its lowest neighbor, which leaves it a Pool. The connection rules in
-terrain.md give every shape, and rivers run on into lakes and the sea across chunk borders.
+**Rivers** (`WorldGeneratorRivers.cs`). Rivers are traced downhill from upland sources over a
+hidden routing field (broad fractal noise with a little fine detail so long runs bend; the world
+stays flat). Each `RiverSourceSpacing` (48) map cell square holds one hashed source candidate,
+kept with `RiverSourceChance` (0.8) when it is open land at least `RiverSourceMinRoute` (0.1) high.
+To rivers a cell is **water** (the base terrain is water), **blocked** (the spawn clearing, terrain
+that takes no features, a salt flat, a mountain), or **open**. From a cell a river steps:
+
+1. into water beside it (the first in North, East, South, West order), which ends it;
+2. else down the steeper axis of the slope there, when that neighbour is open and lower, so rivers
+   run straight for long stretches and turn where the slope turns;
+3. else to its lowest open neighbour lower than it;
+4. else it ends.
+
+A river also ends after `RiverMaxLength` (300) cells, and one shorter than `RiverMinLength` (60) is
+dropped, so dips and ponds near a source leave no stubs. The step depends only on the cell, so a
+river is a function of world position: two rivers that meet follow one path on (a join), and each
+chunk traces every source within `RiverMaxLength` of it and marks its own cells, so rivers cross
+chunk borders exactly whatever order chunks are made in. Steps go only across edges, so a river is
+always joined edge to edge (no diagonal gaps). A river cell flows along its next step; at a
+river's end it flows toward its lowest neighbour that is not a river cell flowing into it (so the
+end is an End or a Pool and never points back up its own river). The connection rules in
+terrain.md give every shape. Traces and each cell's river ground are cached under a lock and
+forgotten when the spawn moves (the clearing and the spawn site's biome change). Chunks saved
+before traced rivers keep their old noise rivers (saving.md); only chunks generated since have
+traced ones, so a river may stop at such a chunk's border.
 
 **Deposits.** Each biome has a field density and a weight per deposit type (`BiomeDef.FieldDensity`
 and `FieldWeights`):
@@ -194,7 +211,8 @@ second hash picks the type by weight, and the field takes the biome's amount for
 
 `src/Telaelus.Survey` is a console tool that reports what generation puts around a world's spawn,
 for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n>
-| --save <name or path>) [--radius <r>] [--find <resource>]...`.
+| --save <name or path>) [--radius <r>] [--find <resource>]...`, or `--rivers [--seeds <a-b>]
+[--radius <r>]`.
 
 - **The world:** `--seed` takes a seed; `--save` reads the seed from a `.save` file, given as a
   path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
@@ -210,6 +228,14 @@ for checking spawn rates without playing: `dotnet run --project src/Telaelus.Sur
   chunk, offset from the spawn cell, straight-line distance in map cells, biome, and whether it is
   a starter-set field, then the grid's motherlodes that yield it. An unknown name prints the valid
   names and exits with code 2.
+- **Rivers:** `--rivers` measures the rivers within `--radius` (default 5, an 11 x 11 grid) of
+  each spawn over `--seeds` (a range, default 1-8): river counts joined across edges and across
+  corners too (equal when no river has a diagonal gap), cells per river and span (the longer side
+  of its bounding box) as median, p75, p90, and longest, how many span 64 and 128 or more, river
+  cells as a share of land, ends into water and on dry land, joins, straight cells (those a bridge
+  can cross), and milliseconds per chunk. Over seeds 1-8 at radius 5: 167 rivers either way, a
+  median of 90 cells (p90 192, longest 405), a median span of 69 (longest 198), 0.54% of land, 76%
+  straight, and 1.5 ms a chunk.
 - It only reads: it writes nothing and runs no simulation steps.
 
 ## Related

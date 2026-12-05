@@ -253,7 +253,8 @@ public sealed class RunRecorder
     }
 
     public RunReport Build(RunHeader header, RunOutcome outcome, double wallSeconds, string? blocker, string? crash,
-        int progress, int planSteps, IEnumerable<ResourceType> preferences, ExplorationMetrics? exploration, PreCheckResult? preCheck)
+        int progress, int planSteps, IEnumerable<ResourceType> preferences, ExplorationMetrics? exploration, PreCheckResult? preCheck,
+        IReadOnlyList<Bridge> bridges)
     {
         var capacity = Simulation.CapacityTypes.Select(type => new CapacityMetrics(
             type.ToString(),
@@ -300,7 +301,9 @@ public sealed class RunRecorder
             _digest.ToString("x16"),
             _commandCount,
             _timeline ? _samples.ToList() : null,
-            preCheck);
+            preCheck,
+            bridges.Count,
+            bridges.Sum(b => b.Tiles.Count));
     }
 }
 

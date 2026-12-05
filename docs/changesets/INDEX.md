@@ -343,6 +343,9 @@ Newest last. One line each; open the file for the full spec.
   enough of every raw resource the goal needs (switching inputs as the bot would), ending a run
   that cannot win at once as Unwinnable; adds `run --force` and a `check` command for tuning field
   frequency and amounts.
+- **2612051458-traced-rivers** - Traces rivers downhill from upland sources, so they run for
+  hundreds of map cells with no diagonal gaps, adds river measures to the survey tool, and teaches
+  the planner bot to bridge water and rivers between it and what it needs.
 
 ## Adding a changeset
 

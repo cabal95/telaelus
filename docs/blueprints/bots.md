@@ -215,7 +215,8 @@ world prepared with the debug tools.
 **Fair play.** The bot reads public sim state and acts only through public commands. It never
 touches `Simulation.Debug` or `DebugTools`, which `FairPlayTests` checks in the assembly's
 metadata. It sees only explored cells and discovered resources, places anywhere explored, and
-walks (at the player's speed) to harvest, collect, and explore.
+walks (at the player's speed) to harvest, collect, and explore. It reads which walk region a fine
+cell is in (`Simulation.WalkRegionOf`, 0 for cells no one can walk) to find crossings.
 
 **Determinism and bot seeds** (`Bot/BotRandom.cs`). The sim has no randomness, and the bot's only
 randomness is its bot seed, split into streams that each have their own `Random`, so a change to
@@ -309,6 +310,24 @@ walk that stops short where one path search ends walks on from there while each 
 walkable map cells instead, in legs of up to 40 cells as exploring does, and is given up when there
 is no route or a leg leaves no less of it.
 
+**Crossings** (`Bot/Crossing.cs`, `PlannerBot.Crossing.cs`). Something the player cannot reach (a
+frontier cell the explorer gave up, a field the harvest walk could not reach, a building a collect
+walk could not reach) asks for a crossing toward it, one at a time. After the storage need, the
+bot looks within `SearchRadius` (64 fine cells) of the player and of the target for every straight
+span that starts beside a tile wholly in the player's walk region, is a valid bridge as the sim
+judges it (a Straight river or ShallowWater under every tile, at most `MaxBridgeTiles`), and lands
+on explored ground that is **cut off**: in another walk region, or in the player's own region but
+with no walk round over explored, walkable map cells (followed up to 400 cells) shorter than the
+straight way plus `DetourMargin` (30). (A river can always be walked round at its source, so both
+banks share a region however far away the source is.) It keeps the shortest span per tile and
+direction. The best has the least distance from the player to its near end plus from its far
+landing to the target, with 1000 added unless the landing is in the target's own region. Short of
+the cost (12 Wood and 4 Stone a tile), it demands Wood and Stone; otherwise it lays the bridge
+(milestone "Built Bridge"), the explorer tries again the frontier cells it gave up within 48 map
+cells of the landing (the rest stay given up, so the bot does not walk back to every lake shore
+near the HQ), and the unreachable fields and skipped collects are all tried again. With no span,
+it looks again only once the explored cell count has grown.
+
 **Building.** Locked buildings are unlocked first; a planned higher level upgrades a building one
 level below when one stands. **Placement** (`Bot/Placement.cs`) searches explored cells outward
 from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),
@@ -349,7 +368,7 @@ built for a shortfall or ahead; per resource the seconds Blocked and Plenty, and
 idle building-seconds by status reason; player time walking, harvesting, collecting, and
 standing; exploration (explored map cells, the farthest from the HQ, per deposit the fields known
 and the nearest one's distance, explored cells every 30 game minutes, and seconds spent exploring,
-in `Run/Exploration.cs`); commands and refused commands by kind (a refused command is a bot bug), a digest of the
+in `Run/Exploration.cs`); bridges and bridge tiles built; commands and refused commands by kind (a refused command is a bot bug), a digest of the
 command sequence; and with `--timeline` the samples.
 
 **Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json` per run, and
@@ -357,8 +376,8 @@ command sequence; and with `--timeline` the samples.
 run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
 reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th
 percentiles; Brownout and Blackout time per type; the ten largest idle reasons; storage Blocked
-time; and exploration (explored cells, farthest, nearest field per deposit, and exploring time).
-The statistics leave out Unwinnable runs, which never played.
+time; and exploration (explored cells, farthest, nearest field per deposit, exploring time, and
+bridges built). The statistics leave out Unwinnable runs, which never played.
 `explored --save <name or path>` measures a save's exploration the same way, to compare a bot run
 with a player's game (a save's nearest fields leave out fields already worked out). With several worlds and several bot seeds, it repeats per world seed.
 

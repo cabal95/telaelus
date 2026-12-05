@@ -74,16 +74,157 @@ public class WorldGenTests
                 rivers++;
                 Assert.True(TerrainDefs.For(sim.MapTerrainAt(mapX, mapZ)).TakesFeatures, $"river on {sim.MapTerrainAt(mapX, mapZ)} at ({mapX}, {mapZ})");
 
-                bool anyWet = false;
+                bool besideWater = false;
                 foreach (Facing edge in Edges)
                 {
-                    anyWet |= IsWet(sim, mapX, mapZ, edge);
+                    (int dx, int dz) = Simulation.EdgeOffset(edge);
+                    besideWater |= TerrainDefs.IsWater(sim.MapTerrainAt(mapX + dx, mapZ + dz));
                 }
-                // A river flows to a river cell or water, unless it has none beside it (a Pool).
-                Assert.True(!anyWet || IsWet(sim, mapX, mapZ, flow), $"river at ({mapX}, {mapZ}) flows {flow} onto dry land beside water or river");
+                // A river beside water flows into it.
+                if (besideWater)
+                {
+                    (int fx, int fz) = Simulation.EdgeOffset(flow);
+                    Assert.True(TerrainDefs.IsWater(sim.MapTerrainAt(mapX + fx, mapZ + fz)), $"river at ({mapX}, {mapZ}) flows {flow} away from the water beside it");
+                }
+                // Following the flow never comes back round.
+                var visited = new HashSet<(int, int)>();
+                (int x, int z) = (mapX, mapZ);
+                while (sim.RiverFlowAt(x, z) is Facing next && visited.Add((x, z)))
+                {
+                    (int dx, int dz) = Simulation.EdgeOffset(next);
+                    (x, z) = (x + dx, z + dz);
+                }
+                Assert.True(sim.RiverFlowAt(x, z) is null, $"the river from ({mapX}, {mapZ}) loops at ({x}, {z})");
             }
         }
         Assert.True(rivers > 0, "expected some rivers near the spawn");
+    }
+
+    [Fact]
+    public void Rivers_AreTheSameWhateverOrderChunksAreMadeIn()
+    {
+        var chunks = new List<(int X, int Z)>();
+        for (int cx = -2; cx <= 2; cx++)
+        {
+            for (int cz = -2; cz <= 2; cz++)
+            {
+                chunks.Add((cx, cz));
+            }
+        }
+        var forward = new WorldGenerator(19, PlanetDefs.Starter);
+        var reverse = new WorldGenerator(19, PlanetDefs.Starter);
+        Dictionary<(int, int), string> a = chunks.ToDictionary(c => c, c => Snapshot(forward.Generate(c.X, c.Z)));
+        Dictionary<(int, int), string> b = Enumerable.Reverse(chunks).ToDictionary(c => c, c => Snapshot(reverse.Generate(c.X, c.Z)));
+
+        Assert.All(chunks, c => Assert.Equal(a[c], b[c]));
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(19)]
+    public void Rivers_JoinAcrossEdgesAndRunLong(int seed)
+    {
+        var generator = new WorldGenerator(seed, PlanetDefs.Starter);
+        const int radius = 3;
+        int side = (2 * radius + 1) * Chunk.Size;
+        int origin = -radius * Chunk.Size;
+        var river = new bool[side, side];
+        for (int cx = -radius; cx <= radius; cx++)
+        {
+            for (int cz = -radius; cz <= radius; cz++)
+            {
+                Chunk chunk = generator.Generate(cx, cz).Chunk;
+                for (int i = 0; i < Chunk.Size; i++)
+                {
+                    for (int j = 0; j < Chunk.Size; j++)
+                    {
+                        river[Chunk.Origin(cx) + i - origin, Chunk.Origin(cz) + j - origin] = chunk.FeatureAt(i, j) == MapFeature.River;
+                    }
+                }
+            }
+        }
+
+        // Joining across corners finds no more rivers than joining across edges: no diagonal gaps.
+        List<int> byEdge = RiverSizes(river, side, corners: false);
+        Assert.Equal(byEdge.Count, RiverSizes(river, side, corners: true).Count);
+        Assert.True(byEdge.Max() >= 100, $"longest river {byEdge.Max()} cells");
+        Assert.All(byEdge, size => Assert.True(size >= 2, "a lone river cell"));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, true)]
+    [InlineData(8, false)] // its spawn moves, so rivers traced for the first candidate are forgotten
+    public void Rivers_KeepOffTheSpawnClearingMountainsAndWater(int seed, bool expectRivers)
+    {
+        var generator = new WorldGenerator(seed, PlanetDefs.Starter);
+        (int sx, int sz) = generator.SpawnCell;
+        int rivers = 0;
+        for (int cx = Chunk.Of(sx) - 2; cx <= Chunk.Of(sx) + 2; cx++)
+        {
+            for (int cz = Chunk.Of(sz) - 2; cz <= Chunk.Of(sz) + 2; cz++)
+            {
+                Chunk chunk = generator.Generate(cx, cz).Chunk;
+                for (int i = 0; i < Chunk.Size; i++)
+                {
+                    for (int j = 0; j < Chunk.Size; j++)
+                    {
+                        if (chunk.FeatureAt(i, j) != MapFeature.River)
+                        {
+                            continue;
+                        }
+                        rivers++;
+                        int dx = Chunk.Origin(cx) + i - sx;
+                        int dz = Chunk.Origin(cz) + j - sz;
+                        Assert.True(dx * dx + dz * dz > WorldGenerator.SpawnClearRadius * WorldGenerator.SpawnClearRadius, "river in the spawn clearing");
+                        Assert.True(TerrainDefs.For(chunk.TerrainAt(i, j)).TakesFeatures, $"river on {chunk.TerrainAt(i, j)}");
+                    }
+                }
+            }
+        }
+        Assert.True(!expectRivers || rivers > 0, "expected some rivers");
+    }
+
+    private static List<int> RiverSizes(bool[,] river, int side, bool corners)
+    {
+        var steps = new List<(int, int)> { (1, 0), (-1, 0), (0, 1), (0, -1) };
+        if (corners)
+        {
+            steps.AddRange(new[] { (1, 1), (1, -1), (-1, 1), (-1, -1) });
+        }
+        var sizes = new List<int>();
+        var seen = new bool[side, side];
+        for (int x = 0; x < side; x++)
+        {
+            for (int z = 0; z < side; z++)
+            {
+                if (!river[x, z] || seen[x, z])
+                {
+                    continue;
+                }
+                var queue = new Queue<(int X, int Z)>();
+                queue.Enqueue((x, z));
+                seen[x, z] = true;
+                int size = 0;
+                while (queue.Count > 0)
+                {
+                    (int a, int b) = queue.Dequeue();
+                    size++;
+                    foreach ((int dx, int dz) in steps)
+                    {
+                        int p = a + dx;
+                        int q = b + dz;
+                        if (p >= 0 && q >= 0 && p < side && q < side && river[p, q] && !seen[p, q])
+                        {
+                            seen[p, q] = true;
+                            queue.Enqueue((p, q));
+                        }
+                    }
+                }
+                sizes.Add(size);
+            }
+        }
+        return sizes;
     }
 
     [Fact]
@@ -384,12 +525,6 @@ public class WorldGenTests
                 Assert.False(Math.Abs(fx - sx) <= WorldGenerator.SpawnFieldGap && Math.Abs(fz - sz) <= WorldGenerator.SpawnFieldGap, "field at the spawn");
             }
         }
-    }
-
-    private static bool IsWet(Simulation sim, int mapX, int mapZ, Facing edge)
-    {
-        (int dx, int dz) = Simulation.EdgeOffset(edge);
-        return sim.RiverFlowAt(mapX + dx, mapZ + dz) is not null || TerrainDefs.IsWater(sim.MapTerrainAt(mapX + dx, mapZ + dz));
     }
 
     private static string Snapshot(GeneratedChunk g)

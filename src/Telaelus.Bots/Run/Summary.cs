@@ -163,6 +163,7 @@ public sealed record Summary(
         {
             exploration.Add(Stat.Of("Explored map cells", explored.Select(e => (double)e.ExploredCells).ToList()));
             exploration.Add(Stat.Of("Farthest explored (map cells)", explored.Select(e => e.FarthestCells).ToList()));
+            exploration.Add(Stat.Of("Bridges built", reports.Select(r => (double)r.Bridges).ToList()));
             foreach (string resource in explored.SelectMany(e => e.NearestField.Keys).Distinct().OrderBy(r => r, StringComparer.Ordinal))
             {
                 // Over the runs that know a field of it.
