@@ -249,7 +249,8 @@ straight at the cell. The walk goes on in legs while each leg leaves less of the
 **Player tasks.** The player does one task per think, the highest priority claimed: collecting a
 buffer by hand (5), bootstrap harvesting for an unaffordable first extractor (4), exploring (3),
 idle harvesting (1). A collect the sim would serve from another building is skipped for 300 s. Collectors no truck can
-reach (`NoTruckCanReach`: too far for one path search, or across water) are collected by hand. A
+reach (`NoTruckCanReach`: too far for one path search, or across water, as of each truck's last
+search) are collected by hand. A
 walk that stops short where one path search ends walks on from there while each leg gets at least
 4 units nearer. One that gets no nearer (a band of rocks between) follows the route over explored
 walkable map cells instead, in legs of up to 40 cells as exploring does, and is given up when there

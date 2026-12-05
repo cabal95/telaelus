@@ -328,6 +328,9 @@ Newest last. One line each; open the file for the full spec.
   run in 316 s, from 949 s): a walk to a building, field, or feature heads for its near edge, the
   path search's estimate stops assuming roads where there are none, and the search does less work
   per cell.
+- **2612042305-truck-unreachable-retry** - A truck that found no path to a collector searches for it again only once
+  more ground is explored and 5 game seconds have passed, not on every newly explored map cell;
+  a field running out now also lets it search again at once.
 
 ## Adding a changeset
 

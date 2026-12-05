@@ -429,7 +429,7 @@ public class TruckTests
     }
 
     [Fact]
-    public void ACollectorReachableOnlyThroughFog_IsUnreachable_UntilTheFogLifts()
+    public void ACollectorReachableOnlyThroughFog_IsTriedAgain_OnlyAfterTheRetryDelay()
     {
         (Simulation sim, Building depot, Building mine) = FoggedPeninsula();
         mine.Output[ResourceType.IronOre] = 15f;
@@ -440,7 +440,43 @@ public class TruckTests
         Assert.Equal(TruckState.Parked, truck.State);
         Assert.True(sim.NoTruckCanReach(mine));
 
+        // Exploring the way in does not send the truck at once: it waits out the retry delay.
         sim.Debug.RevealAll();
+        SimTestHelpers.Seconds(sim, Simulation.UnreachableRetrySeconds - 1.0);
+
+        Assert.Equal(TruckState.Parked, truck.State);
+        Assert.True(sim.NoTruckCanReach(mine));
+
+        SimTestHelpers.Seconds(sim, 1.5);
+
+        Assert.False(sim.NoTruckCanReach(mine));
+        Assert.Equal(TruckState.ToCollector, truck.State);
+    }
+
+    [Fact]
+    public void ACollectorStillCutOff_StaysUnreachable_WhileNothingIsExplored()
+    {
+        (Simulation sim, Building depot, Building mine) = FoggedPeninsula();
+        mine.Output[ResourceType.IronOre] = 15f;
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+
+        SimTestHelpers.Seconds(sim, Simulation.UnreachableRetrySeconds * 3);
+
+        Assert.Equal(TruckState.Parked, truck.State);
+        Assert.True(sim.NoTruckCanReach(mine));
+    }
+
+    [Fact]
+    public void PlacingABuilding_LetsACutOffCollectorBeSearchedAtOnce()
+    {
+        (Simulation sim, Building depot, Building mine) = FoggedPeninsula();
+        mine.Output[ResourceType.IronOre] = 15f;
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+        SimTestHelpers.Ticks(sim, 2);
+        Assert.True(sim.NoTruckCanReach(mine));
+        sim.Debug.RevealAll();
+
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 44, 44, Facing.North);
         SimTestHelpers.Ticks(sim, 2);
 
         Assert.False(sim.NoTruckCanReach(mine));

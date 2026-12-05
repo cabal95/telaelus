@@ -368,7 +368,8 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
     **dispatches**:
     among online collectors (`IsCollector`: extractors and the Quarry, Deep Well, and Deep Mine)
     whose load is at least `TruckDefs.DispatchAt` (10), or at least 1 when the
-    buffer is full, that no truck targets (`TruckFor`) and that it has not found unreachable, it
+    buffer is full, that no truck targets (`TruckFor`) and that it has not found unreachable (or
+    found so with nothing explored since, or less than `UnreachableRetrySeconds`, 5, ago), it
     takes the one with the biggest load, nearest on a tie, and the first a path reaches. A
     collector full of what storage cannot take is no job; it stays full until room appears.
   - **ToCollector:** it drives beside the collector; if the collector is destroyed, goes offline,
@@ -397,8 +398,16 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   again when it is switched back on and online.
 - **Destroying a Depot** removes its trucks; its refund (`DestroyRefund`) adds each truck's
   `RefundOf`, as selling it would.
-- `NoTruckCanReach(collector)` is true when every truck has found no path to it; the unreachable
-  set clears whenever a building is placed or removed and whenever a map cell is newly explored.
+- `NoTruckCanReach(collector)` is true when every truck's last search for it found no path. The
+  unreachable set keeps when each search failed and how much was explored then: a truck searches
+  for that collector again only once more ground has been explored since and
+  `UnreachableRetrySeconds` (5 game seconds, on the trucks' own clock of seconds stepped since the
+  world was made or loaded) have passed. So exploring, which reveals ground about 1.5 times a
+  second while the player walks into the fog, sends a truck searching again at most every 5
+  seconds, and with nothing explored it never searches again. A search that finds a path removes
+  the entry. The whole set clears at once when a building is placed or removed, when roads or
+  bridges change, and when a field is used up and removed (its cells become walkable). A loaded
+  entry is searched again once, after a delay.
 
 ### Paths
 

@@ -799,6 +799,8 @@ public sealed partial class Simulation
 
     private void UnregisterField(ResourceField field)
     {
+        // Its cells are walkable now, which may open a way to a collector a truck could not reach.
+        _unreachable.Clear();
         _fields.Remove(field);
         for (int x = field.MapX; x < field.MapX + field.Size; x++)
         {

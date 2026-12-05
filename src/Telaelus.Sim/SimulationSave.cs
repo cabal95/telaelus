@@ -95,7 +95,7 @@ public sealed partial class Simulation
                 PathIndex = t.PathIndex
             });
         }
-        data.Unreachable = _unreachable.OrderBy(p => p.Collector).ThenBy(p => p.Truck).Select(p => new[] { p.Collector, p.Truck }).ToList();
+        data.Unreachable = _unreachable.Keys.OrderBy(p => p.Collector).ThenBy(p => p.Truck).Select(p => new[] { p.Collector, p.Truck }).ToList();
         data.Research = new ResearchData
         {
             Active = ActiveResearch,
@@ -289,9 +289,11 @@ public sealed partial class Simulation
             truck.PathIndex = d.PathIndex;
             _trucks.Add(truck);
         }
+        // A loaded collector a truck could not reach waits as if just searched.
+        _truckClock = 0;
         foreach (int[] pair in data.Unreachable)
         {
-            _unreachable.Add((pair[0], pair[1]));
+            _unreachable[(pair[0], pair[1])] = (0, -1);
         }
         Fill(_stockpile, data.Stockpile);
         // An older save's input buffers and fuel slots (gone with hand loading) go back to storage.

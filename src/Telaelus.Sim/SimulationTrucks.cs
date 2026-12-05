@@ -19,8 +19,30 @@ public sealed partial class Simulation
     private readonly List<Truck> _trucks = new();
     private int _nextTruckId;
 
-    // Collectors a truck found no path to, by (collector id, truck id); cleared when buildings change.
-    private readonly HashSet<(int Collector, int Truck)> _unreachable = new();
+    // Collectors a truck found no path to, by (collector id, truck id), with when the search failed
+    // and how much was explored then. A truck searches for one again only once more ground has been
+    // explored and UnreachableRetrySeconds have passed, unless a change that can open a way (a
+    // building, a road, a field gone) clears them all first.
+    private readonly Dictionary<(int Collector, int Truck), (double At, int Explored)> _unreachable = new();
+
+    /// <summary>How long after a failed search, once more is explored, a truck waits before searching again.</summary>
+    public const double UnreachableRetrySeconds = 5.0;
+
+    // Seconds stepped since this simulation was made or loaded: the clock for the unreachable retry.
+    private double _truckClock;
+
+    private void MarkUnreachable(Building collector, Truck truck)
+    {
+        _unreachable[(collector.Id, truck.Id)] = (_truckClock, ExploredCount);
+    }
+
+    // Whether a truck's search for a collector failed and should not be tried again yet: nothing
+    // explored since, or less than UnreachableRetrySeconds ago.
+    private bool RecentlyUnreachable(Building collector, Truck truck)
+    {
+        return _unreachable.TryGetValue((collector.Id, truck.Id), out (double At, int Explored) failed)
+            && (ExploredCount == failed.Explored || _truckClock - failed.At < UnreachableRetrySeconds);
+    }
 
     public IReadOnlyList<Truck> Trucks => _trucks;
 
@@ -112,7 +134,7 @@ public sealed partial class Simulation
         bool anyLooked = false;
         foreach (Truck truck in _trucks)
         {
-            if (!_unreachable.Contains((collector.Id, truck.Id)))
+            if (!_unreachable.ContainsKey((collector.Id, truck.Id)))
             {
                 return false;
             }
@@ -225,6 +247,7 @@ public sealed partial class Simulation
 
     private void StepTrucks(double dt)
     {
+        _truckClock += dt;
         foreach (Truck truck in _trucks)
         {
             StepTruck(truck, (float)dt);
@@ -309,7 +332,7 @@ public sealed partial class Simulation
         var rooms = new Dictionary<ResourceType, float>();
         foreach (Building building in _buildings)
         {
-            if (!building.Def.IsCollector || !building.Online || TruckFor(building) is not null || _unreachable.Contains((building.Id, truck.Id)))
+            if (!building.Def.IsCollector || !building.Online || TruckFor(building) is not null || RecentlyUnreachable(building, truck))
             {
                 continue;
             }
@@ -330,9 +353,10 @@ public sealed partial class Simulation
             List<Vector3>? path = FindPathBeside(truck.Position, candidate, truck.Depot);
             if (path is null)
             {
-                _unreachable.Add((candidate.Id, truck.Id));
+                MarkUnreachable(candidate, truck);
                 continue;
             }
+            _unreachable.Remove((candidate.Id, truck.Id));
             truck.Target = candidate;
             truck.State = TruckState.ToCollector;
             SetPath(truck, path);
@@ -413,7 +437,7 @@ public sealed partial class Simulation
         if (PathToHq(truck, hq) is not List<Vector3> path)
         {
             // Nothing it loads here could reach storage.
-            _unreachable.Add((target.Id, truck.Id));
+            MarkUnreachable(target, truck);
             GoHome(truck);
             return;
         }
@@ -506,7 +530,7 @@ public sealed partial class Simulation
         {
             if (truck.Target is Building target)
             {
-                _unreachable.Add((target.Id, truck.Id));
+                MarkUnreachable(target, truck);
             }
             DropJob(truck);
         }
