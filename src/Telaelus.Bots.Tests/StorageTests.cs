@@ -7,7 +7,7 @@ using Telaelus.Sim;
 
 namespace Telaelus.Bots.Tests;
 
-/// <summary>Storage on the empty map (HQ in the corner at fine cell 56, 2), prepared with the debug tools.</summary>
+/// <summary>Storage on the empty map (HQ in the corner at fine cells 84..93, 2..17), prepared with the debug tools.</summary>
 public class StorageTests
 {
     private static void Play(PlannerBot bot, BotContext context, double seconds)
@@ -90,13 +90,13 @@ public class StorageTests
     public void AnIdlePoweredLumberMillOnPlentyWoodIsShedFirst()
     {
         var sim = new Simulation(WorldSettings.Empty);
-        sim.Debug.TeleportPlayer(28f, 14f);
-        sim.Debug.PlaceField(ResourceType.Wood, 8, 6);
+        sim.Debug.TeleportPlayer(44f, 14f);
+        sim.Debug.PlaceField(ResourceType.Wood, 12, 6);
         sim.Debug.SeedStockpile(ResourceType.Wood, sim.StorageLimit(ResourceType.Wood));
-        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 4, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.Smelter, 26, 30, Facing.South, level: 2);
-        sim.Debug.PlaceBuilding(BuildingType.Smelter, 34, 30, Facing.South, level: 2);
-        Building lumberMill = sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 37, 20, Facing.South, level: 2);
+        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 60, 4, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 42, 30, Facing.South, level: 2);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 30, Facing.South, level: 2);
+        Building lumberMill = sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 53, 20, Facing.South, level: 2);
         (PlannerBot bot, BotContext context) = Bot(sim, "item:Steel:5");
 
         Play(bot, context, 3);

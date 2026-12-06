@@ -6,8 +6,8 @@ namespace Telaelus.Sim.Tests;
 /// <summary>Trucks unload on the HQ's pad, one at a time, backing on with the bed to the entrance.</summary>
 public class PadTests
 {
-    // The empty map's HQ (56, 2) faces South: its center is (59, 7), its pad (59, 10.6), and a truck
-    // stops at (59, 12.6) before backing on.
+    // The empty map's HQ (84, 2) faces South: its center is (89, 10), its pad (89, 16.6), and a truck
+    // stops at (89, 18.6) before backing on.
     private static (Simulation Sim, Building Depot) Setup(int mines)
     {
         var sim = new Simulation();
@@ -15,7 +15,7 @@ public class PadTests
         Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 46, 14, Facing.North);
         for (int i = 0; i < mines; i++)
         {
-            Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 50 - 4 * i, 20, Facing.North);
+            Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 50 - 6 * i, 20, Facing.North);
             Assert.True(mine.Online);
             mine.Output[ResourceType.IronOre] = 12f;
         }
@@ -28,7 +28,7 @@ public class PadTests
         (Simulation sim, Building depot) = Setup(1);
         Truck truck = Assert.Single(sim.TrucksOf(depot));
         Vector3 pad = sim.HqPad!.Value;
-        Assert.Equal(new Vector3(59f, 0f, 10.6f), pad);
+        Assert.Equal(new Vector3(89f, 0f, 16.6f), pad);
 
         bool backed = false;
         for (int i = 0; i < 30 * 60 && truck.State != TruckState.Unloading; i++)
@@ -85,7 +85,7 @@ public class PadTests
     {
         (Simulation sim, Building depot) = Setup(1);
         // A Small Hub on the spot in front of the pad.
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 59, 12, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 87, 18, Facing.North);
         Truck truck = Assert.Single(sim.TrucksOf(depot));
 
         for (int i = 0; i < 30 * 60 && truck.State != TruckState.Unloading; i++)

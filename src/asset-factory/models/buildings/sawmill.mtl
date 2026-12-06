@@ -28,3 +28,9 @@ Kd 0.800 0.660 0.450
 newmtl plank_110
 Kd 0.880 0.682 0.440
 
+newmtl stone_dark
+Kd 0.360 0.340 0.330
+
+newmtl stone
+Kd 0.500 0.470 0.440
+

@@ -164,6 +164,9 @@ pausing it and stepping frame by frame.
   its cycle's inputs), status and idle reasons, destroying (half the cost back, rounded up, plus a
   running cycle's inputs; cells freed), `BuildingAt`, and `ExtractorsWorking` (the switched-on
   extractors on a field).
+- `BuildingSizeTests`: every building is a 6 x 6, 8 x 8, or 10 x 10 square or one of the four
+  custom sizes (HQ 10 x 16, Shipyard 12 x 20, Small Hub and Relay 4 x 4); a 6 x 6 Mine reaches a
+  field 4 cells past its wall but not one 8 past.
 - `BuildingTableTests`: buildings.md's "At a glance" table matches one rebuilt from
   `BuildingDefs` and `Recipes` (the failure prints the table as it should read).
 - `BuildingDescriptionTests`: every buildable building has a description under 80 characters
@@ -205,10 +208,8 @@ pausing it and stepping frame by frame.
   a generated fog world round trip that keeps exploring the same; a switched-off extractor whose
   field was removed saving and loading with no current field, and a save naming a missing one
   loading with none; an older save's input buffer and fuel slot going to storage; an older save's buffered processor
-  output and transferred ore going to storage while its Titanium Ore stays buffered; an older save's
-  2 x 2 Burner Generator growing to 4 x 4 around its center, or, with a building in the way,
-  refunded in full and told on the next step; and the file
-  format's round trip, a newer version refused (`Newer`), an older one (version 0) refused
+  output and transferred ore going to storage while its Titanium Ore stays buffered; and the file
+  format's round trip, a newer version refused (`Newer`), an older one (version 0, or 2 from before the building sizes grew) refused
   (`Older`, "Saved by an older version"), and a damaged file refused (`Damaged`); a file written
   before save versions (a `FormatVersion` and no `SaveVersion`) refused as `Older`.
 - `DemoTownTests`: the demo town (saving.md) built and run as the demo save is: every building
@@ -231,7 +232,7 @@ pausing it and stepping frame by frame.
   Mine with Better Mining II at 265% on a field; a brownout scaling the whole sum; a Smelter on
   Coal with Better Smelting I at 155%; a faster Steel Mill drawing the same Power; a second step
   locked until its first is done; a save keeping the boost.
-- `LevelTests`: each family's level names, tiers, 4 x 4 footprints, and unlocking projects; the
+- `LevelTests`: each family's level names, tiers, one square footprint (6 x 6, or 8 x 8 for the Smelter and Kiln), and unlocking projects; the
   Smelter's and Kiln's recipes by level, each level keeping the one below's in order; a level
   above 1 locked with its tier open until its project is done, and still locked while the tier is
   closed; placing at a level paying and recording that level's cost; `UpgradePrice` as the

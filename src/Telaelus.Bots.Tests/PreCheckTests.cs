@@ -10,23 +10,23 @@ public class PreCheckTests
 {
     private const float Plenty = 5000f;
 
-    // The empty map's HQ is centred in map cell (14, 1).
-    private const int HqX = 14;
-    private const int HqZ = 1;
+    // The empty map's HQ (fine x 84..93, z 2..17) is centred in map cell (22, 2).
+    private const int HqX = 22;
+    private const int HqZ = 2;
 
     /// <summary>The empty map with plenty of everything a Mine and a Smelter need, and optionally Coal and a Quartz field.</summary>
-    private static Simulation World(float? quartz = null, bool coal = true, int quartzZ = 12)
+    private static Simulation World(float? quartz = null, bool coal = true, int quartzZ = HqZ + 11)
     {
         var sim = new Simulation(WorldSettings.Empty);
-        sim.Debug.PlaceField(ResourceType.Wood, 9, 1, Plenty);
-        sim.Debug.PlaceField(ResourceType.Wood, 9, 6, Plenty);
-        sim.Debug.PlaceField(ResourceType.Stone, 13, 7, Plenty);
-        sim.Debug.PlaceField(ResourceType.IronOre, 8, 10, Plenty);
-        sim.Debug.PlaceField(ResourceType.CopperOre, 13, 10, Plenty);
-        sim.Debug.PlaceField(ResourceType.Limestone, 10, 8, Plenty);
+        sim.Debug.PlaceField(ResourceType.Wood, 17, 2, Plenty);
+        sim.Debug.PlaceField(ResourceType.Wood, 17, 7, Plenty);
+        sim.Debug.PlaceField(ResourceType.Stone, 21, 8, Plenty);
+        sim.Debug.PlaceField(ResourceType.IronOre, 16, 11, Plenty);
+        sim.Debug.PlaceField(ResourceType.CopperOre, 21, 11, Plenty);
+        sim.Debug.PlaceField(ResourceType.Limestone, 18, 9, Plenty);
         if (coal)
         {
-            sim.Debug.PlaceField(ResourceType.Coal, 12, 11, Plenty);
+            sim.Debug.PlaceField(ResourceType.Coal, 20, 12, Plenty);
         }
         if (quartz is float amount)
         {

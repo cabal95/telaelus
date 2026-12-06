@@ -136,13 +136,13 @@ public class ResourceTests
     [Fact]
     public void Mine_WorksEveryMineralDeposit_NearestFirst()
     {
-        // Mine anchored at (12, 17), center (13, 18), between Copper Ore at map cell (2, 4), 1 away,
-        // and Coal at (4, 4), 3 away. The Wood at (4, 3) is in range too but is not a mineral.
+        // Mine anchored at (12, 15), center (15, 18), between Copper Ore at map cell (2, 4), 3 away,
+        // and Coal at (5, 4), 5 away. The Wood at (4, 2) is in range too but is not a mineral.
         Simulation sim = EmptyMap();
         ResourceField copper = sim.Debug.PlaceField(ResourceType.CopperOre, 2, 4, 1f);
-        ResourceField coal = sim.Debug.PlaceField(ResourceType.Coal, 4, 4, 100f);
-        sim.Debug.PlaceField(ResourceType.Wood, 4, 3, 100f);
-        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 12, 17);
+        ResourceField coal = sim.Debug.PlaceField(ResourceType.Coal, 5, 4, 100f);
+        sim.Debug.PlaceField(ResourceType.Wood, 4, 2, 100f);
+        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 12, 15);
         Building mine = Assert.Single(SimTestHelpers.Placed(sim));
 
         SimTestHelpers.Ticks(sim, 15);
@@ -159,12 +159,12 @@ public class ResourceTests
     [Fact]
     public void OilWell_PumpsCrudeOil_FromBesideItsSeep()
     {
-        // Oil Well anchored at (12, 8), center (14, 10): the seep at map cell (3, 3) is 2 away,
-        // the one at (5, 2) is 6 away, beyond its 3-unit radius.
+        // Oil Well anchored at (12, 6), center (15, 9): the seep at map cell (3, 3) is 3 away,
+        // the one at (5, 2) is 5 away, beyond its 4-unit radius.
         Simulation sim = EmptyMap();
         ResourceField near = sim.Debug.PlaceField(ResourceType.CrudeOil, 3, 3);
         sim.Debug.PlaceField(ResourceType.CrudeOil, 5, 2);
-        Building well = SimTestHelpers.PlaceOnline(sim, BuildingType.OilWell, 12, 8);
+        Building well = SimTestHelpers.PlaceOnline(sim, BuildingType.OilWell, 12, 6);
         sim.Debug.PlaceBuilding(BuildingType.TankFarm, 40, 40, Facing.North);
 
         // 4 s per unit at base speed.

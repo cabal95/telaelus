@@ -45,11 +45,11 @@ public class RiverTests
         Simulation sim = EmptyMap();
         sim.Debug.SetTerrain(3, 2, TerrainType.ShallowWater);
         sim.Debug.SetFeature(2, 2, MapFeature.River, Facing.East);
-        sim.Debug.SetFeature(15, 5, MapFeature.River, Facing.East);
+        sim.Debug.SetFeature(23, 5, MapFeature.River, Facing.East);
 
         Assert.True(sim.RiverConnects(2, 2, Facing.East));
         Assert.Equal(RiverShape.End, sim.RiverShapeAt(2, 2));
-        Assert.True(sim.RiverConnects(15, 5, Facing.East));
+        Assert.True(sim.RiverConnects(23, 5, Facing.East));
     }
 
     [Fact]
@@ -119,9 +119,9 @@ public class RiverTests
         Assert.Equal(terrain, sim.TerrainAt(8, 9));
         Assert.Equal(terrain, sim.TerrainAt(8, 8));
 
-        // A 2 x 2 Silo on the north bank and the ground beyond fits; one reaching the channel does not.
-        Assert.True(sim.CanPlace(BuildingType.Silo, 8, 7, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.Silo, 8, 8, Facing.North));
+        // A 6 x 6 Silo on the north bank and the ground beyond fits; one reaching the channel does not.
+        Assert.True(sim.CanPlace(BuildingType.Silo, 8, 3, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.Silo, 8, 4, Facing.North));
     }
 
     [Fact]

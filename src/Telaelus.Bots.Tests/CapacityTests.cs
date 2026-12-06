@@ -7,24 +7,24 @@ using Telaelus.Sim;
 namespace Telaelus.Bots.Tests;
 
 /// <summary>
-/// Capacity on the empty map (HQ in the corner at fine cell 56, 2), the goal's plan already
-/// built, so only the capacity rules act.
+/// Capacity on the empty map (HQ in the corner at fine cells 84..93, 2..17), the goal's plan
+/// already built, so only the capacity rules act.
 /// </summary>
 public class CapacityTests
 {
-    private const int GeneratorX = 44;
+    private const int GeneratorX = 60;
     private const int GeneratorZ = 4;
 
     /// <summary>An Iron Ore field with a Mine and a forest with a Lumber Camp (the plan for Iron), and a Burner Generator.</summary>
     private static Simulation Base()
     {
         var sim = new Simulation(WorldSettings.Empty);
-        sim.Debug.TeleportPlayer(28f, 14f);
-        sim.Debug.PlaceField(ResourceType.IronOre, 8, 1);
-        sim.Debug.PlaceField(ResourceType.Wood, 8, 6);
-        sim.Debug.PlaceBuilding(BuildingType.Mine, 37, 4, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 37, 20, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 24, Facing.South);
+        sim.Debug.TeleportPlayer(44f, 14f);
+        sim.Debug.PlaceField(ResourceType.IronOre, 12, 1);
+        sim.Debug.PlaceField(ResourceType.Wood, 12, 6);
+        sim.Debug.PlaceBuilding(BuildingType.Mine, 53, 4, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 53, 20, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 66, 20, Facing.South);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, GeneratorX, GeneratorZ, Facing.South);
         sim.Debug.SeedStockpile(ResourceType.Iron, 5f);
         return sim;
@@ -61,9 +61,9 @@ public class CapacityTests
     {
         Simulation sim = Base();
         sim.Debug.SeedStockpile(ResourceType.Wood, 200f);
-        Building mill1 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 26, 30, Facing.South, level: 2);
-        Building mill2 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 34, 30, Facing.South, level: 2);
-        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 42, 30, Facing.South);
+        Building mill1 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 42, 30, Facing.South, level: 2);
+        Building mill2 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 30, Facing.South, level: 2);
+        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 58, 30, Facing.South);
         (PlannerBot bot, BotContext context) = Bot(sim);
 
         Play(bot, context, 2);
@@ -81,8 +81,8 @@ public class CapacityTests
     {
         Simulation sim = Base();
         sim.Debug.SeedStockpile(ResourceType.Wood, 200f);
-        Building mill1 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 26, 30, Facing.South, level: 2);
-        Building mill2 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 34, 30, Facing.South, level: 2);
+        Building mill1 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 42, 30, Facing.South, level: 2);
+        Building mill2 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 30, Facing.South, level: 2);
         (PlannerBot bot, BotContext context) = Bot(sim);
         Play(bot, context, 10);
         Building shed = new[] { mill1, mill2 }.Single(m => !m.Enabled);
@@ -102,10 +102,10 @@ public class CapacityTests
         Simulation sim = Base();
         sim.Debug.SeedStockpile(ResourceType.Stone, 100f);
         sim.Debug.SeedStockpile(ResourceType.Iron, 60f);
-        sim.Debug.PlaceField(ResourceType.Coal, 12, 8);
-        Building coalMine = sim.Debug.PlaceBuilding(BuildingType.Mine, 44, 36, Facing.South);
+        sim.Debug.PlaceField(ResourceType.Coal, 16, 8);
+        Building coalMine = sim.Debug.PlaceBuilding(BuildingType.Mine, 60, 36, Facing.South);
         sim.Debug.FillBuffer(coalMine.AnchorX, coalMine.AnchorZ, ResourceType.Coal, 20f);
-        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 26, 30, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 42, 30, Facing.South);
         (PlannerBot bot, BotContext context) = Bot(sim);
 
         Play(bot, context, 120);
@@ -123,10 +123,10 @@ public class CapacityTests
         sim.Debug.SeedStockpile(ResourceType.Iron, 60f);
         for (int i = 0; i < 3; i++)
         {
-            sim.Debug.PlaceBuilding(BuildingType.Smelter, 26 + i * 8, 30, Facing.South, level: 2);
+            sim.Debug.PlaceBuilding(BuildingType.Smelter, 42 + i * 8, 30, Facing.South, level: 2);
         }
-        sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 38, Facing.South, level: 2);
-        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 50, 30, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 66, 38, Facing.South, level: 2);
+        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 66, 30, Facing.South);
         (PlannerBot bot, BotContext context) = Bot(sim);
 
         Play(bot, context, 300);

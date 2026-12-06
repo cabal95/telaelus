@@ -6,8 +6,8 @@ namespace Telaelus.Sim.Tests;
 public class LaterTiersTests
 {
     /// <summary>
-    /// The empty map (its HQ at fine x 56..61, z 2..11) with six Burner Generators on Coal (210
-    /// Power), two Water Pumps on a pond at map cell (13, 4) (8 Water), and a Tank Farm for fluids.
+    /// The empty map (its HQ at fine x 84..93, z 2..17) with six Burner Generators on Coal (210
+    /// Power), two Water Pumps on a pond at map cell (19, 6) (8 Water), and a Tank Farm for fluids.
     /// </summary>
     private static Simulation Plant(bool water = true)
     {
@@ -15,12 +15,12 @@ public class LaterTiersTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 180f);
         SimTestHelpers.Burners(sim, 6);
-        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 28, 0, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 40, 0, Facing.North);
         if (water)
         {
-            sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
-            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
+            sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
+            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
+            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 70, 24, Facing.East);
         }
         return sim;
     }
@@ -58,7 +58,7 @@ public class LaterTiersTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Silicon, 1f);
-        Building fab = sim.Debug.PlaceBuilding(BuildingType.SemiconductorFab, 47, 4, Facing.North);
+        Building fab = sim.Debug.PlaceBuilding(BuildingType.SemiconductorFab, 56, 8, Facing.North);
         SimTestHelpers.Order(sim, fab);
         Assert.True(fab.Online);
 
@@ -71,22 +71,32 @@ public class LaterTiersTests
     public void TheBrineWell_StandsOnASaltFlat_AndPumpsLithium()
     {
         Simulation sim = Plant();
-        // Map cells (12, 1) and (12, 2) are fine x 48..51, z 4..11. Desert Sand is not enough.
-        sim.Debug.SetBiome(12, 1, BiomeType.Desert);
-        sim.Debug.SetBiome(12, 2, BiomeType.Desert);
-        sim.Debug.SetTerrain(12, 1, TerrainType.Sand);
-        sim.Debug.SetTerrain(12, 2, TerrainType.Sand);
-        Assert.False(sim.CanPlace(BuildingType.BrineWell, 48, 4, Facing.North));
+        // Map cells (14..15, 2..3) are fine x 56..63, z 8..15. Desert Sand is not enough.
+        (int MapX, int MapZ)[] flat =
+        {
+            (14, 2),
+            (15, 2),
+            (14, 3),
+            (15, 3)
+        };
+        foreach ((int mapX, int mapZ) in flat)
+        {
+            sim.Debug.SetBiome(mapX, mapZ, BiomeType.Desert);
+            sim.Debug.SetTerrain(mapX, mapZ, TerrainType.Sand);
+        }
+        Assert.False(sim.CanPlace(BuildingType.BrineWell, 56, 8, Facing.North));
 
-        sim.Debug.SetTerrain(12, 1, TerrainType.SaltFlat);
-        sim.Debug.SetTerrain(12, 2, TerrainType.SaltFlat);
-        Assert.True(sim.CanPlace(BuildingType.BrineWell, 48, 4, Facing.North));
+        foreach ((int mapX, int mapZ) in flat)
+        {
+            sim.Debug.SetTerrain(mapX, mapZ, TerrainType.SaltFlat);
+        }
+        Assert.True(sim.CanPlace(BuildingType.BrineWell, 56, 8, Facing.North));
         // One column off the flat onto the grass beside it is refused.
-        Assert.False(sim.CanPlace(BuildingType.BrineWell, 47, 4, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.BrineWell, 55, 8, Facing.North));
 
         // Lithium has no room at the HQ: it keeps in a Stockyard or Silo.
-        Assert.True(sim.Debug.PlaceBuilding(BuildingType.Stockyard, 52, 4, Facing.North).Online);
-        Building well = sim.Debug.PlaceBuilding(BuildingType.BrineWell, 48, 4, Facing.North);
+        Assert.True(sim.Debug.PlaceBuilding(BuildingType.Stockyard, 64, 8, Facing.North).Online);
+        Building well = sim.Debug.PlaceBuilding(BuildingType.BrineWell, 56, 8, Facing.North);
         Assert.True(well.Online);
         SimTestHelpers.Seconds(sim, 20.2);
 
@@ -100,7 +110,7 @@ public class LaterTiersTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Limestone, 6f);
         // The Cement Kiln's Cement is recipe 1.
-        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 48, 4, Facing.North, 2);
+        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 56, 8, Facing.North, 2);
         SimTestHelpers.Order(sim, kiln, 1);
         SimTestHelpers.Ticks(sim, 1);
         Assert.True(kiln.Online);
@@ -119,12 +129,16 @@ public class LaterTiersTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Cement, 1f);
-        Building mixer = sim.Debug.PlaceBuilding(BuildingType.ConcreteMixer, 48, 4, Facing.North);
+        Building mixer = sim.Debug.PlaceBuilding(BuildingType.ConcreteMixer, 56, 8, Facing.North);
         SimTestHelpers.Order(sim, mixer);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Sand"), sim.BuildingStatusOf(mixer));
 
+        // A 6 x 6 Sand Collector needs a 2 x 2 block of Sand map cells (fine x 48..55, z 16..23).
         sim.Debug.SetTerrain(12, 4, TerrainType.Sand);
+        sim.Debug.SetTerrain(13, 4, TerrainType.Sand);
+        sim.Debug.SetTerrain(12, 5, TerrainType.Sand);
+        sim.Debug.SetTerrain(13, 5, TerrainType.Sand);
         Building collector = sim.Debug.PlaceBuilding(BuildingType.SandCollector, 48, 16, Facing.North);
         Assert.True(collector.Online);
         SimTestHelpers.Seconds(sim, 10.2);
@@ -152,23 +166,23 @@ public class LaterTiersTests
         {
             sim.Debug.SeedStockpile(type, amount);
         }
-        sim.Debug.SetTerrain(12, 6, TerrainType.ShallowWater);
+        sim.Debug.SetTerrain(18, 8, TerrainType.ShallowWater);
 
         // 300 Power of makers on nine Burner Generators (315) along the north edge.
         SimTestHelpers.Burners(sim, 9);
         (BuildingType Type, int X, int Z, int Recipe)[] placements =
         {
-            (BuildingType.SemiconductorFab, 8, 14, 0),
-            (BuildingType.SemiconductorFab, 14, 14, 1),
-            (BuildingType.ElectronicsWorks, 20, 14, 2),
-            (BuildingType.AssemblyPlant, 8, 24, 3),
-            (BuildingType.EnrichmentPlant, 15, 24, 0),
-            (BuildingType.EnrichmentPlant, 22, 24, 1),
-            (BuildingType.WaterPump, 44, 24, 0),
-            (BuildingType.WaterPump, 48, 20, 0),
-            (BuildingType.WaterPump, 48, 28, 0),
-            (BuildingType.WaterPump, 52, 24, 0),
-            (BuildingType.Vault, 34, 24, 0)
+            (BuildingType.SemiconductorFab, 34, 8, 0),
+            (BuildingType.SemiconductorFab, 46, 8, 1),
+            (BuildingType.ElectronicsWorks, 58, 8, 2),
+            (BuildingType.AssemblyPlant, 34, 20, 3),
+            (BuildingType.EnrichmentPlant, 46, 20, 0),
+            (BuildingType.EnrichmentPlant, 58, 20, 1),
+            (BuildingType.WaterPump, 66, 32, 0),
+            (BuildingType.WaterPump, 70, 26, 0),
+            (BuildingType.WaterPump, 72, 36, 0),
+            (BuildingType.WaterPump, 76, 30, 0),
+            (BuildingType.Vault, 34, 32, 0)
         };
         foreach ((BuildingType type, int x, int z, int recipe) in placements)
         {
@@ -178,10 +192,7 @@ public class LaterTiersTests
                 SimTestHelpers.Order(sim, building, recipe);
             }
         }
-        foreach ((int x, int z) in new[] { (47, 10), (37, 10), (27, 10), (17, 10), (30, 21), (30, 32), (20, 32), (12, 32), (47, 20) })
-        {
-            sim.Debug.PlaceBuilding(BuildingType.SmallHub, x, z, Facing.North);
-        }
+        // The HQ's coverage reaches every one of them.
         Assert.All(SimTestHelpers.Placed(sim).Where(b => !b.Def.IsHub), b => Assert.True(b.Online, $"{b.Type} at ({b.AnchorX}, {b.AnchorZ}) is offline"));
 
         double seconds = 0;

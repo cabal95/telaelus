@@ -150,13 +150,6 @@ public sealed class Building
         Queues = Recipes.Count > 0 && (Def.BurnsFuel || Recipes.Any(recipe => recipe.Inputs.Count > 0));
     }
 
-    /// <summary>Moves the anchor (a loaded building whose footprint grew since it was saved).</summary>
-    internal void MoveAnchor(int anchorX, int anchorZ)
-    {
-        AnchorX = anchorX;
-        AnchorZ = anchorZ;
-    }
-
     public int Width => Def.Footprint(Facing).Width;
 
     public int Depth => Def.Footprint(Facing).Depth;

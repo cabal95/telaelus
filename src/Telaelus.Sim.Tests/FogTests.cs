@@ -7,7 +7,7 @@ public class FogTests
 {
     private const double Tick = 1.0 / 30.0;
 
-    // The empty map is 16 x 16 map cells (64 x 64 units); the player starts at its center (32, 32).
+    // The empty map is 24 x 24 map cells (96 x 96 units); the player starts at (32, 32).
     private static Simulation FoggyMap()
     {
         var sim = new Simulation();
@@ -28,8 +28,8 @@ public class FogTests
         sim.Debug.ResetToEmptyMap();
 
         Assert.True(sim.IsExplored(0, 0));
-        Assert.True(sim.IsExplored(15, 15));
-        Assert.False(sim.IsExplored(16, 0));
+        Assert.True(sim.IsExplored(23, 23));
+        Assert.False(sim.IsExplored(24, 0));
     }
 
     [Fact]
@@ -39,9 +39,9 @@ public class FogTests
         Vector3 spawn = sim.Player.Position;
 
         int expected = 0;
-        for (int x = 0; x < 16; x++)
+        for (int x = 0; x < sim.MapWidth; x++)
         {
-            for (int z = 0; z < 16; z++)
+            for (int z = 0; z < sim.MapHeight; z++)
             {
                 bool inSight = InSight(spawn, x, z);
                 Assert.Equal(inSight, sim.IsExplored(x, z));
@@ -100,13 +100,13 @@ public class FogTests
         // 6 cells of sight around (32, 32): cells 2 to 13 on each axis.
         Assert.Equal((2, 2, 13, 13), sim.ExploredBounds);
 
-        sim.Debug.TeleportPlayer(60f, 32f);
+        sim.Debug.TeleportPlayer(92f, 32f);
         sim.Step(Tick);
-        Assert.Equal((2, 2, 15, 13), sim.ExploredBounds);
+        Assert.Equal((2, 2, 23, 13), sim.ExploredBounds);
 
         var open = new Simulation();
         open.Debug.ResetToEmptyMap();
-        Assert.Equal((0, 0, 15, 15), open.ExploredBounds);
+        Assert.Equal((0, 0, 23, 23), open.ExploredBounds);
     }
 
     [Fact]

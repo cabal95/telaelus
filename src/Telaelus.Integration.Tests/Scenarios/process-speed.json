@@ -5,10 +5,7 @@
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
-    { "comment": "Iron Ore in range of both buildings; Small Hubs from the HQ put them online.", "placeResource": { "type": "IronOre", "mapCell": [10, 9] } },
-    { "placeBuilding": { "type": "SmallHub", "anchor": [50, 20] } },
-    { "placeBuilding": { "type": "SmallHub", "anchor": [46, 30] } },
-    { "placeBuilding": { "type": "SmallHub", "anchor": [37, 30] } },
+    { "comment": "Iron Ore in range of both buildings, which stand in the HQ's 57 coverage, so online.", "placeResource": { "type": "IronOre", "mapCell": [10, 9] } },
     { "placeBuilding": { "type": "Mine", "anchor": [44, 34] } },
     { "wait": 2 },
     { "aimAt": { "world": [46, 36] } },
@@ -36,7 +33,7 @@
     { "screenshot": "rig-blackout" },
 
     { "comment": "A Burner Generator on Coal powers it: 200%.", "seedStockpile": { "type": "Coal", "amount": 20 } },
-    { "placeBuilding": { "type": "BurnerGenerator", "anchor": [40, 30] } },
+    { "placeBuilding": { "type": "BurnerGenerator", "anchor": [40, 28] } },
     { "wait": 2 },
     { "expect": "ui.strip[3]", "equals": { "id": "speed", "value": "+100%", "tone": "good", "tip": "+75% from level 2 building, +25% from Better Mining I" } },
     { "screenshot": "rig-powered" }

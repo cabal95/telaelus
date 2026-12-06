@@ -362,6 +362,9 @@ Newest last. One line each; open the file for the full spec.
 - **2612051855-pump-facing** - Makes the Water Pump family face water (its front, where the
   intake is, must reach it); the placement ghost turns itself to face water, and R steps only
   among the facings that work there.
+- **2612061527-building-sizes** - Brings buildings to three standard sizes (6 x 6, 8 x 8, 10 x 10)
+  and four custom ones (HQ 10 x 16, Shipyard 12 x 20, Small Hub and Relay 4 x 4), scaling the models
+  to fit and growing work, network, and pad distances to match; older saves are refused.
 
 ## Adding a changeset
 

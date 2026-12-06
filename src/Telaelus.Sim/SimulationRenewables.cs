@@ -59,8 +59,15 @@ public sealed partial class Simulation
         switch (def.Placement)
         {
             case Placement.OpenGrassCell:
-                return FloorMod(anchorX, FineCellsPerMapCell) == 0 && FloorMod(anchorZ, FineCellsPerMapCell) == 0
-                    && CellsFree(def, anchorX, anchorZ, facing, null, (x, z) => TerrainAt(x, z) == TerrainType.Grass);
+                {
+                    // The footprint wraps one map cell with a one-cell ring: that cell is all Grass (its plot).
+                    if (WrappedCell(anchorX, anchorZ) is not (int mapX, int mapZ))
+                    {
+                        return false;
+                    }
+                    return CellsFree(def, anchorX, anchorZ, facing, null,
+                        (x, z) => (MapCellOf(x), MapCellOf(z)) != (mapX, mapZ) || TerrainAt(x, z) == TerrainType.Grass);
+                }
             case Placement.BesideMountain:
                 {
                     if (!CellsFree(def, anchorX, anchorZ, facing, null))
@@ -105,12 +112,25 @@ public sealed partial class Simulation
     public (int X, int Z)? SnapAnchor(BuildingType type, float worldX, float worldZ)
     {
         BuildingDef def = BuildingDefs.For(type);
-        if (def.Placement != Placement.OpenGrassCell)
+        if (def.Placement is not (Placement.OpenGrassCell or Placement.AcrossStraightRiver))
         {
             return null;
         }
         (int x, int z) = CellAt(worldX, worldZ);
-        return (MapCellOf(x) * FineCellsPerMapCell, MapCellOf(z) * FineCellsPerMapCell);
+        return (MapCellOf(x) * FineCellsPerMapCell - 1, MapCellOf(z) * FineCellsPerMapCell - 1);
+    }
+
+    /// <summary>
+    /// The map cell a 6 x 6 footprint wraps with a one-cell ring (its anchor one cell before the map
+    /// cell's corner), or null when the anchor is not there.
+    /// </summary>
+    private static (int MapX, int MapZ)? WrappedCell(int anchorX, int anchorZ)
+    {
+        if (FloorMod(anchorX + 1, FineCellsPerMapCell) != 0 || FloorMod(anchorZ + 1, FineCellsPerMapCell) != 0)
+        {
+            return null;
+        }
+        return (MapCellOf(anchorX + 1), MapCellOf(anchorZ + 1));
     }
 
     // ---- Lifecycle -------------------------------------------------------
@@ -152,7 +172,7 @@ public sealed partial class Simulation
     private void Plant(Building forester)
     {
         (float amount, float grow, float _) = forester.Def.Plot!.Value;
-        var field = new ResourceField(_nextFieldId++, ResourceType.Wood, MapCellOf(forester.AnchorX), MapCellOf(forester.AnchorZ), amount)
+        var field = new ResourceField(_nextFieldId++, ResourceType.Wood, MapCellOf(forester.AnchorX + 1), MapCellOf(forester.AnchorZ + 1), amount)
         {
             Owner = forester,
             Growing = true,

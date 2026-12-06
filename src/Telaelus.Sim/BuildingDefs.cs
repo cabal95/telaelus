@@ -162,7 +162,7 @@ public sealed record BuildingDef(
 public static class BuildingDefs
 {
     // The Mine family: Mine, Drill Rig, Deep Mine.
-    private static readonly BuildingDef Mine = new("Mine", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef Mine = new("Mine", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 25f),
         new(ResourceType.Stone, 15f)
@@ -177,23 +177,23 @@ public static class BuildingDefs
         ResourceType.Limestone,
         ResourceType.Sulfur,
         ResourceType.TitaniumOre
-    }, 6f)
+    }, 7f)
     {
         OutputBuffer = 20f
     };
     // The Lumber Camp family: Lumber Camp, Lumber Mill, Advanced Lumber Mill.
-    private static readonly BuildingDef LumberCamp = new("Lumber Camp", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef LumberCamp = new("Lumber Camp", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 10f)
     }, new[]
     {
         ResourceType.Wood
-    }, 6f)
+    }, 7f)
     {
         OutputBuffer = 20f
     };
     // The Oil Well family: Oil Well, Oil Rig, Deep Well.
-    private static readonly BuildingDef OilWell = new("Oil Well", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef OilWell = new("Oil Well", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 25f),
         new(ResourceType.Stone, 20f),
@@ -201,13 +201,13 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.CrudeOil
-    }, 3f)
+    }, 4f)
     {
         Tier = 2,
         OutputBuffer = 20f
     };
 
-    private static readonly BuildingDef OilRig = new("Oil Rig", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef OilRig = new("Oil Rig", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 25f),
         new(ResourceType.Stone, 20f),
@@ -216,7 +216,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.CrudeOil
-    }, 3f)
+    }, 4f)
     {
         Tier = 2,
         Speed = 1.75f,
@@ -227,7 +227,7 @@ public static class BuildingDefs
         }
     };
     // The Smelter family: Smelter, Steel Mill, Electric Smelter.
-    private static readonly BuildingDef Smelter = new("Smelter", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef Smelter = new("Smelter", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 40f),
         new(ResourceType.Wood, 15f)
@@ -235,7 +235,7 @@ public static class BuildingDefs
     {
         BurnsFuel = true
     };
-    private static readonly BuildingDef Refinery = new("Refinery", 2, 3, new ResourceAmount[]
+    private static readonly BuildingDef Refinery = new("Refinery", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Iron, 40f),
         new(ResourceType.Stone, 30f),
@@ -249,7 +249,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 2f
         }
     };
-    private static readonly BuildingDef Glassworks = new("Glassworks", 3, 6, new ResourceAmount[]
+    private static readonly BuildingDef Glassworks = new("Glassworks", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 40f),
         new(ResourceType.Wood, 20f)
@@ -262,23 +262,23 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef Hq = new("HQ", 6, 10, Array.Empty<ResourceAmount>(), Array.Empty<ResourceType>(), 0f)
+    private static readonly BuildingDef Hq = new("HQ", 10, 16, Array.Empty<ResourceAmount>(), Array.Empty<ResourceType>(), 0f)
     {
         Storage = StorageRole.Hq,
         CargoPool = 150f,
         Permanent = true,
         Buildable = false,
-        CoverageRadius = 38f,
-        LinkRadius = 44f
+        CoverageRadius = 57f,
+        LinkRadius = 66f
     };
-    private static readonly BuildingDef Silo = new("Silo", 2, 2, new ResourceAmount[]
+    private static readonly BuildingDef Silo = new("Silo", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 30f)
     }, Array.Empty<ResourceType>(), 0f)
     {
         Storage = StorageRole.Silo
     };
-    private static readonly BuildingDef Stockyard = new("Stockyard", 3, 3, new ResourceAmount[]
+    private static readonly BuildingDef Stockyard = new("Stockyard", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 40f),
         new(ResourceType.Iron, 20f)
@@ -287,7 +287,7 @@ public static class BuildingDefs
         Storage = StorageRole.ClassStore,
         StoresClass = StorageClass.Bulk
     };
-    private static readonly BuildingDef TankFarm = new("Tank Farm", 3, 3, new ResourceAmount[]
+    private static readonly BuildingDef TankFarm = new("Tank Farm", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 30f),
         new(ResourceType.Stone, 20f)
@@ -297,7 +297,7 @@ public static class BuildingDefs
         Storage = StorageRole.ClassStore,
         StoresClass = StorageClass.Fluid
     };
-    private static readonly BuildingDef Warehouse = new("Warehouse", 3, 3, new ResourceAmount[]
+    private static readonly BuildingDef Warehouse = new("Warehouse", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 40f),
         new(ResourceType.Stone, 30f)
@@ -306,7 +306,7 @@ public static class BuildingDefs
         Storage = StorageRole.Warehouse,
         CargoPool = 200f
     };
-    private static readonly BuildingDef Vault = new("Vault", 3, 3, new ResourceAmount[]
+    private static readonly BuildingDef Vault = new("Vault", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Steel, 40f),
         new(ResourceType.Stone, 40f)
@@ -317,27 +317,27 @@ public static class BuildingDefs
         StoresClass = StorageClass.Secure
     };
 
-    private static readonly BuildingDef SmallHub = new("Small Hub", 1, 1, new ResourceAmount[]
+    private static readonly BuildingDef SmallHub = new("Small Hub", 4, 4, new ResourceAmount[]
     {
         new(ResourceType.Wood, 10f),
         new(ResourceType.Stone, 5f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        CoverageRadius = 11f,
-        LinkRadius = 22f
+        CoverageRadius = 16.5f,
+        LinkRadius = 33f
     };
-    private static readonly BuildingDef Relay = new("Relay", 2, 2, new ResourceAmount[]
+    private static readonly BuildingDef Relay = new("Relay", 4, 4, new ResourceAmount[]
     {
         new(ResourceType.Wood, 5f),
         new(ResourceType.Stone, 10f),
         new(ResourceType.Iron, 5f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        CoverageRadius = 3f,
-        LinkRadius = 90f
+        CoverageRadius = 4.5f,
+        LinkRadius = 135f
     };
 
-    private static readonly BuildingDef WaterWheel = new("Water Wheel", 4, 2, new ResourceAmount[]
+    private static readonly BuildingDef WaterWheel = new("Water Wheel", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 40f),
         new(ResourceType.Stone, 20f)
@@ -349,7 +349,7 @@ public static class BuildingDefs
         },
         Placement = Placement.AcrossStraightRiver
     };
-    private static readonly BuildingDef BurnerGenerator = new("Burner Generator", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef BurnerGenerator = new("Burner Generator", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Stone, 60f),
         new(ResourceType.Iron, 40f)
@@ -361,14 +361,14 @@ public static class BuildingDefs
         },
         BurnsFuel = true
     };
-    private static readonly BuildingDef LumberMill = new("Lumber Mill", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef LumberMill = new("Lumber Mill", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 30f),
         new(ResourceType.Iron, 20f)
     }, new[]
     {
         ResourceType.Wood
-    }, 8f)
+    }, 9f)
     {
         Tier = 2,
         Speed = 1.75f,
@@ -379,7 +379,7 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef AdvancedLumberMill = new("Advanced Lumber Mill", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef AdvancedLumberMill = new("Advanced Lumber Mill", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 40f),
         new(ResourceType.Iron, 20f),
@@ -387,7 +387,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.Wood
-    }, 8f)
+    }, 9f)
     {
         Tier = 3,
         Speed = 2.15f,
@@ -397,7 +397,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 10f
         }
     };
-    private static readonly BuildingDef DrillRig = new("Drill Rig", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef DrillRig = new("Drill Rig", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 25f),
         new(ResourceType.Stone, 20f),
@@ -416,7 +416,7 @@ public static class BuildingDefs
         ResourceType.RareEarths,
         ResourceType.UraniumOre,
         ResourceType.Crystals
-    }, 8f)
+    }, 9f)
     {
         Tier = 2,
         Speed = 1.75f,
@@ -428,7 +428,7 @@ public static class BuildingDefs
     };
 
     // The Water Pump family: Water Pump, Pumping Station, Advanced Pumping Station.
-    private static readonly BuildingDef WaterPump = new("Water Pump", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef WaterPump = new("Water Pump", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 10f)
@@ -440,7 +440,7 @@ public static class BuildingDefs
         },
         Placement = Placement.FacingWater
     };
-    private static readonly BuildingDef PumpingStation = new("Pumping Station", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef PumpingStation = new("Pumping Station", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 20f),
@@ -460,7 +460,7 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef AdvancedPumpingStation = new("Advanced Pumping Station", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef AdvancedPumpingStation = new("Advanced Pumping Station", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 20f),
@@ -481,7 +481,7 @@ public static class BuildingDefs
         }
     };
     // The Sand Collector family: Sand Collector, Sand Sifter, Sand Dredge.
-    private static readonly BuildingDef SandCollector = new("Sand Collector", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef SandCollector = new("Sand Collector", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 10f)
@@ -494,7 +494,7 @@ public static class BuildingDefs
         Placement = Placement.OnSand
     };
 
-    private static readonly BuildingDef SandSifter = new("Sand Sifter", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef SandSifter = new("Sand Sifter", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 10f),
@@ -513,7 +513,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 5f
         }
     };
-    private static readonly BuildingDef SandDredge = new("Sand Dredge", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef SandDredge = new("Sand Dredge", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 10f),
@@ -534,7 +534,7 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef Depot = new("Depot", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef Depot = new("Depot", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 40f),
         new(ResourceType.Stone, 20f)
@@ -543,7 +543,7 @@ public static class BuildingDefs
         TruckSlots = 4
     };
 
-    private static readonly BuildingDef Forester = new("Forester", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef Forester = new("Forester", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 30f),
         new(ResourceType.Stone, 20f)
@@ -558,7 +558,7 @@ public static class BuildingDefs
         },
         Plot = (150f, 180f, 30f)
     };
-    private static readonly BuildingDef Quarry = new("Quarry", 3, 3, new ResourceAmount[]
+    private static readonly BuildingDef Quarry = new("Quarry", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 40f),
         new(ResourceType.Wood, 30f)
@@ -574,14 +574,14 @@ public static class BuildingDefs
         OutputBuffer = 40f
     };
     // The Kiln family: Charcoal Kiln, Cement Kiln, Tile Kiln.
-    private static readonly BuildingDef CharcoalKiln = new("Charcoal Kiln", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef CharcoalKiln = new("Charcoal Kiln", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 30f),
         new(ResourceType.Wood, 10f)
     }, Array.Empty<ResourceType>(), 0f)
     {
     };
-    private static readonly BuildingDef RockCrusher = new("Rock Crusher", 3, 3, new ResourceAmount[]
+    private static readonly BuildingDef RockCrusher = new("Rock Crusher", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 30f),
         new(ResourceType.Steel, 10f),
@@ -599,7 +599,7 @@ public static class BuildingDefs
         },
         Eats = (ResourceType.Stone, 10f)
     };
-    private static readonly BuildingDef DeepWell = new("Deep Well", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef DeepWell = new("Deep Well", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 25f),
         new(ResourceType.Stone, 20f),
@@ -609,7 +609,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.CrudeOil
-    }, 3f)
+    }, 4f)
     {
         Tier = 3,
         Speed = 2.15f,
@@ -624,7 +624,7 @@ public static class BuildingDefs
         ProduceSeconds = 80f / 3f,
         OutputBuffer = 20f
     };
-    private static readonly BuildingDef DeepMine = new("Deep Mine", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef DeepMine = new("Deep Mine", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 25f),
         new(ResourceType.Stone, 20f),
@@ -645,7 +645,7 @@ public static class BuildingDefs
         ResourceType.RareEarths,
         ResourceType.UraniumOre,
         ResourceType.Crystals
-    }, 8f)
+    }, 9f)
     {
         Tier = 3,
         Speed = 2.15f,
@@ -666,7 +666,7 @@ public static class BuildingDefs
         OutputBuffer = 40f
     };
 
-    private static readonly BuildingDef SteelMill = new("Steel Mill", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef SteelMill = new("Steel Mill", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 60f),
         new(ResourceType.Wood, 15f),
@@ -679,7 +679,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 20f
         }
     };
-    private static readonly BuildingDef Electrolyzer = new("Electrolyzer", 4, 5, new ResourceAmount[]
+    private static readonly BuildingDef Electrolyzer = new("Electrolyzer", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Iron, 40f),
         new(ResourceType.Copper, 20f)
@@ -692,7 +692,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 4f
         }
     };
-    private static readonly BuildingDef FuelPlant = new("Fuel Plant", 4, 5, new ResourceAmount[]
+    private static readonly BuildingDef FuelPlant = new("Fuel Plant", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Steel, 40f),
         new(ResourceType.Copper, 20f)
@@ -704,7 +704,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 20f
         }
     };
-    private static readonly BuildingDef ChemicalPlant = new("Chemical Plant", 5, 6, new ResourceAmount[]
+    private static readonly BuildingDef ChemicalPlant = new("Chemical Plant", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Steel, 40f),
         new(ResourceType.Copper, 20f)
@@ -717,7 +717,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 2f
         }
     };
-    private static readonly BuildingDef ElectricSmelter = new("Electric Smelter", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef ElectricSmelter = new("Electric Smelter", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 60f),
         new(ResourceType.Wood, 15f),
@@ -733,7 +733,7 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef Fabricator = new("Fabricator", 4, 6, new ResourceAmount[]
+    private static readonly BuildingDef Fabricator = new("Fabricator", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Steel, 40f),
         new(ResourceType.Copper, 20f)
@@ -745,7 +745,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 30f
         }
     };
-    private static readonly BuildingDef ElectronicsWorks = new("Electronics Works", 4, 5, new ResourceAmount[]
+    private static readonly BuildingDef ElectronicsWorks = new("Electronics Works", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Steel, 30f),
         new(ResourceType.Copper, 30f),
@@ -759,7 +759,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 2f
         }
     };
-    private static readonly BuildingDef TileKiln = new("Tile Kiln", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef TileKiln = new("Tile Kiln", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 40f),
         new(ResourceType.Wood, 10f),
@@ -774,7 +774,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 30f
         }
     };
-    private static readonly BuildingDef AssemblyPlant = new("Assembly Plant", 6, 8, new ResourceAmount[]
+    private static readonly BuildingDef AssemblyPlant = new("Assembly Plant", 10, 10, new ResourceAmount[]
     {
         new(ResourceType.SteelBeam, 20f),
         new(ResourceType.HullPlate, 20f),
@@ -787,7 +787,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 40f
         }
     };
-    private static readonly BuildingDef Shipyard = new("Shipyard", 8, 12, new ResourceAmount[]
+    private static readonly BuildingDef Shipyard = new("Shipyard", 12, 20, new ResourceAmount[]
     {
         new(ResourceType.SteelBeam, 40f),
         new(ResourceType.HullPlate, 20f),
@@ -801,14 +801,14 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef Sawmill = new("Sawmill", 3, 5, new ResourceAmount[]
+    private static readonly BuildingDef Sawmill = new("Sawmill", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 30f),
         new(ResourceType.Stone, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
     };
-    private static readonly BuildingDef CementKiln = new("Cement Kiln", 4, 4, new ResourceAmount[]
+    private static readonly BuildingDef CementKiln = new("Cement Kiln", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 40f),
         new(ResourceType.Wood, 10f),
@@ -818,7 +818,7 @@ public static class BuildingDefs
     {
         BurnsFuel = true
     };
-    private static readonly BuildingDef ConcreteMixer = new("Concrete Mixer", 3, 4, new ResourceAmount[]
+    private static readonly BuildingDef ConcreteMixer = new("Concrete Mixer", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 30f),
         new(ResourceType.Lumber, 20f)
@@ -832,7 +832,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 2f
         }
     };
-    private static readonly BuildingDef BrineWell = new("Brine Well", 4, 6, new ResourceAmount[]
+    private static readonly BuildingDef BrineWell = new("Brine Well", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Steel, 30f),
         new(ResourceType.Concrete, 20f)
@@ -846,7 +846,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 2f
         }
     };
-    private static readonly BuildingDef SemiconductorFab = new("Semiconductor Fab", 5, 6, new ResourceAmount[]
+    private static readonly BuildingDef SemiconductorFab = new("Semiconductor Fab", 10, 10, new ResourceAmount[]
     {
         new(ResourceType.Steel, 40f),
         new(ResourceType.Concrete, 30f),
@@ -860,7 +860,7 @@ public static class BuildingDefs
             [CapacityType.Water] = 4f
         }
     };
-    private static readonly BuildingDef EnrichmentPlant = new("Enrichment Plant", 6, 7, new ResourceAmount[]
+    private static readonly BuildingDef EnrichmentPlant = new("Enrichment Plant", 10, 10, new ResourceAmount[]
     {
         new(ResourceType.Concrete, 40f),
         new(ResourceType.ArmorPlate, 20f),
@@ -876,7 +876,7 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef SolarArray = new("Solar Array", 6, 6, new ResourceAmount[]
+    private static readonly BuildingDef SolarArray = new("Solar Array", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.SolarCell, 20f),
         new(ResourceType.AluminumFrame, 10f),
@@ -890,7 +890,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 60f
         }
     };
-    private static readonly BuildingDef BatteryBank = new("Battery Bank", 3, 4, new ResourceAmount[]
+    private static readonly BuildingDef BatteryBank = new("Battery Bank", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Battery, 20f),
         new(ResourceType.Steel, 20f),
@@ -901,7 +901,7 @@ public static class BuildingDefs
         StoreCapacity = 6000f,
         StoreRate = 50f
     };
-    private static readonly BuildingDef FissionReactor = new("Fission Reactor", 6, 8, new ResourceAmount[]
+    private static readonly BuildingDef FissionReactor = new("Fission Reactor", 10, 10, new ResourceAmount[]
     {
         new(ResourceType.Concrete, 40f),
         new(ResourceType.ArmorPlate, 20f),
@@ -926,7 +926,7 @@ public static class BuildingDefs
         }
     };
 
-    private static readonly BuildingDef ResearchLab = new("Research Lab", 4, 5, new ResourceAmount[]
+    private static readonly BuildingDef ResearchLab = new("Research Lab", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Stone, 40f),
         new(ResourceType.Wood, 30f),

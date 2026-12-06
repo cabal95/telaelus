@@ -115,7 +115,7 @@ public class PowerStoreTests
         Simulation sim = EmptyMap();
         Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 48, 4, Facing.North);
         bank.Charge = 100f;
-        sim.Debug.PlaceBuilding(BuildingType.Mine, 44, 4, Facing.North, 2);
+        sim.Debug.PlaceBuilding(BuildingType.Mine, 40, 4, Facing.North, 2);
 
         // A Drill Rig draws 10 Power: the bank gives it, so the network stays Normal.
         SimTestHelpers.Ticks(sim, 1);
@@ -135,7 +135,7 @@ public class PowerStoreTests
         Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 48, 4, Facing.North);
         bank.Charge = 1000f;
         // An Aluminum Smelter draws 60 Power; one bank gives 50, a 20% brownout.
-        sim.Debug.PlaceBuilding(BuildingType.Smelter, 44, 2, Facing.North, 3);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 38, 2, Facing.North, 3);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(50f, Power(sim).Supply, 1);
@@ -148,7 +148,7 @@ public class PowerStoreTests
         Simulation sim = EmptyMap();
         Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 48, 4, Facing.North);
         bank.Charge = 300f;
-        sim.Debug.PlaceBuilding(BuildingType.Mine, 44, 4, Facing.North, 2);
+        sim.Debug.PlaceBuilding(BuildingType.Mine, 40, 4, Facing.North, 2);
         Assert.True(sim.SetBuildingEnabled(bank.Id, false));
 
         SimTestHelpers.Seconds(sim, 5.0);
@@ -158,13 +158,13 @@ public class PowerStoreTests
         Assert.Equal(300f, Power(sim).Stored);
     }
 
-    /// <summary>The empty map with two Water Pumps on a pond at map cell (13, 4): 8 Water.</summary>
+    /// <summary>The empty map with two Water Pumps on a pond at map cell (19, 6): 8 Water.</summary>
     private static Simulation Watered()
     {
         Simulation sim = EmptyMap();
-        sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
+        sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 70, 24, Facing.East);
         return sim;
     }
 
@@ -195,7 +195,7 @@ public class PowerStoreTests
         sim.Debug.SeedStockpile(ResourceType.FuelRod, 1f);
         sim.Debug.PlaceBuilding(BuildingType.FissionReactor, 46, 4, Facing.North);
         // A Refinery's 2 Water makes 10 against 8: 25% over, so Water runs at half speed.
-        sim.Debug.PlaceBuilding(BuildingType.Refinery, 53, 4, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Refinery, 58, 4, Facing.North);
 
         SimTestHelpers.Ticks(sim, 3);
 
@@ -209,16 +209,16 @@ public class PowerStoreTests
         Simulation sim = Watered();
         sim.Debug.SeedStockpile(ResourceType.FuelRod, 5f);
         sim.Debug.SeedStockpile(ResourceType.IronOre, 5f);
-        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 0, Facing.North);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 40, 4, Facing.North);
+        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 48, 0, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 38, 4, Facing.North);
         Assert.False(sim.SetFuelChoice(smelter.Id, ResourceType.FuelRod));
         SimTestHelpers.Ticks(sim, 2);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Waiting for fuel"), sim.BuildingStatusOf(burner));
         Assert.Null(smelter.Burning);
         Assert.Equal(5f, SimTestHelpers.Stock(sim, ResourceType.FuelRod));
 
-        sim.Debug.RemoveBuilding(44, 0);
-        sim.Debug.RemoveBuilding(40, 4);
+        sim.Debug.RemoveBuilding(48, 0);
+        sim.Debug.RemoveBuilding(38, 4);
         sim.Debug.SeedStockpile(ResourceType.FuelRod, -5f);
         sim.Debug.SeedStockpile(ResourceType.Coal, 5f);
         Building reactor = sim.Debug.PlaceBuilding(BuildingType.FissionReactor, 46, 4, Facing.North);

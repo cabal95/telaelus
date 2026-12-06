@@ -68,6 +68,7 @@ public class LaunchTests
         sim.Debug.PlaceField(ResourceType.CrudeOil, 11, 12, 1000f);
         sim.Debug.SetTerrain(14, 5, TerrainType.ShallowWater);
         sim.Debug.SetTerrain(14, 6, TerrainType.ShallowWater);
+        sim.Debug.SetTerrain(14, 7, TerrainType.ShallowWater);
 
         // Collectors: a Mine on the Iron Ore, two on the Coal, an Oil Well at each seep. The chain:
         // a Smelter for Iron; two Refineries for Kerosene; three Electrolyzers (two on Hydrogen, one
@@ -77,26 +78,26 @@ public class LaunchTests
         SimTestHelpers.Burners(sim, 7);
         (BuildingType Type, int X, int Z)[] placements =
         {
-            (BuildingType.Mine, 28, 24),
-            (BuildingType.Mine, 28, 36),
+            (BuildingType.Mine, 26, 24),
+            (BuildingType.Mine, 26, 36),
             (BuildingType.Mine, 36, 36),
-            (BuildingType.OilWell, 40, 36),
-            (BuildingType.OilWell, 40, 48),
-            (BuildingType.Smelter, 20, 14),
-            (BuildingType.Refinery, 36, 13),
-            (BuildingType.Refinery, 38, 13),
-            (BuildingType.FuelPlant, 40, 13),
-            (BuildingType.FuelPlant, 44, 13),
-            (BuildingType.Electrolyzer, 36, 19),
-            (BuildingType.Electrolyzer, 40, 19),
-            (BuildingType.Electrolyzer, 44, 19),
-            (BuildingType.WaterPump, 52, 20),
-            (BuildingType.WaterPump, 52, 24),
-            (BuildingType.WaterPump, 56, 28),
-            (BuildingType.WaterPump, 56, 16),
-            (BuildingType.TankFarm, 24, 30),
-            (BuildingType.TankFarm, 27, 30),
-            (BuildingType.TankFarm, 20, 30)
+            (BuildingType.OilWell, 42, 30),
+            (BuildingType.OilWell, 44, 42),
+            (BuildingType.Smelter, 42, 8),
+            (BuildingType.Refinery, 50, 8),
+            (BuildingType.Refinery, 58, 8),
+            (BuildingType.FuelPlant, 66, 8),
+            (BuildingType.FuelPlant, 74, 8),
+            (BuildingType.Electrolyzer, 50, 34),
+            (BuildingType.Electrolyzer, 58, 34),
+            (BuildingType.Electrolyzer, 66, 34),
+            (BuildingType.WaterPump, 50, 20),
+            (BuildingType.WaterPump, 50, 26),
+            (BuildingType.WaterPump, 60, 20),
+            (BuildingType.WaterPump, 60, 26),
+            (BuildingType.TankFarm, 50, 44),
+            (BuildingType.TankFarm, 56, 44),
+            (BuildingType.TankFarm, 62, 44)
         };
         foreach ((BuildingType type, int x, int z) in placements)
         {
@@ -108,12 +109,9 @@ public class LaunchTests
         }
         Building oxygen = sim.Buildings.Last(b => b.Type == BuildingType.Electrolyzer);
         Assert.True(sim.SetRecipe(oxygen.Id, 1));
-        // A chain of Small Hubs from the HQ along the open ground round the chain, and on to the
-        // collectors (which work only online).
-        foreach ((int x, int z) in new[] { (52, 18), (48, 22), (40, 24), (35, 18), (28, 17), (26, 25), (34, 32), (40, 42) })
-        {
-            sim.Debug.PlaceBuilding(BuildingType.SmallHub, x, z, Facing.North);
-        }
+        // The HQ's coverage reaches all but the two westmost Mines; one Small Hub (center (36, 30),
+        // 56.6 from the HQ's) covers those.
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 34, 28, Facing.North);
         Assert.All(SimTestHelpers.Placed(sim).Where(b => !b.Def.IsHub), b => Assert.True(b.Online, $"{b.Type} at ({b.AnchorX}, {b.AnchorZ}) is offline"));
 
         List<Building> collectors = SimTestHelpers.Placed(sim).Where(b => b.Def.IsExtractor).ToList();

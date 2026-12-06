@@ -16,8 +16,8 @@ namespace Telaelus.Sim;
 /// </summary>
 public sealed partial class Simulation
 {
-    /// <summary>How far in front of the HQ's center its pad is (the model's pad, 3.6 units forward).</summary>
-    public const float PadOffset = 3.6f;
+    /// <summary>How far in front of the HQ's center its pad is (the model's pad, 1.4 units inside its front edge).</summary>
+    public const float PadOffset = 6.6f;
 
     /// <summary>How far in front of the pad a truck stops before backing on.</summary>
     public const float PadApproach = 2f;

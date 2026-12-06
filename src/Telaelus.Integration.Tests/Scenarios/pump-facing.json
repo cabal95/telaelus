@@ -15,11 +15,11 @@
     { "clickUi": { "id": "buildMenu/WaterPump" } },
     { "wait": 1 },
 
-    { "comment": "In the pond's inside corner (anchor 48, 16) both North and East face water; the player's North is kept.", "aimAt": { "world": [50, 18] } },
+    { "comment": "In the pond's inside corner (anchor 46, 16) both North and East face water; the player's North is kept.", "aimAt": { "world": [49, 19] } },
     { "wait": 2 },
     { "screenshot": "corner-north" },
     { "expect": "build.facing", "equals": "North" },
-    { "expect": "build.ghost.anchor", "equals": [48, 16] },
+    { "expect": "build.ghost.anchor", "equals": [46, 16] },
     { "expect": "build.ghost.facing", "equals": "North" },
     { "expect": "build.ghost.placeable", "equals": true },
     { "press": "R" },
@@ -31,7 +31,7 @@
     { "wait": 2 },
     { "comment": "South and West face grass, so R goes back to North.", "expect": "build.ghost.facing", "equals": "North" },
 
-    { "comment": "East of the pond (anchor 56, 16) only West faces water: the ghost turns to it.", "aimAt": { "world": [58, 18] } },
+    { "comment": "East of the pond (anchor 56, 16) only West faces water: the ghost turns to it.", "aimAt": { "world": [59, 19] } },
     { "wait": 2 },
     { "screenshot": "east-shore" },
     { "expect": "build.ghost.anchor", "equals": [56, 16] },
@@ -49,7 +49,7 @@
     { "wait": 2 },
     { "expect": "build.ghost.facing", "equals": "North" },
 
-    { "comment": "Clicking at the east shore places the pump facing West.", "aimAt": { "world": [58, 18] } },
+    { "comment": "Clicking at the east shore places the pump facing West.", "aimAt": { "world": [59, 19] } },
     { "wait": 2 },
     { "click": {} },
     { "wait": 2 },

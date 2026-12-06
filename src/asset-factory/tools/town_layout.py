@@ -18,11 +18,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "src" / "Telaelus" / "scenes" / "Town.tscn"
 
-# The town sits in map cells 0..9 by 0..7 (40 x 32 units); the ground runs well past it so the
-# camera's view never reaches its edge. The river runs North-South down column 6.
-GROUND_X = range(-8, 18)
-GROUND_Z = range(-8, 16)
-RIVER_X = 6
+# The town sits in map cells 0..17 by 0..13 (72 x 56 units, room for the game's building sizes);
+# the ground runs well past it so the camera's view never reaches its edge. The river runs
+# North-South down column 11.
+GROUND_X = range(-10, 30)
+GROUND_Z = range(-10, 26)
+RIVER_X = 11
 
 resources = {}  # res path -> id
 nodes = []
@@ -65,48 +66,48 @@ def build():
     # Buildings, fronts toward the camera (South) where it reads better.
     group("Buildings")
     for name, file, x, z, yaw in [
-        ("HQ", "hq", 6, 11, 180),
-        ("Smelter", "smelter_1", 13.5, 8.5, 180),
-        ("Glassworks", "glassworks", 18.5, 9, 180),
-        ("BurnerGenerator", "burner_generator", 18, 15, 180),
-        ("Depot", "depot", 13, 16, 180),
-        ("WaterWheel", "water_wheel", 26, 10, 0),
-        ("LumberCamp", "lumber_camp_1", 33, 15, 180),
-        ("Silo", "silo", 36, 15.5, 180),
-        ("ResearchLab", "research_lab", 33, 26.5, 0),
-        ("Warehouse", "warehouse", 37.5, 26.5, 0),
+        ("HQ", "hq", 10, 16, 180),
+        ("Smelter", "smelter_1", 23, 10, 180),
+        ("Glassworks", "glassworks", 34, 10, 180),
+        ("BurnerGenerator", "burner_generator", 32, 26, 180),
+        ("Depot", "depot", 22, 27, 180),
+        ("WaterWheel", "water_wheel", 46, 18, 0),
+        ("LumberCamp", "lumber_camp_1", 57, 27, 180),
+        ("Silo", "silo", 66, 27, 180),
+        ("ResearchLab", "research_lab", 57, 45, 0),
+        ("Warehouse", "warehouse", 67, 44, 0),
     ]:
         model(name, glb("buildings", file), x, z, yaw, parent="Buildings")
 
     # Fields: a stand of trees north-east, stone and ore south-west.
     group("Fields")
     for name, file, x, z in [
-        ("Trees1", "tree_broadleaf_a", 34, 6), ("Trees2", "tree_conifer_a", 38, 6),
-        ("Trees3", "tree_broadleaf_b", 38, 10), ("Trees4", "tree_conifer_b", 30, 2),
-        ("Trees5", "tree_broadleaf_c", 34, 2), ("Stone", "stone_a", 6, 26),
-        ("IronOre", "iron_ore_a", 2, 22), ("CopperOre", "copper_ore_b", 10, 29),
+        ("Trees1", "tree_broadleaf_a", 58, 14), ("Trees2", "tree_conifer_a", 64, 14),
+        ("Trees3", "tree_broadleaf_b", 66, 19), ("Trees4", "tree_conifer_b", 54, 8),
+        ("Trees5", "tree_broadleaf_c", 60, 6), ("Stone", "stone_a", 10, 46),
+        ("IronOre", "iron_ore_a", 4, 40), ("CopperOre", "copper_ore_b", 18, 50),
     ]:
         model(name, glb("nature", file), x, z, parent="Fields")
 
-    # The road along z 20..21 from x 10 to 37, crossing the river on a two-tile bridge at x 24..27.
+    # The road along z 36..37 from x 18 to 71, crossing the river on a two-tile bridge at x 44..47.
     group("Roads")
-    tiles = [x for x in range(10, 38, 2) if not 24 <= x < 28]
+    tiles = [x for x in range(18, 72, 2) if not 44 <= x < 48]
     for x in tiles:
-        west = x - 2 >= 10
-        east = x + 2 < 38
+        west = x - 2 >= 18
+        east = x + 2 < 72
         if not west:
             piece, yaw = "road_end", 270      # open East
         elif not east:
             piece, yaw = "road_end", 90       # open West
         else:
             piece, yaw = "road_straight", 90  # East-West
-        model(f"Road_{x}", glb("infrastructure", piece), x + 1, 21, yaw, parent="Roads")
-    model("BridgeWest", glb("infrastructure", "bridge_ramp"), 25, 21, 90, parent="Roads")
-    model("BridgeEast", glb("infrastructure", "bridge_ramp"), 27, 21, 270, parent="Roads")
-    model("BridgePier", glb("infrastructure", "bridge_pier"), 27, 21, 90, parent="Roads")
+        model(f"Road_{x}", glb("infrastructure", piece), x + 1, 37, yaw, parent="Roads")
+    model("BridgeWest", glb("infrastructure", "bridge_ramp"), 45, 37, 90, parent="Roads")
+    model("BridgeEast", glb("infrastructure", "bridge_ramp"), 47, 37, 270, parent="Roads")
+    model("BridgePier", glb("infrastructure", "bridge_pier"), 47, 37, 90, parent="Roads")
 
     # The truck's loop: out along the north lane, back along the south lane.
-    points = [(11, 20.55), (36.6, 20.55), (37.3, 21), (36.6, 21.45), (11, 21.45), (10.3, 21), (11, 20.55)]
+    points = [(19, 36.55), (70.6, 36.55), (71.3, 37), (70.6, 37.45), (19, 37.45), (18.3, 37), (19, 36.55)]
     data = ", ".join(f"0, 0, 0, 0, 0, 0, {x}, 0, {z}" for x, z in points)
     tilts = ", ".join("0" for _ in points)
     route = (f'[sub_resource type="Curve3D" id="TruckRoute"]\n'
@@ -119,23 +120,23 @@ def build():
     # The character by the HQ.
     res("res://assets/models/character/character.tscn")
     nodes.append(f'[node name="Character" parent="." instance=ExtResource("{resources["res://assets/models/character/character.tscn"]}")]\n'
-                 "position = Vector3(10.5, 0, 17.5)\n"
+                 "position = Vector3(17.5, 0, 31.5)\n"
                  f"rotation = Vector3(0, {math.radians(200):.6f}, 0)\n")
 
     # The camera at the game's angle (yaw 45, pitch -48), orthographic, looking at the town's middle.
-    target = (20.0, 0.0, 16.0)
-    pitch, yaw, dist = math.radians(48), math.radians(45), 60.0
+    target = (37.0, 0.0, 28.0)
+    pitch, yaw, dist = math.radians(48), math.radians(45), 100.0
     cam = (target[0] + math.sin(yaw) * math.cos(pitch) * dist,
            target[1] + math.sin(pitch) * dist,
            target[2] + math.cos(yaw) * math.cos(pitch) * dist)
     nodes.append('[node name="Camera" type="Camera3D" parent="."]\n'
                  f"position = Vector3({cam[0]:.4f}, {cam[1]:.4f}, {cam[2]:.4f})\n"
                  f"rotation = Vector3({-pitch:.6f}, {yaw:.6f}, 0)\n"
-                 "projection = 1\nsize = 30.0\nfar = 200.0\ncurrent = true\n")
+                 "projection = 1\nsize = 58.0\nfar = 300.0\ncurrent = true\n")
     # The sun at the art style's angle, as in the game (TownLife sets its color by the time of day).
     nodes.append('[node name="Sun" type="DirectionalLight3D" parent="."]\n'
                  f"rotation = Vector3({math.radians(-50):.6f}, {math.radians(-40):.6f}, 0)\n"
-                 "shadow_enabled = true\ndirectional_shadow_max_distance = 120.0\n")
+                 "shadow_enabled = true\ndirectional_shadow_max_distance = 200.0\n")
     nodes.append('[node name="Environment" type="WorldEnvironment" parent="."]\nenvironment = SubResource("Environment")\n')
     return route
 

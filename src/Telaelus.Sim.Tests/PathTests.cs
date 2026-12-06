@@ -44,18 +44,18 @@ public class PathTests
     public void ACollectorOnAnIsland_HasNoPath()
     {
         Simulation sim = EmptyMap();
-        // Map cell (5, 5) is grass ringed by water.
-        for (int x = 4; x <= 6; x++)
+        // Map cells (3..5, 4..5) (fine x 12..23, z 16..23) are grass ringed by water.
+        for (int x = 2; x <= 6; x++)
         {
-            for (int z = 4; z <= 6; z++)
+            for (int z = 3; z <= 6; z++)
             {
-                if (x != 5 || z != 5)
+                if (z is 3 or 6 || x is 2 or 6)
                 {
                     sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
                 }
             }
         }
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 20, Facing.North);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 16, Facing.North);
 
         Assert.Null(sim.FindPathBeside(new Vector3(40.5f, 0f, 40.5f), mine));
     }

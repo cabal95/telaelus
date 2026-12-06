@@ -302,7 +302,9 @@ straight at the cell. The walk goes on in legs while each leg leaves less of the
 
 **Player tasks.** The player does one task per think, the highest priority claimed: collecting a
 buffer by hand (5), bootstrap harvesting for an unaffordable first extractor (4), exploring (3),
-idle harvesting (1). A collect the sim would serve from another building is skipped for 300 s. Collectors no truck can
+idle harvesting (1). A collect the sim would serve from another building is skipped for 300 s; one
+it would serve from a nearer field (the player stopped between the building and a field) walks
+first to just outside the middle of the building's side farthest from that field. Collectors no truck can
 reach (`NoTruckCanReach`: too far for one path search, or across water, as of each truck's last
 search) are collected by hand. A
 walk that stops short where one path search ends walks on from there while each leg gets at least
@@ -340,9 +342,10 @@ with near ties picked by the Ties stream. It tries the facings South and East, a
 building that must face water (the pumps). When the only fit is offline, a Small Hub is placed
 nearest the target that links to an online hub, and again on later thinks until it is covered.
 The search stays within link reach of the online hub nearest the target, on the side toward it,
-and each hub must stand nearer the target than every hub already placed. A link takes the larger
-of the two radii, so a Relay (link 90) links as far to a Small Hub as to another Relay: while the
-target is farther than 90 from every online hub (and the bot can pay for a Relay now) the chain
+and each hub must stand nearer the target than every hub already placed and clear of the
+target's footprint and its one-cell ring, so it never takes the spot it reaches out for. A link takes the larger
+of the two radii, so a Relay (link 135) links as far to a Small Hub as to another Relay: while the
+target is farther than 135 from every online hub (and the bot can pay for a Relay now) the chain
 places Relays first, and otherwise Small Hubs first, which cost no Iron. Either way, when the first kind has no spot (Mud or water wider than a Small Hub's link
 in the way) the other is tried. When neither can step straight toward the target (a lake wider than a Relay's link),
 the bot finds the shortest run of explored, buildable map cells from a cell the network reaches to

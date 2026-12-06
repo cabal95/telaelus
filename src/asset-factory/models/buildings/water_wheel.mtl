@@ -16,6 +16,9 @@ Kd 0.580 0.410 0.240
 newmtl water_wheel_accent
 Kd 0.250 0.580 0.920
 
+newmtl wood_110
+Kd 0.638 0.451 0.264
+
 newmtl metal
 Kd 0.580 0.600 0.630
 

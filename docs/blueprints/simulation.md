@@ -102,11 +102,11 @@ and mirrors it onto nodes.
   by floor. `MapCellOf` converts a fine coordinate to its map coordinate by floor division, so
   negative coordinates map correctly; `MapCellCenter` gives a map cell's world center.
 - Map cells are stored in **chunks** of 64 x 64 map cells, and a world is either **bounded** (the
-  16 x 16 test map or empty map, occupying fine cells `[0, 63]` on each axis with the world origin
-  at its corner; `MapWidth`, `MapHeight`, `GridWidth`, `GridHeight`, `InBounds`, and `MapInBounds`
+  16 x 16 test map, fine cells `[0, 63]` on each axis, or the 24 x 24 empty map, `[0, 95]`, with
+  the world origin at its corner; `WorldSettings.BoundedSize` gives the size in map cells; `MapWidth`, `MapHeight`, `GridWidth`, `GridHeight`, `InBounds`, and `MapInBounds`
   describe it) or **generated** (no edge; every cell in bounds). See world-generation.md.
-- The player spawns at the bounded map's center, `(32, 0, 32)`, or at a generated world's spawn
-  point.
+- The player spawns at `(32, 0, 32)` on a bounded map (`WorldSettings.BoundedSpawn`: the test
+  map's center, and the same spot on the empty map), or at a generated world's spawn point.
 - Each step first generates any missing chunk within one chunk of the player (a generated world
   only), then moves the player, reveals what the player can see (fog of war, below), harvests,
   and steps the buildings.

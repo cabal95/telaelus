@@ -47,7 +47,7 @@ planned multiplayer feasible.
 - **The town scene** (`scenes/Town.tscn`, script `TownLife`): ground cells, a straight river with a
   Water Wheel, a road across it on a bridge, a handful of buildings, trees and ore, the character, a
   truck on a road loop (`TruckRoute`, a `Path3D`, with a `PathFollow3D`), a camera at the game's angle
-  (orthographic, size 30), the sun, and an environment as the game's. Its starting layout was
+  (orthographic, size 58), the sun, and an environment as the game's. Its starting layout was
   written by `src/asset-factory/tools/town_layout.py`; it is meant to be arranged by hand in the
   editor from there. While `TownLife.Alive` the truck drives the loop unhurried (4 units a second, a
   third of a truck's road speed) and the light follows a clock at the game's pace from mid-morning (`DayLight`); not
@@ -159,9 +159,7 @@ ui-style.md. There is no text HUD; the screen holds:
   and for a tier's unlock project a second lasting toast after it (its icon, "Tier 2 buildings and
   research are now available", "[B] to build"); a
   capacity in blackout (lasting, its icon, "Blackout: Water", "Demand 2 over supply 0"); a ship
-  launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"); a building
-  refunded on load (lasting, its picture, "Burner Generator refunded", "It grew to 4 x 4 and no
-  longer fit; its cost is back in storage"). A frame's
+  launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"). A frame's
   discoveries merge into one toast ("Discovered: Coal, Sulfur", the first one's icon, no detail). A new
   world and a load notify nothing. `GameRoot` sets `Notifications.Covered` while a modal is open,
   hiding the stack and holding its timers (ui-style.md).
@@ -342,7 +340,7 @@ ui-style.md. There is no text HUD; the screen holds:
      "Iron Ore 12 / 20"; hidden once it holds nothing and every resource the collector may yield,
      from its fields in range or its output choices, goes straight to storage under Material
      Transfer: `Simulation.UsesBuffer`), and a hub's Links (how many hubs it links to) and
-     Reach ("covers 8, links 12").
+     Reach ("covers 16.5, links 33", to one decimal place).
   5. **Progress bar** toward the next unit or through the cycle, with no label: extractors,
      collectors, and processors (a queueing processor only while it has an order or a cycle).
   6. **Sections**, each under a section heading and only when it has something:

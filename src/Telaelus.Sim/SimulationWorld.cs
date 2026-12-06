@@ -65,9 +65,9 @@ public sealed partial class Simulation
         return TryGetChunk(chunkX, chunkZ, out _);
     }
 
-    /// <summary>Where the player starts: the bounded map's center, or the generator's spawn point.</summary>
+    /// <summary>Where the player starts: the generator's spawn point, or a bounded map's <see cref="WorldSettings.BoundedSpawn"/>.</summary>
     public Vector3 SpawnPoint => _generator?.SpawnPoint
-        ?? new Vector3(WorldSettings.BoundedSize * FineCellsPerMapCell * 0.5f, 0f, WorldSettings.BoundedSize * FineCellsPerMapCell * 0.5f);
+        ?? new Vector3(WorldSettings.BoundedSpawn, 0f, WorldSettings.BoundedSpawn);
 
     /// <summary>The chunk containing a world point.</summary>
     public static (int ChunkX, int ChunkZ) ChunkAt(Vector3 point)
@@ -132,11 +132,11 @@ public sealed partial class Simulation
         RevealAroundPlayer();
     }
 
-    /// <summary>The empty map's HQ sits in its north-east corner, clear of the center where tests and scenarios build.</summary>
-    public static readonly (int X, int Z) EmptyMapHqAnchor = (56, 2);
+    /// <summary>The empty map's HQ sits in its north-east corner, clear of the ground where tests and scenarios build.</summary>
+    public static readonly (int X, int Z) EmptyMapHqAnchor = (84, 2);
 
-    /// <summary>The test map's HQ, on clear ground west of the spawn and of the tests' clear spot.</summary>
-    public static readonly (int X, int Z) TestMapHqAnchor = (23, 16);
+    /// <summary>The test map's HQ, on clear ground just west of the spawn.</summary>
+    public static readonly (int X, int Z) TestMapHqAnchor = (22, 20);
 
     /// <summary>
     /// Where the world places the HQ (facing South): beside a generated world's spawn, or at a

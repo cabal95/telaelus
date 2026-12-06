@@ -5,7 +5,7 @@ namespace Telaelus.Sim.Tests;
 /// <summary>Collectors work only on the HQ's network; what they hold stays collectable by hand.</summary>
 public class CollectorNetworkTests
 {
-    // The empty map's HQ center is (59, 7), its coverage 19: the west side of the map is far outside it.
+    // The empty map's HQ center is (89, 10), its coverage 57: the west side of the map is far outside it.
     private static Simulation EmptyMap()
     {
         var sim = new Simulation();
@@ -13,7 +13,7 @@ public class CollectorNetworkTests
         return sim;
     }
 
-    /// <summary>A Lumber Camp beside a Wood field at map cell (2, 10), about 50 units from the HQ.</summary>
+    /// <summary>A Lumber Camp beside a Wood field at map cell (2, 10), about 80 units from the HQ.</summary>
     private static Building FarCamp(Simulation sim)
     {
         sim.Debug.PlaceField(ResourceType.Wood, 2, 10);
@@ -114,9 +114,9 @@ public class CollectorNetworkTests
     [Fact]
     public void TheHqAndSmallHubs_ReachFurther()
     {
-        Assert.Equal(38f, BuildingDefs.For(BuildingType.Hq).CoverageRadius);
-        Assert.Equal(44f, BuildingDefs.For(BuildingType.Hq).LinkRadius);
-        Assert.Equal(11f, BuildingDefs.For(BuildingType.SmallHub).CoverageRadius);
-        Assert.Equal(22f, BuildingDefs.For(BuildingType.SmallHub).LinkRadius);
+        Assert.Equal(57f, BuildingDefs.For(BuildingType.Hq).CoverageRadius);
+        Assert.Equal(66f, BuildingDefs.For(BuildingType.Hq).LinkRadius);
+        Assert.Equal(16.5f, BuildingDefs.For(BuildingType.SmallHub).CoverageRadius);
+        Assert.Equal(33f, BuildingDefs.For(BuildingType.SmallHub).LinkRadius);
     }
 }

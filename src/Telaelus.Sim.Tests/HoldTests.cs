@@ -15,7 +15,7 @@ public class HoldTests
         sim.Debug.SeedStockpile(ResourceType.Coal, 180f);
         SimTestHelpers.Burners(sim, 6);
         sim.Debug.SeedStockpile(ResourceType.Wood, 60f);
-        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 50, 14, Facing.North);
+        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 66, 8, Facing.North);
         return (sim, kiln);
     }
 
@@ -25,7 +25,7 @@ public class HoldTests
         (Simulation sim, _) = Kiln();
         sim.Debug.SeedStockpile(ResourceType.IronOre, 5f);
         sim.Debug.SeedStockpile(ResourceType.CopperOre, 5f);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         Assert.True(sim.QueueCraft(smelter.Id, 0, 3));
         Assert.True(sim.QueueCraft(smelter.Id, 1, 3));
         SimTestHelpers.Seconds(sim, 2.0);

@@ -63,7 +63,7 @@ public class ResearchTests
     public void Pausing_KeepsProgressAndTheFee_AndResumingChargesNothing()
     {
         Simulation sim = Powered();
-        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 48, 4, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 6, Facing.North);
         SeedFee(sim, Basic);
         Assert.True(sim.StartResearch(Basic));
         SimTestHelpers.Seconds(sim, 100.0);
@@ -96,7 +96,7 @@ public class ResearchTests
     public void OneLab_FinishesMaterialTransfer_InTwoGameDays()
     {
         Simulation sim = Powered();
-        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 48, 4, Facing.North);
+        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 6, Facing.North);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "No research running"), sim.BuildingStatusOf(lab));
         SeedFee(sim, Basic);
         Assert.True(sim.StartResearch(Basic));
@@ -115,8 +115,8 @@ public class ResearchTests
     public void TwoLabs_Research_AtOneAndAHalf()
     {
         Simulation sim = Powered();
-        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 48, 4, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 12, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 6, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 62, 6, Facing.North);
         SeedFee(sim, Basic);
         Assert.True(sim.StartResearch(Basic));
         SimTestHelpers.Ticks(sim, 1);
@@ -132,7 +132,7 @@ public class ResearchTests
     public void WithNoLabWorking_ResearchWaits()
     {
         Simulation sim = Powered();
-        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 48, 4, Facing.North);
+        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 6, Facing.North);
         SeedFee(sim, Basic);
         Assert.True(sim.StartResearch(Basic));
         Assert.True(sim.SetBuildingEnabled(lab.Id, false));
@@ -152,10 +152,10 @@ public class ResearchTests
         sim.Debug.PlaceField(ResourceType.IronOre, 12, 4, 200f);
         Building near = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
         sim.Debug.PlaceField(ResourceType.IronOre, 3, 3, 200f);
-        Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 8, Facing.North);
+        Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 6, Facing.North);
         far.Output[ResourceType.IronOre] = 8f;
         sim.Debug.PlaceField(ResourceType.Bauxite, 11, 2, 200f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 44, 4, Facing.North, 2);
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 38, 6, Facing.North, 2);
         Assert.True(near.Online);
         Assert.False(far.Online);
         Assert.True(rig.Online);

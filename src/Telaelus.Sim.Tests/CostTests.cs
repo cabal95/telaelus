@@ -46,7 +46,7 @@ public class CostTests
         // Still unlocked, but the first Mine spent the Stone.
         Assert.True(sim.IsUnlocked(BuildingType.Mine));
         Assert.False(sim.CanAfford(BuildingType.Mine));
-        Assert.False(sim.TryPlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX + 4, SimTestHelpers.ClearZ, Facing.North));
+        Assert.False(sim.TryPlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX + 6, SimTestHelpers.ClearZ, Facing.North));
 
         Assert.Equal(5f, SimTestHelpers.Stock(sim, ResourceType.Wood));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));

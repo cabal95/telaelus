@@ -293,15 +293,21 @@ def power_pole(m, mat, x, z, height=1.6):
 
 
 def water_wheel():
-    """A paddle wheel on an axle between two stone piers, across the flow (along Z), with a
-    generator housing on the east bank."""
+    """The 6 x 6 Water Wheel: a paddle wheel on an axle between two stone piers over the channel
+    (the center two cells, along Z), with support structures on the banks: a gear house and a power
+    pole on the east bank, a store shed on the west bank, and a plank footbridge across the channel
+    downstream of the wheel."""
     m, mat = Mesh(), Materials()
     radius, half_width = 0.85, 0.55
     centre_y = 0.55
+    hb = half(6)
+    # low stone banks either side of the channel
+    for x0, x1 in ((-hb, -1.0), (1.0, hb)):
+        box(m, mat("stone_dark"), x0, 0, -hb, x1, 0.06, hb, mat_top=mat("stone"))
     # piers on the banks, the axle across the channel
     for x in (-1.35, 1.35):
-        box(m, mat("stone_dark"), x - 0.32, 0, -0.45, x + 0.32, 0.75, 0.45, mat_top=mat("stone"))
-    cylinder(m, mat("metal_dark"), (-1.4, centre_y, 0), (1.4, centre_y, 0), 0.07, segs=6)
+        box(m, mat("stone_dark"), x - 0.32, 0.06, -0.45, x + 0.32, 0.75, 0.45, mat_top=mat("stone"))
+    cylinder(m, mat("metal_dark"), (-1.4, centre_y, 0), (2.0, centre_y, 0), 0.07, segs=6)
     # two rims of segments, spokes, and paddles between them
     segs = 10
     for side in (-half_width, half_width):
@@ -314,9 +320,23 @@ def water_wheel():
         a = 2 * math.pi * (k + 0.5) / segs
         y, z = centre_y + radius * math.cos(a), radius * math.sin(a)
         cylinder(m, mat("water_wheel_accent"), (-half_width, y, z), (half_width, y, z), 0.09, segs=4)
-    # generator housing on the east pier
-    box(m, mat("metal"), 1.12, 0.75, -0.3, 1.58, 1.15, 0.3, mat_top=mat("water_wheel_accent"))
-    cylinder(m, mat("power_accent"), (1.35, 1.15, 0), (1.35, 1.25, 0), 0.08, segs=6)
+    # gear house on the east bank, where the axle ends, with a roof in the accent color
+    box(m, mat("wood"), 1.75, 0.06, -0.75, 2.75, 1.1, 0.75, mat_top=mat("wood", 1.1))
+    prism_roof(m, mat("water_wheel_accent"), 1.65, 2.85, -0.85, 0.85, 1.1, 1.55, mat_gable=mat("wood_dark"))
+    box(m, mat("metal"), 1.9, 0.06, 0.85, 2.5, 0.55, 1.35, mat_top=mat("metal_dark"))
+    cylinder(m, mat("power_accent"), (2.2, 0.55, 1.1), (2.2, 0.65, 1.1), 0.08, segs=6)
+    power_pole(m, mat, 2.4, 2.2)
+    # store shed and crates on the west bank
+    box(m, mat("wood_dark"), -2.75, 0.06, -2.4, -1.85, 0.8, -1.4, mat_top=mat("wood"))
+    prism_roof(m, mat("wood_dark"), -2.85, -1.75, -2.5, -1.3, 0.8, 1.1, mat_gable=mat("wood"))
+    box(m, mat("wood"), -2.6, 0.06, 1.2, -2.2, 0.36, 1.6, mat_top=mat("wood", 1.1))
+    box(m, mat("wood_dark"), -2.1, 0.06, 1.3, -1.8, 0.28, 1.6, mat_top=mat("wood"))
+    # plank footbridge across the channel, downstream of the wheel, with rails
+    box(m, mat("wood"), -1.2, 0.3, 1.9, 1.2, 0.38, 2.5, mat_top=mat("wood", 1.1))
+    for z in (1.92, 2.48):
+        cylinder(m, mat("wood_dark"), (-1.2, 0.62, z), (1.2, 0.62, z), 0.03, segs=4)
+        for x in (-1.1, 0.0, 1.1):
+            cylinder(m, mat("wood_dark"), (x, 0.38, z), (x, 0.62, z), 0.03, segs=4)
     return m, mat.mats
 
 
@@ -1942,14 +1962,58 @@ LEVELS = {"mine_1": mine_1, "mine_2": mine_2, "mine_3": mine_3,
           "kiln_1": kiln_1, "kiln_2": kiln_2, "kiln_3": kiln_3}
 
 
+# Footprints in fine cells (width along X, depth along Z, facing North): the size each model was
+# authored at, and the size the game gives it now (docs/changesets building-sizes). A model is scaled
+# uniformly by the smaller ratio, centered; where the shape changes, a ground pad covers the rest of
+# the footprint as the building's yard. The Water Wheel is authored at its new size.
+SIZES = {
+    "refinery": ((2, 3), (8, 8)), "hq": ((6, 10), (10, 16)), "silo": ((2, 2), (6, 6)),
+    "stockyard": ((3, 3), (6, 6)), "tank_farm": ((3, 3), (6, 6)), "warehouse": ((3, 3), (6, 6)),
+    "vault": ((3, 3), (6, 6)), "small_hub": ((1, 1), (4, 4)), "relay": ((2, 2), (4, 4)),
+    "burner_generator": ((4, 4), (6, 6)), "glassworks": ((3, 6), (8, 8)), "depot": ((4, 4), (6, 6)),
+    "quarry": ((3, 3), (6, 6)), "rock_crusher": ((3, 3), (6, 6)),
+    "electrolyzer": ((4, 5), (8, 8)), "fuel_plant": ((4, 5), (8, 8)), "chemical_plant": ((5, 6), (8, 8)),
+    "fabricator": ((4, 6), (8, 8)), "electronics_works": ((4, 5), (8, 8)),
+    "assembly_plant": ((6, 8), (10, 10)), "shipyard": ((8, 12), (12, 20)), "sawmill": ((3, 5), (6, 6)),
+    "concrete_mixer": ((3, 4), (6, 6)), "brine_well": ((4, 6), (6, 6)),
+    "semiconductor_fab": ((5, 6), (10, 10)), "enrichment_plant": ((6, 7), (10, 10)),
+    "solar_array": ((6, 6), (8, 8)), "battery_bank": ((3, 4), (6, 6)), "fission_reactor": ((6, 8), (10, 10)),
+    "research_lab": ((4, 5), (8, 8)), "forester": ((4, 4), (6, 6)),
+    "mine": ((4, 4), (6, 6)), "lumber_camp": ((4, 4), (6, 6)), "water_pump": ((4, 4), (6, 6)),
+    "sand_collector": ((4, 4), (6, 6)), "oil_well": ((4, 4), (6, 6)), "smelter": ((4, 4), (8, 8)),
+    "kiln": ((4, 4), (8, 8)),
+}
+
+
+def sized(name, m, mats):
+    """A model scaled from its authored footprint to its game footprint (SIZES), on a ground pad when its shape changes."""
+    key = name.rsplit("_", 1)[0] if name in LEVELS else name
+    if key not in SIZES:
+        return m, mats
+    (ow, od), (nw, nd) = SIZES[key]
+    s = min(nw / ow, nd / od)
+    out = Mesh()
+    if ow * nd != od * nw:
+        mat = Materials()
+        mat.mats.update(mats)
+        box(out, mat("stone_dark"), -half(nw), 0, -half(nd), half(nw), PAD, half(nd), mat_top=mat("stone"))
+        mats = mat.mats
+        out.extend(m.scaled(s).translated((0, PAD, 0)))
+    else:
+        out.extend(m.scaled(s))
+    return out, mats
+
+
 def build_all():
     for name, fn in BUILDINGS.items():
         m, mats = fn()
+        m, mats = sized(name, m, mats)
         # Roads and bridges are infrastructure; everything else a building (or one of its parts).
         folder = "infrastructure" if name.startswith(("road_", "bridge_")) else "buildings"
         m.write(folder + "/" + name, mats)
     for name, fn in LEVELS.items():
         m, mats = fn()
+        m, mats = sized(name, m, mats)
         m.write("buildings/" + name, mats)
 
 

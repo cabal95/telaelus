@@ -22,15 +22,15 @@ public class SaveTests
         sim.Debug.SeedStockpile(ResourceType.Copper, 20f);
         SimTestHelpers.Burners(sim, 6);
         sim.Debug.PlaceField(ResourceType.IronOre, 2, 10, 300f);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 13, 40, Facing.North);
-        sim.Debug.FillBuffer(13, 40, ResourceType.IronOre, 15f);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 40, Facing.North);
+        sim.Debug.FillBuffer(12, 40, ResourceType.IronOre, 15f);
         sim.Debug.PlaceBuilding(BuildingType.Depot, 46, 14, Facing.North);
         sim.Debug.PlaceBuilding(BuildingType.Smelter, 40, 4, Facing.North);
-        Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 48, 4, Facing.North);
+        Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 40, 12, Facing.North);
         bank.Charge = 1234f;
         sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 12, Facing.North);
         Assert.True(sim.StartResearch(ResearchProject.MaterialTransfer));
-        for (int z = 0; z < 16; z++)
+        for (int z = 0; z < sim.MapHeight; z++)
         {
             sim.Debug.SetTerrain(5, z, TerrainType.ShallowWater);
         }
@@ -143,57 +143,6 @@ public class SaveTests
         Assert.Empty(loaded.Save().Buildings.Single(b => b.Id == smelter.Id).Input);
     }
 
-    /// <summary>
-    /// A save from when the Burner Generator was 2 x 2: one standing with its 2 x 2 at (41, 21), as
-    /// such a save holds it (no saved width), with a Small Hub at a cell its 4 x 4 would need or not.
-    /// </summary>
-    private static SaveData OldBurnerSave(bool blocked)
-    {
-        var sim = new Simulation();
-        sim.Debug.ResetToEmptyMap();
-        sim.Debug.SeedStockpile(ResourceType.Coal, 5f);
-        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 30, 20, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, blocked ? 43 : 45, 22, Facing.North);
-        SaveData save = sim.Save();
-        BuildingData data = save.Buildings.Single(b => b.Id == burner.Id);
-        data.AnchorX = 41;
-        data.AnchorZ = 21;
-        data.Width = 0;
-        return save;
-    }
-
-    [Fact]
-    public void AnOlderSavesBurnerGenerator_GrowsAroundItsCenter()
-    {
-        Simulation loaded = Simulation.FromSave(OldBurnerSave(blocked: false));
-
-        Building burner = loaded.Buildings.Single(b => b.Type == BuildingType.BurnerGenerator);
-        Assert.Equal((40, 20), (burner.AnchorX, burner.AnchorZ));
-        Assert.Equal((4, 4), (burner.Width, burner.Depth));
-        Assert.False(loaded.CanPlace(BuildingType.SmallHub, 40, 20, Facing.North));
-        Assert.False(loaded.CanPlace(BuildingType.SmallHub, 43, 23, Facing.North));
-        Assert.True(loaded.CanPlace(BuildingType.SmallHub, 44, 20, Facing.North));
-        Assert.Equal(4, loaded.Save().Buildings.Single(b => b.Id == burner.Id).Width);
-    }
-
-    [Fact]
-    public void AnOlderSavesBurnerGenerator_ThatNoLongerFits_IsRefundedInFull_AndTold()
-    {
-        Simulation loaded = Simulation.FromSave(OldBurnerSave(blocked: true));
-        var events = new List<SimEvent>();
-        loaded.Happened += events.Add;
-
-        Assert.DoesNotContain(loaded.Buildings, b => b.Type == BuildingType.BurnerGenerator);
-        Assert.Equal(60f, SimTestHelpers.Stock(loaded, ResourceType.Stone));
-        Assert.Equal(40f, SimTestHelpers.Stock(loaded, ResourceType.Iron));
-        // Its old cells are free again.
-        Assert.True(loaded.CanPlace(BuildingType.SmallHub, 41, 21, Facing.North));
-
-        SimTestHelpers.Ticks(loaded, 2);
-        SimEvent refunded = Assert.Single(events, e => e.Kind == SimEventKind.RefundedOnLoad);
-        Assert.Equal(BuildingType.BurnerGenerator, refunded.Building);
-    }
-
     [Fact]
     public void ASaveNamingAMissingCurrentField_LoadsWithNone()
     {
@@ -287,6 +236,9 @@ public class SaveTests
         var older = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file)));
         Assert.Equal(SaveProblem.Older, older.Kind);
         Assert.Equal("Saved by an older version", older.Message);
+        // Version 2 is from before the building sizes grew.
+        file.Header.SaveVersion = 2;
+        Assert.Equal(SaveProblem.Older, Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file))).Kind);
         var damaged = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(Encoding.UTF8.GetBytes("not a save")));
         Assert.Equal(SaveProblem.Damaged, damaged.Kind);
         Assert.Equal("The save is damaged", damaged.Message);

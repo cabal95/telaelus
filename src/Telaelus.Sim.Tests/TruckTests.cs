@@ -6,14 +6,14 @@ namespace Telaelus.Sim.Tests;
 
 public class TruckTests
 {
-    // The empty map's HQ stands at fine x 56..61, z 2..11 and covers this Depot spot; the Mines
+    // The empty map's HQ stands at fine x 84..93, z 2..17 and covers this Depot spot; the Mines
     // placed further out are off its network.
     private const int DepotX = 46;
     private const int DepotZ = 14;
 
     /// <summary>
     /// The empty map with a network over its south-west, where the tests' Mines stand (trucks serve
-    /// only online collectors): a Relay 22.4 from the HQ's center, a second 23.4 on, and two Small
+    /// only online collectors): a Relay 51.4 from the HQ's center, a second 23.4 on, and two Small
     /// Hubs covering (20, 40), (10, 50), (20, 50), and (30, 50). The Depot at (20, 20) stays outside it.
     /// </summary>
     private static Simulation EmptyMap(bool fog = false)
@@ -167,7 +167,7 @@ public class TruckTests
         mine.Output[ResourceType.Coal] = 4f;
         Truck truck = Assert.Single(sim.TrucksOf(depot));
 
-        SimTestHelpers.Seconds(sim, 60.0);
+        SimTestHelpers.Seconds(sim, 90.0);
 
         // What is left (9 in all) is under a trip's worth, so the truck parks.
         Assert.Equal(20f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
@@ -229,7 +229,7 @@ public class TruckTests
 
         // The player fills storage by hand while the truck drives.
         sim.Debug.SeedStockpile(ResourceType.IronOre, limit - SimTestHelpers.Stock(sim, ResourceType.IronOre));
-        SimTestHelpers.Seconds(sim, 40.0);
+        SimTestHelpers.Seconds(sim, 70.0);
 
         Assert.Equal(limit + 12f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
         Assert.Null(truck.Cargo);
@@ -273,7 +273,7 @@ public class TruckTests
         {
             SimTestHelpers.Ticks(sim, 1);
             (int x, int z) = Simulation.CellAt(truck.Position.X, truck.Position.Z);
-            enteredWall |= x >= wall.AnchorX && x < wall.AnchorX + 3 && z >= wall.AnchorZ && z < wall.AnchorZ + 3;
+            enteredWall |= x >= wall.AnchorX && x < wall.AnchorX + wall.Width && z >= wall.AnchorZ && z < wall.AnchorZ + wall.Depth;
         }
 
         Assert.Equal(TruckState.Loading, truck.State);
@@ -294,14 +294,14 @@ public class TruckTests
             () => sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 1, z - 1, Facing.North));
     }
 
-    /// <summary>Four Warehouses in a pinwheel round a truck's cell, covering all eight neighbours.</summary>
+    /// <summary>Four 6 x 6 Warehouses in a pinwheel round a truck's cell, covering all eight neighbours.</summary>
     private static void WallIn(Simulation sim, Truck truck)
     {
         (int x, int z) = Simulation.CellAt(truck.Position.X, truck.Position.Z);
-        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 3, z - 2, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x, z - 3, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 6, z - 5, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x, z - 6, Facing.North);
         sim.Debug.PlaceBuilding(BuildingType.Warehouse, x + 1, z, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 2, z + 1, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, x - 5, z + 1, Facing.North);
     }
 
     [Fact]
@@ -313,7 +313,8 @@ public class TruckTests
         {
             SimTestHelpers.Ticks(sim, 1);
         }
-        SimTestHelpers.Seconds(sim, 2.0);
+        // Past the Mine, the Relays, and the Depot, so the walls have room.
+        SimTestHelpers.Seconds(sim, 14.0);
         Assert.Equal(TruckState.ToHq, truck.State);
 
         WallIn(sim, truck);
@@ -334,7 +335,8 @@ public class TruckTests
         {
             SimTestHelpers.Ticks(sim, 1);
         }
-        SimTestHelpers.Seconds(sim, 2.0);
+        // Clear of the HQ, so the walls have room.
+        SimTestHelpers.Seconds(sim, 8.0);
         Assert.Equal(TruckState.ToDepot, truck.State);
 
         WallIn(sim, truck);
@@ -349,7 +351,7 @@ public class TruckTests
     public void ATruck_DrivesRoundItsDepotsShed_NotThroughIt()
     {
         Simulation sim = EmptyMap();
-        // The Depot faces North: its apron (bays) is z 14..15, its shed z 16..17. The Mine is behind it.
+        // The Depot faces North: its apron (bays) is z 14..16, its shed z 17..19. The Mine is behind it.
         Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, DepotX, DepotZ, Facing.North);
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 47, 21, Facing.North);
         Assert.True(mine.Online);
@@ -361,7 +363,7 @@ public class TruckTests
         {
             SimTestHelpers.Ticks(sim, 1);
             (int x, int z) = Simulation.CellAt(truck.Position.X, truck.Position.Z);
-            inShed |= x >= DepotX && x < DepotX + 4 && z >= DepotZ + 2 && z < DepotZ + 4;
+            inShed |= x >= DepotX && x < DepotX + 6 && z >= DepotZ + 3 && z < DepotZ + 6;
         }
 
         Assert.Equal(TruckState.Loading, truck.State);
@@ -372,20 +374,11 @@ public class TruckTests
     public void ACollectorNoTruckCanReach_IsSkipped()
     {
         Simulation sim = EmptyMap();
-        // An island of map cells (5, 5) and (6, 5), room for the 4 x 4 Mine and a hub beside it.
-        for (int x = 4; x <= 7; x++)
-        {
-            for (int z = 4; z <= 6; z++)
-            {
-                if (z != 5 || x == 4 || x == 7)
-                {
-                    sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
-                }
-            }
-        }
-        Building island = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 20, Facing.North);
+        // An island of map cells (3..5, 4..5), fine x 12..23, z 16..23: room for the 6 x 6 Mine and a hub beside it.
+        Island(sim);
+        Building island = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 16, Facing.North);
         // A hub on the island, linked to the second Relay, puts the Mine online.
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 24, 20, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 18, 16, Facing.North);
         Assert.True(island.Online);
         island.Output[ResourceType.IronOre] = 15f;
         Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, DepotX, DepotZ, Facing.North);
@@ -401,28 +394,19 @@ public class TruckTests
     public void ABridgeToAnIsland_LetsATruckHaulFromItsCollector()
     {
         Simulation sim = EmptyMap();
-        for (int x = 4; x <= 7; x++)
-        {
-            for (int z = 4; z <= 6; z++)
-            {
-                if (z != 5 || x == 4 || x == 7)
-                {
-                    sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
-                }
-            }
-        }
-        Building island = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 20, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 24, 20, Facing.North);
+        Island(sim);
+        Building island = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 16, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 18, 16, Facing.North);
         island.Output[ResourceType.IronOre] = 15f;
         Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, DepotX, DepotZ, Facing.North);
         Truck truck = Assert.Single(sim.TrucksOf(depot));
         SimTestHelpers.Ticks(sim, 2);
         Assert.True(sim.NoTruckCanReach(island));
 
-        // Two tiles east across map cell (7, 5), from the island's free strip to the mainland.
+        // Two tiles east across map cell (6, 5), from the island's free strip to the mainland.
         sim.Debug.SeedStockpile(ResourceType.Wood, 24f);
         sim.Debug.SeedStockpile(ResourceType.Stone, 8f);
-        Assert.True(sim.TryLayBridge(28, 22, 30, 22));
+        Assert.True(sim.TryLayBridge(24, 22, 26, 22));
         SimTestHelpers.Seconds(sim, Simulation.UnreachableRetrySeconds + 1.0);
 
         Assert.False(sim.NoTruckCanReach(island));
@@ -431,31 +415,47 @@ public class TruckTests
         Assert.Equal(15f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
     }
 
+    /// <summary>Water round map cells (3..5, 4..5), an island of fine x 12..23, z 16..23.</summary>
+    private static void Island(Simulation sim)
+    {
+        for (int x = 2; x <= 6; x++)
+        {
+            for (int z = 3; z <= 6; z++)
+            {
+                if (z is 3 or 6 || x is 2 or 6)
+                {
+                    sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// The empty map with fog: only the map cells around the player at the center start explored.
-    /// A Mine stands on explored map cell (2, 7), ringed by water but for map cell (1, 7), so its only
-    /// way in by land runs through the fog to the west. A Relay, two Small Hubs, and a Depot put it
-    /// and the Depot online.
+    /// A Mine stands on explored map cells (2..3, 7..8), ringed by water but for map cell (1, 7), so
+    /// its only way in by land runs through the fog to the west. A Relay, two Small Hubs, and a Depot
+    /// put it and the Depot online.
     /// </summary>
     private static (Simulation Sim, Building Depot, Building Mine) FoggedPeninsula()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap(fog: true);
-        for (int x = 1; x <= 3; x++)
+        for (int x = 1; x <= 4; x++)
         {
-            for (int z = 6; z <= 8; z++)
+            for (int z = 6; z <= 9; z++)
             {
-                if (z != 7 || x == 3)
+                bool inside = x is 2 or 3 && z is 7 or 8;
+                if (!inside && (x, z) != (1, 7))
                 {
                     sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
                 }
             }
         }
         sim.Debug.PlaceBuilding(BuildingType.Relay, 40, 20, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 17, 30, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 21, 30, Facing.North);
         sim.Debug.PlaceBuilding(BuildingType.SmallHub, 34, 34, Facing.North);
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 8, 28, Facing.North);
-        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 36, 36, Facing.North);
+        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 38, 36, Facing.North);
         Assert.True(mine.Online);
         Assert.True(depot.Online);
         Assert.False(sim.IsExplored(1, 7));

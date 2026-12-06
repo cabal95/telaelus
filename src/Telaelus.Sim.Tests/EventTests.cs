@@ -36,7 +36,7 @@ public class EventTests
         (Simulation sim, List<SimEvent> events) = Recorded();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 0, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 48, 4, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 6, Facing.North);
         foreach (ResourceAmount cost in ResearchDefs.For(ResearchProject.MaterialTransfer).Fee)
         {
             sim.Debug.SeedStockpile(cost.Type, cost.Amount);
@@ -54,9 +54,9 @@ public class EventTests
     public void ABlackout_RaisesOnce_AndAgainOnlyAfterItIsBackToNormal()
     {
         (Simulation sim, List<SimEvent> events) = Recorded();
-        sim.Debug.SetTerrain(12, 4, TerrainType.ShallowWater);
-        Building pump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.Refinery, 46, 8, Facing.North);
+        sim.Debug.SetTerrain(17, 6, TerrainType.ShallowWater);
+        Building pump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 66, 18, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.Refinery, 56, 8, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         // The Refinery's Power has no generator, so only Water is watched here.
         List<CapacityType> Water() => Of(events, SimEventKind.Blackout, e => e.Capacity).Where(c => c == CapacityType.Water).ToList();

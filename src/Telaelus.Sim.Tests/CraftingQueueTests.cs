@@ -5,7 +5,7 @@ namespace Telaelus.Sim.Tests;
 public class CraftingQueueTests
 {
     /// <summary>
-    /// The empty map (its HQ at fine x 56..61, z 2..11) with six Burner Generators on Coal (210
+    /// The empty map (its HQ at fine x 84..93, z 2..17) with six Burner Generators on Coal (210
     /// Power) and two Water Pumps on a pond (8 Water), all online, with Wood and Ore to spare.
     /// </summary>
     private static Simulation Plant()
@@ -14,9 +14,9 @@ public class CraftingQueueTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 180f);
         SimTestHelpers.Burners(sim, 6);
-        sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
+        sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 70, 24, Facing.East);
         return sim;
     }
 
@@ -30,7 +30,7 @@ public class CraftingQueueTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Wood, 30f);
-        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 46, 14, Facing.North);
+        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 66, 8, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Queue empty"), sim.BuildingStatusOf(kiln));
         Assert.Equal(30f, SimTestHelpers.Stock(sim, ResourceType.Wood));
@@ -48,7 +48,7 @@ public class CraftingQueueTests
     public void ALaterOrderOfTheSameRecipe_GoesAfterTheOthers_ButOneInARowGrowsTheLast()
     {
         Simulation sim = Plant();
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
 
         Assert.True(sim.QueueCraft(smelter.Id, 0, 5));
         Assert.True(sim.QueueCraft(smelter.Id, 1, 5));
@@ -63,7 +63,7 @@ public class CraftingQueueTests
     public void TheQueue_HoldsFourOrders()
     {
         Simulation sim = Plant();
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         for (int i = 0; i < Simulation.MaxQueue; i++)
         {
             Assert.True(sim.QueueCraft(smelter.Id, i % 2, 1));
@@ -81,7 +81,7 @@ public class CraftingQueueTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.CopperOre, 5f);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         Assert.True(sim.QueueCraft(smelter.Id, 0, 1));
         Assert.True(sim.QueueCraft(smelter.Id, 1, 1));
         SimTestHelpers.Ticks(sim, 1);
@@ -106,7 +106,7 @@ public class CraftingQueueTests
 
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Copper, 10f);
-        Building works = sim.Debug.PlaceBuilding(BuildingType.ElectronicsWorks, 48, 4, Facing.North);
+        Building works = sim.Debug.PlaceBuilding(BuildingType.ElectronicsWorks, 56, 8, Facing.North);
         Assert.True(sim.QueueCraft(works.Id, 0, 3));
         Assert.Equal("Copper Wire 4", Queue(works));
 
@@ -122,7 +122,7 @@ public class CraftingQueueTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Wood, 6f);
-        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 46, 14, Facing.North);
+        Building kiln = sim.Debug.PlaceBuilding(BuildingType.Kiln, 66, 8, Facing.North);
         Assert.True(sim.QueueCraft(kiln.Id, 0, 2));
         SimTestHelpers.Seconds(sim, 5.0);
         Assert.True(kiln.Crafting);
@@ -143,7 +143,7 @@ public class CraftingQueueTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.IronOre, 5f);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         Assert.True(sim.QueueCraft(smelter.Id, 0, 1));
         Assert.True(sim.QueueCraft(smelter.Id, 1, 1));
         SimTestHelpers.Ticks(sim, 1);
@@ -157,7 +157,7 @@ public class CraftingQueueTests
     public void AnIdleProcessor_StillDrawsItsCapacity()
     {
         Simulation sim = Plant();
-        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North, 3);
+        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 3);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Queue empty"), sim.BuildingStatusOf(furnace));
@@ -170,7 +170,7 @@ public class CraftingQueueTests
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.IronOre, 1f);
         sim.Debug.SeedStockpile(ResourceType.Wood, 5f);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         Assert.True(sim.SetFuelChoice(smelter.Id, ResourceType.Wood));
         Assert.True(sim.QueueCraft(smelter.Id, 0, 1));
 
@@ -189,7 +189,7 @@ public class CraftingQueueTests
     public void TheMakersFromNothing_RunWithoutAQueue()
     {
         Simulation sim = Plant();
-        Building electrolyzer = sim.Debug.PlaceBuilding(BuildingType.Electrolyzer, 48, 4, Facing.North);
+        Building electrolyzer = sim.Debug.PlaceBuilding(BuildingType.Electrolyzer, 56, 8, Facing.North);
         Assert.False(electrolyzer.Queues);
         Assert.False(sim.QueueCraft(electrolyzer.Id, 0, 1));
         Assert.True(sim.SetRecipe(electrolyzer.Id, 1));
@@ -203,7 +203,7 @@ public class CraftingQueueTests
     {
         Simulation sim = Plant();
         // The Electric Smelter's Silicon is recipe 4, its Titanium 5.
-        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North, 3);
+        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 3);
         Assert.True(sim.SetInputChoice(furnace.Id, 4, 1, ResourceType.Charcoal));
         Assert.False(sim.SetInputChoice(furnace.Id, 5, 0, ResourceType.Charcoal));
         sim.Debug.SeedStockpile(ResourceType.TitaniumOre, 2f);
@@ -221,10 +221,10 @@ public class CraftingQueueTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.IronOre, 5f);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         Assert.True(sim.QueueCraft(smelter.Id, 0, 3));
         Assert.True(sim.QueueCraft(smelter.Id, 1, 2));
-        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 12, Facing.North, 3);
+        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 16, Facing.North, 3);
         Assert.True(sim.SetInputChoice(furnace.Id, 4, 1, ResourceType.Charcoal));
         SimTestHelpers.Seconds(sim, 20.0);
 
@@ -240,7 +240,7 @@ public class CraftingQueueTests
     public void AnOlderSave_LoadsWithAnEmptyQueue_AndItsInputChoicesOnItsRecipe()
     {
         Simulation sim = Plant();
-        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North, 3);
+        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 3);
         SaveData save = sim.Save();
         BuildingData data = save.Buildings.Single(b => b.Id == furnace.Id);
         data.Queue.Clear();

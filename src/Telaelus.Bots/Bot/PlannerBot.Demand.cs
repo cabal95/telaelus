@@ -538,7 +538,7 @@ public sealed partial class PlannerBot
                 _sandUntil[(x, z)] = double.PositiveInfinity;
             }
         }
-        if (offline is Spot target && ExtendNetwork(key.Def.Center(target.X, target.Z, target.Facing)))
+        if (offline is Spot target && ExtendNetwork(key.Def.Center(target.X, target.Z, target.Facing), Footprint(key.Def, target)))
         {
             return null;
         }
@@ -637,7 +637,7 @@ public sealed partial class PlannerBot
     /// Places a hub toward a target beyond the network: a Small Hub, or a Relay when no Small Hub
     /// gets nearer (Mud or water wider than a Small Hub's link in the way); false when neither does.
     /// </summary>
-    private bool ExtendNetwork(Vector3 target)
+    private bool ExtendNetwork(Vector3 target, (int X, int Z, int Width, int Depth)? keepClear = null)
     {
         List<Building> online = Sim.Buildings.Where(b => b.Online && b.Enabled && b.Def.IsHub).ToList();
         if (online.Count == 0)
@@ -651,12 +651,12 @@ public sealed partial class PlannerBot
         BuildingDef relay = new BuildingKey(BuildingType.Relay, 1).Def;
         bool far = online.Min(b => b.Position.DistanceTo(target)) > relay.LinkRadius
             && relay.Cost.All(cost => Stock(cost.Type) >= cost.Amount);
-        if (StepNetwork(target, target, online, far))
+        if (StepNetwork(target, target, online, far, keepClear))
         {
             return true;
         }
         // Straight on is blocked (water, lava, a dead end): step along a route of explored land instead.
-        if (RouteWaypoint(target, online, far ? RelayRouteLead : RouteLead) is Vector3 waypoint && StepNetwork(waypoint, target, online, far))
+        if (RouteWaypoint(target, online, far ? RelayRouteLead : RouteLead) is Vector3 waypoint && StepNetwork(waypoint, target, online, far, keepClear))
         {
             return true;
         }
@@ -664,8 +664,11 @@ public sealed partial class PlannerBot
         return false;
     }
 
-    /// <summary>One hub from the online hub nearest <paramref name="toward"/>, nearer it than every hub standing.</summary>
-    private bool StepNetwork(Vector3 toward, Vector3 target, List<Building> online, bool relayFirst)
+    /// <summary>
+    /// One hub from the online hub nearest <paramref name="toward"/>, nearer it than every hub
+    /// standing, and clear of the footprint (and its ring) of the building it reaches out for.
+    /// </summary>
+    private bool StepNetwork(Vector3 toward, Vector3 target, List<Building> online, bool relayFirst, (int X, int Z, int Width, int Depth)? keepClear)
     {
         float reached = Sim.Buildings.Where(b => b.Def.IsHub).Min(b => b.Position.DistanceTo(toward));
         Building from = online.MinBy(b => b.Position.DistanceTo(toward))!;
@@ -679,6 +682,7 @@ public sealed partial class PlannerBot
             bool Nearer(Spot spot, Vector3 center)
             {
                 return center.DistanceTo(toward) < reached - 1f
+                    && !(keepClear is (int kx, int kz, int kw, int kd) && Overlaps(Footprint(hub, spot), (kx - 1, kz - 1, kw + 2, kd + 2)))
                     && online.Any(b => b.Position.DistanceTo(center) <= Math.Max(b.Def.LinkRadius, hub.LinkRadius) - 0.5f);
             }
             // The search stays within link reach of that hub, toward the goal.
@@ -692,6 +696,17 @@ public sealed partial class PlannerBot
             }
         }
         return false;
+    }
+
+    private static (int X, int Z, int Width, int Depth) Footprint(BuildingDef def, Spot spot)
+    {
+        (int width, int depth) = def.Footprint(spot.Facing);
+        return (spot.X, spot.Z, width, depth);
+    }
+
+    private static bool Overlaps((int X, int Z, int Width, int Depth) a, (int X, int Z, int Width, int Depth) b)
+    {
+        return a.X < b.X + b.Width && b.X < a.X + a.Width && a.Z < b.Z + b.Depth && b.Z < a.Z + a.Depth;
     }
 
     /// <summary>

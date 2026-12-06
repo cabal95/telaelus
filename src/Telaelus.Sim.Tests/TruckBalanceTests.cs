@@ -22,11 +22,11 @@ public class TruckBalanceTests
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
-        foreach (int ax in new[] { 44, 47, 50, 53 })
+        foreach (int ax in new[] { 56, 62, 68, 74 })
         {
-            sim.Debug.PlaceBuilding(BuildingType.Stockyard, ax, 14, Facing.North);
+            sim.Debug.PlaceBuilding(BuildingType.Stockyard, ax, 20, Facing.North);
         }
-        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 50, 2, Facing.South);
+        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 76, 2, Facing.South);
         sim.Debug.SeedStockpile(ResourceType.Iron, 100f);
         sim.Debug.SeedStockpile(ResourceType.Wood, 100f);
         for (int truck = 1; truck < trucks; truck++)
@@ -56,7 +56,7 @@ public class TruckBalanceTests
     [Fact]
     public void OneTruck_KeepsUpWithThreeMinesFortyOut()
     {
-        (float share, float distance) = Haul(3, 1, 20);
+        (float share, float distance) = Haul(3, 1, 45);
 
         Assert.InRange(distance, 35f, 42f);
         Assert.True(share >= 0.95f, $"delivered {share:P0}");
@@ -65,7 +65,7 @@ public class TruckBalanceTests
     [Fact]
     public void OneTruck_FallsBehindFourMinesFortyOut()
     {
-        (float share, _) = Haul(4, 1, 20);
+        (float share, _) = Haul(4, 1, 45);
 
         Assert.True(share <= 0.9f, $"delivered {share:P0}");
     }
@@ -73,10 +73,9 @@ public class TruckBalanceTests
     [Fact]
     public void TwoTrucks_NearlyKeepUpWithSixMinesFortyOut()
     {
-        (float share, _) = Haul(6, 2, 20);
+        (float share, _) = Haul(6, 2, 45);
 
-        // 92% since trucks unload on the HQ's pad: the HQ in this map's corner faces its pad away
-        // from the Mines, so each trip drives round to its front.
+        // 96% since trucks unload on the HQ's pad, on its south front, so each trip drives round to it.
         Assert.True(share >= 0.9f, $"delivered {share:P0}");
     }
 }

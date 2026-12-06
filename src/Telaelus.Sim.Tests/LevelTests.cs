@@ -39,14 +39,14 @@ public class LevelTests
     }
 
     [Theory]
-    [InlineData(BuildingType.Mine, "Mine", 1, "Drill Rig", 2, "Deep Mine", 3)]
-    [InlineData(BuildingType.LumberCamp, "Lumber Camp", 1, "Lumber Mill", 2, "Advanced Lumber Mill", 3)]
-    [InlineData(BuildingType.WaterPump, "Water Pump", 1, "Pumping Station", 2, "Advanced Pumping Station", 3)]
-    [InlineData(BuildingType.SandCollector, "Sand Collector", 1, "Sand Sifter", 2, "Sand Dredge", 3)]
-    [InlineData(BuildingType.OilWell, "Oil Well", 2, "Oil Rig", 2, "Deep Well", 3)]
-    [InlineData(BuildingType.Smelter, "Smelter", 1, "Steel Mill", 2, "Electric Smelter", 2)]
-    [InlineData(BuildingType.Kiln, "Charcoal Kiln", 1, "Cement Kiln", 1, "Tile Kiln", 3)]
-    public void EachFamily_HasThreeNamedLevels_OnA4x4Footprint(BuildingType type, string name1, int tier1, string name2, int tier2, string name3, int tier3)
+    [InlineData(BuildingType.Mine, "Mine", 1, "Drill Rig", 2, "Deep Mine", 3, 6)]
+    [InlineData(BuildingType.LumberCamp, "Lumber Camp", 1, "Lumber Mill", 2, "Advanced Lumber Mill", 3, 6)]
+    [InlineData(BuildingType.WaterPump, "Water Pump", 1, "Pumping Station", 2, "Advanced Pumping Station", 3, 6)]
+    [InlineData(BuildingType.SandCollector, "Sand Collector", 1, "Sand Sifter", 2, "Sand Dredge", 3, 6)]
+    [InlineData(BuildingType.OilWell, "Oil Well", 2, "Oil Rig", 2, "Deep Well", 3, 6)]
+    [InlineData(BuildingType.Smelter, "Smelter", 1, "Steel Mill", 2, "Electric Smelter", 2, 8)]
+    [InlineData(BuildingType.Kiln, "Charcoal Kiln", 1, "Cement Kiln", 1, "Tile Kiln", 3, 8)]
+    public void EachFamily_HasThreeNamedLevels_OnOneSquareFootprint(BuildingType type, string name1, int tier1, string name2, int tier2, string name3, int tier3, int size)
     {
         Assert.Equal(3, BuildingDefs.Levels(type));
         (string Name, int Tier)[] expected =
@@ -60,8 +60,8 @@ public class LevelTests
             BuildingDef def = BuildingDefs.For(type, level);
             Assert.Equal(expected[level - 1].Name, def.Name);
             Assert.Equal(expected[level - 1].Tier, def.Tier);
-            Assert.Equal((4, 4), def.Footprint(Facing.North));
-            Assert.Equal((4, 4), def.Footprint(Facing.East));
+            Assert.Equal((size, size), def.Footprint(Facing.North));
+            Assert.Equal((size, size), def.Footprint(Facing.East));
             Assert.Equal(level == 1, ResearchDefs.UnlockingLevel(type, level) is null);
         }
     }
@@ -144,7 +144,7 @@ public class LevelTests
         Assert.Equal(20f, Amount(price, ResourceType.Stone));
         Assert.Equal(40f, Amount(price, ResourceType.Iron));
 
-        Building top = sim.Debug.PlaceBuilding(BuildingType.Smelter, SimTestHelpers.ClearX + 6, SimTestHelpers.ClearZ, Facing.North, 3);
+        Building top = sim.Debug.PlaceBuilding(BuildingType.Smelter, SimTestHelpers.ClearX, SimTestHelpers.ClearZ + 8, Facing.North, 3);
         Assert.Empty(sim.UpgradePrice(top));
     }
 
@@ -310,7 +310,7 @@ public class LevelTests
             sim.Debug.SeedStockpile(cost.Type, cost.Amount);
         }
         Assert.True(sim.TryUpgrade(smelter.Id));
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX + 6, SimTestHelpers.ClearZ, Facing.North, 2);
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ + 8, Facing.North, 2);
 
         Simulation loaded = Simulation.FromSave(sim.Save());
 

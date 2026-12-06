@@ -6,19 +6,19 @@ namespace Telaelus.Sim.Tests;
 public class RenewablesTests
 {
     /// <summary>
-    /// The empty map (its HQ at fine x 56..61, z 2..11 covers this corner) with a Burner Generator
-    /// on Coal (100 Power) and a pond at map cell (13, 4) with two Water Pumps on its north shore
-    /// (8 Water), all online.
+    /// The empty map (its HQ at fine x 84..93, z 2..17 covers this corner) with a Burner Generator
+    /// on Coal (100 Power) and a pond at map cell (19, 6) with two Water Pumps on its north and west
+    /// shores (8 Water), all online.
     /// </summary>
     private static Simulation Powered()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
-        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 8, Facing.North);
-        sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
+        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 60, 8, Facing.North);
+        sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 70, 24, Facing.East);
         return sim;
     }
 
@@ -27,29 +27,30 @@ public class RenewablesTests
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
-        sim.Debug.PlaceField(ResourceType.IronOre, 5, 5, 1f);
-        sim.Debug.PlaceField(ResourceType.Wood, 8, 5, 1f);
-        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 24, 20);
-        SimTestHelpers.PlaceOnline(sim, BuildingType.LumberCamp, 36, 20);
+        sim.Debug.PlaceField(ResourceType.IronOre, 13, 5, 1f);
+        sim.Debug.PlaceField(ResourceType.Wood, 16, 5, 1f);
+        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 56, 20);
+        SimTestHelpers.PlaceOnline(sim, BuildingType.LumberCamp, 68, 20);
 
         SimTestHelpers.Seconds(sim, 12.0);
 
         Assert.Empty(sim.Fields);
-        Assert.Equal(ResourceType.IronOre, sim.WorkedOut[(5, 5)]);
-        Assert.False(sim.WorkedOut.ContainsKey((8, 5)));
+        Assert.Equal(ResourceType.IronOre, sim.WorkedOut[(13, 5)]);
+        Assert.False(sim.WorkedOut.ContainsKey((16, 5)));
         // A worked-out cell blocks nothing.
-        Assert.True(sim.IsWalkable(21, 21));
-        Assert.True(sim.CanPlace(BuildingType.Silo, 20, 20, Facing.North));
+        Assert.True(sim.IsWalkable(53, 21));
+        Assert.True(sim.CanPlace(BuildingType.Silo, 50, 18, Facing.North));
     }
 
     [Fact]
     public void AForester_GrowsItsField_ThenRegrowsItAfterItIsCut()
     {
         Simulation sim = Powered();
-        Assert.True(sim.CanPlace(BuildingType.Forester, 48, 12, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.Forester, 49, 12, Facing.North));
-        Building forester = sim.Debug.PlaceBuilding(BuildingType.Forester, 48, 12, Facing.North);
-        SimTestHelpers.PlaceOnline(sim, BuildingType.LumberCamp, 44, 16);
+        // Anchored at (47, 11), its footprint wraps map cell (12, 3) (fine x 48..51, z 12..15) with a one-cell ring.
+        Assert.True(sim.CanPlace(BuildingType.Forester, 47, 11, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.Forester, 48, 11, Facing.North));
+        Building forester = sim.Debug.PlaceBuilding(BuildingType.Forester, 47, 11, Facing.North);
+        SimTestHelpers.PlaceOnline(sim, BuildingType.LumberCamp, 41, 12);
         SimTestHelpers.Ticks(sim, 1);
 
         ResourceField plot = Assert.IsType<ResourceField>(forester.Plot);
@@ -85,14 +86,14 @@ public class RenewablesTests
     public void AForester_GrowsOnlyWithItsWater()
     {
         Simulation sim = Powered();
-        Building forester = sim.Debug.PlaceBuilding(BuildingType.Forester, 48, 12, Facing.North);
+        Building forester = sim.Debug.PlaceBuilding(BuildingType.Forester, 47, 11, Facing.North);
         SimTestHelpers.Seconds(sim, 10.0);
         float left = forester.Plot!.GrowLeft;
         Assert.InRange(left, 169f, 171f);
 
         // Without its pumps it is in a Water blackout and its trees stop.
-        sim.Debug.RemoveBuilding(52, 12);
-        sim.Debug.RemoveBuilding(56, 16);
+        sim.Debug.RemoveBuilding(76, 18);
+        sim.Debug.RemoveBuilding(70, 24);
         SimTestHelpers.Seconds(sim, 10.0);
         Assert.Equal(CapacityState.Blackout, sim.Capacity(CapacityType.Water).State);
         Assert.Equal(left, forester.Plot!.GrowLeft, 2);
@@ -102,9 +103,7 @@ public class RenewablesTests
     public void AQuarry_GoesBesideAMountain_AndYieldsStoneForever_OrLimestoneInTheHighlands()
     {
         Simulation sim = Powered();
-        // A mountain at map cell (11, 2): fine cells x 44..47, z 8..11. The generator is moved off it.
-        sim.Debug.RemoveBuilding(44, 8);
-        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 52, 8, Facing.North);
+        // A mountain at map cell (11, 2): fine cells x 44..47, z 8..11.
         sim.Debug.SetFeature(11, 2, MapFeature.Mountain);
         Assert.True(sim.CanPlace(BuildingType.Quarry, 48, 8, Facing.North));
         Assert.False(sim.CanPlace(BuildingType.Quarry, 49, 8, Facing.North));
@@ -171,16 +170,16 @@ public class RenewablesTests
         sim.Debug.SetWorkedOut(5, 5, ResourceType.CrudeOil);
         sim.Debug.SetWorkedOut(7, 5, ResourceType.IronOre);
 
-        // Beside the oil cell (its north edge), a Deep Well works it; a Deep Mine there finds nothing it digs.
+        // Beside the oil cell (its south edge), a Deep Well works it; a Deep Mine there finds nothing it digs.
         Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 20, 24, Facing.North, 3);
         Assert.Equal((null, (ResourceType?)ResourceType.CrudeOil), sim.DeepSiteAround(well));
-        // East of the Iron Ore cell, a Deep Mine works it; two cells further east it borders nothing.
+        // East of the Iron Ore cell, a Deep Mine works it; further east it borders nothing.
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 32, 20, Facing.North, 3);
         Assert.Equal((null, (ResourceType?)ResourceType.IronOre), sim.DeepSiteAround(mine));
         Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 40, 20, Facing.North, 3);
         Assert.Null(sim.DeepSiteAround(far));
-        // A Drill Rig is not deep.
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 28, 24, Facing.North, 2);
+        // A Drill Rig (north of the Iron Ore cell) is not deep.
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 26, 14, Facing.North, 2);
         Assert.Null(sim.DeepSiteAround(rig));
 
         SimTestHelpers.Ticks(sim, 1);
@@ -197,14 +196,15 @@ public class RenewablesTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 200f);
         SimTestHelpers.Burners(sim, 4);
-        // Worked-out Iron Ore at map cell (7, 5): fine x 28..31, z 20..23; one Deep Mine on each edge.
-        sim.Debug.SetWorkedOut(7, 5, ResourceType.IronOre);
+        // Worked-out Iron Ore at map cell (15, 5): fine x 60..63, z 20..23; one Deep Mine on each edge,
+        // set like a pinwheel so the 6 x 6 footprints miss each other.
+        sim.Debug.SetWorkedOut(15, 5, ResourceType.IronOre);
         Building[] mines =
         {
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 24, 20, Facing.North, 3),
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 32, 20, Facing.North, 3),
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 28, 16, Facing.North, 3),
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 28, 24, Facing.North, 3)
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 54, 18, Facing.North, 3),
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 3),
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 60, 14, Facing.North, 3),
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 58, 24, Facing.North, 3)
         };
 
         SimTestHelpers.Seconds(sim, 20.5);
@@ -219,9 +219,9 @@ public class RenewablesTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 200f);
         SimTestHelpers.Burners(sim, 2);
-        sim.Debug.SetWorkedOut(7, 5, ResourceType.IronOre);
-        ResourceField copper = sim.Debug.PlaceField(ResourceType.CopperOre, 9, 5, 1f);
-        Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 32, 20, Facing.North, 3);
+        sim.Debug.SetWorkedOut(15, 5, ResourceType.IronOre);
+        ResourceField copper = sim.Debug.PlaceField(ResourceType.CopperOre, 18, 5, 1f);
+        Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 3);
 
         SimTestHelpers.Ticks(sim, 1);
         Assert.Same(copper, mine.CurrentField);
@@ -239,14 +239,13 @@ public class RenewablesTests
     public void ADeepMineBesideAMotherlode_YieldsOneChosenResource_AtItsShare()
     {
         Simulation sim = Powered();
-        // A Laterite at map cells (12..13, 2..3): fine x 48..55, z 8..15. The Deep Mine stands west of
-        // it, beside the Burner Generator at (44, 8).
-        sim.Debug.RemoveBuilding(52, 12);
-        sim.Debug.RemoveBuilding(56, 16);
+        // A Laterite at map cells (12..13, 2..3): fine x 48..55, z 8..15. The Deep Mine stands west of it.
+        sim.Debug.RemoveBuilding(76, 18);
+        sim.Debug.RemoveBuilding(70, 24);
         ResourceField lode = sim.Debug.PlaceMotherlode(MotherlodeType.Laterite, 12, 2);
         Assert.False(lode.Workable);
         Assert.False(sim.CanPlace(BuildingType.Mine, 48, 8, Facing.North));
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 44, 12, Facing.North, 3);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 42, 10, Facing.North, 3);
         Assert.True(mine.Online);
         SimTestHelpers.Ticks(sim, 1);
 
@@ -262,7 +261,7 @@ public class RenewablesTests
         Assert.Contains(lode, sim.Fields);
 
         // The player collects it from beside the building.
-        sim.Debug.TeleportPlayer(43.5f, 14f);
+        sim.Debug.TeleportPlayer(41.5f, 13f);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Same(mine, sim.InteractTarget);
     }
@@ -301,12 +300,12 @@ public class RenewablesTests
     public void ATruck_HaulsFromADeepMineBesideAMotherlode()
     {
         Simulation sim = Powered();
-        sim.Debug.RemoveBuilding(52, 12);
-        sim.Debug.RemoveBuilding(56, 16);
+        sim.Debug.RemoveBuilding(76, 18);
+        sim.Debug.RemoveBuilding(70, 24);
         sim.Debug.PlaceMotherlode(MotherlodeType.Laterite, 12, 2);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 44, 12, Facing.North, 3);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 42, 10, Facing.North, 3);
         mine.Output[ResourceType.IronOre] = 12f;
-        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 38, 12, Facing.North);
+        Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 36, 10, Facing.North);
 
         SimTestHelpers.Seconds(sim, 30.0);
 

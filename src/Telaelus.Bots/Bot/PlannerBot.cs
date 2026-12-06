@@ -592,7 +592,18 @@ public sealed partial class PlannerBot : IBot
                 break;
             case CollectTask collect:
                 _explorer.Stop();
-                if (Simulation.DistanceToReach(player.Position, collect.Building) <= 1.2f)
+                if (Simulation.DistanceToReach(player.Position, collect.Building) <= 1.2f
+                    && Sim.InteractTarget is null && Sim.HarvestTarget is ResourceField nearer)
+                {
+                    // A field is nearer than the building, so harvesting would work it instead:
+                    // stand on the building's side farthest from it.
+                    Sim.Intent.Harvest = false;
+                    if (!WalkToward(FarSide(collect.Building, nearer.Center)))
+                    {
+                        _skipUntil[collect.Building.Id] = _context.Time + SkipSeconds;
+                    }
+                }
+                else if (Simulation.DistanceToReach(player.Position, collect.Building) <= 1.2f)
                 {
                     _walkedTo = null;
                     if (Sim.InteractTarget is Building other && other.Id != collect.Building.Id)
@@ -634,6 +645,25 @@ public sealed partial class PlannerBot : IBot
     /// or a lake in the way) walks on along a route over explored ground, in legs, and gives up only
     /// when a leg leaves no less of the route.
     /// </summary>
+    /// <summary>The point just outside the middle of a building's side that is farthest from a point.</summary>
+    private static Vector3 FarSide(Building building, Vector3 from)
+    {
+        const float Out = 0.6f;
+        float x0 = building.AnchorX - Out;
+        float x1 = building.AnchorX + building.Width + Out;
+        float z0 = building.AnchorZ - Out;
+        float z1 = building.AnchorZ + building.Depth + Out;
+        Vector3 center = building.Position;
+        Vector3[] sides =
+        {
+            new(x0, 0f, center.Z),
+            new(x1, 0f, center.Z),
+            new(center.X, 0f, z0),
+            new(center.X, 0f, z1)
+        };
+        return sides.MaxBy(side => side.DistanceTo(from));
+    }
+
     private bool WalkToward(Vector3 to)
     {
         bool same = _walkedTo is Vector3 last && last.DistanceTo(to) < 0.01f;

@@ -12,7 +12,7 @@ public class BotRunTests
     private const int World = 1;
     private const float FieldAmount = 5000f;
 
-    /// <summary>The empty map (its HQ in the corner at fine cell 56, 2) with two forests, a quarry, Copper Ore, Limestone, and a sand patch, and optionally Iron Ore and Coal.</summary>
+    /// <summary>The empty map (its HQ in the corner at fine cells 84..93, 2..17, some 30 to 50 fine cells east of the fields) with two forests, a quarry, Copper Ore, Limestone, and a sand patch, and optionally Iron Ore and Coal.</summary>
     private static Simulation Prepared(bool ironOre = true, bool coal = true)
     {
         var sim = new Simulation(WorldSettings.Empty);
@@ -108,7 +108,9 @@ public class BotRunTests
             Settings = new BotSettings
             {
                 MaxExploreRadius = 8,
-                StallMinutes = 10
+                // Long enough for the first 20 Iron (for the Stockyard), hauled from fields 30 to 50
+                // fine cells from the HQ, so the stall is the search for Quartz.
+                StallMinutes = 20
             },
             Force = true
         };

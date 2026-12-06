@@ -91,7 +91,7 @@ public class DebugTests
         sim.Debug.RemoveBuilding(SimTestHelpers.ClearX, SimTestHelpers.ClearZ);
 
         Assert.Empty(SimTestHelpers.Placed(sim));
-        Assert.True(sim.IsWalkable(SimTestHelpers.ClearX + 2, SimTestHelpers.ClearZ + 1));
+        Assert.True(sim.IsWalkable(SimTestHelpers.ClearX + 7, SimTestHelpers.ClearZ + 7));
         Assert.True(sim.CanPlace(BuildingType.Smelter, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North));
     }
 

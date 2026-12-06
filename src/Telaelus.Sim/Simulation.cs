@@ -21,8 +21,8 @@ public sealed partial class Simulation
     public const int FineCellsPerMapCell = 4;
 
     /// <summary>A bounded world's size in map cells; a generated world has none and throws.</summary>
-    public int MapWidth => World.IsBounded ? WorldSettings.BoundedSize : throw new InvalidOperationException("a generated world has no width");
-    public int MapHeight => World.IsBounded ? WorldSettings.BoundedSize : throw new InvalidOperationException("a generated world has no height");
+    public int MapWidth => World.IsBounded ? World.BoundedSize : throw new InvalidOperationException("a generated world has no width");
+    public int MapHeight => World.IsBounded ? World.BoundedSize : throw new InvalidOperationException("a generated world has no height");
 
     /// <summary>A bounded world's size in fine cells; it occupies [0, GridWidth) on X.</summary>
     public int GridWidth => MapWidth * FineCellsPerMapCell;
@@ -270,16 +270,15 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// The Water Wheel's rule: its footprint lies within one map cell whose river is Straight, its
-    /// long side across the flow (facing North or South on a North-South river, East or West on an
-    /// East-West one); each cell is buildable or river channel, explored, free, and not the
-    /// player's.
+    /// The Water Wheel's rule: its footprint wraps one map cell whose river is Straight with a
+    /// one-cell ring, facing across the flow (North or South on a North-South river, East or West
+    /// on an East-West one). The center strip, two cells wide along the flow, is river channel end
+    /// to end (so the river runs on through the map cells up and down stream); the rest is
+    /// buildable bank. Every cell is explored, free, and not a unit's.
     /// </summary>
     private bool CanPlaceAcrossRiver(BuildingType type, int anchorX, int anchorZ, Facing facing)
     {
-        int mapX = MapCellOf(anchorX);
-        int mapZ = MapCellOf(anchorZ);
-        if (RiverShapeAt(mapX, mapZ) != RiverShape.Straight)
+        if (WrappedCell(anchorX, anchorZ) is not (int mapX, int mapZ) || RiverShapeAt(mapX, mapZ) != RiverShape.Straight)
         {
             return false;
         }
@@ -294,8 +293,10 @@ public sealed partial class Simulation
         {
             for (int z = anchorZ; z < anchorZ + depth; z++)
             {
-                if (MapCellOf(x) != mapX || MapCellOf(z) != mapZ || !InBounds(x, z) || !IsExplored(mapX, mapZ)
-                    || _occupied.Contains((x, z)) || !(IsBuildable(x, z) || IsRiverChannel(x, z)) || UnitOn(x, z))
+                int across = northSouth ? x - anchorX : z - anchorZ;
+                bool strip = across is 2 or 3;
+                if (!InBounds(x, z) || !IsExplored(MapCellOf(x), MapCellOf(z)) || _occupied.Contains((x, z)) || UnitOn(x, z)
+                    || (strip ? !IsRiverChannel(x, z) : !IsBuildable(x, z)))
                 {
                     return false;
                 }

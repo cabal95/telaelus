@@ -5,9 +5,9 @@ namespace Telaelus.Sim.Tests;
 public class RefiningTests
 {
     /// <summary>
-    /// The empty map (its HQ at fine x 56..61, z 2..11) with six Burner Generators on Coal (210
-    /// Power), two Water Pumps on a pond at map cell (13, 4) (8 Water), and a Tank Farm for fluids,
-    /// all online; fine cells x 47..52, z 4..9 are left for the building under test.
+    /// The empty map (its HQ at fine x 84..93, z 2..17) with six Burner Generators on Coal (210
+    /// Power), two Water Pumps on a pond at map cell (19, 6) (8 Water), and a Tank Farm for fluids,
+    /// all online; fine cells x 56..65, z 8..17 are left for the building under test.
     /// </summary>
     private static Simulation Plant()
     {
@@ -15,10 +15,10 @@ public class RefiningTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 180f);
         SimTestHelpers.Burners(sim, 6);
-        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 28, 0, Facing.North);
-        sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
+        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 40, 0, Facing.North);
+        sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 70, 24, Facing.East);
         return sim;
     }
 
@@ -42,7 +42,7 @@ public class RefiningTests
         sim.Debug.SeedStockpile(ResourceType.Limestone, 2f);
         sim.Debug.SeedStockpile(ResourceType.Charcoal, 1f);
         // The Steel Mill's Steel is recipe 2.
-        Building mill = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North, 2);
+        Building mill = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 2);
         SimTestHelpers.Order(sim, mill, 2);
         Assert.True(mill.Online);
 
@@ -81,7 +81,7 @@ public class RefiningTests
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.IronOre, 2f);
         sim.Debug.SeedStockpile(ResourceType.CopperOre, 2f);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North);
         SimTestHelpers.Order(sim, smelter, 0, 1);
         SimTestHelpers.Order(sim, smelter, 1, 1);
         SimTestHelpers.Ticks(sim, 1);
@@ -104,7 +104,7 @@ public class RefiningTests
     public void TheElectrolyzer_MakesEitherGas_AndTheFuelPlantRocketFuel()
     {
         Simulation sim = Plant();
-        Building electrolyzer = sim.Debug.PlaceBuilding(BuildingType.Electrolyzer, 48, 4, Facing.North);
+        Building electrolyzer = sim.Debug.PlaceBuilding(BuildingType.Electrolyzer, 56, 8, Facing.North);
         Assert.True(electrolyzer.Online);
 
         // Six seconds a unit, from Water and Power alone.
@@ -115,9 +115,9 @@ public class RefiningTests
         Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.LiquidOxygen));
         Assert.Equal(3f, SimTestHelpers.Stock(sim, ResourceType.Hydrogen));
 
-        sim.Debug.RemoveBuilding(48, 4);
+        sim.Debug.RemoveBuilding(56, 8);
         sim.Debug.SeedStockpile(ResourceType.Kerosene, 2f);
-        SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.FuelPlant, 48, 4, Facing.North));
+        SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.FuelPlant, 56, 8, Facing.North));
         SimTestHelpers.Seconds(sim, 16.2);
         Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.RocketFuel));
         Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Hydrogen));
@@ -129,7 +129,7 @@ public class RefiningTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.CrudeOil, 4f);
-        Building chemical = sim.Debug.PlaceBuilding(BuildingType.ChemicalPlant, 47, 4, Facing.North);
+        Building chemical = sim.Debug.PlaceBuilding(BuildingType.ChemicalPlant, 56, 8, Facing.North);
         SimTestHelpers.Order(sim, chemical, 0, 2);
         SimTestHelpers.Seconds(sim, 20.2);
         Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Plastic));
@@ -137,10 +137,10 @@ public class RefiningTests
         SimTestHelpers.Seconds(sim, 15.2);
         Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.CarbonFiber));
 
-        sim.Debug.RemoveBuilding(47, 4);
+        sim.Debug.RemoveBuilding(56, 8);
         sim.Debug.SeedStockpile(ResourceType.Quartz, 1f);
         sim.Debug.SeedStockpile(ResourceType.TitaniumOre, 2f);
-        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 48, 4, Facing.North, 3);
+        Building furnace = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 3);
         SimTestHelpers.Order(sim, furnace, 4, 1);
         SimTestHelpers.Order(sim, furnace, 5, 1);
         SimTestHelpers.Seconds(sim, 15.2);
@@ -155,8 +155,8 @@ public class RefiningTests
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Bauxite, 8f);
         // Two Electric Smelters on Aluminum (recipe 3), 60 Power each.
-        SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.Smelter, 44, 12, Facing.East, 3), 3);
-        Building second = sim.Debug.PlaceBuilding(BuildingType.Smelter, 44, 16, Facing.East, 3);
+        SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 3), 3);
+        Building second = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 16, Facing.North, 3);
         SimTestHelpers.Order(sim, second, 3);
         Assert.True(second.Online);
         SimTestHelpers.Ticks(sim, 1);

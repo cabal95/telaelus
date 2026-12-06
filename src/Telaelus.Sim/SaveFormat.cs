@@ -60,7 +60,7 @@ public sealed class SaveFormatException : Exception
 /// </summary>
 public static class SaveFormat
 {
-    public const int Version = 2;
+    public const int Version = 3;
 
     private static readonly JsonSerializerOptions Options = new()
     {

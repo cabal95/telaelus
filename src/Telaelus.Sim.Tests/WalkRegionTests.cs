@@ -85,8 +85,8 @@ public class WalkRegionTests
         WalkAndSettle(sim, 45.5f, 29.5f);
         SimTestHelpers.Teleport(sim, 10.5f, 29.5f);
 
-        // Four Warehouses (3x3 fine cells each) over fine x 36..38, z 24..35 fill the gap.
-        for (int z = 24; z <= 33; z += 3)
+        // Two Warehouses (6x6 fine cells each) over fine x 36..41, z 24..35 fill the gap.
+        for (int z = 24; z <= 30; z += 6)
         {
             sim.Debug.PlaceBuilding(BuildingType.Warehouse, 36, z, Facing.North);
         }
@@ -95,7 +95,7 @@ public class WalkRegionTests
         Assert.Equal(35.5f, sim.Player.Position.X, 3);
         Assert.Equal(29.5f, sim.Player.Position.Z, 3);
 
-        for (int z = 24; z <= 33; z += 3)
+        for (int z = 24; z <= 30; z += 6)
         {
             sim.Debug.RemoveBuilding(36, z);
         }

@@ -26,13 +26,14 @@ terrain.md; the deposits it places are in resources.md.
 | Kind | Bounded | Built | Fog |
 |---|---|---|---|
 | TestMap | 16 x 16 map cells in chunk (0, 0) | the fixed test layout and its fields (terrain.md, resources.md) | no |
-| Empty | 16 x 16 map cells in chunk (0, 0) | all Grassland grass, no features or fields | only if asked |
+| Empty | 24 x 24 map cells in chunk (0, 0) | all Grassland grass, no features or fields | only if asked |
 | Generated | no edge | chunk by chunk from a seed and a planet | always |
 
 - A bounded world behaves as a fixed rectangle: `MapWidth`, `MapHeight`, `GridWidth`, and
   `GridHeight` give its size, `InBounds` and `MapInBounds` test against it, reads outside return
   the defaults (Grass, Grassland, no feature, no river), a river flowing off its edge connects, and
-  the player is kept inside it. Its player spawns at the center, `(32, 0, 32)`.
+  the player is kept inside it. Its player spawns at `(32, 0, 32)` (`BoundedSpawn`), the test
+  map's center; the empty map is 24 x 24 so the 10 x 16 HQ and the tests' layouts fit beside it.
 - In a generated world every cell is in bounds and `MapWidth` and the other sizes throw. A chunk
   is generated the first time anything needs it: each step generates the player's chunk and the
   chunks within `LoadRadius` (1) of it, a 3 x 3 block, and any read or edit elsewhere generates

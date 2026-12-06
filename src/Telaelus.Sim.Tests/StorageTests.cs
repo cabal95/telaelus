@@ -66,13 +66,15 @@ public class StorageTests
     {
         Simulation sim = EmptyMap();
         sim.Debug.PlaceBuilding(BuildingType.Stockyard, 20, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Stockyard, 24, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 28, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Vault, 32, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 36, 44, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Stockyard, 26, 44, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 32, 44, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Vault, 20, 50, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 26, 50, Facing.North);
         Assert.Equal(100f, sim.StorageLimit(ResourceType.Wood));
 
-        SimTestHelpers.Connect(sim, 28f, 45f);
+        // A Small Hub beside them covers all five once it is linked back to the HQ.
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 32, 50, Facing.North);
+        SimTestHelpers.Connect(sim, 34f, 52f);
 
         Assert.Equal(500f, sim.StorageLimit(ResourceType.Wood));
         Assert.Equal(160f, sim.StorageLimit(ResourceType.Bauxite));
@@ -174,7 +176,7 @@ public class StorageTests
         Assert.Equal(150f, SimTestHelpers.Stock(sim, ResourceType.Iron));
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Storage full: Iron"), sim.BuildingStatusOf(smelter));
 
-        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 24, 20, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 20, 28, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.False(smelter.Crafting);
@@ -216,7 +218,7 @@ public class StorageTests
         Building emptyHq = Hq(EmptyMap());
         Assert.Equal((Simulation.EmptyMapHqAnchor.X, Simulation.EmptyMapHqAnchor.Z), (emptyHq.AnchorX, emptyHq.AnchorZ));
         Assert.Equal(Facing.South, emptyHq.Facing);
-        Assert.Equal((6, 10), (emptyHq.Width, emptyHq.Depth));
+        Assert.Equal((10, 16), (emptyHq.Width, emptyHq.Depth));
 
         Assert.False(BuildingDefs.For(BuildingType.Hq).Buildable);
         Assert.False(EmptyMap().IsUnlocked(BuildingType.Hq));

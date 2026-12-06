@@ -5,7 +5,7 @@
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
-    { "comment": "Iron Ore at map cell (5, 8) is 1 unit from the Mine's center (25, 34); the HQ is in the north-east corner.", "placeResource": { "type": "IronOre", "mapCell": [5, 8] } },
+    { "comment": "Iron Ore at map cell (5, 8) is 3 units from the Mine's center (27, 36); the HQ is in the north-east corner, out of its 57 coverage.", "placeResource": { "type": "IronOre", "mapCell": [5, 8] } },
     { "placeBuilding": { "type": "Mine", "anchor": [24, 33] } },
     { "comment": "About 9 seconds, past the 8 s one Iron Ore takes: offline, the Mine makes nothing.", "wait": 270 },
     { "expect": "buildings[1].online", "equals": false },
@@ -18,7 +18,7 @@
     { "wait": 2 },
     { "screenshot": "offline-mine" },
 
-    { "comment": "Standing at the Mine, E collects the whole buffer in one 0.5 s hold.", "teleportPlayer": { "x": 25, "z": 34 } },
+    { "comment": "Standing at the Mine, E collects the whole buffer in one 0.5 s hold.", "teleportPlayer": { "x": 27, "z": 36 } },
     { "wait": 2 },
     { "expect": "ui.hint.text", "equals": "[E] Collect Iron Ore (1)" },
     { "keyDown": "E" },
@@ -31,7 +31,7 @@
     { "wait": 2 },
     { "expect": "ui.network.overlay", "equals": true },
     { "expect": "ui.network.shownHubs[0]", "exists": true },
-    { "comment": "One Small Hub 34 units from the HQ's center (inside its 44 link) covers the Mine (8.3 away).", "placeBuilding": { "type": "SmallHub", "anchor": [33, 29] } },
+    { "comment": "One Small Hub 58 units from the HQ's center (inside its 66 link) covers the Mine (its footprint 5.4 from the hub's center, inside the hub's 16.5).", "placeBuilding": { "type": "SmallHub", "anchor": [33, 29] } },
     { "teleportPlayer": { "x": 32, "z": 26 } },
     { "wait": 2 },
     { "expect": "buildings[1].online", "equals": true },
@@ -64,7 +64,7 @@
     { "wait": 2 },
     { "expect": "ui.open", "equals": "buildingDetail" },
     { "comment": "The strip shows the hub on and online.", "expect": "ui.strip[1]", "equals": { "id": "network", "value": null, "tone": "good", "tip": "Online: connected to the network" } },
-    { "expect": "ui.rows.reach", "equals": "covers 11, links 22" },
+    { "expect": "ui.rows.reach", "equals": "covers 16.5, links 33" },
     { "expect": "ui.network.shownHubs[0]", "exists": true },
     { "expect": "ui.network.shownHubs[1]", "exists": false },
     { "screenshot": "hub-detail" }

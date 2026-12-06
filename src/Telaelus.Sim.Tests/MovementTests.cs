@@ -54,17 +54,17 @@ public class MovementTests
     public void Player_WalksRoundABuilding()
     {
         Simulation sim = EmptyMap();
-        sim.Debug.PlaceBuilding(BuildingType.Smelter, 33, 29, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 33, 27, Facing.North);
         SimTestHelpers.Teleport(sim, 31.5f, 30.5f);
 
-        sim.WalkTo(37.5f, 30.5f);
+        sim.WalkTo(42.5f, 30.5f);
         for (int tick = 0; tick < 120; tick++)
         {
             SimTestHelpers.Ticks(sim, 1);
             Assert.False(InsideBuilding(sim, sim.Player.Position), $"inside the Smelter at {sim.Player.Position}");
         }
 
-        Assert.Equal(37.5f, sim.Player.Position.X, 3);
+        Assert.Equal(42.5f, sim.Player.Position.X, 3);
         Assert.Equal(30.5f, sim.Player.Position.Z, 3);
     }
 
@@ -88,16 +88,16 @@ public class MovementTests
     public void WalkingToABuilding_EndsBesideIt_OnTheSideNearestByPath()
     {
         Simulation sim = EmptyMap();
-        // A Warehouse at x 36..38, z 29..31; the player comes from the south-west, so the edge
+        // A Warehouse at x 36..41, z 29..34; the player comes from the south-west, so the edge
         // cell nearest by path is its south side's west end, not a cell facing its center.
         sim.Debug.PlaceBuilding(BuildingType.Warehouse, 36, 29, Facing.North);
-        SimTestHelpers.Teleport(sim, 30.5f, 40.5f);
+        SimTestHelpers.Teleport(sim, 30.5f, 42.5f);
 
         Assert.True(sim.WalkTo(37.5f, 30.5f));
         SimTestHelpers.Seconds(sim, 4.0);
 
         Assert.Equal(36.5f, sim.Player.Position.X, 3);
-        Assert.Equal(32.5f, sim.Player.Position.Z, 3);
+        Assert.Equal(35.5f, sim.Player.Position.Z, 3);
         Assert.False(sim.Player.Walking);
     }
 
@@ -106,7 +106,7 @@ public class MovementTests
     {
         Simulation sim = EmptyMap();
         sim.Debug.PlaceBuilding(BuildingType.Warehouse, 36, 29, Facing.North);
-        SimTestHelpers.Teleport(sim, 37.5f, 32.5f);
+        SimTestHelpers.Teleport(sim, 37.5f, 35.5f);
 
         Assert.False(sim.WalkTo(37.5f, 30.5f));
         Assert.False(sim.Player.Walking);

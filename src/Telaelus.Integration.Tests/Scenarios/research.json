@@ -8,7 +8,7 @@
     { "seedStockpile": { "type": "Coal", "amount": 60 } },
     { "seedStockpile": { "type": "Iron", "amount": 40 } },
     { "seedStockpile": { "type": "Copper", "amount": 20 } },
-    { "placeBuilding": { "type": "BurnerGenerator", "anchor": [44, 0] } },
+    { "placeBuilding": { "type": "BurnerGenerator", "anchor": [78, 0] } },
     { "comment": "An online Mine on Iron Ore beside the HQ.", "placeResource": { "type": "IronOre", "mapCell": [12, 4], "amount": 200 } },
     { "placeBuilding": { "type": "Mine", "anchor": [52, 16] } },
     { "placeBuilding": { "type": "ResearchLab", "anchor": [48, 4] } },

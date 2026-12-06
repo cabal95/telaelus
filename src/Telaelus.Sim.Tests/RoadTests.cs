@@ -81,7 +81,7 @@ public class RoadTests
         Simulation sim = EmptyMap();
         sim.Debug.PlaceRoad(20, 20, 20, 20);
         Assert.False(sim.CanPlace(BuildingType.Silo, 19, 19, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.Silo, 16, 16, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.Silo, 14, 14, Facing.North));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class RoadTests
     private static Simulation Riverside()
     {
         Simulation sim = EmptyMap();
-        for (int z = 0; z < 16; z++)
+        for (int z = 0; z < sim.MapHeight; z++)
         {
             sim.Debug.SetTerrain(8, z, TerrainType.ShallowWater);
         }
@@ -165,7 +165,7 @@ public class RoadTests
         // Too long: a lake eight tiles wide.
         for (int x = 9; x <= 11; x++)
         {
-            for (int z = 0; z < 16; z++)
+            for (int z = 0; z < sim.MapHeight; z++)
             {
                 sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
             }

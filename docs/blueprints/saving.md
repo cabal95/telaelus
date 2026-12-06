@@ -105,7 +105,7 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   never changes. The export presets include `assets/saves/*.save`, since Godot leaves out files it
   does not import.
 - **The town** (`DemoTown`, in the sim): on generated world `DemoTown.Seed`, the world's fields
-  within 12 map cells of the spawn are cleared and the town's own placed, then its buildings are
+  within 18 map cells of the spawn are cleared and the town's own placed, then its buildings are
   bought and placed as a player would (each cost put in the stockpile first). It first researches
   Steel Works and Powered Mining (their fees paid the same way, the work done at once), and its Mine
   on the Iron Ore is upgraded to a Drill Rig in place, its price paid the same way. It has:
@@ -113,9 +113,10 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   - Mines on Copper Ore and Coal, and a Lumber Camp;
   - five Smelters (four on Iron, one on Copper) and a Charcoal Kiln (a level 1 Kiln);
   - a Depot with its four trucks, a Stockyard and three Warehouses, a Research Lab on Material
-    Transfer, eleven Small Hubs, and a road along the spawn's row.
+    Transfer, one Small Hub (the HQ's coverage reaches nearly all of it), and a road along the
+    spawn's row.
 
-  A Wood field out of the Lumber Camp's reach and a Stone field are left for gathering by hand.
+  A Stone field is left for gathering by hand.
   The builder explores the ground by walking the player over it first.
 - **Balanced to keep running:** each hauled resource is used about as fast as it is mined, so the
   trucks never wait on full storage. Material Transfer finishes about 15 minutes after loading; the

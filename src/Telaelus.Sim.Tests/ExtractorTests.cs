@@ -2,10 +2,10 @@ namespace Telaelus.Sim.Tests;
 
 public class ExtractorTests
 {
-    // A Mine anchored here (center 45, 35) has Ore (10, 9) about 1.4 away and
-    // Ore (11, 10) 5 away, both within its 6-unit work radius.
+    // A Mine anchored here (center 47, 36) has Ore (10, 9) 3 away and
+    // Ore (11, 10) 4 away, both within its 7-unit work radius.
     private const int NearOreX = 44;
-    private const int NearOreZ = 34;
+    private const int NearOreZ = 33;
 
     [Fact]
     public void ALevel1Extractor_IsTheBase_TheLevelsFaster_AndThePlayerFasterByHand()
@@ -90,7 +90,7 @@ public class ExtractorTests
         var sim = new Simulation();
         ResourceField field = SimTestHelpers.FieldAtMapCell(sim, 10, 9);
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
-        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 40, 32);
+        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 38, 30);
 
         SimTestHelpers.Seconds(sim, 8.1);
 
@@ -106,8 +106,10 @@ public class ExtractorTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.PlaceField(ResourceType.Limestone, 5, 5);
         sim.Debug.PlaceField(ResourceType.Crystals, 10, 5);
-        Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 22, 24);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 22, 24, Facing.North);
         Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 41, 24, Facing.North, 2);
+        SimTestHelpers.Connect(sim, mine.Position.X, mine.Position.Z);
+        SimTestHelpers.Connect(sim, rig.Position.X, rig.Position.Z);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(ResourceType.Limestone, mine.CurrentField?.Type);

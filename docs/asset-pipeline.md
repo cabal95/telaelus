@@ -124,7 +124,8 @@ Generators write Wavefront `.obj` plus a sibling `.mtl`. Rules every generator f
 
 This writes every model to `src/asset-factory/models/`. To add an asset, write a function that
 builds a `Mesh` (in the generator module for its family) and write it from that module's
-`build_all` (or `gen.py`'s `__main__` block). Take colors from `PALETTE` in `mesh.py` through a
+`build_all` (or `gen.py`'s `__main__` block). `build_all` also scales each building drawn at an
+older size to its game footprint (`SIZES`, `sized`; see art-style.md). Take colors from `PALETTE` in `mesh.py` through a
 `Materials` collector (`mat("wood")`, or `mat("grass", 1.05)` for a shade), which names each
 material and marks palette entries in `GLOW` as emissive; see docs/blueprints/art-style.md for
 the palette and the look.

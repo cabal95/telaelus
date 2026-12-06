@@ -6,7 +6,7 @@ public enum WorldKind
     /// <summary>The fixed 16 x 16 test layout (bounded).</summary>
     TestMap,
 
-    /// <summary>An empty, all-grass 16 x 16 map (bounded).</summary>
+    /// <summary>An empty, all-grass 24 x 24 map (bounded).</summary>
     Empty,
 
     /// <summary>An unbounded world generated chunk by chunk from a seed and a planet.</summary>
@@ -21,8 +21,16 @@ public enum WorldKind
 /// </summary>
 public sealed record WorldSettings(WorldKind Kind, int Seed, PlanetDef? Planet)
 {
-    /// <summary>The size of the bounded worlds in map cells.</summary>
-    public const int BoundedSize = 16;
+    /// <summary>The size of a bounded world in map cells: 16 for the test map, 24 for the empty map; 0 for a generated world.</summary>
+    public int BoundedSize => Kind switch
+    {
+        WorldKind.TestMap => 16,
+        WorldKind.Empty => 24,
+        _ => 0
+    };
+
+    /// <summary>Where the player starts on a bounded world (fine cells), the test map's center; the empty map keeps the same spot.</summary>
+    public const int BoundedSpawn = 32;
 
     public static WorldSettings TestMap { get; } = new(WorldKind.TestMap, 0, null);
 

@@ -89,7 +89,7 @@ public class TierTests
         Assert.True(sim.TryPlaceBuilding(BuildingType.Refinery, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North));
         Assert.False(sim.IsUnlocked(BuildingType.Smelter, 2));
         Complete(sim, ResearchProject.Steelmaking);
-        Assert.True(sim.TryPlaceBuilding(BuildingType.Smelter, SimTestHelpers.ClearX + 6, SimTestHelpers.ClearZ, Facing.North, 2));
+        Assert.True(sim.TryPlaceBuilding(BuildingType.Smelter, SimTestHelpers.ClearX + 8, SimTestHelpers.ClearZ, Facing.North, 2));
     }
 
     [Fact]

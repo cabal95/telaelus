@@ -12,14 +12,15 @@ internal static class SimTestHelpers
 {
     public const double TickSeconds = 1.0 / 30.0;
 
-    // Clear grass near the spawn (map cells 7 and 8 have no water, mountain, or field).
-    public const int ClearX = 28;
-    public const int ClearZ = 28;
+    // Clear grass in the north-west forest (fine x 0..23, z 0..11 have no water, mountain, or field),
+    // room for two 8 x 8 buildings side by side.
+    public const int ClearX = 2;
+    public const int ClearZ = 2;
 
-    // A 4 x 4 Water Pump spot on the west shore of the pond (which starts at fine x 36, z 20..27), in
-    // the HQ's coverage.
-    public const int PondPumpX = 32;
-    public const int PondPumpZ = 22;
+    // A 6 x 6 Water Pump spot on the south shore of the pond (fine x 36..47, z 20..27), facing North,
+    // in the HQ's coverage.
+    public const int PondPumpX = 36;
+    public const int PondPumpZ = 28;
 
     /// <summary>North if a building fits there facing North, else the first facing that fits (a pump turns to its water).</summary>
     public static Facing FirstFacing(Simulation sim, BuildingType type, int x, int z)
@@ -72,34 +73,35 @@ internal static class SimTestHelpers
 
     /// <summary>
     /// Brings a spot onto the HQ network: places Small Hubs (free, through the debug tools) in a
-    /// chain from the HQ until one stands within 6 units of the point, so a building there is
-    /// covered. Each hub goes on the nearest free cell to its step; call it after placing the
-    /// buildings it serves.
+    /// chain from the HQ until one stands within 16 units of the point (inside a hub's 16.5
+    /// coverage), so a building there is covered. Each step (a hub's center) stops 12 units short of the point, so a
+    /// hub stays off the building there, and at most 24 past the last, inside a hub's 33 link. Each
+    /// hub goes on the nearest free cell to its step; call it after placing the buildings it serves.
     /// </summary>
     public static void Connect(Simulation sim, float x, float z)
     {
         Building last = System.Linq.Enumerable.First(sim.Buildings, b => b.Type == BuildingType.Hq);
         var target = new Vector3(x, 0f, z);
-        while (last.Position.DistanceTo(target) > 6f)
+        while (last.Position.DistanceTo(target) > 16f)
         {
             Vector3 from = last.Position;
-            Vector3 step = from + (target - from).Normalized() * Mathf.Min(8f, from.DistanceTo(target));
+            Vector3 step = from + (target - from).Normalized() * Mathf.Min(24f, from.DistanceTo(target) - 12f);
             last = PlaceHubNear(sim, step);
             ConnectHubs.GetOrCreateValue(sim).Add(last.Id);
         }
     }
 
     /// <summary>
-    /// Places Burner Generators (4 x 4, 35 Power each) side by side westward from an anchor; by
-    /// default along the empty map's north edge from (52, 0), where the HQ covers up to nine (x 20
-    /// to 55, z 0 to 3).
+    /// Places Burner Generators (6 x 6, 35 Power each) side by side westward from an anchor; by
+    /// default along the empty map's north edge from (78, 0), where the HQ covers up to nine (x 30
+    /// to 83, z 0 to 5).
     /// </summary>
-    public static Building[] Burners(Simulation sim, int count, int x = 52, int z = 0)
+    public static Building[] Burners(Simulation sim, int count, int x = 78, int z = 0)
     {
         var burners = new Building[count];
         for (int i = 0; i < count; i++)
         {
-            burners[i] = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, x - 4 * i, z, Facing.North);
+            burners[i] = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, x - 6 * i, z, Facing.North);
         }
         return burners;
     }
@@ -117,8 +119,9 @@ internal static class SimTestHelpers
 
     private static Building PlaceHubNear(Simulation sim, Vector3 point)
     {
-        (int cx, int cz) = Simulation.CellAt(point.X, point.Z);
-        for (int ring = 0; ring <= 2; ring++)
+        // A Small Hub is 4 x 4, so anchoring it 2 cells back puts its center on the point.
+        (int cx, int cz) = Simulation.CellAt(point.X - 2f, point.Z - 2f);
+        for (int ring = 0; ring <= 4; ring++)
         {
             for (int dx = -ring; dx <= ring; dx++)
             {

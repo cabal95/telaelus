@@ -29,10 +29,10 @@ public class PartsTests
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 20f);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 0, Facing.North);
-        sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
+        sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
         sim.Debug.SeedStockpile(ResourceType.Copper, 1f);
-        Building works = sim.Debug.PlaceBuilding(BuildingType.ElectronicsWorks, 48, 4, Facing.North);
+        Building works = sim.Debug.PlaceBuilding(BuildingType.ElectronicsWorks, 52, 6, Facing.North);
         SimTestHelpers.Order(sim, works);
         Assert.True(works.Online);
 
@@ -63,32 +63,32 @@ public class PartsTests
         {
             sim.Debug.SeedStockpile(type, amount);
         }
-        sim.Debug.SetTerrain(12, 6, TerrainType.ShallowWater);
+        sim.Debug.SetTerrain(19, 8, TerrainType.ShallowWater);
 
         // 440 Power of makers on thirteen Burner Generators (455) in two rows along the north edge.
         SimTestHelpers.Burners(sim, 9);
-        SimTestHelpers.Burners(sim, 4, 52, 4);
+        SimTestHelpers.Burners(sim, 4, 78, 6);
         (BuildingType Type, int X, int Z, int Recipe)[] placements =
         {
-            (BuildingType.Fabricator, 8, 14, 0),
-            (BuildingType.Fabricator, 13, 14, 1),
-            (BuildingType.Fabricator, 18, 14, 2),
-            (BuildingType.Fabricator, 23, 14, 3),
-            (BuildingType.Fabricator, 28, 14, 4),
-            (BuildingType.ElectronicsWorks, 33, 14, 0),
-            (BuildingType.ElectronicsWorks, 33, 19, 1),
-            (BuildingType.Kiln, 38, 14, 2),
-            (BuildingType.AssemblyPlant, 8, 24, 0),
-            (BuildingType.AssemblyPlant, 15, 24, 1),
-            (BuildingType.AssemblyPlant, 22, 24, 2),
-            (BuildingType.Shipyard, 8, 34, 0),
-            (BuildingType.Shipyard, 17, 34, 1),
-            (BuildingType.WaterPump, 44, 24, 0),
-            (BuildingType.Warehouse, 30, 24, 0),
-            (BuildingType.Warehouse, 34, 24, 0),
+            (BuildingType.Fabricator, 32, 14, 0),
+            (BuildingType.Fabricator, 40, 14, 1),
+            (BuildingType.Fabricator, 48, 14, 2),
+            (BuildingType.Fabricator, 56, 14, 3),
+            (BuildingType.Fabricator, 64, 14, 4),
+            (BuildingType.ElectronicsWorks, 72, 14, 0),
+            (BuildingType.ElectronicsWorks, 48, 24, 1),
+            (BuildingType.Kiln, 56, 24, 2),
+            (BuildingType.AssemblyPlant, 34, 34, 0),
+            (BuildingType.AssemblyPlant, 46, 34, 1),
+            (BuildingType.AssemblyPlant, 58, 34, 2),
+            (BuildingType.Shipyard, 40, 46, 0),
+            (BuildingType.Shipyard, 54, 46, 1),
+            (BuildingType.WaterPump, 70, 32, 0),
+            (BuildingType.Warehouse, 32, 24, 0),
             (BuildingType.Warehouse, 38, 24, 0),
-            (BuildingType.Warehouse, 30, 28, 0),
-            (BuildingType.Warehouse, 34, 28, 0)
+            (BuildingType.Warehouse, 66, 24, 0),
+            (BuildingType.Warehouse, 72, 24, 0),
+            (BuildingType.Warehouse, 78, 24, 0)
         };
         foreach ((BuildingType type, int x, int z, int recipe) in placements)
         {
@@ -99,11 +99,7 @@ public class PartsTests
                 SimTestHelpers.Order(sim, building, recipe);
             }
         }
-        // Small Hubs from the HQ along the open ground between the rows.
-        foreach ((int x, int z) in new[] { (47, 10), (37, 10), (27, 10), (17, 10), (30, 21), (30, 32), (20, 32), (12, 32), (47, 20) })
-        {
-            sim.Debug.PlaceBuilding(BuildingType.SmallHub, x, z, Facing.North);
-        }
+        // The HQ's coverage reaches every one of them.
         Assert.All(SimTestHelpers.Placed(sim).Where(b => !b.Def.IsHub), b => Assert.True(b.Online, $"{b.Type} at ({b.AnchorX}, {b.AnchorZ}) is offline"));
 
         double seconds = 0;

@@ -7,14 +7,18 @@ public class PlacementTests
     private const int X = SimTestHelpers.ClearX;
     private const int Z = SimTestHelpers.ClearZ;
 
+    // A Shipyard facing East (20 x 12) fits at the test map's north-west corner.
+    private const int ShipX = 0;
+    private const int ShipZ = 0;
+
     [Theory]
-    [InlineData(BuildingType.Mine, Facing.North, 4, 4)]
-    [InlineData(BuildingType.LumberCamp, Facing.East, 4, 4)]
-    [InlineData(BuildingType.Smelter, Facing.West, 4, 4)]
-    [InlineData(BuildingType.Refinery, Facing.North, 2, 3)]
-    [InlineData(BuildingType.Refinery, Facing.East, 3, 2)]
-    [InlineData(BuildingType.Refinery, Facing.South, 2, 3)]
-    [InlineData(BuildingType.Refinery, Facing.West, 3, 2)]
+    [InlineData(BuildingType.Mine, Facing.North, 6, 6)]
+    [InlineData(BuildingType.LumberCamp, Facing.East, 6, 6)]
+    [InlineData(BuildingType.Smelter, Facing.West, 8, 8)]
+    [InlineData(BuildingType.Shipyard, Facing.North, 12, 20)]
+    [InlineData(BuildingType.Shipyard, Facing.East, 20, 12)]
+    [InlineData(BuildingType.Shipyard, Facing.South, 12, 20)]
+    [InlineData(BuildingType.Shipyard, Facing.West, 20, 12)]
     public void Footprint_SwapsWidthAndDepthForEastAndWest(BuildingType type, Facing facing, int width, int depth)
     {
         Assert.Equal((width, depth), BuildingDefs.For(type).Footprint(facing));
@@ -50,8 +54,8 @@ public class PlacementTests
         var sim = new Simulation();
         Assert.False(sim.CanPlace(BuildingType.Silo, 40, 36, Facing.North));
 
-        // A Warehouse at (38, 34) covers fine (40, 36), the Ore field's corner.
-        Assert.False(sim.CanPlace(BuildingType.Warehouse, 38, 34, Facing.North));
+        // A Warehouse at (35, 31) covers fine (40, 36), the Ore field's corner.
+        Assert.False(sim.CanPlace(BuildingType.Warehouse, 35, 31, Facing.North));
     }
 
     [Fact]
@@ -60,7 +64,7 @@ public class PlacementTests
         var sim = new Simulation();
         sim.Debug.PlaceBuilding(BuildingType.Warehouse, X, Z, Facing.North);
         Assert.False(sim.CanPlace(BuildingType.Silo, X + 2, Z + 2, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.Silo, X + 3, Z, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.Silo, X + 6, Z, Facing.North));
     }
 
     [Fact]
@@ -68,26 +72,28 @@ public class PlacementTests
     {
         var sim = new Simulation();
         Assert.False(sim.CanPlace(BuildingType.Silo, -1, 10, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.Warehouse, 62, 62, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.Warehouse, 61, 61, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.Warehouse, 59, 16, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.Warehouse, 58, 16, Facing.North));
     }
 
     [Fact]
     public void CanPlace_ChecksTheRotatedFootprint()
     {
         var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
 
-        // The pond starts at fine x 36 (z 20..27). A Refinery anchored at (34, 22) fits
-        // facing North (x 34..35) but reaches the water facing East (x 34..36).
-        Assert.True(sim.CanPlace(BuildingType.Refinery, 34, 22, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.Refinery, 34, 22, Facing.East));
+        // Water at fine x 20..23, z 4..7. A Shipyard anchored at (8, 0) fits facing North
+        // (x 8..19, z 0..19) but reaches the water facing East (x 8..27, z 0..11).
+        sim.Debug.SetTerrain(5, 1, TerrainType.ShallowWater);
+        Assert.True(sim.CanPlace(BuildingType.Shipyard, 8, 0, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.Shipyard, 8, 0, Facing.East));
     }
 
     [Fact]
     public void ExtractorWithNoFieldInRange_IsPlaceable()
     {
         var sim = new Simulation();
-        Assert.Empty(sim.FieldsInRange(BuildingDefs.For(BuildingType.Mine).Center(X, Z, Facing.North), 6f, ResourceType.IronOre));
+        Assert.Empty(sim.FieldsInRange(BuildingDefs.For(BuildingType.Mine).Center(X, Z, Facing.North), 7f, ResourceType.IronOre));
         sim.Debug.PlaceBuilding(BuildingType.Mine, X, Z, Facing.North);
     }
 
@@ -95,30 +101,30 @@ public class PlacementTests
     public void TryPlaceBuilding_OccupiesEveryFootprintCell()
     {
         var sim = new Simulation();
-        sim.Debug.PlaceBuilding(BuildingType.Refinery, X, Z, Facing.East);
+        sim.Debug.PlaceBuilding(BuildingType.Shipyard, ShipX, ShipZ, Facing.East);
 
-        for (int x = X; x < X + 3; x++)
+        for (int x = ShipX; x < ShipX + 20; x++)
         {
-            for (int z = Z; z < Z + 2; z++)
+            for (int z = ShipZ; z < ShipZ + 12; z++)
             {
                 Assert.False(sim.IsWalkable(x, z));
             }
         }
 
-        Assert.True(sim.IsWalkable(X + 3, Z));
-        Assert.True(sim.IsWalkable(X, Z + 2));
+        Assert.True(sim.IsWalkable(ShipX + 20, ShipZ));
+        Assert.True(sim.IsWalkable(ShipX, ShipZ + 12));
     }
 
     [Fact]
     public void Building_DerivesItsSizeAndCenterFromAnchorAndFacing()
     {
         var sim = new Simulation();
-        sim.Debug.PlaceBuilding(BuildingType.Refinery, X, Z, Facing.East);
+        sim.Debug.PlaceBuilding(BuildingType.Shipyard, ShipX, ShipZ, Facing.East);
         Building building = Assert.Single(SimTestHelpers.Placed(sim));
 
-        Assert.Equal(3, building.Width);
-        Assert.Equal(2, building.Depth);
-        Assert.Equal(new Vector3(X + 1.5f, 0f, Z + 1f), building.Position);
+        Assert.Equal(20, building.Width);
+        Assert.Equal(12, building.Depth);
+        Assert.Equal(new Vector3(ShipX + 10f, 0f, ShipZ + 6f), building.Position);
     }
 
     [Fact]
@@ -129,28 +135,30 @@ public class PlacementTests
         Assert.Empty(SimTestHelpers.Placed(sim));
     }
 
-    // The player stands in fine cell (32, 32) for these tests.
+    // The player stands in fine cell (32, 32) of the empty map for these tests.
     [Theory]
-    [InlineData(31, 31)]
-    [InlineData(32, 32)]
     [InlineData(30, 30)]
-    [InlineData(30, 31)]
+    [InlineData(32, 32)]
+    [InlineData(27, 27)]
+    [InlineData(27, 30)]
     public void CanPlace_RejectsAFootprintContainingThePlayer(int anchorX, int anchorZ)
     {
-        // A 3x3 Warehouse: centered on the player, and with the player on a corner or an edge.
+        // A 6x6 Warehouse: around the player, and with the player on a corner or an edge.
         var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
         sim.Debug.TeleportPlayer(32.5f, 32.5f);
         Assert.False(sim.CanPlace(BuildingType.Warehouse, anchorX, anchorZ, Facing.North));
     }
 
     [Theory]
-    [InlineData(33, 31)]
-    [InlineData(29, 31)]
-    [InlineData(31, 33)]
-    [InlineData(31, 29)]
+    [InlineData(33, 30)]
+    [InlineData(26, 30)]
+    [InlineData(30, 33)]
+    [InlineData(30, 26)]
     public void CanPlace_AllowsAFootprintRightNextToThePlayer(int anchorX, int anchorZ)
     {
         var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
         sim.Debug.TeleportPlayer(32.5f, 32.5f);
         Assert.True(sim.CanPlace(BuildingType.Warehouse, anchorX, anchorZ, Facing.North));
     }
@@ -159,8 +167,9 @@ public class PlacementTests
     public void TryPlaceBuilding_OnThePlayer_FailsWithoutChangingState()
     {
         var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
         sim.Debug.TeleportPlayer(32.5f, 32.5f);
-        Assert.False(sim.TryPlaceBuilding(BuildingType.Warehouse, 31, 31, Facing.North));
+        Assert.False(sim.TryPlaceBuilding(BuildingType.Warehouse, 30, 30, Facing.North));
         Assert.Empty(SimTestHelpers.Placed(sim));
         Assert.True(sim.IsWalkable(32, 32));
     }
@@ -170,8 +179,9 @@ public class PlacementTests
     {
         // At exactly (32, 32) the player is in cell (32, 32), not (31, 31).
         var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
         sim.Debug.TeleportPlayer(32f, 32f);
-        Assert.True(sim.CanPlace(BuildingType.Warehouse, 29, 29, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.Warehouse, 26, 26, Facing.North));
         Assert.False(sim.CanPlace(BuildingType.Warehouse, 32, 32, Facing.North));
     }
 
@@ -179,6 +189,7 @@ public class PlacementTests
     public void DebugPlaceBuilding_OnThePlayer_Throws()
     {
         var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
         sim.Debug.TeleportPlayer(32.5f, 32.5f);
         Assert.Throws<System.InvalidOperationException>(
             () => sim.Debug.PlaceBuilding(BuildingType.Silo, 32, 32, Facing.North));

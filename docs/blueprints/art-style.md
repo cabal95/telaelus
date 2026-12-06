@@ -203,6 +203,15 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   Mill, Pumping Station, Sand Dredge, Deep Well, Steel Mill, Electric Furnace, Cement Kiln, and
   Tile Kiln), and the dropped Aluminum Smelter and Air Separator, are no longer exported; their
   descriptions below stay as the parts the level models are built from.
+- **Standard sizes** (buildings.md): buildings stand on 6 x 6, 8 x 8, or 10 x 10 footprints, with
+  the HQ (10 x 16), the Shipyard (12 x 20), and the Small Hub and Relay (4 x 4) their own sizes.
+  Most models are drawn at an older, smaller size and scaled up when generated (`SIZES` and
+  `sized` in `building_gen.py`): one uniform scale, the smaller of the width and depth ratios, so
+  a model keeps its proportions and grows taller with its footprint. Where the shape changes (a
+  long building on a square footprint) the model stands on a stone ground pad that fills the
+  footprint as its yard. The sizes the descriptions below give are the authored ones. The Water
+  Wheel is drawn at 6 x 6: the wheel over the center strip's channel, stone banks either side, a
+  gear house with a power pole on one bank, a shed and crates on the other, and a plank footbridge.
 - The tier-1 refining buildings are bigger than the tier-0 start and mostly long: Steel Mill (4 x
   6, a brick hall with a tipped converter and chimney at the back, a casting bay, billets at the
   front), Electrolyzer (4 x 5, two rows of cells, a rectifier house, an oxygen and a hydrogen tank

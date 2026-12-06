@@ -74,7 +74,7 @@
 
     { "comment": "Far to screen right: the camera stops at the map's edge (no fog: the whole map).", "drag": { "button": "right", "from": [1200, 400], "to": [40, 400] } },
     { "drag": { "button": "right", "from": [1200, 400], "to": [40, 400] } },
-    { "expect": "camera.target[0]", "lte": 64 },
+    { "expect": "camera.target[0]", "lte": 96 },
     { "expect": "camera.target[1]", "gte": 0 },
     { "screenshot": "edge" },
     { "comment": "The player is off screen now, so Space jumps the camera straight back.", "press": "Space" },

@@ -22,8 +22,8 @@ public class ProcessSpeedTests
     {
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
         sim.Debug.PlaceField(ResourceType.IronOre, 11, 4, 100f);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 49, 13, Facing.North, level);
-        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 53, 13, Facing.North);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 48, 13, Facing.North, level);
+        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 54, 13, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         return mine;
     }
@@ -116,13 +116,13 @@ public class ProcessSpeedTests
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         for (int i = 0; i < 4; i++)
         {
-            sim.Debug.PlaceBuilding(BuildingType.Refinery, 23 + 2 * i, 28, Facing.North);
+            sim.Debug.PlaceBuilding(BuildingType.Refinery, 26 + 8 * i, 34, Facing.North);
         }
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 23, 32, Facing.North, 2);
-        sim.Debug.PlaceBuilding(BuildingType.Mine, 27, 32, Facing.North, 2);
-        SimTestHelpers.Burners(sim, 3, 38, 36);
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 29, 31, Facing.North);
-        SimTestHelpers.Connect(sim, 29.5f, 31.5f);
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 30, 52, Facing.North, 2);
+        sim.Debug.PlaceBuilding(BuildingType.Mine, 36, 52, Facing.North, 2);
+        SimTestHelpers.Burners(sim, 3, 54, 52);
+        // A Small Hub among them, within the HQ's link.
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 44, 46, Facing.North);
         Complete(sim, ResearchProject.BetterMining1);
         SimTestHelpers.Ticks(sim, 1);
 

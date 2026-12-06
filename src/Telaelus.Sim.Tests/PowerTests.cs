@@ -11,7 +11,8 @@ public class PowerTests
 
     /// <summary>
     /// Five Refineries (25 each), two Drill Rigs (10 each), and three Burner Generators (35 each) on
-    /// Coal, around one Small Hub linked back to the HQ, all online: 145 against 105.
+    /// Coal, around one Small Hub (center (46, 48), 57.4 from the HQ's, inside its 66 link) linked to
+    /// the HQ, all online: 145 against 105.
     /// </summary>
     private static (Simulation Sim, Building[] Refineries, Building[] Rigs) PoweredBlock()
     {
@@ -20,16 +21,15 @@ public class PowerTests
         var refineries = new Building[5];
         for (int i = 0; i < 5; i++)
         {
-            refineries[i] = sim.Debug.PlaceBuilding(BuildingType.Refinery, 23 + 2 * i, 28, Facing.North);
+            refineries[i] = sim.Debug.PlaceBuilding(BuildingType.Refinery, 26 + 8 * i, 34, Facing.North);
         }
         Building[] rigs =
         {
-            sim.Debug.PlaceBuilding(BuildingType.Mine, 23, 32, Facing.North, 2),
-            sim.Debug.PlaceBuilding(BuildingType.Mine, 27, 32, Facing.North, 2)
+            sim.Debug.PlaceBuilding(BuildingType.Mine, 30, 52, Facing.North, 2),
+            sim.Debug.PlaceBuilding(BuildingType.Mine, 36, 52, Facing.North, 2)
         };
-        SimTestHelpers.Burners(sim, 3, 38, 36);
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 29, 31, Facing.North);
-        SimTestHelpers.Connect(sim, 29.5f, 31.5f);
+        SimTestHelpers.Burners(sim, 3, 54, 52);
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 44, 46, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         return (sim, refineries, rigs);
     }
@@ -69,7 +69,7 @@ public class PowerTests
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
         Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 40, Facing.North, 2);
-        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 24, 40, Facing.North);
+        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 26, 40, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(0f, sim.Capacity(CapacityType.Power).Supply);
@@ -191,8 +191,8 @@ public class PowerTests
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 5f);
         sim.Debug.PlaceField(ResourceType.IronOre, 11, 4, 100f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 49, 13, Facing.North, 2);
-        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 53, 13, Facing.North);
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 48, 13, Facing.North, 2);
+        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 54, 13, Facing.North);
         Assert.True(rig.Online);
 
         // Iron Ore takes 8 s at a level 1 extractor; at the Drill Rig's 175% that is 4.6 s a unit: 3 units in 14 s.
@@ -212,15 +212,17 @@ public class PowerTests
         }
         Assert.Equal(RiverShape.Straight, sim.RiverShapeAt(4, 5));
 
-        // Map cell (4, 5) is fine cells x 16..19, z 20..23. Facing North the wheel is 4 wide across X.
-        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 16, 20, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 16, 22, Facing.South));
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 16, 20, Facing.East));
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 15, 20, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 16, 23, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 40, 40, Facing.North));
+        // Map cell (4, 5) is fine cells x 16..19, z 20..23. Anchored at (15, 19) the wheel wraps it
+        // with a one-cell ring, its center strip (x 17..18) on the channel, facing across the flow.
+        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.South));
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.East));
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 16, 19, Facing.North));
+        // Map cell (4, 6), where the river ends, is not Straight; nor is dry land.
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 15, 23, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 39, 39, Facing.North));
 
-        Building wheel = sim.Debug.PlaceBuilding(BuildingType.WaterWheel, 16, 20, Facing.North);
+        Building wheel = sim.Debug.PlaceBuilding(BuildingType.WaterWheel, 15, 19, Facing.North);
         SimTestHelpers.Connect(sim, 18f, 21f);
         SimTestHelpers.Ticks(sim, 1);
         Assert.True(wheel.Online);

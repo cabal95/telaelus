@@ -25,7 +25,7 @@ public static class DemoTown
     private const float StartTimeOfDay = 0.95f;
 
     // How far from the spawn (in map cells) the world's own fields are cleared.
-    private const int ClearRadius = 12;
+    private const int ClearRadius = 18;
 
     // The square (in map cells from the spawn) the player walks to explore, and the walk's spacing.
     private const int ExploreRadius = 16;
@@ -34,74 +34,60 @@ public static class DemoTown
     /// <summary>Each field: its type and map cell relative to the spawn's.</summary>
     private static readonly (ResourceType Type, int Dx, int Dz)[] FieldLayout =
     {
-        (ResourceType.CopperOre, -8, -4),
-        (ResourceType.Coal, -8, 4),
-        (ResourceType.Wood, 7, -3),
-        (ResourceType.Wood, 7, -1),
-        (ResourceType.Wood, 7, 2),
-        (ResourceType.Stone, 7, 4),
-        (ResourceType.IronOre, 2, 8)
+        (ResourceType.CopperOre, -14, -6),
+        (ResourceType.Coal, -14, 4),
+        (ResourceType.Wood, 10, -3),
+        (ResourceType.Wood, 11, -2),
+        (ResourceType.Wood, 11, -1),
+        (ResourceType.Stone, 12, 3),
+        (ResourceType.IronOre, 1, 8)
     };
 
     private const float FieldAmount = 2000f;
 
     // Declared before BuildingLayout, which reads it: static fields initialize in order.
-    /// <summary>The map cell (relative to the spawn's) of the Mine the demo upgrades to a Drill Rig.</summary>
-    private static readonly (int Dx, int Dz) DrillRigCell = (1, 7);
+    /// <summary>The anchor (fine cells from the spawn cell's corner) of the Mine the demo upgrades to a Drill Rig.</summary>
+    private static readonly (int X, int Z) DrillRigAnchor = (0, 36);
 
     /// <summary>
-    /// Each building in placing order: its type, the map cell relative to the spawn's, the fine-cell
-    /// offset of its anchor inside that cell, and its facing.
+    /// Each building in placing order: its type, its anchor in fine cells from the spawn cell's
+    /// corner, and its facing. The HQ stands at x -3 to 6, z -17 to -2, its pad to the south, and
+    /// covers all of it, so one Small Hub is enough (on the way to the west Mines).
     /// </summary>
-    private static readonly (BuildingType Type, int Dx, int Dz, int Ox, int Oz, Facing Facing)[] BuildingLayout =
+    private static readonly (BuildingType Type, int X, int Z, Facing Facing)[] BuildingLayout =
     {
-        // The network first, so everything after it is placed online.
-        // West to the Iron Ore Mines.
-        (BuildingType.SmallHub, -3, -1, 2, 2, Facing.North),
-        (BuildingType.SmallHub, -6, -2, 3, 2, Facing.North),
-        (BuildingType.SmallHub, -8, -3, 2, 2, Facing.North),
-        // South-west to the Copper Ore and Coal Mines.
-        (BuildingType.SmallHub, -5, 1, 2, 0, Facing.North),
-        (BuildingType.SmallHub, -7, 3, 3, 0, Facing.North),
-        // South to the Smelters and the Drill Rig.
-        (BuildingType.SmallHub, -1, 1, 2, 2, Facing.North),
-        (BuildingType.SmallHub, -2, 3, 2, 2, Facing.North),
-        (BuildingType.SmallHub, 0, 5, 2, 2, Facing.North),
-        // East to the Lumber Camps, the Stone Mine, and the Charcoal Kiln.
-        (BuildingType.SmallHub, 4, -1, 0, 2, Facing.North),
-        (BuildingType.SmallHub, 5, -1, 2, 2, Facing.North),
-        (BuildingType.SmallHub, 5, 2, 2, 1, Facing.North),
+        (BuildingType.SmallHub, -32, -4, Facing.North),
         // Storage: room for the Smelters' Iron and Copper (the Cargo pool) for well over half an hour.
-        (BuildingType.Stockyard, 3, -3, 0, 0, Facing.North),
-        (BuildingType.Warehouse, 3, -1, 0, 0, Facing.North),
-        (BuildingType.Warehouse, 3, 1, 0, 0, Facing.North),
-        (BuildingType.Warehouse, -5, -1, 0, 0, Facing.North),
+        (BuildingType.Stockyard, 12, -20, Facing.North),
+        (BuildingType.Warehouse, 12, -12, Facing.North),
+        (BuildingType.Warehouse, 20, -12, Facing.North),
+        (BuildingType.Warehouse, -28, -16, Facing.North),
         // Mining, matched to what the town uses so the trucks never wait on full storage: the Drill
         // Rig's and a Mine's Iron Ore feed four Smelters, the Copper Ore Mine one, the Coal Mine and
         // the Charcoal Kiln fuel them and the generator, and the Lumber Camp feeds the Kiln.
-        (BuildingType.LumberCamp, 6, -2, 0, 0, Facing.North),
-        (BuildingType.Mine, -7, -3, 0, 0, Facing.North),
-        (BuildingType.Mine, -7, 4, 0, 0, Facing.North),
+        (BuildingType.LumberCamp, 36, -8, Facing.North),
+        (BuildingType.Mine, -52, -24, Facing.North),
+        (BuildingType.Mine, -52, 16, Facing.North),
         // Hauling.
-        (BuildingType.Depot, -4, -3, 0, 0, Facing.South),
+        (BuildingType.Depot, -16, -14, Facing.South),
         // Refining: the last Smelter makes Copper.
-        (BuildingType.Smelter, -5, 2, 0, 0, Facing.North),
-        (BuildingType.Smelter, -3, 2, 0, 0, Facing.North),
-        (BuildingType.Smelter, -1, 2, 0, 0, Facing.North),
-        (BuildingType.Smelter, -3, 4, 0, 0, Facing.North),
-        (BuildingType.Smelter, -1, 4, 0, 0, Facing.North),
-        (BuildingType.Kiln, 3, 2, 0, 0, Facing.North),
-        // Power, the Mine upgraded to a Drill Rig (DrillRigCell), and research.
-        (BuildingType.BurnerGenerator, 1, -5, 1, 0, Facing.North),
-        (BuildingType.Mine, DrillRigCell.Dx, DrillRigCell.Dz, 0, 0, Facing.North),
-        (BuildingType.Mine, DrillRigCell.Dx + 1, DrillRigCell.Dz, 0, 0, Facing.North),
-        (BuildingType.ResearchLab, -1, -6, 0, 0, Facing.North)
+        (BuildingType.Smelter, -44, 6, Facing.North),
+        (BuildingType.Smelter, -34, 6, Facing.North),
+        (BuildingType.Smelter, -24, 6, Facing.North),
+        (BuildingType.Smelter, -34, 18, Facing.North),
+        (BuildingType.Smelter, -24, 18, Facing.North),
+        (BuildingType.Kiln, 24, 2, Facing.North),
+        // Power, the Mine upgraded to a Drill Rig (DrillRigAnchor), and research.
+        (BuildingType.BurnerGenerator, 12, -28, Facing.North),
+        (BuildingType.Mine, DrillRigAnchor.X, DrillRigAnchor.Z, Facing.North),
+        (BuildingType.Mine, DrillRigAnchor.X + 6, DrillRigAnchor.Z, Facing.North),
+        (BuildingType.ResearchLab, -14, -30, Facing.North)
     };
 
     /// <summary>Each road line, as map cells relative to the spawn's (from and to, at the cell's corner).</summary>
     private static readonly (int FromDx, int FromDz, int ToDx, int ToDz)[] RoadLayout =
     {
-        (-9, 0, 6, 0)
+        (-12, 0, 8, 0)
     };
 
     /// <summary>The stockpile the town is left with once it is built (before the run).</summary>
@@ -167,15 +153,17 @@ public static class DemoTown
             sim.Debug.SetResearchProgress(project, def.Work);
         }
 
-        foreach ((BuildingType type, int dx, int dz, int ox, int oz, Facing facing) in BuildingLayout)
+        int originX = sx * Simulation.FineCellsPerMapCell;
+        int originZ = sz * Simulation.FineCellsPerMapCell;
+        foreach ((BuildingType type, int x, int z, Facing facing) in BuildingLayout)
         {
-            Place(sim, type, (sx + dx) * Simulation.FineCellsPerMapCell + ox, (sz + dz) * Simulation.FineCellsPerMapCell + oz, facing);
+            Place(sim, type, originX + x, originZ + z, facing);
         }
 
         // The Mine on the Iron Ore goes up to a Drill Rig in place, its price paid as a player's would be.
         Building drillRig = sim.Buildings.First(b => b.Type == BuildingType.Mine
-            && b.AnchorX == (sx + DrillRigCell.Dx) * Simulation.FineCellsPerMapCell
-            && b.AnchorZ == (sz + DrillRigCell.Dz) * Simulation.FineCellsPerMapCell);
+            && b.AnchorX == originX + DrillRigAnchor.X
+            && b.AnchorZ == originZ + DrillRigAnchor.Z);
         Pay(sim, sim.UpgradePrice(drillRig));
         if (!sim.TryUpgrade(drillRig.Id))
         {

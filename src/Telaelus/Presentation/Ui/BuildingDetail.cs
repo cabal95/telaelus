@@ -671,7 +671,7 @@ public partial class BuildingDetail : Dialog
         RefreshRenewables(building);
         RefreshRecipePickers(building);
         _rows.Set("Links", def.IsHub ? _sim.LinkedHubs(building).Count.ToString() : null);
-        _rows.Set("Reach", def.IsHub ? $"covers {def.CoverageRadius:0}, links {def.LinkRadius:0}" : null);
+        _rows.Set("Reach", def.IsHub ? $"covers {def.CoverageRadius:0.#}, links {def.LinkRadius:0.#}" : null);
 
         float progress = 0f;
         if (def.IsExtractor)

@@ -4,7 +4,7 @@ public class BuildingControlTests
 {
     // A Mine anchored here works Ore (10, 9) on the test map (see ExtractorTests).
     private const int NearOreX = 44;
-    private const int NearOreZ = 34;
+    private const int NearOreZ = 33;
 
     [Fact]
     public void SwitchedOffExtractor_StopsAndStartsItsUnitOver()
@@ -59,10 +59,10 @@ public class BuildingControlTests
         var sim = new Simulation();
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
         Building idleMine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ);
-        Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, 20, 28, Facing.North);
+        Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, 12, 24, Facing.North);
         SimTestHelpers.Order(sim, refinery);
         // Somewhere to store the Kerosene, or the Refinery would wait for room instead.
-        Building tanks = sim.Debug.PlaceBuilding(BuildingType.TankFarm, 33, 28, Facing.North);
+        Building tanks = sim.Debug.PlaceBuilding(BuildingType.TankFarm, 2, 24, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         Assert.True(tanks.Online);
 
@@ -72,12 +72,12 @@ public class BuildingControlTests
 
         // A Burner Generator with Coal powers it, but it has no Water yet.
         sim.Debug.SeedStockpile(ResourceType.Coal, 5f);
-        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 20, 32, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 2, 30, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Water"), sim.BuildingStatusOf(refinery));
 
         // A Water Pump by the pond cools it; then it waits for its Crude Oil.
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, SimTestHelpers.PondPumpX, SimTestHelpers.PondPumpZ, Facing.East);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, SimTestHelpers.PondPumpX, SimTestHelpers.PondPumpZ, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Waiting for Crude Oil"), sim.BuildingStatusOf(refinery));
 
@@ -134,7 +134,7 @@ public class BuildingControlTests
         var sim = new Simulation();
         ResourceField ore = SimTestHelpers.FieldAtMapCell(sim, 10, 9);
         Building first = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
-        Building second = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 40, 32);
+        Building second = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 38, 30);
         sim.Debug.PlaceBuilding(BuildingType.Smelter, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North);
         Assert.Empty(sim.ExtractorsWorking(ore));
 
@@ -149,10 +149,10 @@ public class BuildingControlTests
     public void BuildingAt_FindsTheBuildingCoveringACell()
     {
         var sim = new Simulation();
-        Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.East);
+        Building shipyard = sim.Debug.PlaceBuilding(BuildingType.Shipyard, 0, 0, Facing.East);
 
-        // Facing East, the 2 x 3 Refinery covers 3 x 2 cells.
-        Assert.Same(refinery, sim.BuildingAt(SimTestHelpers.ClearX + 2, SimTestHelpers.ClearZ + 1));
-        Assert.Null(sim.BuildingAt(SimTestHelpers.ClearX + 3, SimTestHelpers.ClearZ));
+        // Facing East, the 12 x 20 Shipyard covers 20 x 12 cells.
+        Assert.Same(shipyard, sim.BuildingAt(19, 11));
+        Assert.Null(sim.BuildingAt(20, 0));
     }
 }
