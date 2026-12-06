@@ -356,6 +356,9 @@ Newest last. One line each; open the file for the full spec.
 - **2612051800-planet-daylight** - Makes the hours of daylight a planet rule (`DayCycle` on
   `PlanetDef`) and gives the starter planet 14 hours of light: first light at 5:00, full sun
   6:30 to 17:30, dark at 19:00.
+- **2612051826-buffer-rules** - Takes the output buffer off every processor (a full storage stops
+  new cycles at once) and sends a collector's Material Transfer resources straight to storage;
+  completing a transfer, or loading a save, empties those buffers into storage past the limits.
 
 ## Adding a changeset
 

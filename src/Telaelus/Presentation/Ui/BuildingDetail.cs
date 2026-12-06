@@ -1313,13 +1313,13 @@ public partial class BuildingDetail : Dialog
     }
 
     /// <summary>
-    /// The buffer row: the output buffer of an extractor ("Iron Ore 12, Coal 3 / 20") or a processor
-    /// ("Iron 4 / 10"), or null for a building without one.
+    /// The buffer row: a collector's output buffer ("Iron Ore 12, Coal 3 / 20"), or null for a
+    /// building without one or a collector whose every yield goes straight to storage.
     /// </summary>
     private string? BufferText(Building building)
     {
         BuildingDef def = building.Def;
-        if (def.OutputBuffer <= 0f)
+        if (!_sim.UsesBuffer(building))
         {
             return null;
         }

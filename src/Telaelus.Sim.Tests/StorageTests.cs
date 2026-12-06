@@ -135,7 +135,7 @@ public class StorageTests
     }
 
     [Fact]
-    public void AnOnlineProcessor_FillsItsBufferWhenStorageIsFull_ThenStops()
+    public void AProcessor_WithItsOutputStorageFull_TakesNoInputs_AndSaysSo()
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Iron, 150f);
@@ -145,47 +145,40 @@ public class StorageTests
         SimTestHelpers.Order(sim, smelter);
         SimTestHelpers.Connect(sim, 21f, 21f);
 
-        // Ten 16 s cycles fill its 10-unit output buffer; then it stops.
         SimTestHelpers.Seconds(sim, 200.0);
 
-        Assert.Equal(10f, smelter.Output[ResourceType.Iron]);
-        Assert.Equal(5f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
+        Assert.Empty(smelter.Output);
+        Assert.Equal(15f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
+        Assert.Equal(150f, SimTestHelpers.Stock(sim, ResourceType.Iron));
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Storage full: Iron"), sim.BuildingStatusOf(smelter));
     }
 
     [Fact]
-    public void AnOnlineProcessorsBuffer_DrainsIntoStorage_WhenRoomAppears()
+    public void AFinishedCycle_WaitsForRoom_ThenDelivers()
     {
         Simulation sim = EmptyMap();
-        sim.Debug.SeedStockpile(ResourceType.Iron, 150f);
+        sim.Debug.SeedStockpile(ResourceType.Iron, 149f);
         sim.Debug.SeedStockpile(ResourceType.IronOre, 1f);
         sim.Debug.SeedStockpile(ResourceType.Coal, 1f);
         Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 20, 20, Facing.North);
         SimTestHelpers.Order(sim, smelter);
         SimTestHelpers.Connect(sim, 21f, 21f);
+        SimTestHelpers.Seconds(sim, 1.0);
+        Assert.True(smelter.Crafting);
+
+        // Storage fills during the cycle, so the finished Iron has nowhere to go and waits.
+        sim.Debug.SeedStockpile(ResourceType.Iron, 1f);
         SimTestHelpers.Seconds(sim, 20.0);
-        Assert.Equal(1f, smelter.Output[ResourceType.Iron]);
+        Assert.True(smelter.Crafting);
+        Assert.Empty(smelter.Output);
+        Assert.Equal(150f, SimTestHelpers.Stock(sim, ResourceType.Iron));
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Storage full: Iron"), sim.BuildingStatusOf(smelter));
 
         sim.Debug.PlaceBuilding(BuildingType.Warehouse, 24, 20, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
 
-        Assert.Empty(smelter.Output);
+        Assert.False(smelter.Crafting);
         Assert.Equal(151f, SimTestHelpers.Stock(sim, ResourceType.Iron));
-    }
-
-    [Fact]
-    public void Returns_PassTheLimit()
-    {
-        Simulation sim = EmptyMap();
-        sim.Debug.SeedStockpile(ResourceType.Wood, 100f);
-        sim.Debug.SeedStockpile(ResourceType.Stone, 100f);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 20, Facing.North);
-
-        // The Mine costs 25 Wood and 15 Stone; half comes back even though Wood and Stone are full.
-        Assert.True(sim.TryDestroyBuilding(mine.Id));
-
-        Assert.Equal(113f, SimTestHelpers.Stock(sim, ResourceType.Wood));
-        Assert.Equal(108f, SimTestHelpers.Stock(sim, ResourceType.Stone));
     }
 
     [Fact]

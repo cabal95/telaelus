@@ -51,6 +51,8 @@ public class CapacityTests
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.CrudeOil, 5f);
         sim.Debug.SeedStockpile(ResourceType.Coal, 5f);
+        // Somewhere to store the Kerosene: a processor has no buffer to make it into.
+        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 28, 0, Facing.North);
         Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, 46, 8, Facing.North);
         SimTestHelpers.Order(sim, refinery);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 52, 12, Facing.North);
@@ -72,6 +74,7 @@ public class CapacityTests
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.CrudeOil, 10f);
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
+        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 28, 0, Facing.North);
         var refineries = new Building[5];
         for (int i = 0; i < 5; i++)
         {

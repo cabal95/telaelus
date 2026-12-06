@@ -335,7 +335,7 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Works toward the next unit at the collector's speed; a whole unit waits until its buffer has room.</summary>
+    /// <summary>Works toward the next unit at the collector's speed; a whole unit waits until there is room for it.</summary>
     private void StepProducer(Building building, double dt)
     {
         if (OutputOf(building) is not ResourceType type)
@@ -348,13 +348,13 @@ public sealed partial class Simulation
         {
             return;
         }
-        if (!BufferHasRoom(building, 1f))
+        if (!UnitHasRoom(building, type, 1f))
         {
             building.Progress = unit;
             return;
         }
         building.Progress -= unit;
-        Put(building.Output, type, 1f);
+        PutUnit(building, type, 1f);
     }
 
     // ---- Eating providers (the Rock Crusher) --------------------------------

@@ -136,16 +136,48 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Moves what fits of an online processor's output buffer into storage.</summary>
-    private void DrainOutput(Building building)
+    /// <summary>
+    /// Whether a building's output buffer is in use: it holds something, or it may yield a resource
+    /// the network does not transfer. False for a building without a buffer, and for a collector
+    /// whose every yield (its fields in range, or its output choices) is transferred.
+    /// </summary>
+    public bool UsesBuffer(Building building)
     {
-        foreach (ResourceType type in new List<ResourceType>(building.Output.Keys))
+        if (building.Def.OutputBuffer <= 0f)
         {
-            float move = Math.Min(Held(building.Output, type), MathF.Floor(RoomFor(type) + RoomTolerance));
-            if (move > 0f)
+            return false;
+        }
+        if (building.OutputCount > 0f)
+        {
+            return true;
+        }
+        var yields = new HashSet<ResourceType>(OutputChoices(building));
+        if (building.Def.IsExtractor)
+        {
+            foreach (ResourceField field in FieldsInRange(building.Position, building.Def.WorkRadius, building.Def.Works))
             {
-                Put(building.Output, type, -move);
-                AddToStockpile(type, move);
+                yields.Add(field.Type);
+            }
+        }
+        return yields.Count == 0 || yields.Any(type => !Transfers(type));
+    }
+
+    /// <summary>
+    /// Moves every buffered unit that a building should no longer hold into storage, past limits:
+    /// all of a processor's (processors have no buffer), and a collector's units of the resources
+    /// the network transfers. Run when a project completes and when a save loads.
+    /// </summary>
+    private void SettleBuffers()
+    {
+        foreach (Building building in _buildings)
+        {
+            foreach (ResourceType type in new List<ResourceType>(building.Output.Keys))
+            {
+                if (!building.Def.IsCollector || Transfers(type))
+                {
+                    AddToStockpile(type, Held(building.Output, type));
+                    building.Output.Remove(type);
+                }
             }
         }
     }

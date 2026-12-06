@@ -176,8 +176,7 @@ public sealed partial class Simulation
         _researchProgress[project] = done;
         if (done >= work)
         {
-            _researched.Add(project);
-            ResearchedChanged();
+            CompleteResearch(project);
             ActiveResearch = null;
             Raise(new SimEvent(SimEventKind.ResearchComplete)
             {
@@ -186,33 +185,12 @@ public sealed partial class Simulation
         }
     }
 
-    /// <summary>Moves what fits of each online collector's transferred resources from its buffer into storage.</summary>
-    private void TransferFromCollectors()
+    /// <summary>Marks a project complete; collectors give up what they buffered of the resources it transfers.</summary>
+    private void CompleteResearch(ResearchProject project)
     {
-        if (_researched.Count == 0)
-        {
-            return;
-        }
-        foreach (Building building in _buildings)
-        {
-            if (!building.Enabled || !building.Online || !building.Def.IsCollector)
-            {
-                continue;
-            }
-            foreach (ResourceType type in new List<ResourceType>(building.Output.Keys))
-            {
-                if (!Transfers(type))
-                {
-                    continue;
-                }
-                float move = Math.Min(Held(building.Output, type), MathF.Floor(RoomFor(type) + RoomTolerance));
-                if (move > 0f)
-                {
-                    Put(building.Output, type, -move);
-                    AddToStockpile(type, move);
-                }
-            }
-        }
+        _researched.Add(project);
+        ResearchedChanged();
+        SettleBuffers();
     }
 
     private void ResetResearch()
@@ -230,8 +208,7 @@ public sealed partial class Simulation
         _researchProgress[project] = Math.Clamp(seconds, 0f, work);
         if (seconds >= work)
         {
-            _researched.Add(project);
-            ResearchedChanged();
+            CompleteResearch(project);
             _researchPaid.Add(project);
             if (ActiveResearch == project)
             {

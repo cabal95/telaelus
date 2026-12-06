@@ -61,7 +61,10 @@ public class BuildingControlTests
         Building idleMine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ);
         Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, 20, 28, Facing.North);
         SimTestHelpers.Order(sim, refinery);
+        // Somewhere to store the Kerosene, or the Refinery would wait for room instead.
+        Building tanks = sim.Debug.PlaceBuilding(BuildingType.TankFarm, 33, 28, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
+        Assert.True(tanks.Online);
 
         Assert.Equal(new BuildingStatus(BuildingState.Working, null), sim.BuildingStatusOf(mine));
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "No fields in range"), sim.BuildingStatusOf(idleMine));

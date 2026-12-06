@@ -570,9 +570,9 @@ public sealed partial class Simulation
         }
         if (building.Def.ProduceSeconds > 0f && !building.Def.IsDeep)
         {
-            return BufferHasRoom(building, 1f)
-                ? new BuildingStatus(BuildingState.Working, null)
-                : new BuildingStatus(BuildingState.Idle, "Full: waiting for pickup");
+            return OutputOf(building) is ResourceType made
+                ? UnitStatus(building, made, 1f)
+                : new BuildingStatus(BuildingState.Working, null);
         }
         if (building.Def.IsExtractor)
         {
@@ -584,17 +584,13 @@ public sealed partial class Simulation
             if (field is null)
             {
                 // A deep level with no live field works the site around it, if any.
-                if (DeepSiteAround(building) is not null)
+                if (DeepSiteAround(building) is not null && OutputOf(building) is ResourceType mined)
                 {
-                    return BufferHasRoom(building, 1f)
-                        ? new BuildingStatus(BuildingState.Working, null)
-                        : new BuildingStatus(BuildingState.Idle, "Full: waiting for pickup");
+                    return UnitStatus(building, mined, 1f);
                 }
                 return new BuildingStatus(BuildingState.Idle, "No fields in range");
             }
-            return BufferHasRoom(building, Mathf.Min(field.Amount, 1f))
-                ? new BuildingStatus(BuildingState.Working, null)
-                : new BuildingStatus(BuildingState.Idle, "Full: waiting for pickup");
+            return UnitStatus(building, field.Type, Mathf.Min(field.Amount, 1f));
         }
         if (building.Recipe is not Recipe recipe)
         {
@@ -613,7 +609,7 @@ public sealed partial class Simulation
             return new BuildingStatus(BuildingState.Idle, "Queue empty");
         }
         bool finished = building.Crafting && building.Progress >= recipe.CycleTime;
-        if ((finished || !building.Crafting) && !OutputsHaveRoom(building, recipe))
+        if ((finished || !building.Crafting) && !OutputsFit(recipe))
         {
             return new BuildingStatus(BuildingState.Idle, StorageFull(FirstOutputWithoutRoom(recipe) ?? recipe.Outputs[0].Type));
         }
@@ -950,7 +946,6 @@ public sealed partial class Simulation
             }
         }
         StepResearch(dt);
-        TransferFromCollectors();
     }
 
     private void StepExtractor(Building building, double dt)
@@ -973,16 +968,16 @@ public sealed partial class Simulation
         {
             return;
         }
-        if (!BufferHasRoom(building, Mathf.Min(field.Amount, 1f)))
+        if (!UnitHasRoom(building, field.Type, Mathf.Min(field.Amount, 1f)))
         {
-            // A whole unit waits at the field until the buffer has room for it.
+            // A whole unit waits at the field until there is room for it.
             building.Progress = perUnit;
             return;
         }
 
         building.Progress -= perUnit;
         ResourceType type = field.Type;
-        Put(building.Output, type, TakeFromField(field));
+        PutUnit(building, type, TakeFromField(field));
         if (field.Depleted)
         {
             building.CurrentField = null;
@@ -1014,7 +1009,6 @@ public sealed partial class Simulation
             building.BurnLeft = Math.Max(0f, building.BurnLeft - (float)dt);
             return;
         }
-        DrainOutput(building);
         FollowQueue(building);
         Recipe recipe = building.Recipe!;
         float speed = WorkSpeed(building);
@@ -1026,7 +1020,7 @@ public sealed partial class Simulation
                 building.BurnLeft = Math.Max(0f, building.BurnLeft - (float)dt);
                 return;
             }
-            if (speed <= 0f || !InputsAvailable(building, recipe) || !OutputsHaveRoom(building, recipe)
+            if (speed <= 0f || !InputsAvailable(building, recipe) || !OutputsFit(recipe)
                 || (building.Def.BurnsFuel && !HasFuel(building)))
             {
                 return;
@@ -1047,7 +1041,7 @@ public sealed partial class Simulation
         }
 
         // A finished cycle's output waits in the building until it fits somewhere.
-        if (building.Progress >= recipe.CycleTime && Deliver(building, recipe))
+        if (building.Progress >= recipe.CycleTime && Deliver(recipe))
         {
             building.Crafting = false;
             building.Progress = 0f;
@@ -1081,43 +1075,51 @@ public sealed partial class Simulation
         }
     }
 
-    private static float OutputTotal(Recipe recipe)
-    {
-        float total = 0f;
-        foreach (ResourceAmount output in recipe.Outputs)
-        {
-            total += output.Amount;
-        }
-        return total;
-    }
-
     private static bool BufferHasRoom(Building building, float amount)
     {
         return building.OutputCount + amount <= building.Def.OutputBuffer + RoomTolerance;
     }
 
-    /// <summary>Whether a cycle's outputs have somewhere to go: storage when online, else the output buffer.</summary>
-    private bool OutputsHaveRoom(Building building, Recipe recipe)
+    /// <summary>
+    /// Whether a collector's unit has somewhere to go: storage for a resource the network transfers,
+    /// else its output buffer (for hand collection and trucks).
+    /// </summary>
+    private bool UnitHasRoom(Building building, ResourceType type, float amount)
     {
-        return (building.Online && OutputsFit(recipe)) || BufferHasRoom(building, OutputTotal(recipe));
+        return Transfers(type) ? HasRoom(type, amount) : BufferHasRoom(building, amount);
     }
 
-    /// <summary>Puts a finished cycle's outputs into storage when online and they fit, else into the output buffer.</summary>
-    private bool Deliver(Building building, Recipe recipe)
+    /// <summary>Puts a collector's unit into storage when the network transfers its resource, else into its buffer.</summary>
+    private void PutUnit(Building building, ResourceType type, float amount)
     {
-        if (building.Online && OutputsFit(recipe))
+        if (Transfers(type))
         {
-            ProduceOutputs(recipe);
-            return true;
+            AddToStockpile(type, amount);
         }
-        if (!BufferHasRoom(building, OutputTotal(recipe)))
+        else
+        {
+            Put(building.Output, type, amount);
+        }
+    }
+
+    /// <summary>A collector's state when its next unit is ready: working, or waiting for room.</summary>
+    private BuildingStatus UnitStatus(Building building, ResourceType type, float amount)
+    {
+        if (UnitHasRoom(building, type, amount))
+        {
+            return new BuildingStatus(BuildingState.Working, null);
+        }
+        return new BuildingStatus(BuildingState.Idle, Transfers(type) ? StorageFull(type) : "Full: waiting for pickup");
+    }
+
+    /// <summary>Puts a finished cycle's outputs into storage when they fit; false (the cycle waits) when they do not.</summary>
+    private bool Deliver(Recipe recipe)
+    {
+        if (!OutputsFit(recipe))
         {
             return false;
         }
-        foreach (ResourceAmount output in recipe.Outputs)
-        {
-            Put(building.Output, output.Type, output.Amount);
-        }
+        ProduceOutputs(recipe);
         return true;
     }
 

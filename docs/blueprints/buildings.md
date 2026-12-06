@@ -27,7 +27,7 @@ ship from a Shipyard, which closes the on-planet loop.
   `StoresClass`, or Warehouse), the `CargoPool` it adds, whether it is `Permanent` (cannot be
   switched off or destroyed), whether it is `Buildable` (placed by the player; the world places
   the HQ), a hub's `CoverageRadius` and `LinkRadius` (`IsHub` when either is set), and the sizes of
-  its output buffer (`OutputBuffer`, units). It
+  a collector's output buffer (`OutputBuffer`, units; processors have none). It
   has a `Tier` (1 to 4, see Tiers below), the capacity it `Draws` and `Supplies`
   (maps from `CapacityType` to amount; `Draw(type)` and `Supply(type)` read 0 for a type not
   listed, and `IsProvider` when it supplies any), `BurnsFuel` (it burns fuel from storage), and
@@ -322,8 +322,8 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 |---|---|---|---|---|---|---|
 | Lumber Mill (Lumber Camp level 2) | 4 x 4 | 30 Wood, 20 Iron | 5 Power | +75% | Wood, radius 8 | 40 |
 | Drill Rig (Mine level 2) | 4 x 4 | 25 Wood, 20 Stone, 30 Iron | 10 Power | +75% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 8 | 40 |
-| Refinery | 2 x 3 | as above | 25 Power, 2 Water (its cooling) |  |  | 10 |
-| Glassworks | 3 x 6 | 40 Stone, 20 Wood | 2 Sand |  |  | 10 |
+| Refinery | 2 x 3 | as above | 25 Power, 2 Water (its cooling) |  |  |  |
+| Glassworks | 3 x 6 | 40 Stone, 20 Wood | 2 Sand |  |  |  |
 
 - Early power is small on purpose: Water Wheels and Burner Generators keep a starting base going,
   while the heavy makers (40 to 80 Power each) push a growing base toward the later power
@@ -505,7 +505,7 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 | Chemical Plant | 5 x 6 | 40 Steel, 20 Copper | 25 Power, 2 Water | Plastic: 2 Crude Oil, 10 s; Rubber: 1 Crude Oil, 1 Sulfur, 12 s; Carbon Fiber: 2 Plastic, 15 s |
 | Electric Smelter (Smelter level 3) | 4 x 4 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 60 Power | the Steel Mill's; Aluminum: 2 Bauxite, 20 s; Silicon: 1 Quartz, 1 Coal or Charcoal, 15 s; Titanium: 2 Titanium Ore, 20 s |
 
-- All six are tier 2 with an output buffer of 10. Steel is the gate:
+- All six are tier 2. Steel is the gate:
   the Steel Mill is built from Stone and Iron, the rest of the tier from Steel (the Electrolyzer
   from Iron and Copper).
 
@@ -523,8 +523,7 @@ Shipyard builds the Hull Section and Engine. A recipe may make more than one uni
 | Shipyard | 8 x 12 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 50 Power | Hull Section: 4 Hull Plate, 2 Steel Beam, 60 s; Engine: 2 Thruster Assembly, 2 Fuel Tank, 4 Machine Parts, 90 s |
 
 - Each tier is built from the one before: the tier 3 gateways from Steel and Copper (and Stone,
-  Glass), the Assembly Plant and Shipyard from tier 3 parts. All have an output buffer of 10 (the
-  Shipyard's 2).
+  Glass), the Assembly Plant and Shipyard from tier 3 parts.
 
 **Later tiers.** Every catalog item has a maker. The later tiers add recipes to buildings above,
 each listed after the ones in the tables:
@@ -538,7 +537,7 @@ each listed after the ones in the tables:
   Tile, 2 Composite Panel, 40 s; Life Support Unit: 2 Electric Motor, 2 Machine Parts, 2 Glass,
   45 s; Sensor Array: 1 Processor, 2 Magnet, 2 Glass, 40 s.
 
-And seven buildings, all processors (output buffer 10):
+And seven buildings, all processors:
 
 | Building | Footprint | Cost | Tier | Draws | Recipes (inputs to output, cycle) |
 |---|---|---|---|---|---|
@@ -589,7 +588,7 @@ And seven buildings, all processors (output buffer 10):
 |---|---|---|---|---|---|
 | Forester | 4 x 4 | 30 Wood, 20 Stone | 2; 2 Power, 5 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
 | Quarry | 3 x 3 | 40 Iron, 30 Wood | 2; 10 Power | BesideMountain | 1 Stone (or Limestone) every 6 s; buffer 40 |
-| Charcoal Kiln (Kiln level 1) | 4 x 4 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above; buffer 10 |
+| Charcoal Kiln (Kiln level 1) | 4 x 4 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
 | Rock Crusher | 3 x 3 | 30 Iron, 10 Steel, 20 Stone | 2; 15 Power | Standard | A Sand provider (Capacity, above) |
 | Deep Well (Oil Well level 3) | 4 x 4 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 3; 15 Power | Standard | Live Crude Oil in radius 3 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
 | Deep Mine (Mine level 3) | 4 x 4 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 30 Power | Standard | The Drill Rig's fields in radius 8 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
@@ -602,9 +601,10 @@ And seven buildings, all processors (output buffer 10):
   (`PlotWait`, 30 s at the same speed) and then plants again. Destroying the Forester removes its
   field. A Forester's field leaves no worked-out record.
 - **Collectors without a field** (`ProduceSeconds` above 0: the Quarry, Deep Well, and Deep Mine)
-  step their progress at their work speed and put one unit of their output (`OutputOf`) into their
-  buffer every `UnitSeconds`; a whole unit waits while the buffer is full ("Full: waiting for
-  pickup"), like an extractor. `OutputChoices` lists what one may yield, the default first: the
+  step their progress at their work speed and deliver one unit of their output (`OutputOf`) every
+  `UnitSeconds`, like an extractor: into storage when the network transfers it, else into their
+  buffer; a whole unit waits while there is no room ("Storage full: Stone" or "Full: waiting for
+  pickup"). `OutputChoices` lists what one may yield, the default first: the
   Quarry Stone, and Limestone too beside a Highlands mountain; a building over a worked-out cell
   that deposit; a building on a motherlode its yields (resources.md). `SetOutputChoice` picks one;
   it takes effect on the next unit, and what is in the buffer stays.
@@ -641,10 +641,19 @@ And seven buildings, all processors (output buffer 10):
 
 ### Buffers
 
-- Extractors (Mine, Lumber Camp, Oil Well) have a 20-unit output buffer (any mix of the types they
-  work). Processors (Smelter, Refinery) have a 10-unit output buffer. The HQ, hubs, and storage
-  buildings have none. Processors take their inputs straight from storage when a cycle starts.
+- Only collectors have an output buffer: the extractors (Mine, Lumber Camp, Oil Well; 20 units, any
+  mix of the types they work, 40 for most higher levels) and the collectors without a field (the
+  Quarry 40, Deep Well 20, Deep Mine 40). It keeps what hand collection and trucks take: units of a
+  resource the network does not transfer (before its Material Transfer project, and Titanium Ore,
+  Rare Earths, Uranium Ore, and Crystals always). A unit the network transfers goes straight into
+  storage (Production, below).
+- Processors, the HQ, hubs, and storage buildings have none. Processors take their inputs straight
+  from storage when a cycle starts and deliver into it.
 - `Building.Output` holds the amounts by type; a building keeps it when it goes offline or online.
+- **Settling** (`SettleBuffers`): when a project completes, and when a save loads, every building
+  gives up what it should no longer hold, into storage past the limits (as a return): a collector
+  its units of every resource the network transfers, online or offline, and a processor all of an
+  older save's buffered output.
 
 ### The HQ and the Silo
 
@@ -669,24 +678,24 @@ And seven buildings, all processors (output buffer 10):
 - An extractor works one field at a time: its current field, or if that is gone, the nearest
   non-depleted field of any type it works within its work area (distance from its footprint center
   to the field's square, at most the work radius). It works toward one unit of that field's type
-  (`Progress`, in seconds, reset when it takes up a new field), puts the unit into its **output
-  buffer** at the gather time over its speed (`Progress` grows at its speed and a unit takes the
-  gather time; collectors never deliver to storage themselves;
-  the player collects by hand, resources.md), and clears its current field when that
-  field depletes. When the buffer has no room for the unit, the unit waits at the field: progress
-  holds at the gather time and the unit is taken as soon as there is room. Several extractors may work the same field. With no
+  (`Progress`, in seconds, reset when it takes up a new field), delivers the unit at the gather time
+  over its speed (`Progress` grows at its speed and a unit takes the gather time), and clears its
+  current field when that field depletes. The unit goes into storage when the network transfers
+  its resource (`Transfers`, research.md), else into its **output buffer**, for the player's hands
+  (resources.md) and trucks. When there is no room for it (storage, or the buffer), the unit waits
+  at the field: progress holds at the gather time and the unit is taken as soon as there is room. Several extractors may work the same field. With no
   field in range, it idles, and it picks up a field as soon as one is in range.
 - A processor, like a collector, works only while **online**: offline it starts no cycle, a cycle
   it is running holds where it is (resuming once online), and only the unit already burning in a
   fire burns out. Online, when idle, it starts a cycle only when its inputs are in storage and its
-  outputs have somewhere to go, taking the inputs from storage. Outputs go into storage when they
-  fit (Cargo outputs together in the pool), else into its output buffer. A finished cycle with
-  nowhere to put its output waits (progress holds at the cycle time). Each tick its output buffer
-  drains into storage as far as room allows.
+  outputs fit in storage (Cargo outputs together in the pool), taking the inputs from storage. A
+  finished cycle delivers into storage; when its outputs no longer fit it waits (progress holds at
+  the cycle time) and delivers as soon as they do. So a processor whose output storage is full
+  takes nothing.
 - Storage buildings do no work each tick; they only raise limits while they stand.
 - Online buildings share the one storage. Moving raw resources from collectors to storage is the
-  player's hand work, then Depot trucks', until research lets online collectors drain their
-  buffers into storage (Material Transfer for Wood, Stone, Iron Ore, Copper Ore, and Coal; Advanced
+  player's hand work, then Depot trucks', until research lets online collectors deliver them into
+  storage themselves (Material Transfer for Wood, Stone, Iron Ore, Copper Ore, and Coal; Advanced
   Material Transfer for Crude Oil, Bauxite, Limestone, Quartz, and Sulfur; research.md). Titanium
   Ore, Rare Earths, Uranium Ore, and Crystals always come by hand or truck.
 
@@ -770,8 +779,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
 - `BuildingStatusOf(building)` gives a `BuildingStatus`: a state (`Working`, `Idle`, `Off`) and,
   when not working, a reason. Off reads "Switched off". An offline extractor is idle "Offline:
   outside the network" (a powered one reads "No Power: offline" first). An extractor works while it has a field
-  or one in range to take up and buffer room for its unit; with no field it is idle with "No fields
-  in range", and with a full buffer "Full: waiting for pickup". An offline processor is idle
+  or one in range to take up and room for its unit (storage for a transferred resource, else its
+  buffer); with no field it is idle with "No fields in range", with no storage room for a transferred
+  unit "Storage full: Wood", and with a full buffer "Full: waiting for pickup". An offline processor is idle
   "Offline: outside the network" (a powered one reads "No Power: offline" first). A processor whose
   outputs have nowhere to go, before a cycle or with a finished one waiting, is idle "Storage full:
   Iron"; otherwise it works during a cycle, else is idle "Waiting for" its missing inputs
@@ -781,8 +791,8 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   `CapacityType` order), and in a blackout of a type it draws "Blackout: Water" (checked first). A
   fuel burner with no fuel at hand is idle "Waiting for fuel"; an offline provider is idle
   "Offline: supplies nothing", and an eating provider with
-  nothing to eat "Waiting for Stone". A collector without a field works until its buffer is full
-  ("Full: waiting for pickup"); a Forester always reports Working. Storage
+  nothing to eat "Waiting for Stone". A collector without a field works until its unit has no room,
+  as an extractor; a Forester always reports Working. Storage
   buildings and hubs report Working (they do no work).
 - A permanent building (the HQ) cannot be switched off or destroyed: `SetBuildingEnabled` and
   `TryDestroyBuilding` return false for it.

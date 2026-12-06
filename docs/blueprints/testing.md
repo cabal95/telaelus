@@ -142,7 +142,8 @@ pausing it and stepping frame by frame.
 - `StorageTests`: every resource's storage class and amounts; the HQ's base; limits summing the
   HQ and storage buildings; a Silo's step following its resource; Cargo room as the free pool over
   the weight; hand-harvest, extractors, and processors stopping at the limit and resuming; a
-  finished cycle waiting for room; refunds passing the limit; destroying storage leaving stock
+  processor with its output storage full taking no inputs and buffering nothing ("Storage full:
+  Iron"); a finished cycle waiting for room and delivering when it appears; refunds passing the limit; destroying storage leaving stock
   over the limit; the HQ permanent, placed in every kind of world, and on clear ground with no
   field under it in generated worlds; every building cost but the Vault's fitting the HQ's base.
   `SimTestHelpers.Placed` lists the buildings other than the HQ and the hubs `Connect` placed, for
@@ -183,9 +184,13 @@ pausing it and stepping frame by frame.
   Material Transfer is complete, and never carrying Titanium Ore, Rare Earths, Uranium Ore, or
   Crystals; pausing keeping progress and the fee, resuming charging nothing;
   research speed at 0, 1, 2, 3, and 5 labs; one lab finishing Material Transfer in two game days;
-  two labs at 1.5x; no lab working leaving research waiting; Material Transfer draining an online
-  Mine but not an offline one nor a Drill Rig's Bauxite until Advanced Material Transfer;
-  transfer stopping when storage is full.
+  two labs at 1.5x; no lab working leaving research waiting; completing Material Transfer moving
+  every Mine's buffered Iron Ore into storage (the offline one's too), then new ore going straight to
+  storage while a Drill Rig's Bauxite buffers until Advanced Material Transfer; completing a
+  transfer emptying buffers past the storage limit and leaving Titanium Ore; with storage full a
+  transferred unit waiting at the field ("Storage full: Iron Ore") so spending is not refilled
+  from a buffer; a Mine still buffering Titanium Ore (and using its buffer) after every transfer;
+  a Mine on Iron Ore no longer using its buffer once Material Transfer completes.
 - `RoadTests`: the road line's L on the tile grid; tile costs on Grass and Mud and laying them;
   a line skipping paved tiles and stopping when Stone runs out; roads refused on water, Lava, a
   mountain, a field, a river channel, and a building; a building refused over a road; the player at
@@ -198,7 +203,8 @@ pausing it and stepping frame by frame.
   fuel, choices, trucks mid-trip, roads and bridges, research, the clock, Battery charge) surviving;
   a generated fog world round trip that keeps exploring the same; a switched-off extractor whose
   field was removed saving and loading with no current field, and a save naming a missing one
-  loading with none; an older save's input buffer and fuel slot going to storage; an older save's
+  loading with none; an older save's input buffer and fuel slot going to storage; an older save's buffered processor
+  output and transferred ore going to storage while its Titanium Ore stays buffered; an older save's
   2 x 2 Burner Generator growing to 4 x 4 around its center, or, with a building in the way,
   refunded in full and told on the next step; and the file
   format's round trip, a newer version refused (`Newer`), an older one (version 0) refused

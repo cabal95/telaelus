@@ -362,6 +362,8 @@ public sealed partial class Simulation
             GrowOrRefund(b);
         }
         RecomputeNetwork();
+        // An older save may hold what buffers no longer keep: processor output, transferred resources.
+        SettleBuffers();
         RoadVersion++;
         MapChanged?.Invoke();
     }

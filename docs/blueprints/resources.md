@@ -81,7 +81,9 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 - Every deposit has fields in some biome (world-generation.md), so each is discovered when a field
   of it is first seen. Bauxite, Quartz, Sulfur, and Titanium Ore have no HQ base (a Stockyard or
   Silo holds them) and the precious three none either (a Vault holds them), so until then their
-  collectors fill their buffers and wait.
+  collectors fill their buffers and wait (or, once Advanced Material Transfer covers Bauxite, Quartz,
+  and Sulfur, those hold
+  their next unit at the field).
 
 ### Resource fields
 
@@ -251,7 +253,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   (`InteractTarget`) is the nearest building within `HarvestRange` of the player (distance to its
   footprint) that has something to collect, unless a hand-harvestable field is nearer; a
   building wins a tie. While a building is the target there is no harvest target.
-- **Collect:** a building with units in its output buffer, online or offline (an offline
+- **Collect:** a collector with units in its output buffer, online or offline (an offline
   building makes nothing, but what it holds can still be carried in). One hold of
   `HandCollectSeconds` (0.5 s), whatever the buffer holds, moves every type into storage at once,
   each as far as storage has room (a type needs room for a unit, or for all of it when less is

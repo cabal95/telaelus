@@ -60,6 +60,28 @@ public class SaveTests
     }
 
     [Fact]
+    public void AnOlderSave_WithBufferedProcessorOutputAndTransferredOre_LoadsWithThemInStorage()
+    {
+        var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
+        sim.Debug.SetResearchProgress(ResearchProject.MaterialTransfer, ResearchDefs.For(ResearchProject.MaterialTransfer).Work);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 20, 20, Facing.North);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 8, Facing.North);
+        // What the old rules left behind: a processor's buffered output, and transferred ore in a buffer.
+        smelter.Output[ResourceType.Iron] = 4f;
+        mine.Output[ResourceType.IronOre] = 6f;
+        mine.Output[ResourceType.TitaniumOre] = 2f;
+
+        Simulation loaded = Simulation.FromSave(sim.Save());
+
+        Assert.Equal(4f, SimTestHelpers.Stock(loaded, ResourceType.Iron));
+        Assert.Equal(6f, SimTestHelpers.Stock(loaded, ResourceType.IronOre));
+        Building loadedMine = loaded.Buildings.First(b => b.Type == BuildingType.Mine);
+        Assert.Equal(2f, loadedMine.OutputCount);
+        Assert.Empty(loaded.Buildings.First(b => b.Type == BuildingType.Smelter).Output);
+    }
+
+    [Fact]
     public void ALoadedGame_ContinuesExactlyAsTheSavedOne()
     {
         Simulation sim = Busy();

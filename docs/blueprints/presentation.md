@@ -338,8 +338,10 @@ ui-style.md. There is no text HUD; the screen holds:
      (212 left)"), Recipe (processors: "1 Iron Ore to 1 Iron, 16 s"; "1 Glass, 12 s" with no
      inputs; an alternative input as all of them, "2 Iron + 1 Coal or Charcoal + 1 Limestone to 1
      Steel, 20 s"; "(next: Copper)" while a change waits for the running cycle; on a queueing
-     processor only while it has an order or a cycle), Buffer (an extractor's or processor's output
-     buffer, "Iron Ore 12 / 20", "Iron 4 / 10"), and a hub's Links (how many hubs it links to) and
+     processor only while it has an order or a cycle), Buffer (a collector's output buffer,
+     "Iron Ore 12 / 20"; hidden once it holds nothing and every resource the collector may yield,
+     from its fields in range or its output choices, goes straight to storage under Material
+     Transfer: `Simulation.UsesBuffer`), and a hub's Links (how many hubs it links to) and
      Reach ("covers 8, links 12").
   5. **Progress bar** toward the next unit or through the cycle, with no label: extractors,
      collectors, and processors (a queueing processor only while it has an order or a cycle).

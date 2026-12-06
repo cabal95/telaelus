@@ -108,11 +108,14 @@ because they will later gain prerequisites of their own.)
 
 ### Effects
 
-- **Transfer:** each tick, after research, every switched-on, online collector (`IsCollector`:
-  extractors, the Quarry, the Deep Well and Deep Mine) moves the resources a complete project
-  transfers (`Transfers(type)`) from its output buffer into storage, as far as room allows, at
-  once. Other resources in the buffer, and offline collectors' buffers, stay for trucks and hand
-  collection. Processors already deliver online and are not affected.
+- **Transfer:** a collector (`IsCollector`: extractors, the Quarry, the Deep Well and Deep Mine)
+  delivers each unit of a resource a complete project transfers (`Transfers(type)`) straight into
+  storage instead of its output buffer, and holds the unit at the field while storage has no room
+  (buildings.md). Collectors work only online, so only online ones deliver. Other resources still
+  go into the buffer, for trucks and hand collection. Processors deliver into storage anyway.
+- **On completion** a transfer project settles every collector's buffer, online or offline: all
+  it holds of the resources the project transfers moves into storage at once, past the limits
+  if it must (`SettleBuffers`, buildings.md).
 
 ### The Research Lab
 

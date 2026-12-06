@@ -145,7 +145,7 @@ public class ResearchTests
     }
 
     [Fact]
-    public void MaterialTransfer_DrainsAnOnlineMine_ButNotAnOfflineOne_NorBauxite()
+    public void MaterialTransfer_EmptiesEveryMinesIronOre_ThenOreGoesStraightToStorage_ButNotBauxite()
     {
         Simulation sim = Powered();
         // An online Mine on Iron Ore beside the HQ, an offline one far away, and an online Drill Rig on Bauxite.
@@ -161,27 +161,47 @@ public class ResearchTests
         Assert.True(rig.Online);
 
         SimTestHelpers.Seconds(sim, 40.0);
-        Assert.True(near.OutputCount >= 4f);
+        float buffered = near.OutputCount;
+        Assert.True(buffered >= 4f);
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
 
+        // Completing the project moves both Mines' Iron Ore into storage at once, the offline one's too.
         sim.Debug.SetResearchProgress(Basic, ResearchDefs.For(Basic).Work);
-        SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(0f, near.OutputCount);
-        Assert.True(SimTestHelpers.Stock(sim, ResourceType.IronOre) >= 4f);
+        Assert.Equal(0f, far.OutputCount);
+        Assert.Equal(buffered + 8f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
         Assert.True(sim.Transfers(ResourceType.IronOre));
         Assert.False(sim.Transfers(ResourceType.Bauxite));
 
+        // New Iron Ore goes straight to storage; Bauxite still waits in the Drill Rig for hands or trucks.
         SimTestHelpers.Seconds(sim, 40.0);
-        Assert.Equal(8f, far.OutputCount);
+        Assert.Equal(0f, near.OutputCount);
+        Assert.True(SimTestHelpers.Stock(sim, ResourceType.IronOre) >= buffered + 8f + 4f);
         Assert.True(rig.OutputCount >= 4f);
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Bauxite));
 
         // Bauxite keeps only in a Stockyard or Silo, not at the HQ.
         Assert.True(sim.Debug.PlaceBuilding(BuildingType.Stockyard, 52, 8, Facing.North).Online);
+        float bauxite = rig.OutputCount;
         sim.Debug.SetResearchProgress(Advanced, ResearchDefs.For(Advanced).Work);
-        SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(0f, rig.OutputCount);
-        Assert.Equal(8f, far.OutputCount);
+        Assert.Equal(bauxite, SimTestHelpers.Stock(sim, ResourceType.Bauxite));
+    }
+
+    [Fact]
+    public void CompletingATransfer_EmptiesBuffersPastTheStorageLimit()
+    {
+        Simulation sim = Powered();
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 8, Facing.North);
+        mine.Output[ResourceType.IronOre] = 20f;
+        mine.Output[ResourceType.TitaniumOre] = 3f;
+        float limit = sim.StorageLimit(ResourceType.IronOre);
+        sim.Debug.SeedStockpile(ResourceType.IronOre, limit);
+
+        sim.Debug.SetResearchProgress(Basic, ResearchDefs.For(Basic).Work);
+
+        Assert.Equal(limit + 20f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
+        Assert.Equal(3f, mine.Output[ResourceType.TitaniumOre]);
     }
 
     [Fact]
@@ -201,18 +221,56 @@ public class ResearchTests
     }
 
     [Fact]
-    public void Transfer_StopsWhenStorageIsFull()
+    public void WithStorageFull_ATransferredUnitWaitsAtTheField_AndSpendingIsNotRefilledFromABuffer()
     {
         Simulation sim = Powered();
         sim.Debug.PlaceField(ResourceType.IronOre, 12, 4, 400f);
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
         sim.Debug.SetResearchProgress(Basic, ResearchDefs.For(Basic).Work);
-        float room = sim.RoomFor(ResourceType.IronOre);
-        sim.Debug.SeedStockpile(ResourceType.IronOre, room);
+        float limit = sim.StorageLimit(ResourceType.IronOre);
+        sim.Debug.SeedStockpile(ResourceType.IronOre, sim.RoomFor(ResourceType.IronOre));
 
         SimTestHelpers.Seconds(sim, 40.0);
 
-        Assert.Equal(0f, sim.RoomFor(ResourceType.IronOre), 3);
-        Assert.True(mine.OutputCount >= 4f);
+        Assert.Equal(limit, SimTestHelpers.Stock(sim, ResourceType.IronOre), 3);
+        Assert.Equal(0f, mine.OutputCount);
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Storage full: Iron Ore"), sim.BuildingStatusOf(mine));
+
+        // Spending 10 leaves the stock down: only the one unit waiting at the field comes in.
+        sim.Debug.SeedStockpile(ResourceType.IronOre, -10f);
+        SimTestHelpers.Ticks(sim, 1);
+        Assert.Equal(limit - 9f, SimTestHelpers.Stock(sim, ResourceType.IronOre), 3);
+    }
+
+    [Fact]
+    public void AMineOnTitaniumOre_StillBuffersIt_AfterEveryTransfer()
+    {
+        Simulation sim = Powered();
+        sim.Debug.SetResearchProgress(Basic, ResearchDefs.For(Basic).Work);
+        sim.Debug.SetResearchProgress(Advanced, ResearchDefs.For(Advanced).Work);
+        sim.Debug.PlaceField(ResourceType.TitaniumOre, 12, 4, 200f);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
+        Assert.True(sim.UsesBuffer(mine));
+
+        SimTestHelpers.Seconds(sim, 60.0);
+
+        Assert.True(mine.Output.TryGetValue(ResourceType.TitaniumOre, out float titanium) && titanium >= 4f);
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.TitaniumOre));
+    }
+
+    [Fact]
+    public void AMineWhoseFieldsAreAllTransferred_NoLongerUsesItsBuffer()
+    {
+        Simulation sim = Powered();
+        sim.Debug.PlaceField(ResourceType.IronOre, 12, 4, 200f);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
+        SimTestHelpers.Seconds(sim, 20.0);
+        Assert.True(mine.OutputCount > 0f);
+        Assert.True(sim.UsesBuffer(mine));
+
+        sim.Debug.SetResearchProgress(Basic, ResearchDefs.For(Basic).Work);
+
+        Assert.Equal(0f, mine.OutputCount);
+        Assert.False(sim.UsesBuffer(mine));
     }
 }

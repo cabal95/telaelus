@@ -233,7 +233,6 @@ public static class BuildingDefs
         new(ResourceType.Wood, 15f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        OutputBuffer = 10f,
         BurnsFuel = true
     };
     private static readonly BuildingDef Refinery = new("Refinery", 2, 3, new ResourceAmount[]
@@ -244,7 +243,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 25f,
@@ -257,7 +255,6 @@ public static class BuildingDefs
         new(ResourceType.Wood, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        OutputBuffer = 10f,
         BurnsFuel = true,
         Draws = new Dictionary<CapacityType, float>
         {
@@ -583,7 +580,6 @@ public static class BuildingDefs
         new(ResourceType.Wood, 10f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        OutputBuffer = 10f
     };
     private static readonly BuildingDef RockCrusher = new("Rock Crusher", 3, 3, new ResourceAmount[]
     {
@@ -678,7 +674,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 20f
@@ -691,7 +686,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 50f,
@@ -705,7 +699,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 20f
@@ -718,7 +711,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 25f,
@@ -735,7 +727,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 60f
@@ -749,7 +740,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 3,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 30f
@@ -763,7 +753,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 3,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 20f,
@@ -780,7 +769,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 3,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 30f
@@ -794,7 +782,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 4,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 40f
@@ -808,7 +795,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 4,
-        OutputBuffer = 2f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 50f
@@ -821,7 +807,6 @@ public static class BuildingDefs
         new(ResourceType.Stone, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        OutputBuffer = 10f,
     };
     private static readonly BuildingDef CementKiln = new("Cement Kiln", 4, 4, new ResourceAmount[]
     {
@@ -831,7 +816,6 @@ public static class BuildingDefs
         new(ResourceType.Lumber, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        OutputBuffer = 10f,
         BurnsFuel = true
     };
     private static readonly BuildingDef ConcreteMixer = new("Concrete Mixer", 3, 4, new ResourceAmount[]
@@ -841,7 +825,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 10f,
@@ -857,7 +840,6 @@ public static class BuildingDefs
     {
         Tier = 2,
         Placement = Placement.OnSaltFlat,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 15f,
@@ -872,7 +854,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 3,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 40f,
@@ -888,7 +869,6 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 4,
-        OutputBuffer = 10f,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 80f,
