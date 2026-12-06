@@ -353,6 +353,9 @@ Newest last. One line each; open the file for the full spec.
   build menu browse locked tiers, moves the Trainer to the main menu as Learn to Play, outlines
   completed research in green, gives road and bridge costs per tile, and draws the inventory's
   Pin toggle as a pin icon.
+- **2612051800-planet-daylight** - Makes the hours of daylight a planet rule (`DayCycle` on
+  `PlanetDef`) and gives the starter planet 14 hours of light: first light at 5:00, full sun
+  6:30 to 17:30, dark at 19:00.
 
 ## Adding a changeset
 

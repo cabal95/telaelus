@@ -567,7 +567,8 @@ And seven buildings, all processors (output buffer 10):
 | Fission Reactor | 6 x 8 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 4 | 400 Power | 8 Water | Burns Fuel Rods (`Fuels`), whenever switched on |
 
 - **The Solar Array** supplies 60 Power times `Simulation.Daylight` (simulation.md): 60 at midday,
-  none at night (its State reads "Idle: Night: supplies nothing"), about 37 over a day.
+  none at night (its State reads "Idle: Night: supplies nothing"), about 31 over a day on the
+  starter planet.
 - **Stored Power:** a Battery Bank holds `Charge` (Power-seconds, up to `StoreCapacity`) and moves at
   most `StoreRate` Power in or out. Each tick, once Power's supply and demand are summed
   (`StepStore`), a surplus charges the switched-on, online banks, emptiest first, and a shortage

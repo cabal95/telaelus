@@ -29,16 +29,38 @@ public class PowerStoreTests
         Assert.Equal(0.05f, sim.TimeOfDay, 3);
     }
 
+    // Hours of the clock as a time of day.
+    private static float At(float hours) => hours / 24f;
+
     [Theory]
-    [InlineData(0.0f, 0.0f)]
-    [InlineData(0.1f, 0.0f)]
-    [InlineData(0.2f, 0.5f)]
-    [InlineData(0.5f, 1.0f)]
-    [InlineData(0.8f, 0.5f)]
-    [InlineData(0.9f, 0.0f)]
-    public void Daylight_FollowsTheClock(float timeOfDay, float daylight)
+    [InlineData(0f, 0f)]
+    [InlineData(4.8f, 0f)]
+    [InlineData(5f, 0f)]
+    [InlineData(5.75f, 0.5f)]
+    [InlineData(6.5f, 1f)]
+    [InlineData(12f, 1f)]
+    [InlineData(17.5f, 1f)]
+    [InlineData(18.25f, 0.5f)]
+    [InlineData(19f, 0f)]
+    [InlineData(19.25f, 0f)]
+    public void TheStarterPlanet_HasFourteenHoursOfLight_FromFiveToNineteen(float hours, float daylight)
     {
-        Assert.Equal(daylight, Simulation.DaylightAt(timeOfDay), 3);
+        Simulation sim = EmptyMap();
+        sim.Debug.SetTimeOfDay(At(hours));
+        Assert.Equal(daylight, sim.Daylight, 3);
+    }
+
+    [Fact]
+    public void ADayCycle_CentersItsLightOnMidday()
+    {
+        var day = new DayCycle(LightHours: 10f, TwilightHours: 2f);
+        Assert.Equal(At(7f), day.Sunrise, 4);
+        Assert.Equal(At(17f), day.Sunset, 4);
+        Assert.Equal(0f, day.DaylightAt(At(6.9f)), 3);
+        Assert.Equal(0.5f, day.DaylightAt(At(8f)), 3);
+        Assert.Equal(1f, day.DaylightAt(At(9f)), 3);
+        Assert.Equal(0.25f, day.DaylightAt(At(16.5f)), 3);
+        Assert.Equal(0.5f, day.DaylightAt(1f + At(8f)), 3);
     }
 
     [Fact]
@@ -51,11 +73,15 @@ public class PowerStoreTests
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(60f, Power(sim).Supply, 3);
 
-        sim.Debug.SetTimeOfDay(0.8f);
+        sim.Debug.SetTimeOfDay(At(18.25f));
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(30f, Power(sim).Supply, 1);
+        Assert.Equal(30f, Power(sim).Supply, 0);
 
-        sim.Debug.SetTimeOfDay(0.9f);
+        sim.Debug.SetTimeOfDay(At(4.8f));
+        SimTestHelpers.Ticks(sim, 1);
+        Assert.Equal(0f, Power(sim).Supply);
+
+        sim.Debug.SetTimeOfDay(At(19.25f));
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(0f, Power(sim).Supply);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Night: supplies nothing"), sim.BuildingStatusOf(array));

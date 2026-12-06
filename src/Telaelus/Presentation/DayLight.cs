@@ -16,11 +16,11 @@ public static class DayLight
     private static readonly Color Moon = new(0.56f, 0.64f, 0.88f);
     private const float MoonEnergy = 0.76f;
 
-    public static void Apply(DirectionalLight3D light, float timeOfDay)
+    public static void Apply(DirectionalLight3D light, float timeOfDay, DayCycle day)
     {
-        float daylight = Simulation.DaylightAt(timeOfDay);
-        // How high the sun stands over the lit part of the day (0.15 to 0.85): 0 at the horizon, 1 at midday.
-        float along = Mathf.Clamp((timeOfDay - 0.15f) / 0.7f, 0f, 1f);
+        float daylight = day.DaylightAt(timeOfDay);
+        // How high the sun stands over the lit part of the day: 0 at the horizon, 1 at midday.
+        float along = Mathf.Clamp((timeOfDay - day.Sunrise) / (day.Sunset - day.Sunrise), 0f, 1f);
         float height = Mathf.Sin(Mathf.Pi * along);
         Color sunColor = LowSun.Lerp(Noon, Mathf.Clamp(height * 1.6f, 0f, 1f));
         light.LightColor = Moon.Lerp(sunColor, daylight);

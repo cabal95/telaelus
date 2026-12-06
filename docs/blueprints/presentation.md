@@ -138,7 +138,7 @@ ui-style.md. There is no text HUD; the screen holds:
   its amount alone (`TopBar.PinText`), in `Danger` when storage has no room for another unit and
   dim while it has no storage at all (`TopBar.PinColor`), with a tooltip of its name, amount, and
   limit ("Wood 45 / 100", `HudOverlay.StorageText`). Then the clock
-  (the `icons/sun` icon while there is daylight, else `icons/moon`, and the hour of a 24-hour day,
+  (the `icons/sun` icon while there is daylight, from first light to dark, else `icons/moon`, and the hour of a 24-hour day,
   "14:00"), then each capacity in `CapacityType` order (Power, Water, Sand), shown only once the
   network has any supply or demand of it (or, for Power, a Battery Bank): its icon (the
   `icons/power` bolt, or the Water or Sand item's icon) and demand over supply ("45 / 100", or
@@ -544,7 +544,9 @@ ui-style.md. There is no text HUD; the screen holds:
   shadows on) that never moves, so the hard shadows hold still. Each frame `DayLight.Apply` sets
   only its color and energy by the time of day: white at midday and warm (1, 0.74, 0.52) when the
   sun is low, energy 1, by day; a blue moonlight (0.56, 0.64, 0.88) at energy 0.76 by night;
-  blended by the daylight through dawn and dusk.
+  blended by the daylight through dawn and dusk. How low the sun is follows the planet's day
+  cycle (`DayLight.Apply(light, timeOfDay, day)`: its height over `Sunrise` to `Sunset`); the
+  menu's town uses the starter planet's.
 - **On the way out** `GameRoot._ExitTree` runs .NET's garbage collection and waits for pending
   finalizers, twice, so every leftover C# wrapper of a Godot object is finalized while the engine
   is whole. A wrapper finalized during Godot's own C# cleanup races it over the same object and

@@ -51,7 +51,7 @@ public partial class TownLife : Node3D
     {
         if (_sun is not null)
         {
-            DayLight.Apply(_sun, TimeOfDay);
+            DayLight.Apply(_sun, TimeOfDay, Telaelus.Sim.PlanetDefs.Starter.Day);
         }
     }
 }

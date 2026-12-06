@@ -51,9 +51,13 @@ and mirrors it onto nodes.
   research and the transfer from collectors; research.md), then trucks.
 - **The time of day** (`TimeOfDay`, 0 to 1 over `DayLength`, 600 s; 0 midnight, 0.5 midday)
   advances with the fixed tick, so peers agree on it, and wraps. A new or reset world starts at
-  `StartTimeOfDay` 0.3. `Daylight` (`DaylightAt(t)`) is 0 from 0.85 to 0.15, rises linearly
-  through dawn (0.15 to 0.25), is 1 from 0.25 to 0.75, and falls through dusk (0.75 to 0.85): six
-  minutes of full light, two of twilight, two of dark. The Solar Array reads it (buildings.md).
+  `StartTimeOfDay` 0.3 (7:12). `Daylight` (0 to 1) comes from the planet's day cycle
+  (`Planet.Day.DaylightAt(TimeOfDay)`; `Simulation.Planet` is the world's planet, or
+  `PlanetDefs.Starter` for the bounded test maps, which have none; world-generation.md). On the
+  starter planet it is 0 until first light at 5:00, rises linearly through dawn to 1 at 6:30, is 1
+  until 17:30, and falls through dusk to 0 at 19:00: 14 hours of light, about 4 minutes 35 s of
+  full light, 37.5 s of each twilight, and 4 minutes 10 s of dark in the 600 s day. The Solar
+  Array reads it (buildings.md).
 
 ### Saving and loading
 

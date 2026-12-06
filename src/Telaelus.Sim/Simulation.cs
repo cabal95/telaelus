@@ -66,29 +66,11 @@ public sealed partial class Simulation
     /// <summary>The time of day, 0 to 1 over <see cref="DayLength"/> (0 midnight, 0.5 midday).</summary>
     public float TimeOfDay { get; private set; } = StartTimeOfDay;
 
-    /// <summary>
-    /// The daylight, 0 to 1: dark from 0.85 to 0.15, rising through dawn (0.15 to 0.25), full from
-    /// 0.25 to 0.75, falling through dusk (0.75 to 0.85).
-    /// </summary>
-    public float Daylight => DaylightAt(TimeOfDay);
+    /// <summary>The world's planet; the bounded test maps, which have none, use the starter planet's rules.</summary>
+    public PlanetDef Planet => World.Planet ?? PlanetDefs.Starter;
 
-    public static float DaylightAt(float timeOfDay)
-    {
-        float t = timeOfDay - MathF.Floor(timeOfDay);
-        if (t < 0.15f || t >= 0.85f)
-        {
-            return 0f;
-        }
-        if (t < 0.25f)
-        {
-            return (t - 0.15f) / 0.1f;
-        }
-        if (t <= 0.75f)
-        {
-            return 1f;
-        }
-        return (0.85f - t) / 0.1f;
-    }
+    /// <summary>The daylight, 0 to 1, by the planet's day cycle.</summary>
+    public float Daylight => Planet.Day.DaylightAt(TimeOfDay);
 
     private int _nextBuildingId;
     private int _nextFieldId;

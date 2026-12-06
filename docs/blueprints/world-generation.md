@@ -64,8 +64,13 @@ Release (about 125 ms in Debug). Profiling shows no single hot spot: the time is
 and the nearest-site lookups, with the climate bands' 9,216-site sample about a fifth of building
 a generator.
 
-**Planet.** `PlanetDef` gives each biome a weight; a biome's share of the planet is its weight over
-the total. Part A has one planet, `PlanetDefs.Starter`:
+**Planet.** `PlanetDef` holds a planet's rules, which later planet types will vary: each biome's
+weight (a biome's share of the planet is its weight over the total), and its day, a `DayCycle`
+(`LightHours` from first light to dark, twilights included, centered on midday, and
+`TwilightHours` for each of dawn and dusk, through which the light rises or falls linearly; it
+gives `DaylightAt`, `Sunrise`, and `Sunset`; simulation.md). Part A has one planet,
+`PlanetDefs.Starter`, with 14 hours of light and twilights of 1.5 hours (first light 5:00, full
+sun 6:30 to 17:30, dark 19:00), and these weights:
 
 | Biome | Weight |
 |---|---|

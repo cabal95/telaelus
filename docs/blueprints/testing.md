@@ -234,8 +234,9 @@ pausing it and stepping frame by frame.
   recipes; a Smelter upgraded mid-cycle to a Steel Mill putting out its fire while the running
   cycle finishes; `DestroyRefund` half of the placing cost plus the upgrade price, rounded up; and
   a save round trip keeping `Level`, `Def`, `Paid`, and the recipes.
-- `PowerStoreTests`: the clock starting mid-morning, advancing, and wrapping; daylight through the
-  day; the Solar Array's supply by daylight and its night status; a Battery Bank charging at its
+- `PowerStoreTests`: the clock starting mid-morning, advancing, and wrapping; the starter planet's
+  14 hours of light (dark before 5:00 and after 19:00, half at 5:45 and 18:15, full 6:30 to
+  17:30); a `DayCycle` centered on midday; the Solar Array's supply by daylight and its night status; a Battery Bank charging at its
   rate up to its capacity, covering a shortage at Normal until it runs dry, giving at most its rate
   (a brownout past it), and off neither charging nor discharging; the Fission Reactor burning a
   Fuel Rod every 300 s for 400 Power and half that in a Water brownout; Fuel Rods only in the

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 namespace Telaelus.Sim;
 
 /// <summary>
-/// A planet's biome mix: each biome's weight sets its share of the planet's area
-/// (a biome's share is its weight over the sum of all weights).
+/// A planet's rules: its biome mix, where each biome's weight sets its share of the planet's area
+/// (a biome's share is its weight over the sum of all weights), and its day.
 /// </summary>
-public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> BiomeWeights)
+public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> BiomeWeights, DayCycle Day)
 {
     public float Share(BiomeType biome)
     {
@@ -32,5 +32,5 @@ public static class PlanetDefs
         [BiomeType.Swamp] = 8,
         [BiomeType.Tundra] = 6,
         [BiomeType.Volcanic] = 4
-    });
+    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f));
 }
