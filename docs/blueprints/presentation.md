@@ -439,7 +439,10 @@ ui-style.md. There is no text HUD; the screen holds:
   no truck there, an empty worked-out cell under the pointer ("Worked-out Crude Oil"). The ghost of
   a Forester snaps (`SnapAnchor`) to map cells. Field outlines and the hover outline fit a
   motherlode's 8 x 8. The ghost itself shows the facing (the model is
-  turned) and whether the spot is open and affordable (green or red).
+  turned). A pump's ghost (FacingWater) turns itself at each spot to the first facing, clockwise
+  from the player's, whose front faces water (`FacesWater`), keeping the player's where none does;
+  R steps to the next facing that faces water there (no change where only one does), or turns as
+  usual where none does (`GhostInfo.Facing`; `BuildController.Facing` stays the player's) and whether the spot is open and affordable (green or red).
 
 ### Asset and model pipeline
 

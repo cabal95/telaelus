@@ -438,7 +438,7 @@ public static class BuildingDefs
         {
             [CapacityType.Water] = 4f
         },
-        Placement = Placement.BesideWater
+        Placement = Placement.FacingWater
     };
     private static readonly BuildingDef PumpingStation = new("Pumping Station", 4, 4, new ResourceAmount[]
     {
@@ -453,7 +453,7 @@ public static class BuildingDefs
         {
             [CapacityType.Water] = 10f
         },
-        Placement = Placement.BesideWater,
+        Placement = Placement.FacingWater,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 5f
@@ -474,7 +474,7 @@ public static class BuildingDefs
         {
             [CapacityType.Water] = 16f
         },
-        Placement = Placement.BesideWater,
+        Placement = Placement.FacingWater,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 10f
@@ -960,7 +960,7 @@ public static class BuildingDefs
         [BuildingType.Relay] = "Links far-off hubs back to the HQ's network over a long distance.",
         [BuildingType.WaterWheel] = "Makes Power with no fuel; build it across a straight river.",
         [BuildingType.BurnerGenerator] = "Makes lots of Power by burning Coal, Charcoal, or Wood.",
-        [BuildingType.WaterPump] = "Supplies a little Water; build it beside water.",
+        [BuildingType.WaterPump] = "Supplies a little Water; build it facing water.",
         [BuildingType.SandCollector] = "Supplies a little Sand; build it on sand.",
         [BuildingType.Glassworks] = "Makes Glass from Sand; burns fuel.",
         [BuildingType.Depot] = "Its trucks haul resources from collectors back to the HQ.",
@@ -993,8 +993,8 @@ public static class BuildingDefs
         [(BuildingType.Mine, 3)] = "Mines on past worked-out ore and motherlodes beside it; needs Power.",
         [(BuildingType.LumberCamp, 2)] = "A faster, powered Lumber Camp: cuts nearby Wood; needs Power.",
         [(BuildingType.LumberCamp, 3)] = "The fastest Lumber Camp: cuts nearby Wood; needs Power.",
-        [(BuildingType.WaterPump, 2)] = "Supplies more Water beside water; needs Power.",
-        [(BuildingType.WaterPump, 3)] = "Supplies four Pumps' worth of Water beside water; needs Power.",
+        [(BuildingType.WaterPump, 2)] = "Supplies more Water facing water; needs Power.",
+        [(BuildingType.WaterPump, 3)] = "Supplies four Pumps' worth of Water facing water; needs Power.",
         [(BuildingType.SandCollector, 2)] = "Supplies two Collectors' worth of Sand on sand; needs Power.",
         [(BuildingType.SandCollector, 3)] = "Supplies four Collectors' worth of Sand on sand; needs Power.",
         [(BuildingType.OilWell, 2)] = "A faster, powered Oil Well: pumps Crude Oil from a seep.",

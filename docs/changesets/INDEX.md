@@ -359,6 +359,9 @@ Newest last. One line each; open the file for the full spec.
 - **2612051826-buffer-rules** - Takes the output buffer off every processor (a full storage stops
   new cycles at once) and sends a collector's Material Transfer resources straight to storage;
   completing a transfer, or loading a save, empties those buffers into storage past the limits.
+- **2612051855-pump-facing** - Makes the Water Pump family face water (its front, where the
+  intake is, must reach it); the placement ghost turns itself to face water, and R steps only
+  among the facings that work there.
 
 ## Adding a changeset
 

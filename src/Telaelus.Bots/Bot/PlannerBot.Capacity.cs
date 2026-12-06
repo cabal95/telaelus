@@ -241,7 +241,7 @@ public sealed partial class PlannerBot
 
     /// <summary>
     /// Builds a provider of a type (fueling or reconnecting an existing one comes first): for Power a
-    /// Water Wheel when an explored river takes one, else the Burner Generator; the Water Pump beside water, the Sand Collector on sand (a Rock Crusher
+    /// Water Wheel when an explored river takes one, else the Burner Generator; the Water Pump facing water, the Sand Collector on sand (a Rock Crusher
     /// once tier 2 is open and no sand is known).
     /// </summary>
     private void BuildProvider(CapacityType type, bool forShortfall, BuildingKey? key)

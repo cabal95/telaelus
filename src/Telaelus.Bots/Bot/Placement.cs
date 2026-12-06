@@ -24,6 +24,15 @@ public static class Placement
         Facing.East
     };
 
+    /// <summary>A building that must face water tries every facing: its front decides where it fits.</summary>
+    private static readonly Facing[] AllFacings =
+    {
+        Facing.South,
+        Facing.East,
+        Facing.North,
+        Facing.West
+    };
+
     public static Spot? Find(Simulation sim, BotRandom random, BuildingType type, Vector3 center, float radius,
         bool requireOnline, Func<Spot, Vector3, bool>? accept = null)
     {
@@ -60,7 +69,7 @@ public static class Placement
         int reach = (int)MathF.Ceiling(radius) + Math.Max(def.Width, def.Depth);
         int cx = (int)MathF.Floor(center.X);
         int cz = (int)MathF.Floor(center.Z);
-        foreach (Facing facing in Facings)
+        foreach (Facing facing in def.Placement == Telaelus.Sim.Placement.FacingWater ? AllFacings : Facings)
         {
             (int width, int depth) = def.Footprint(facing);
             for (int x = cx - reach; x <= cx + reach; x++)

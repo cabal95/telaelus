@@ -596,6 +596,7 @@ public static class StateSnapshot
                 ? new JsonObject
                 {
                     ["anchor"] = Pair(g.AnchorX, g.AnchorZ),
+                    ["facing"] = g.Facing.ToString(),
                     ["width"] = g.Width,
                     ["depth"] = g.Depth,
                     ["placeable"] = g.Placeable,

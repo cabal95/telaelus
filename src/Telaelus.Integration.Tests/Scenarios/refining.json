@@ -15,8 +15,8 @@
     { "placeBuilding": { "type": "BurnerGenerator", "anchor": [32, 0] } },
     { "placeBuilding": { "type": "TankFarm", "anchor": [28, 0] } },
     { "changeTiles": { "type": "ShallowWater", "cells": [[13, 4]] } },
-    { "placeBuilding": { "type": "WaterPump", "anchor": [52, 12] } },
-    { "placeBuilding": { "type": "WaterPump", "anchor": [56, 16] } },
+    { "placeBuilding": { "type": "WaterPump", "anchor": [52, 12], "facing": "South" } },
+    { "placeBuilding": { "type": "WaterPump", "anchor": [56, 16], "facing": "West" } },
     { "teleportPlayer": { "x": 40, "z": 20 } },
 
     { "placeBuilding": { "type": "Smelter", "anchor": [48, 4], "level": 2 } },

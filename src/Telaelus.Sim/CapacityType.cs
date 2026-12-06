@@ -60,8 +60,11 @@ public enum Placement
     /// <summary>Across a Straight river map cell (the Water Wheel).</summary>
     AcrossStraightRiver,
 
-    /// <summary>The standard rule, with at least one cell edge-adjacent to ShallowWater, DeepWater, or river channel.</summary>
-    BesideWater,
+    /// <summary>
+    /// The standard rule, with at least one of the cells just past the front edge ShallowWater,
+    /// DeepWater, or river channel (the pumps: their intake is on the front).
+    /// </summary>
+    FacingWater,
 
     /// <summary>The standard rule, with every cell on Sand terrain.</summary>
     OnSand,

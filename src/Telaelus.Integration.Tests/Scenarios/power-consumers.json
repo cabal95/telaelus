@@ -32,8 +32,8 @@
 
     { "comment": "A Fission Reactor on two Fuel Rods, cooled by two Water Pumps on the pond at map cell (13, 4).", "seedStockpile": { "type": "FuelRod", "amount": 2 } },
     { "changeTiles": { "type": "ShallowWater", "cells": [[13, 4]] } },
-    { "placeBuilding": { "type": "WaterPump", "anchor": [52, 12] } },
-    { "placeBuilding": { "type": "WaterPump", "anchor": [56, 16] } },
+    { "placeBuilding": { "type": "WaterPump", "anchor": [52, 12], "facing": "South" } },
+    { "placeBuilding": { "type": "WaterPump", "anchor": [56, 16], "facing": "West" } },
     { "placeBuilding": { "type": "FissionReactor", "anchor": [44, 12] } },
     { "setTimeOfDay": 0.5 },
     { "wait": 3 },

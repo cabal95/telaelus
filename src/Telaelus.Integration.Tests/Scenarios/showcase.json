@@ -74,9 +74,10 @@
     {"seedStockpile": {"type": "Circuit", "amount": 40}},
     {"seedStockpile": {"type": "FuelRod", "amount": 20}},
 
+    {"comment": "A moment for the fog over the town to finish lifting before anything is placed.", "wait": 5},
     {"comment": "The providers first (water, sand, the Fission Reactor that runs on the Water, Solar Arrays, Battery Banks, and Burner Generators), then a moment to settle, so the rest is built with power already running.", "placeBuilding": {"type": "WaterPump", "anchor": [132, 92], "facing": "North", "level": 3}},
     {"placeBuilding": {"type": "WaterPump", "anchor": [152, 92], "facing": "North", "level": 3}},
-    {"placeBuilding": {"type": "WaterPump", "anchor": [160, 104], "facing": "North", "level": 2}},
+    {"placeBuilding": {"type": "WaterPump", "anchor": [160, 104], "facing": "East", "level": 2}},
     {"placeBuilding": {"type": "SandCollector", "anchor": [136, 92], "facing": "North", "level": 2}},
     {"placeBuilding": {"type": "SandCollector", "anchor": [144, 92], "facing": "North", "level": 3}},
     {"placeBuilding": {"type": "FissionReactor", "anchor": [140, 132], "facing": "North"}},

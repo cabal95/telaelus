@@ -19,8 +19,8 @@ public class LaterTiersTests
         if (water)
         {
             sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.North);
-            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.North);
+            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
+            sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
         }
         return sim;
     }
@@ -172,7 +172,7 @@ public class LaterTiersTests
         };
         foreach ((BuildingType type, int x, int z, int recipe) in placements)
         {
-            Building building = sim.Debug.PlaceBuilding(type, x, z, Facing.North);
+            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z));
             if (building.Queues)
             {
                 SimTestHelpers.Order(sim, building, recipe);

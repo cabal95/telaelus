@@ -114,7 +114,8 @@ pausing it and stepping frame by frame.
 - `CapacityTests`: Water supply and demand over online, switched-on buildings only; the Refinery
   stopping without Water; a consumer of two types running at the slower (Water at half speed with
   Power plenty); a Pumping Station supplying at its power speed (12.8 at 80%) and nothing in a
-  power blackout; Water providers only beside water by an edge (a pond or a river channel) and
+  power blackout; Water providers only with their front on water (a pond or a river channel; either side in
+  a lake's inside corner; every level the same) and
   Sand providers only wholly on Sand; the Glassworks in a Sand blackout, waiting for fuel, then
   making Glass every 12 s on Coal; Sand and Water never stored.
 - `PowerTests`: brownout speeds and a blackout past a quarter over, demand counting idle
@@ -735,7 +736,10 @@ pausing it and stepping frame by frame.
   locked, then marking the short amounts, then enabled; pressing it pays the difference, keeps the
   id and anchor, makes a level 2 Drill Rig whose panel title and picture follow, offers Upgrade to
   Deep Mine, and raises the refund to half of all it has cost),
-  `build-rotate` (R rotates the Refinery ghost 2 x 3 to 3 x 2 and back), `place-at-mouse` (aim and
+  `build-rotate` (R rotates the Refinery ghost 2 x 3 to 3 x 2 and back), `pump-facing` (a Water Pump's ghost
+  turns to face the water at a spot, R steps only among the facings that face water there and
+  leaves a single one alone, away from water R turns as usual, and a click places it facing
+  the water), `place-at-mouse` (aim and
   click places a Mine at the expected anchor; the ghost counts an Iron Ore field in range),
   `walk` (a right click walks there with the destination ring, and Ctrl + left the same; a left
   click on ground does not walk; a right click with a building's panel open walks and keeps it

@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace Telaelus.Sim.Tests;
@@ -19,6 +20,13 @@ internal static class SimTestHelpers
     // the HQ's coverage.
     public const int PondPumpX = 32;
     public const int PondPumpZ = 22;
+
+    /// <summary>North if a building fits there facing North, else the first facing that fits (a pump turns to its water).</summary>
+    public static Facing FirstFacing(Simulation sim, BuildingType type, int x, int z)
+    {
+        Facing[] facings = { Facing.North, Facing.East, Facing.South, Facing.West };
+        return facings.FirstOrDefault(facing => sim.CanPlace(type, x, z, facing));
+    }
 
     /// <summary>Queues an order at a processor large enough to keep it crafting for the whole test.</summary>
     public static Building Order(Simulation sim, Building building, int recipe = 0, int count = 10000)

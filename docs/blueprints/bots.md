@@ -288,7 +288,7 @@ player has seen** (`Bot/KnownWorld.cs`) is kept from the sim's `CellsRevealed` e
 searched for: per deposit, the fields in explored cells sorted by distance from the HQ, and the
 frontier (unexplored cells next to explored ones). A resource not yet found is **explored** for
 (`Bot/Explorer.cs`), and so is Sand while a building that stands on Sand has no spot, and Water while one that
-stands beside water has none: the player
+must face water has none: the player
 heads for a frontier cell in the nearest ring from the HQ (within 10% of it), taking one near
 where it stands so it follows the edge around; up to `MaxExploreRadius` (320 map cells), which
 also covers a deposit whose known fields the network could not reach, since the way round to them
@@ -336,7 +336,8 @@ was aimed asks for no crossing: that bridge did not reach it, and another beside
 level below when one stands. **Placement** (`Bot/Placement.cs`) searches explored cells outward
 from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),
 keeping a one-cell clear ring free of buildings and fields and requiring the spot to be online,
-with near ties picked by the Ties stream. When the only fit is offline, a Small Hub is placed
+with near ties picked by the Ties stream. It tries the facings South and East, and all four for a
+building that must face water (the pumps). When the only fit is offline, a Small Hub is placed
 nearest the target that links to an online hub, and again on later thinks until it is covered.
 The search stays within link reach of the online hub nearest the target, on the side toward it,
 and each hub must stand nearer the target than every hub already placed. A link takes the larger

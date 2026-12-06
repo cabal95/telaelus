@@ -89,7 +89,10 @@ public partial class BuildController : Node3D
     /// <summary>The building a detail panel shows; it keeps its outline while set.</summary>
     public Building? Focused { get; set; }
 
+    /// <summary>The facing the player chose with R; a pump's ghost may turn from it to face water (<see cref="GhostFacing"/>).</summary>
     public Facing Facing { get; private set; } = Facing.North;
+
+    private static readonly Facing[] Facings = { Facing.North, Facing.East, Facing.South, Facing.West };
 
     /// <summary>Matching fields in the ghost's work area (extractors only; 0 otherwise).</summary>
     public int FieldsInRange { get; private set; }
@@ -110,7 +113,8 @@ public partial class BuildController : Node3D
         bool Placeable,
         bool Affordable,
         int FieldsInRange,
-        bool Online);
+        bool Online,
+        Facing Facing);
 
     private static readonly Color ValidColor = new(0.3f, 0.9f, 0.4f, 0.45f);
     private static readonly Color InvalidColor = new(0.9f, 0.3f, 0.3f, 0.45f);
@@ -210,7 +214,7 @@ public partial class BuildController : Node3D
 
         _ghost.Visible = true;
         _ghost.Position = g.Center;
-        ShowGhostModel(Selected.Value, Facing, SelectedLevel);
+        ShowGhostModel(Selected.Value, g.Facing, SelectedLevel);
         _ghostPlateMesh.Size = new Vector3(g.Width, PlateHeight, g.Depth);
         _ghostPlate.Position = new Vector3(0f, PlateHeight * 0.5f, 0f);
         _ghostMaterial.AlbedoColor = g.Placeable && g.Affordable ? ValidColor : InvalidColor;
@@ -242,14 +246,14 @@ public partial class BuildController : Node3D
     /// </summary>
     public GhostInfo? CurrentGhost()
     {
-        if (Selected is null || !TryGetMouseAnchor(Selected.Value, out int anchorX, out int anchorZ))
+        if (Selected is null || !TryGetGhostAnchor(Selected.Value, out int anchorX, out int anchorZ, out Facing facing))
         {
             return null;
         }
 
         BuildingDef def = BuildingDefs.For(Selected.Value, SelectedLevel);
-        (int width, int depth) = def.Footprint(Facing);
-        Vector3 center = def.Center(anchorX, anchorZ, Facing);
+        (int width, int depth) = def.Footprint(facing);
+        Vector3 center = def.Center(anchorX, anchorZ, facing);
         int fieldsInRange = def.IsExtractor
             ? _sim.FieldsInRange(center, def.WorkRadius, def.Works).Count
             : 0;
@@ -259,10 +263,11 @@ public partial class BuildController : Node3D
             width,
             depth,
             center,
-            _sim.CanPlace(Selected.Value, anchorX, anchorZ, Facing),
+            _sim.CanPlace(Selected.Value, anchorX, anchorZ, facing),
             _sim.CanAfford(Selected.Value, SelectedLevel),
             fieldsInRange,
-            _sim.WouldBeOnline(Selected.Value, anchorX, anchorZ, Facing));
+            _sim.WouldBeOnline(Selected.Value, anchorX, anchorZ, facing),
+            facing);
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -378,7 +383,7 @@ public partial class BuildController : Node3D
         switch (key)
         {
             case Key.R:
-                Facing = (Facing)(((int)Facing + 1) % 4);
+                Facing = NextFacing();
                 break;
             case Key.Escape:
                 if (_lineStart is not null)
@@ -849,15 +854,68 @@ public partial class BuildController : Node3D
 
     private void TryPlaceAtMouse()
     {
-        if (Selected is null || !TryGetMouseAnchor(Selected.Value, out int anchorX, out int anchorZ))
+        if (Selected is null || !TryGetGhostAnchor(Selected.Value, out int anchorX, out int anchorZ, out Facing facing))
         {
             return;
         }
-        _sim.TryPlaceBuilding(Selected.Value, anchorX, anchorZ, Facing, SelectedLevel);
+        _sim.TryPlaceBuilding(Selected.Value, anchorX, anchorZ, facing, SelectedLevel);
+    }
+
+    /// <summary>
+    /// The ghost's anchor and facing at the pointer: the player's facing, or for a building that
+    /// must face water, the first facing clockwise from it that faces water there (the player's
+    /// where none does).
+    /// </summary>
+    private bool TryGetGhostAnchor(BuildingType type, out int anchorX, out int anchorZ, out Facing facing)
+    {
+        facing = Facing;
+        if (!TryGetMouseAnchor(type, Facing, out anchorX, out anchorZ))
+        {
+            return false;
+        }
+        if (BuildingDefs.For(type).Placement == Telaelus.Sim.Placement.FacingWater && WaterFacings(type).Take(1).ToList() is [Facing water])
+        {
+            facing = water;
+            TryGetMouseAnchor(type, water, out anchorX, out anchorZ);
+        }
+        return true;
+    }
+
+    /// <summary>The facings, clockwise from the player's, in which a FacingWater ghost at the pointer faces water.</summary>
+    private IEnumerable<Facing> WaterFacings(BuildingType type)
+    {
+        for (int step = 0; step < 4; step++)
+        {
+            Facing candidate = Facings[((int)Facing + step) % 4];
+            if (TryGetMouseAnchor(type, candidate, out int x, out int z) && _sim.FacesWater(type, x, z, candidate))
+            {
+                yield return candidate;
+            }
+        }
+    }
+
+    /// <summary>
+    /// R's next facing: the next clockwise, or for a ghost that must face water, the next facing
+    /// after the one shown that faces water at the pointer (the same where only one does).
+    /// </summary>
+    private Facing NextFacing()
+    {
+        Facing next = Facings[((int)Facing + 1) % 4];
+        if (Selected is not BuildingType type || BuildingDefs.For(type).Placement != Telaelus.Sim.Placement.FacingWater)
+        {
+            return next;
+        }
+        List<Facing> water = WaterFacings(type).ToList();
+        if (water.Count == 0)
+        {
+            return next;
+        }
+        // The ghost shows water[0]; R moves to the one after it, wrapping.
+        return water.Count > 1 ? water[1] : water[0];
     }
 
     // The anchor whose footprint center is nearest the mouse's ground point.
-    private bool TryGetMouseAnchor(BuildingType type, out int anchorX, out int anchorZ)
+    private bool TryGetMouseAnchor(BuildingType type, Facing facing, out int anchorX, out int anchorZ)
     {
         anchorX = 0;
         anchorZ = 0;
@@ -873,7 +931,7 @@ public partial class BuildController : Node3D
             anchorZ = snapZ;
             return true;
         }
-        (int width, int depth) = BuildingDefs.For(type).Footprint(Facing);
+        (int width, int depth) = BuildingDefs.For(type).Footprint(facing);
         anchorX = Mathf.RoundToInt(hit.X - width * 0.5f);
         anchorZ = Mathf.RoundToInt(hit.Z - depth * 0.5f);
         return true;

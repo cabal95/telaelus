@@ -29,10 +29,10 @@ public class CapacityTests
     public void WaterSupplyAndDemand_CountOnlyOnlineSwitchedOnBuildings()
     {
         Simulation sim = EmptyMap();
-        Building pump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.North);
+        Building pump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.South);
         Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, 46, 8, Facing.North);
         sim.Debug.SetTerrain(2, 10, TerrainType.ShallowWater);
-        Building farPump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 8, 36, Facing.North);
+        Building farPump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 8, 36, Facing.South);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.True(pump.Online);
@@ -62,7 +62,7 @@ public class CapacityTests
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.Kerosene));
         Assert.Equal(5f, SimTestHelpers.Stock(sim, ResourceType.CrudeOil));
 
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 44, 16, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 44, 16, Facing.East);
         SimTestHelpers.Seconds(sim, 8.5);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.Kerosene));
     }
@@ -83,8 +83,8 @@ public class CapacityTests
         }
         SimTestHelpers.Burners(sim, 4);
         // The pond at map cell (12, 4) is fine x 48..51, z 16..19: one pump below it, one beside it.
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 44, 16, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 44, 16, Facing.East);
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
         SimTestHelpers.Ticks(sim, 1);
 
@@ -108,7 +108,7 @@ public class CapacityTests
             sim.Debug.PlaceBuilding(BuildingType.Refinery, 44 + 2 * i, 8, Facing.North);
         }
         Building[] burners = SimTestHelpers.Burners(sim, 3);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.North, 3);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 48, 12, Facing.South, 3);
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
         SimTestHelpers.Ticks(sim, 1);
 
@@ -127,28 +127,49 @@ public class CapacityTests
     }
 
     [Fact]
-    public void WaterProviders_GoBesideWaterByAnEdge()
+    public void WaterProviders_FaceWaterWithTheirFront()
     {
         Simulation sim = EmptyMap();
         // Map cell (5, 5) is a pond: fine cells x 20..23, z 20..23.
         sim.Debug.SetTerrain(5, 5, TerrainType.ShallowWater);
 
-        Assert.True(sim.CanPlace(BuildingType.WaterPump, 16, 20, Facing.North));
+        // West of the pond, only facing East puts the front on the water.
+        Assert.True(sim.CanPlace(BuildingType.WaterPump, 16, 20, Facing.East));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 20, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 20, Facing.South));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 20, Facing.West));
+        // South of it, facing North; half the front on the water is enough.
         Assert.True(sim.CanPlace(BuildingType.WaterPump, 21, 24, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.WaterPump, 16, 22, Facing.North));
-        // Corner to corner is not beside, and a cell away is not either.
-        Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 24, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.WaterPump, 15, 20, Facing.North));
-        // Nor on the water itself.
-        Assert.False(sim.CanPlace(BuildingType.WaterPump, 20, 20, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 21, 24, Facing.South));
+        Assert.True(sim.CanPlace(BuildingType.WaterPump, 16, 22, Facing.East));
+        // Corner to corner faces nothing, a cell away neither, and never on the water itself.
+        foreach (Facing facing in new[] { Facing.North, Facing.East, Facing.South, Facing.West })
+        {
+            Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 24, facing));
+            Assert.False(sim.CanPlace(BuildingType.WaterPump, 15, 20, facing));
+            Assert.False(sim.CanPlace(BuildingType.WaterPump, 20, 20, facing));
+        }
 
-        // Beside a river channel counts too: a river through map cell (10, 5), channel x 41..42.
+        // A river channel counts too: a river through map cell (10, 5), channel x 41..42.
         sim.Debug.SetFeature(10, 4, MapFeature.River, Facing.South);
         sim.Debug.SetFeature(10, 5, MapFeature.River, Facing.South);
         sim.Debug.SetFeature(10, 6, MapFeature.River, Facing.South);
         Assert.True(sim.IsRiverChannel(41, 21));
-        Assert.True(sim.CanPlace(BuildingType.WaterPump, 37, 20, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.WaterPump, 30, 30, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.WaterPump, 37, 20, Facing.East));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 37, 20, Facing.North));
+
+        // In a lake's inside corner (water north and east of it) either water side works.
+        sim.Debug.SetTerrain(4, 5, TerrainType.ShallowWater);
+        sim.Debug.SetTerrain(5, 6, TerrainType.ShallowWater);
+        Assert.True(sim.CanPlace(BuildingType.WaterPump, 16, 24, Facing.North));
+        Assert.True(sim.CanPlace(BuildingType.WaterPump, 16, 24, Facing.East));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 24, Facing.South));
+        Assert.False(sim.CanPlace(BuildingType.WaterPump, 16, 24, Facing.West));
+
+        for (int level = 1; level <= BuildingDefs.Levels(BuildingType.WaterPump); level++)
+        {
+            Assert.Equal(Placement.FacingWater, BuildingDefs.For(BuildingType.WaterPump, level).Placement);
+        }
     }
 
     [Fact]

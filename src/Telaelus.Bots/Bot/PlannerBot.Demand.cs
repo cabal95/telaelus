@@ -571,7 +571,7 @@ public sealed partial class PlannerBot
             case Telaelus.Sim.Placement.OnSand:
                 Explore(ResourceType.Sand);
                 break;
-            case Telaelus.Sim.Placement.BesideWater:
+            case Telaelus.Sim.Placement.FacingWater:
                 Explore(ResourceType.Water);
                 break;
         }

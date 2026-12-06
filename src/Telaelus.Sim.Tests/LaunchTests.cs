@@ -100,7 +100,7 @@ public class LaunchTests
         };
         foreach ((BuildingType type, int x, int z) in placements)
         {
-            Building building = sim.Debug.PlaceBuilding(type, x, z, Facing.North);
+            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z));
             if (building.Queues)
             {
                 SimTestHelpers.Order(sim, building);

@@ -196,7 +196,6 @@ public sealed partial class Simulation
         }
 
         (int width, int depth) = def.Footprint(facing);
-        bool besideWater = false;
         for (int x = anchorX; x < anchorX + width; x++)
         {
             for (int z = anchorZ; z < anchorZ + depth; z++)
@@ -217,25 +216,57 @@ public sealed partial class Simulation
                 {
                     return false;
                 }
-                besideWater |= def.Placement == Placement.BesideWater && BesideWater(x, z);
             }
         }
-        return def.Placement != Placement.BesideWater || besideWater;
+        return def.Placement != Placement.FacingWater || FacesWater(type, anchorX, anchorZ, facing);
     }
 
-    /// <summary>Whether a fine cell is edge-adjacent to ShallowWater, DeepWater, or river channel.</summary>
-    private bool BesideWater(int x, int z)
+    /// <summary>
+    /// Whether any of the fine cells just past a footprint's front edge (North is -Z, South +Z,
+    /// East +X, West -X) is ShallowWater, DeepWater, or river channel.
+    /// </summary>
+    public bool FacesWater(BuildingType type, int anchorX, int anchorZ, Facing facing)
     {
-        foreach ((int dx, int dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        (int width, int depth) = BuildingDefs.For(type).Footprint(facing);
+        foreach ((int x, int z) in FrontRow(anchorX, anchorZ, width, depth, facing))
         {
-            int nx = x + dx;
-            int nz = z + dz;
-            if (InBounds(nx, nz) && (TerrainDefs.IsWater(TerrainAt(nx, nz)) || IsRiverChannel(nx, nz)))
+            if (InBounds(x, z) && (TerrainDefs.IsWater(TerrainAt(x, z)) || IsRiverChannel(x, z)))
             {
                 return true;
             }
         }
         return false;
+    }
+
+    private static IEnumerable<(int X, int Z)> FrontRow(int anchorX, int anchorZ, int width, int depth, Facing facing)
+    {
+        switch (facing)
+        {
+            case Facing.North:
+                for (int x = anchorX; x < anchorX + width; x++)
+                {
+                    yield return (x, anchorZ - 1);
+                }
+                break;
+            case Facing.South:
+                for (int x = anchorX; x < anchorX + width; x++)
+                {
+                    yield return (x, anchorZ + depth);
+                }
+                break;
+            case Facing.East:
+                for (int z = anchorZ; z < anchorZ + depth; z++)
+                {
+                    yield return (anchorX + width, z);
+                }
+                break;
+            default:
+                for (int z = anchorZ; z < anchorZ + depth; z++)
+                {
+                    yield return (anchorX - 1, z);
+                }
+                break;
+        }
     }
 
     /// <summary>

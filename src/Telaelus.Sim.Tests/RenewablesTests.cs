@@ -17,8 +17,8 @@ public class RenewablesTests
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 8, Facing.North);
         sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
         return sim;
     }
 

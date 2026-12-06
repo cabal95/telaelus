@@ -52,7 +52,7 @@ public class PlacementTests
         Spot? spot = Bot.Placement.Find(sim, new BotRandom(1), BuildingType.WaterPump, Middle, 40f, requireOnline: false);
 
         Assert.NotNull(spot);
-        Assert.Equal(SimPlacement.BesideWater, BuildingDefs.For(BuildingType.WaterPump).Placement);
+        Assert.Equal(SimPlacement.FacingWater, BuildingDefs.For(BuildingType.WaterPump).Placement);
         Assert.True(sim.CanPlace(BuildingType.WaterPump, spot!.Value.X, spot.Value.Z, spot.Value.Facing));
     }
 

@@ -30,7 +30,7 @@ public class PartsTests
         sim.Debug.SeedStockpile(ResourceType.Coal, 20f);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 0, Facing.North);
         sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
         sim.Debug.SeedStockpile(ResourceType.Copper, 1f);
         Building works = sim.Debug.PlaceBuilding(BuildingType.ElectronicsWorks, 48, 4, Facing.North);
         SimTestHelpers.Order(sim, works);
@@ -93,7 +93,7 @@ public class PartsTests
         foreach ((BuildingType type, int x, int z, int recipe) in placements)
         {
             // The Kiln makes Ceramic Tile at level 3 (the Tile Kiln), its recipe 2.
-            Building building = sim.Debug.PlaceBuilding(type, x, z, Facing.North, type == BuildingType.Kiln ? 3 : 1);
+            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z), type == BuildingType.Kiln ? 3 : 1);
             if (building.Queues)
             {
                 SimTestHelpers.Order(sim, building, recipe);

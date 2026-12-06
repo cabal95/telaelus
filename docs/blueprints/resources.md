@@ -32,7 +32,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   | TitaniumOre | Deposit | yes | 10 s | fields (Mine, Drill Rig) |
   | RareEarths, UraniumOre, Crystals | Deposit | no | 12 s | fields (Drill Rig only) |
   | Sand | TerrainSourced | no | | capacity from a Sand Collector or Sand Dredge on Sand (buildings.md) |
-  | Water | TerrainSourced | no | | capacity from a Water Pump or Pumping Station beside water (buildings.md) |
+  | Water | TerrainSourced | no | | capacity from a Water Pump or Pumping Station facing water (buildings.md) |
   | Lithium | TerrainSourced | no | | a Brine Well on a salt flat (buildings.md) |
 
   The refined resources, by tier. What makes them (a leveled building's level named, buildings.md):

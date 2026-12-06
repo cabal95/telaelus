@@ -17,8 +17,8 @@ public class RefiningTests
         SimTestHelpers.Burners(sim, 6);
         sim.Debug.PlaceBuilding(BuildingType.TankFarm, 28, 0, Facing.North);
         sim.Debug.SetTerrain(13, 4, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 52, 12, Facing.South);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 56, 16, Facing.West);
         return sim;
     }
 

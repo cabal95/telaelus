@@ -31,7 +31,7 @@ ship from a Shipyard, which closes the on-planet loop.
   has a `Tier` (1 to 4, see Tiers below), the capacity it `Draws` and `Supplies`
   (maps from `CapacityType` to amount; `Draw(type)` and `Supply(type)` read 0 for a type not
   listed, and `IsProvider` when it supplies any), `BurnsFuel` (it burns fuel from storage), and
-  its `Placement` rule (Standard, AcrossStraightRiver, BesideWater, OnSand,
+  its `Placement` rule (Standard, AcrossStraightRiver, FacingWater, OnSand,
   OnSaltFlat, or the renewables' two).
 
   | Type        | Footprint | Cost                       | Works                             | Work radius |
@@ -167,8 +167,10 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   where the player could not walk into, and never on top of a truck. A building may be placed
   right next to a unit. No building
   may sit on a resource. The rule is the definition's `Placement`: Standard is the rule above;
-  BesideWater adds that at least one footprint cell is edge-adjacent (not corner) to ShallowWater,
-  DeepWater, or river channel; OnSand adds that every footprint cell is Sand terrain;
+  FacingWater adds that at least one of the fine cells just past the footprint's front edge
+  (North is -Z, South +Z, East +X, West -X; `FacesWater`) is ShallowWater, DeepWater, or river
+  channel, so a pump's intake (modeled off its front) reaches the water, and a pump in a lake's
+  inside corner may face either water side; OnSand adds that every footprint cell is Sand terrain;
   OnSaltFlat (the Brine Well's) adds that every cell is SaltFlat terrain (terrain.md); and
   AcrossStraightRiver is the Water Wheel's own rule (Capacity, below). The renewables add three
   (Renewables, below): BesideMountain (the standard rule, with a cell edge-adjacent to a mountain)
@@ -199,7 +201,7 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 - **Levels**: seven families are one building type with three **levels** each, every level its
   own definition (`BuildingDefs.For(type, level)`; `Levels(type)` is 3 for them and 1 for every
   other type; `AllLevels()` lists each type and level). Every level of a family is 4 x 4, keeps
-  the family's placement rule (the Water Pump beside water, the Sand Collector on sand), and keeps
+  the family's placement rule (the Water Pump facing water, the Sand Collector on sand); an upgrade does not check placement again, and keeps
   the level below's recipes in order, adding its own after them (`Recipes.For(type, level)`), so a
   recipe index holds through an upgrade. A placed building has its `Level`, and its `Def` and
   `Recipes` are that level's. Its model is `buildings/<family>_<level>`.
@@ -310,9 +312,9 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 |---|---|---|---|---|---|
 | Water Wheel | 4 x 2 | 40 Wood, 20 Stone | 5 Power |  | Across a Straight river map cell (below); runs whenever it stands |
 | Burner Generator | 4 x 4 | 60 Stone, 40 Iron | 35 Power |  | Standard; burns fuel whenever switched on |
-| Water Pump (level 1) | 4 x 4 | 20 Wood, 10 Stone | 4 Water |  | BesideWater |
-| Pumping Station (level 2) | 4 x 4 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 10 Water | 5 Power | BesideWater |
-| Advanced Pumping Station (level 3) | 4 x 4 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 16 Water | 10 Power | BesideWater |
+| Water Pump (level 1) | 4 x 4 | 20 Wood, 10 Stone | 4 Water |  | FacingWater |
+| Pumping Station (level 2) | 4 x 4 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 10 Water | 5 Power | FacingWater |
+| Advanced Pumping Station (level 3) | 4 x 4 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 16 Water | 10 Power | FacingWater |
 | Sand Collector (level 1) | 4 x 4 | 20 Wood, 10 Stone | 2 Sand |  | OnSand |
 | Sand Sifter (level 2) | 4 x 4 | 20 Wood, 10 Stone, 20 Iron, 10 Steel | 4 Sand | 5 Power | OnSand |
 | Sand Dredge (level 3) | 4 x 4 | 20 Wood, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 8 Sand | 10 Power | OnSand |
@@ -738,9 +740,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Relay | Links far-off hubs back to the HQ's network over a long distance. |
   | Water Wheel | Makes Power with no fuel; build it across a straight river. |
   | Burner Generator | Makes lots of Power by burning Coal, Charcoal, or Wood. |
-  | Water Pump | Supplies a little Water; build it beside water. |
-  | Pumping Station (Water Pump level 2) | Supplies more Water beside water; needs Power. |
-  | Advanced Pumping Station (Water Pump level 3) | Supplies four Pumps' worth of Water beside water; needs Power. |
+  | Water Pump | Supplies a little Water; build it facing water. |
+  | Pumping Station (Water Pump level 2) | Supplies more Water facing water; needs Power. |
+  | Advanced Pumping Station (Water Pump level 3) | Supplies four Pumps' worth of Water facing water; needs Power. |
   | Sand Collector | Supplies a little Sand; build it on sand. |
   | Sand Sifter (Sand Collector level 2) | Supplies two Collectors' worth of Sand on sand; needs Power. |
   | Sand Dredge (Sand Collector level 3) | Supplies four Collectors' worth of Sand on sand; needs Power. |
