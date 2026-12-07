@@ -369,6 +369,7 @@ Newest last. One line each; open the file for the full spec.
   before it works, showing scaffolding (wood and stone buildings) or a steel frame and swinging
   crane (anything with metal) made of 2-cell pieces; under construction its panel shows only its
   progress and Cancel, a full refund that puts an upgrade back.
+- [2612061807-moving-sun](completed/2612061807-moving-sun.md): the sun crosses the sky through the day and shadows are softened.
 
 ## Adding a changeset
 

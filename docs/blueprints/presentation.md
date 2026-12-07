@@ -576,19 +576,41 @@ ui-style.md. There is no text HUD; the screen holds:
   `docs/changesets/future/graphics-settings.md`. The Godot project root is `src/Telaelus`;
   `Telaelus.csproj` references the `Telaelus.Sim` project (see simulation.md), whose `Telaelus.Sim.dll` is built
   beside `Game.dll` and loaded by the engine.
-- Lighting (see art-style.md): one `DirectionalLight3D` (the sun, rotated -50 and -40 degrees,
-  shadows on) that never moves, so the hard shadows hold still. Each frame `DayLight.Apply` sets
-  only its color and energy by the time of day: white at midday and warm (1, 0.74, 0.52) when the
-  sun is low, energy 1, by day; a blue moonlight (0.56, 0.64, 0.88) at energy 0.76 by night;
-  blended by the daylight through dawn and dusk. How low the sun is follows the planet's day
-  cycle (`DayLight.Apply(light, timeOfDay, day)`: its height over `Sunrise` to `Sunset`); the
-  menu's town uses the starter planet's.
+- Lighting (see art-style.md): one `DirectionalLight3D` (shadows on). Each frame
+  `DayLight.Apply(light, timeOfDay, day)` sets its angle, color, energy, and shadow blur by the
+  time of day and the planet's day cycle. Over the lit day (`along`, 0 at `Sunrise` to 1 at
+  `Sunset`) the sun crosses the sky (`SunAngle`): its yaw sweeps evenly from +20 degrees at first
+  light through -40 at midday to -100 at dark (60 either side), and its elevation rises from 20
+  degrees to 50 at midday and back, by the sine of `along`. At midday it stands at the art style's
+  angle (rotation -50, -40). It is white at midday and warm (1, 0.74, 0.52) when low, energy 1, by
+  day; by night it is a blue moonlight (0.56, 0.64, 0.88) at energy 0.76, held still at the midday
+  angle. Through dawn and dusk its angle, color, and energy blend between the moon's and the sun's
+  by the daylight, so nothing jumps (the shadows swing faster through the twilights). The menu's
+  town runs the same light on the starter planet's day.
+- **Shadow range.** Under an orthographic camera Godot ignores the light's shadow max distance and
+  spreads the four shadow splits from the camera's near plane to its far plane. So each frame
+  `CameraRig.FitDepthToGround` sets the camera's far plane just past the ground under the view's
+  far corners (plus 4 units for beds below the ground), for the game's camera and the menu town's
+  (`TownLife`); the near plane stays at the camera. `DayLight` puts the splits at 0.4, 0.6, and 0.8
+  of that range, since the ground starts 40 to 60 percent of the way out, and sets the shadow fade
+  start to 1, since Godot's default fade (from 0.8) would fade the top of the view. With the far
+  plane at thousands, the whole view fell in one coarse split, and thin shadows (a pole's) blinked
+  on and off as the sun turned. The directional shadow map is 8192 (`directional_shadow/size`), so
+  shadow edges step finely as the sun turns.
+- **No mesh LOD** (`mesh_lod/lod_change/threshold_pixels` 0). Godot picks an imported mesh's
+  simplified levels by how large it looks to each view, and the sun's shadow view is far larger
+  than the camera's, so the shadow pass drew simplified models: zoomed out, the HQ's comms tower
+  cast no shadow while its mast did. The models are low-poly, so drawing them whole costs little.
 - **On the way out** `GameRoot._ExitTree` runs .NET's garbage collection and waits for pending
   finalizers, twice, so every leftover C# wrapper of a Godot object is finalized while the engine
   is whole. A wrapper finalized during Godot's own C# cleanup races it over the same object and
   crashes the process (0xC0000005 or 0xC000001D on quit). A `WorldEnvironment` with a clear-color background, ambient light off,
   and linear tone mapping; without one, the Mobile renderer would add ambient fill. Directional
-  shadows use the hard filter (`soft_shadow_filter_quality` 0), so they stay crisp and dark. The
+  shadows use the Soft Low filter (`soft_shadow_filter_quality` 2) and the light a shadow blur of
+  1.5 (`DayLight.ShadowBlur`), so shadow edges glide as the sun turns rather than stepping a texel
+  at a time. A shadow blocks four fifths of the sun (`DayLight.ShadowOpacity` 0.8), so the ground
+  and walls it covers still show, darker and in the sun's color; a face turned from the sun stays
+  black (no ambient light). The
   first launch on a new machine compiles shaders once (one frame of about a second); Godot caches
   them.
 

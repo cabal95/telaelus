@@ -338,9 +338,6 @@ public partial class GameRoot : Node3D
         _playerView.UpdateFrom(_sim.Player.Position, _sim.Player.Heading, delta);
         _walkMarker.Sync(_sim.Player, delta);
         _camera.SetTarget(_sim.Player.Position);
-        // Shadows are drawn only up to this distance from the camera, which moves back as the
-        // view grows (see CameraRig.ViewDistance), so the range follows it.
-        _light.DirectionalShadowMaxDistance = _camera.ViewDistance + _camera.Size;
         DayLight.Apply(_light, _sim.TimeOfDay, _sim.Planet.Day);
         _fieldViews.Sync(_sim, _terrainView);
         _buildingViews.Sync(ExploredBuildings());
@@ -616,7 +613,7 @@ public partial class GameRoot : Node3D
         {
             ShadowEnabled = true
         };
-        _light.RotationDegrees = new Vector3(-50, -40, 0);
+        // DayLight sets its angle, color, blur, and shadow splits every frame.
         AddChild(_light);
         // The look is one sun and no ambient light: a face turned from the sun reads near black
         // (art-style.md). Without an environment the Mobile renderer adds ambient fill, so the

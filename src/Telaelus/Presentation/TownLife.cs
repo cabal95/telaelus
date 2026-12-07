@@ -20,11 +20,13 @@ public partial class TownLife : Node3D
     public float TimeOfDay { get; set; } = Telaelus.Sim.Simulation.StartTimeOfDay;
 
     private DirectionalLight3D? _sun;
+    private Camera3D? _camera;
     private PathFollow3D? _follow;
 
     public override void _Ready()
     {
         _sun = GetNodeOrNull<DirectionalLight3D>("Sun");
+        _camera = GetNodeOrNull<Camera3D>("Camera");
         _follow = GetNodeOrNull<PathFollow3D>("TruckRoute/Follow");
         if (!Alive)
         {
@@ -37,6 +39,11 @@ public partial class TownLife : Node3D
     {
         if (!Alive)
         {
+            // Still, but the view's size can change after it is ready (the splash render).
+            if (_camera is not null)
+            {
+                CameraRig.FitDepthToGround(_camera);
+            }
             return;
         }
         TimeOfDay = (TimeOfDay + (float)(delta / Telaelus.Sim.Simulation.DayLength)) % 1f;
@@ -49,6 +56,10 @@ public partial class TownLife : Node3D
 
     private void Apply()
     {
+        if (_camera is not null)
+        {
+            CameraRig.FitDepthToGround(_camera);
+        }
         if (_sun is not null)
         {
             DayLight.Apply(_sun, TimeOfDay, Telaelus.Sim.PlanetDefs.Starter.Day);

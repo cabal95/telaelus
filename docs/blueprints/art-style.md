@@ -16,8 +16,9 @@ generate, preview, and export an asset is in docs/asset-pipeline.md.
   the furnace mouth). Materials are matte (no metal, no specular).
 - Small surface details (grass patches, sand ripples, pebbles, puddles) stay nearly flat. The game
   lights with one sun and no ambient light (an environment with ambient off, linear tone mapping,
-  and hard-edged shadows; see presentation.md; the light keeps its angle through the day, warming
-  at dawn and dusk, and by night turns to a dimmer blue moonlight), so any steep face turned from the sun reads as
+  and slightly softened shadows that let a fifth of the sun through, so what they cover still shows; see presentation.md; the sun crosses the sky through the day,
+  standing 50 degrees up at yaw -40 at midday and low and warm at dawn and dusk, and by night turns to a
+  dimmer blue moonlight held at the midday angle), so any steep face turned from the sun reads as
   black; a small steep detail becomes a black speck. The look was set under the Compatibility
   renderer and matched under the Mobile renderer side by side.
 

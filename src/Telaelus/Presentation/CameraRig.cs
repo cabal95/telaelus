@@ -83,6 +83,7 @@ public partial class CameraRig : Camera3D
         _center = _player;
         Place();
         LookAt(_center, Vector3.Up);
+        FitDepthToGround(this);
         Current = true;
     }
 
@@ -255,6 +256,44 @@ public partial class CameraRig : Camera3D
     private void Place()
     {
         Position = _center + Offset.Normalized() * ViewDistance;
+        FitDepthToGround(this);
+    }
+
+    /// <summary>How far below the ground anything drawn reaches (river and lake beds).</summary>
+    private const float DeepestReach = 4f;
+
+    /// <summary>
+    /// Fits an orthographic camera's far plane to the ground in view (the game's camera and the
+    /// menu town's). Under an orthographic camera Godot spreads the sun's shadow splits from the
+    /// near plane to the far one, ignoring the light's shadow max distance, so a far plane just deep
+    /// enough for the view keeps shadow texels small; at thousands the whole view fell in one coarse
+    /// split, and thin shadows flickered as the sun turned. The near plane stays at the camera
+    /// (pulled in to the ground, it lost shadows near the bottom of the view).
+    /// </summary>
+    public static void FitDepthToGround(Camera3D camera)
+    {
+        if (!camera.IsInsideTree())
+        {
+            return;
+        }
+        Vector2 size = camera.GetViewport().GetVisibleRect().Size;
+        Vector3 forward = -camera.GlobalBasis.Z;
+        float rise = -forward.Y;
+        // Not yet looking down at the ground (before its first LookAt): its rays never meet it.
+        if (rise < 0.05f)
+        {
+            return;
+        }
+        float farthest = 0f;
+        foreach (Vector2 screen in new[] { Vector2.Zero, new Vector2(size.X, 0f), size, new Vector2(0f, size.Y) })
+        {
+            Vector3 origin = camera.ProjectRayOrigin(screen);
+            Vector3 normal = camera.ProjectRayNormal(screen);
+            Vector3 corner = origin + normal * (-origin.Y / normal.Y);
+            float depth = (corner - camera.GlobalPosition).Dot(forward);
+            farthest = Mathf.Max(farthest, depth);
+        }
+        camera.Far = farthest + DeepestReach * rise + 1f;
     }
 
     /// <summary>Where the ray through a screen point meets the ground (y = 0).</summary>
