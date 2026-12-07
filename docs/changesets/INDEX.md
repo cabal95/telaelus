@@ -365,6 +365,10 @@ Newest last. One line each; open the file for the full spec.
 - **2612061527-building-sizes** - Brings buildings to three standard sizes (6 x 6, 8 x 8, 10 x 10)
   and four custom ones (HQ 10 x 16, Shipyard 12 x 20, Small Hub and Relay 4 x 4), scaling the models
   to fit and growing work, network, and pad distances to match; older saves are refused.
+- **2612061729-construction** - A placed building, or an upgrade, builds for 6 to 16 s by size
+  before it works, showing scaffolding (wood and stone buildings) or a steel frame and swinging
+  crane (anything with metal) made of 2-cell pieces; under construction its panel shows only its
+  progress and Cancel, a full refund that puts an upgrade back.
 
 ## Adding a changeset
 

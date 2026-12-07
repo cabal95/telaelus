@@ -10,7 +10,10 @@ public enum BuildingState
     Idle,
 
     /// <summary>Switched off by the player.</summary>
-    Off
+    Off,
+
+    /// <summary>Under construction (it, or its upgrade): it does nothing until built. It comes before every other state.</summary>
+    Building
 }
 
 /// <summary>A building's state, and when it is not working, why ("No fields in range").</summary>

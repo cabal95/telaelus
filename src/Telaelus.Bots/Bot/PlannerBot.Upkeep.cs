@@ -116,7 +116,7 @@ public sealed partial class PlannerBot
     /// <summary>Switched-on buildings that burn a fuel or take it into their current recipe.</summary>
     private IEnumerable<Building> Consumers(ResourceType fuel)
     {
-        return Sim.Buildings.Where(b => b.Enabled
+        return Sim.Buildings.Where(b => b.Enabled && b.Built
             && ((b.Def.BurnsFuel && b.Def.Fuels.Contains(fuel)) || (b.Recipe is Recipe recipe && recipe.Inputs.Any(i => i.Type == fuel))));
     }
 

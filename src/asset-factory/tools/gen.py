@@ -1,13 +1,15 @@
 """Generates every asset-factory model into models/<folder>/ (.obj + .mtl), named as the game names them.
 Run: python gen.py   (see docs/asset-pipeline.md)
 Mountains live here; ground, transitions and rivers in terrain_gen.py; buildings in
-building_gen.py; resource field models in resource_gen.py; resource items (UI icons) in item_gen.py.
+building_gen.py; construction scene pieces in construction_gen.py; resource field models in
+resource_gen.py; resource items (UI icons) in item_gen.py.
 """
 import math
 import random
 
 from mesh import *  # noqa: F401,F403
 import building_gen
+import construction_gen
 import item_gen
 import resource_gen
 import terrain_gen
@@ -121,5 +123,6 @@ if __name__ == "__main__":
     build_mountains()
     terrain_gen.build_all()
     building_gen.build_all()
+    construction_gen.build_all()
     resource_gen.build_all()
     item_gen.build_all()

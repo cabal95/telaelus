@@ -1,0 +1,15 @@
+newmtl concrete_dark
+Kd 0.540 0.540 0.520
+
+newmtl concrete
+Kd 0.660 0.660 0.640
+
+newmtl band_yellow_85
+Kd 0.799 0.680 0.153
+
+newmtl band_yellow
+Kd 0.940 0.800 0.180
+
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+

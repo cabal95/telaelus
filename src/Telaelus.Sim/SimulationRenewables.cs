@@ -249,7 +249,7 @@ public sealed partial class Simulation
     /// <summary>Sets a collector's output; false for a building or resource it does not offer.</summary>
     public bool SetOutputChoice(int id, ResourceType type)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || !((IList<ResourceType>)OutputChoices(building)).Contains(type))
         {
             return false;

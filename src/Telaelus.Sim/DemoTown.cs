@@ -159,6 +159,7 @@ public static class DemoTown
         {
             Place(sim, type, originX + x, originZ + z, facing);
         }
+        FinishConstruction(sim);
 
         // The Mine on the Iron Ore goes up to a Drill Rig in place, its price paid as a player's would be.
         Building drillRig = sim.Buildings.First(b => b.Type == BuildingType.Mine
@@ -169,6 +170,7 @@ public static class DemoTown
         {
             throw new InvalidOperationException("the demo could not upgrade its Mine to a Drill Rig");
         }
+        FinishConstruction(sim);
 
         foreach ((int fromDx, int fromDz, int toDx, int toDz) in RoadLayout)
         {
@@ -214,6 +216,15 @@ public static class DemoTown
             }
         }
         sim.Debug.SetTimeOfDay(StartTimeOfDay);
+    }
+
+    /// <summary>Runs the sim until every building is built, as a player would wait.</summary>
+    private static void FinishConstruction(Simulation sim)
+    {
+        while (sim.Buildings.Any(b => !b.Built))
+        {
+            sim.Step(StepSeconds);
+        }
     }
 
     /// <summary>Runs the sim for a span of game time at the game's fixed step.</summary>

@@ -226,10 +226,11 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   goes up one level in place once the next level is unlocked and storage holds its price
   (`UpgradePrice`: the next level's cost less this level's, per resource, which is exactly the
   step since each level's cost includes the one below's). It pays
-  the price and takes the next level's definition and recipes; its id, position, facing, on/off,
-  queue or hold, input choices, and buffers stay, a running cycle finishes at the new speed, and a
-  level that burns no fuel puts out its fire (the unit burning was spent when taken). The network
-  recounts its draws. `Building.Paid` keeps what it has cost in all (its level's cost when placed,
+  the price, takes the next level's definition and recipes, and starts building the upgrade (see
+  Construction below: it stops until built, and Cancel puts it back); its id, position, facing, on/off,
+  queue or hold, input choices, and buffers stay, a running cycle finishes at the new speed once
+  built, and a level that burns no fuel puts out its fire (the unit burning was spent when taken).
+  The network recounts its draws. `Building.Paid` keeps what it has cost in all (its level's cost when placed,
   plus each upgrade's price).
 - **Deep levels** (`BuildingDef.IsDeep`: the Deep Mine and the Deep Well) are extractors that,
   with no live field in range, work a site **around** them (`DeepSiteAround`): a motherlode of a
@@ -241,10 +242,39 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   edge, all work one worked-out cell.
 - `TryPlaceBuilding(type, anchorX, anchorZ, facing, level)` is placement as the player does it (at
   level 1 by default): the spot must pass `CanPlace` and the level must be unlocked and affordable. It deducts the cost, adds
-  the building, and marks every footprint cell occupied; a refused placement changes nothing.
-  `Debug.PlaceBuilding(type, anchorX, anchorZ, facing, level)` places by `CanPlace` alone, free and
-  whether or not unlocked. A building blocks player movement on its cells
-  for as long as it stands.
+  the building under construction (see Construction below), and marks every footprint cell
+  occupied; a refused placement changes nothing.
+  `Debug.PlaceBuilding(type, anchorX, anchorZ, facing, level, built)` places by `CanPlace` alone, free and
+  whether or not unlocked, already built unless `built` is false. A building blocks player
+  movement on its cells for as long as it stands, built or not.
+
+### Construction
+
+- **Build time** (`BuildingDef.BuildSeconds`, by the footprint's long side): 6 s for a 4 x 4 (the
+  Small Hub, the Relay), 8 s for a 6 x 6, 10 s for an 8 x 8, 12 s for a 10 x 10, and 16 s for
+  anything bigger (the Shipyard). The HQ is placed by the world, already built. An upgrade takes the
+  new level's build time (the same footprint).
+- A building under construction has the seconds left in `Building.BuildLeft` (0 once built;
+  `Built`, and `BuildProgress` from 0 to 1). It counts down every step from placement, at a flat
+  rate (`StepConstruction`), whatever its power, network, or on/off, and wherever the player is.
+- **Under construction a building only occupies its cells.** It does not run, burn, eat, draw or
+  supply capacity, link or cover as a hub (it stays offline, and the network does not reach past
+  it), raise storage limits, take or dispatch trucks, research, or launch. Its status is
+  `Building` ("Under construction"), ahead of every other state.
+- **Nothing can be set while it builds.** The commands that change orders, holds, recipes, input
+  and output choices, fuel, the Silo's resource, trucks, and on/off return false for a building
+  under construction (`BuiltById`), and `CanUpgrade` and `CanBuyTruck` are false for it.
+  `TryDestroyBuilding` refuses it too: Cancel takes its place.
+- **Completing** (`CompleteConstruction`) recounts the network; a new Depot's first truck arrives
+  then and a new Forester plants its plot then.
+- **Cancel** (`TryCancelConstruction(id)`, refund `CancelRefund`) needs no confirming and refunds
+  in full: a new building goes, with its whole cost back; an upgrade goes back to the level it came
+  from (`Building.UpgradingFrom`, 0 when no upgrade builds), with the upgrade's price back and its
+  price taken off `Paid`, and works again as it did. Cancel on a built building returns false.
+- **Which scene** the presentation shows (`BuildingDef.UsesCrane`): a steel frame and crane when
+  the cost holds anything but Wood, Stone, or Lumber (the Relay's 5 Iron puts it under a crane),
+  else scaffolding (every tier-1 building but the Relay). An upgrade shows the scene of the level it
+  builds.
 
 ### Hubs and the HQ network
 
@@ -783,8 +813,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   back to 0, and a processor's running cycle ends with its inputs returned to the stockpile
   (fuel, once buildings burn it, will not be). Switched back on, it starts a whole unit or cycle
   over.
-- `BuildingStatusOf(building)` gives a `BuildingStatus`: a state (`Working`, `Idle`, `Off`) and,
-  when not working, a reason. Off reads "Switched off". An offline extractor is idle "Offline:
+- `BuildingStatusOf(building)` gives a `BuildingStatus`: a state (`Building`, `Working`, `Idle`,
+  `Off`) and, when not working, a reason. Building, first of all, reads "Under construction"; Off
+  reads "Switched off". An offline extractor is idle "Offline:
   outside the network" (a powered one reads "No Power: offline" first). An extractor works while it has a field
   or one in range to take up and room for its unit (storage for a transferred resource, else its
   buffer); with no field it is idle with "No fields in range", with no storage room for a transferred
@@ -802,7 +833,8 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   as an extractor; a Forester always reports Working. Storage
   buildings and hubs report Working (they do no work).
 - A permanent building (the HQ) cannot be switched off or destroyed: `SetBuildingEnabled` and
-  `TryDestroyBuilding` return false for it.
+  `TryDestroyBuilding` return false for it. A building under construction is cancelled rather
+  than destroyed (Construction above).
 - `TryDestroyBuilding(id)` removes a building, frees its cells, and adds its refund
   (`DestroyRefund`) to the stockpile, even past a storage limit, together with everything in its
   buffers: half of each cost amount, rounded up (a Mine's 25 Wood and

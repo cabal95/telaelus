@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "building-upgrade",
-  "description": "A Mine's detail panel offers Upgrade to Drill Rig: disabled and naming Powered Mining while that level is locked, disabled and marking the short amounts while storage lacks the price, then enabled; pressing it pays the difference in cost, keeps the building's id and spot, makes it a level 2 Drill Rig with its own model, offers Upgrade to Deep Mine next, and raises the refund to half of all it has cost.",
+  "description": "A Mine's detail panel offers Upgrade to Drill Rig: disabled and naming Powered Mining while that level is locked, disabled and marking the short amounts while storage lacks the price, then enabled; pressing it pays the difference in cost and builds the upgrade for 8 s (the panel showing only its construction and Cancel), keeps the building's id and spot, makes it a level 2 Drill Rig with its own model, offers Upgrade to Deep Mine next, and raises the refund to half of all it has cost.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -33,6 +33,13 @@
     { "screenshot": "upgrade-tip" },
     { "clickUi": { "id": "buildingDetail/upgrade" } },
     { "wait": 2 },
+    { "comment": "The upgrade builds first: the panel shows only its construction, with Cancel.", "expect": "ui.parts", "equals": ["turntable", "state", "progress", "destroy"] },
+    { "expect": "ui.state", "equals": "Under construction" },
+    { "expect": "ui.destroy", "equals": "Cancel" },
+    { "expect": "ui.destroyTip", "equals": "Refund: 5 Stone, 30 Iron" },
+    { "expect": "buildings[1].built", "equals": false },
+    { "screenshot": "drill-rig-building" },
+    { "comment": "A Drill Rig builds in 8 s.", "wait": 250 },
 
     { "comment": "The same building, now a level 2 Drill Rig.", "expect": "buildings[1].type", "equals": "Mine" },
     { "expect": "buildings[1].level", "equals": 2 },

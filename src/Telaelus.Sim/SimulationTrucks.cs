@@ -57,13 +57,13 @@ public sealed partial class Simulation
     /// <summary>Whether a Depot can buy another truck now: a free bay and the cost in storage.</summary>
     public bool CanBuyTruck(Building depot)
     {
-        return depot.Def.TruckSlots > 0 && TrucksOf(depot).Count < depot.Def.TruckSlots && HasAll(TruckDefs.Cost);
+        return depot.Built && depot.Def.TruckSlots > 0 && TrucksOf(depot).Count < depot.Def.TruckSlots && HasAll(TruckDefs.Cost);
     }
 
     /// <summary>Buys a truck at a Depot: pays its cost and parks it in the next free bay. False when it cannot.</summary>
     public bool TryBuyTruck(int depotId)
     {
-        Building? depot = BuildingById(depotId);
+        Building? depot = BuiltById(depotId);
         if (depot is null || !CanBuyTruck(depot))
         {
             return false;
@@ -95,7 +95,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool TrySellTruck(int depotId)
     {
-        if (BuildingById(depotId) is not Building depot || TruckToSell(depot) is not Truck truck)
+        if (BuiltById(depotId) is not Building depot || TruckToSell(depot) is not Truck truck)
         {
             return false;
         }

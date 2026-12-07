@@ -334,6 +334,16 @@ all tried again. With no span, it looks again only once the explored cell count 
 frontier cell given up within `BridgedRadius` (24 map cells) of where an earlier exploring bridge
 was aimed asks for no crossing: that bridge did not reach it, and another beside it rarely will.
 
+**Construction.** A building the bot places, or upgrades, builds for a few seconds first
+(buildings.md), and the bot counts it as coming, not missing: a provider under construction
+counts toward the supply `CapacityFits` checks (when it will be online once built), and
+`FixSupply` waits for it rather than reaching the network out to it; while a hub builds, no
+other hub is placed (`ExtendNetwork` waits, its reach is on the way); a maker under
+construction counts as set to its item (it takes its hold once built) and is not read as starved
+of an input; a Depot under construction is offline, so it is offered no trucks; and the bot never
+switches off a building under construction. It waits through construction as it waits for
+anything else.
+
 **Building.** Locked buildings are unlocked first; a planned higher level upgrades a building one
 level below when one stands. **Placement** (`Bot/Placement.cs`) searches explored cells outward
 from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),

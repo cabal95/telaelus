@@ -164,6 +164,14 @@ pausing it and stepping frame by frame.
   its cycle's inputs), status and idle reasons, destroying (half the cost back, rounded up, plus a
   running cycle's inputs; cells freed), `BuildingAt`, and `ExtractorsWorking` (the switched-on
   extractors on a field).
+- `ConstructionTests`: build times by size (6 to 16 s, by the long side) and the crane rule; a
+  placed Depot is under construction (status Building, offline, no truck) and then online with its
+  truck; a Mine under construction gathers nothing; a Stockyard under construction raises no
+  storage limit; a hub under construction links nothing until built; an offline building still
+  builds; no setting changes while it builds; Cancel refunds the whole cost and removes it (and
+  refuses a built building); an upgrade stops the building for its build time, and cancelling it
+  refunds the upgrade's price and restores the previous level; a Forester plants its plot when
+  built; construction (and an upgrade's level to go back to) survives a save.
 - `BuildingSizeTests`: every building is a 6 x 6, 8 x 8, or 10 x 10 square or one of the four
   custom sizes (HQ 10 x 16, Shipyard 12 x 20, Small Hub and Relay 4 x 4); a 6 x 6 Mine reaches a
   field 4 cells past its wall but not one 8 past.
@@ -296,8 +304,10 @@ pausing it and stepping frame by frame.
     `placeResource` `{ type, mapCell, amount? }` (default: the biome's amount), `setResourceAmount`
     `{ mapCell, amount }` (0 removes), `removeResource` `{ mapCell }`, `removeBuilding`
     `{ anchor }`.
-  - Other setup: `placeBuilding` `{ type, anchor, facing?, level? }` (the spatial placement rule,
-    free and whether or not unlocked; level 1 by default), `teleportPlayer` `{ x, z }` (the camera jumps onto the player too), `seedStockpile` `{ type, amount }`, `fillBuffer` `{ anchor, type, amount }` (sets one
+  - Other setup: `placeBuilding` `{ type, anchor, facing?, level?, built? }` (the spatial placement rule,
+    free and whether or not unlocked; level 1 by default; already built unless `built` is false,
+    then under construction; a click through the build menu places under construction, as a
+    player does), `teleportPlayer` `{ x, z }` (the camera jumps onto the player too), `seedStockpile` `{ type, amount }`, `fillBuffer` `{ anchor, type, amount }` (sets one
     resource in the output buffer of the building at that anchor; 0 removes it), `setRecipe`
     `{ anchor, index }` (chooses the recipe of the running processor at that anchor, as its picker
     does; a queueing processor refuses it), `queueCraft` `{ anchor, recipe, count }` (queues an
@@ -420,7 +430,10 @@ pausing it and stepping frame by frame.
   `enabled`, the `note` saying why not or null, and `ships` ("Ships launched: n") or null; null for
   other buildings), `adds` (what a storage building adds, by
   resource name, as "+300"), `upgrade` (the Upgrade button's `text`, `enabled`, and `tip` lines, or
-  null when hidden), `destroy` (the Destroy button's text, or null when hidden), `destroyTip`
+  null when hidden), `parts` (the parts of the panel showing, top to bottom, from `turntable`,
+  `strip`, `state`, `rows`, `progress`, each section by name, `upgrade`, `destroy`), `progress`
+  (the progress bar's value while it shows, else null), `destroy` (the Destroy button's text,
+  "Cancel" under construction, or null when hidden), `destroyTip`
   (its tooltip, "Refund: 13 Wood, 8 Stone", or null when hidden), and
   `turnDegrees`; while the field detail panel is open, `field` (its id), `title`, and `rows`
   (`remaining`, `workedBy`); while the inventory is open, `inventory`: the chosen choice's rows in
@@ -430,7 +443,8 @@ pausing it and stepping frame by frame.
   (`prev` and `next`, whether each arrow can step), `inventoryPicker` (`currentWidth`, the current
   cell's width, and `nextX`, the right arrow's x in the picker), and `cargo`, the Cargo row's
   text); `buildings` (`id`, `type`, `level`, `anchor`, `facing`, `width`, `depth`,
-  `currentField`, `enabled`, `online`, and `output` (amounts by type),
+  `currentField`, `enabled`, `built`, `buildLeft` (seconds left to build it or its upgrade),
+  `online`, and `output` (amounts by type),
   `burning` (the fuel burning, or null), `status`
   (`working`, `idle`, or `off`), and `idleReason` or null);
   `trucks` (`id`, `depot`, `bay`, `state` (`parked`, `toCollector`, `loading`, `toHq`, `unloading`,
@@ -734,9 +748,15 @@ pausing it and stepping frame by frame.
   a Drill Rig in a blackout at "-100%" in the warning tone, its tooltip naming its level and
   research parts and the blackout's share; powered, "+100%" in green),
   `building-upgrade` (a Mine's Upgrade to Drill Rig disabled and naming Powered Mining while
-  locked, then marking the short amounts, then enabled; pressing it pays the difference, keeps the
+  locked, then marking the short amounts, then enabled; pressing it pays the difference and builds
+  the upgrade, its panel showing only the turntable, Under construction, the progress bar, and
+  Cancel (refunding the upgrade's price); once built it keeps the
   id and anchor, makes a level 2 Drill Rig whose panel title and picture follow, offers Upgrade to
   Deep Mine, and raises the refund to half of all it has cost),
+  `construction` (a Mine and a Burner Generator clicked into place show their scaffolding and
+  crane scenes rising stage by stage; the Mine's panel under construction shows only the turntable,
+  Under construction, the progress bar, and Cancel with its full refund; Cancel on the Generator
+  refunds its whole cost at once with no confirming; the Mine is built after 8 s),
   `build-rotate` (R rotates the Refinery ghost 2 x 3 to 3 x 2 and back), `pump-facing` (a Water Pump's ghost
   turns to face the water at a spot, R steps only among the facings that face water there and
   leaves a single one alone, away from water R turns as usual, and a click places it facing

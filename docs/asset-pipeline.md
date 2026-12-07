@@ -50,13 +50,16 @@ gen.py  ->  models/<folder>/<name>.obj + .mtl  ->  preview.py (PNG)  ->  review 
 A model's name is `<folder>/<name>`, the same from generator to game: the folder says what kind of
 model it is and the name which one, with no kind prefix in the file name (`items/iron_ore`,
 `icons/moon`, `nature/iron_ore_a`, `buildings/hq`). The folders are `buildings`, `character`,
-`icons`, `infrastructure`, `items`, `nature`, `terrain`, and `units`.
+`construction`, `icons`, `infrastructure`, `items`, `nature`, `terrain`, and `units`.
 
 - Generators write by that name: `Mesh.write("items/iron_ore", ...)` writes
   `models/items/iron_ore.obj` and `.mtl` (it refuses a name with no folder). `building_gen.py`
   writes `buildings/` and its road and bridge pieces `infrastructure/`; `item_gen.py` `items/` and
   `icons/`; `resource_gen.py` `nature/`; `terrain_gen.py` and `gen.py`'s mountains `terrain/`;
-  `character_gen.py` `character/`; `unit_gen.py` `units/`.
+  `character_gen.py` `character/`; `unit_gen.py` `units/`; `construction_gen.py` the construction
+  scene pieces `construction/` (sizes and placement rules in that folder's README).
+  `construction_scene.py` lays the pieces out as the game does and renders a scene's four stages
+  side by side (`construction_scene.py <scaffold|crane> W D out.png`), for the kept stage sheets.
 - The game loads a model by the same name through `ModelLibrary` (`"icons/moon"`), never by a bare
   file name, so two models of one name in two folders (`items/iron_ore`, a deposit's
   `nature/iron_ore_a`) never clash, and within a folder the file system keeps names unique.
@@ -201,7 +204,9 @@ previews in the same commit:
   `ResourceType` order, `--each 8 --size 160 --colors 256`), `previews/building_levels.png` (each
   leveled building family's `<family>_1` to `_3` as a row, `--each 3 --size 300 --colors 256`), and
   the terrain arrangements (`arrangement_<name>.png`, see below). Rerender the whole overview so it always shows every
-  model of the family.
+  model of the family. The construction pieces' overview is their stage sheets,
+  `previews/construction/scaffold_6x6.png` and `crane_8x8.png` (stages 1 to 4, from
+  `construction_scene.py`).
 - Render kept previews after the last change to the model, so the sheet matches what ships.
   Scratch renders made while iterating stay out of `previews/`.
 

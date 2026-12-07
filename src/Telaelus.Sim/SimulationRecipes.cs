@@ -22,7 +22,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool QueueCraft(int id, int recipeIndex, int count)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || !building.Queues || recipeIndex < 0 || recipeIndex >= building.Recipes.Count || count < 1)
         {
             return false;
@@ -48,7 +48,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool CancelCraft(int id, int index)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || index < 0 || index >= building.Queue.Count)
         {
             return false;
@@ -71,7 +71,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool SetHold(int id, int recipeIndex, int target)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || !building.Queues || recipeIndex < 0 || recipeIndex >= building.Recipes.Count || target < 1)
         {
             return false;
@@ -92,7 +92,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool ClearHold(int id)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building?.Hold is null)
         {
             return false;
@@ -262,7 +262,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool SetRecipe(int id, int index)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || building.Queues || index < 0 || index >= building.Recipes.Count)
         {
             return false;
@@ -282,7 +282,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool SetInputChoice(int id, int recipeIndex, int inputIndex, ResourceType? type)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || recipeIndex < 0 || recipeIndex >= building.Recipes.Count)
         {
             return false;

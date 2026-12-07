@@ -172,7 +172,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool SetSiloResource(int id, ResourceType type)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || building.Def.Storage != StorageRole.Silo || ResourceDefs.For(type).Storage.Class != StorageClass.Bulk)
         {
             return false;

@@ -178,6 +178,8 @@ public sealed partial class Simulation
             var b = new Building(d.Id, d.Type, d.AnchorX, d.AnchorZ, d.Facing, d.Level)
             {
                 Enabled = d.Enabled,
+                BuildLeft = d.BuildLeft,
+                UpgradingFrom = d.UpgradingFrom,
                 RecipeIndex = d.RecipeIndex,
                 PendingRecipe = d.PendingRecipe,
                 Burning = d.Burning,
@@ -454,6 +456,8 @@ public sealed partial class Simulation
             Level = b.Level,
             Paid = b.Paid.Select(p => new AmountData(p.Type, p.Amount)).ToList(),
             Enabled = b.Enabled,
+            BuildLeft = b.BuildLeft,
+            UpgradingFrom = b.UpgradingFrom,
             RecipeIndex = b.RecipeIndex,
             PendingRecipe = b.PendingRecipe,
             InputChoices = b.InputChoices.Select(p => new[] { p.Key.Recipe, p.Key.Input, (int)p.Value }).ToList(),

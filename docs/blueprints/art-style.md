@@ -255,6 +255,17 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   (`Good` green on and online, `TextDim` off, `Warning` offline; ui-style.md); the green of
   `Good` is the hubs' `hub_accent`. The detail panel's truck icon is the `units/truck` model
   itself, drawn tight like an item icon.
+- Construction (`assets/models/construction/`, every piece a multiple of 2 cells, one level 1.6
+  high; `ConstructionView` lays them out, presentation.md): a 2 x 2 `foundation` slab of pale
+  concrete 0.08 high; timber scaffolding (`scaffold_post`, a pole on a foot plate; `scaffold_bay`,
+  a 2-cell side bay with two ledgers, a diagonal brace, and a plank walkway with a toe board
+  sticking out 0.5 on its outer side); a steel frame (`frame_column`, a gray I-column on a base
+  plate; `frame_beam`, a 2-cell beam in safety orange flush with the level's top); 2 x 2 material
+  piles (`pile_logs`, `pile_stone` cut blocks on a pallet, `pile_steel` beams and plates); and a
+  yellow tower crane in parts (`crane_base` a 2 x 2 footing 0.4 high, `crane_mast` a 1.2-wide
+  lattice segment 2 high that stacks, `crane_cab` the slewing top with its operator cab, apex, and
+  a counter-jib with its counterweight toward -X, `crane_jib` a 2-long lattice segment along +X
+  from the cab's pivot at 0.6 high, `crane_hook` a trolley and a hook block on a 3-long cable).
 - Infrastructure (`assets/models/infrastructure/`, 2 x 2 tiles): road pieces are a gravel slab 0.03
   high with a darker verge along each closed edge and three pebbles at the same spots on every
   piece (patch, end, straight, corner, tee, crossing, authored open North first, then East); a

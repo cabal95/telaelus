@@ -60,7 +60,7 @@ public sealed partial class Simulation
         return DistanceToFootprint(hub.Position, building) <= hub.Def.CoverageRadius;
     }
 
-    /// <summary>Recomputes which buildings are online: a flood fill over the switched-on hubs from the HQ, then a coverage pass.</summary>
+    /// <summary>Recomputes which buildings are online: a flood fill over the switched-on, built hubs from the HQ, then a coverage pass (a building under construction stays offline).</summary>
     private void RecomputeNetwork()
     {
         StorageChanged();
@@ -80,7 +80,7 @@ public sealed partial class Simulation
             Building hub = queue.Dequeue();
             foreach (Building other in _buildings)
             {
-                if (!other.Online && other.Enabled && other.Def.IsHub && Links(hub, other))
+                if (!other.Online && other.Enabled && other.Built && other.Def.IsHub && Links(hub, other))
                 {
                     other.Online = true;
                     online.Add(other);
@@ -90,7 +90,7 @@ public sealed partial class Simulation
         }
         foreach (Building building in _buildings)
         {
-            if (!building.Online)
+            if (!building.Online && building.Built)
             {
                 building.Online = online.Exists(hub => Covers(hub, building));
             }

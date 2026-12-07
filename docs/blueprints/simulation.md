@@ -86,7 +86,7 @@ and mirrors it onto nodes.
 - Continuous, per-tick input is a `PlayerIntent` struct the presentation sets before each step:
   `Harvest` (held).
 - Discrete actions are command methods on the simulation that the presentation calls on an event:
-  `TryPlaceBuilding`, `TryLaunchShip`, `WalkTo` and `StopWalking` (player.md). They validate and apply, returning success.
+  `TryPlaceBuilding`, `TryCancelConstruction`, `TryLaunchShip`, `WalkTo` and `StopWalking` (player.md). They validate and apply, returning success.
 - The simulation never reads devices; it only reads intent and receives commands. This seam is what
   makes the planned co-op multiplayer feasible.
 

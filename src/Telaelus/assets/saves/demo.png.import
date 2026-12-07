@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bo50kbjsw2ypk"
-path="res://.godot/imported/demo.png-16d7afe312a7bbe358e56c347cd83009.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/saves/demo.png"
-dest_files=["res://.godot/imported/demo.png-16d7afe312a7bbe358e56c347cd83009.ctex"]
 
 [params]
 

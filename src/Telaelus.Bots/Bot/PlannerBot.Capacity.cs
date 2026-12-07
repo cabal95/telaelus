@@ -73,6 +73,11 @@ public sealed partial class PlannerBot
         }
         foreach (Building provider in Sim.Buildings.Where(b => b.Enabled && b.Def.Supply(type) > 0f).OrderBy(b => b.Id))
         {
+            if (!provider.Built)
+            {
+                // Its supply is coming: wait for it to be built.
+                return true;
+            }
             BuildingStatus status = Sim.BuildingStatusOf(provider);
             if (status.IdleReason == "Waiting for fuel")
             {
@@ -201,7 +206,8 @@ public sealed partial class PlannerBot
     /// <summary>
     /// Whether a new draw fits a type with headroom: the nominal supply of the switched-on, online
     /// providers, less what the switched-on, online consumers draw and the new draw, keeps the
-    /// headroom fraction of the supply free.
+    /// headroom fraction of the supply free. A building under construction that will be online
+    /// counts as it will be once built.
     /// </summary>
     private bool CapacityFits(CapacityType type, float draw)
     {
@@ -213,7 +219,7 @@ public sealed partial class PlannerBot
         float demand = 0f;
         foreach (Building building in Sim.Buildings)
         {
-            if (building.Enabled && building.Online)
+            if (building.Enabled && (building.Online || (!building.Built && Sim.WouldBeOnline(building.Type, building.AnchorX, building.AnchorZ, building.Facing))))
             {
                 supply += building.Def.Supply(type);
                 demand += building.Def.Draw(type);

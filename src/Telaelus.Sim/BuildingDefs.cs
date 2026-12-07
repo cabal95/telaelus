@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Telaelus.Sim;
@@ -143,6 +144,22 @@ public sealed record BuildingDef(
 
 
     public bool IsExtractor => Works.Count > 0;
+
+    /// <summary>
+    /// Seconds it takes to build (and to build each upgrade), by footprint: 6 for a 4 x 4, 8 for a
+    /// 6 x 6, 10 for an 8 x 8, 12 for a 10 x 10, and 16 for anything bigger (the Shipyard).
+    /// </summary>
+    public float BuildSeconds => Math.Max(Width, Depth) switch
+    {
+        <= 4 => 6f,
+        <= 6 => 8f,
+        <= 8 => 10f,
+        <= 10 => 12f,
+        _ => 16f
+    };
+
+    /// <summary>Whether its construction scene is a steel frame and crane: its cost holds something other than Wood, Stone, or Lumber.</summary>
+    public bool UsesCrane => Cost.Any(cost => cost.Type is not (ResourceType.Wood or ResourceType.Stone or ResourceType.Lumber));
 
     /// <summary>The footprint size for a facing; East and West swap width and depth.</summary>
     public (int Width, int Depth) Footprint(Facing facing)

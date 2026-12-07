@@ -145,7 +145,8 @@ public sealed class ScenarioCommand
                     (int x, int z) = Pair(Required(arg, "anchor"), "anchor");
                     Facing facing = arg.TryGetProperty("facing", out JsonElement f) ? ParseEnum<Facing>(f) : Facing.North;
                     int level = arg.TryGetProperty("level", out JsonElement l) ? Int(l, "level") : 1;
-                    return e => e.PlaceBuilding(type, x, z, facing, level);
+                    bool built = !arg.TryGetProperty("built", out JsonElement b) || b.GetBoolean();
+                    return e => e.PlaceBuilding(type, x, z, facing, level, built);
                 }
             case "teleportPlayer":
                 {

@@ -51,11 +51,11 @@ public sealed partial class Simulation
         var unfueled = new HashSet<Building>();
         foreach (Building building in _buildings)
         {
-            if (building.Enabled && building.Def.IsProvider && building.Def.BurnsFuel && !Burn(building, dt))
+            if (building.Enabled && building.Built && building.Def.IsProvider && building.Def.BurnsFuel && !Burn(building, dt))
             {
                 unfueled.Add(building);
             }
-            if (building.Enabled && building.Def.Eats is not null && !Feed(building, dt))
+            if (building.Enabled && building.Built && building.Def.Eats is not null && !Feed(building, dt))
             {
                 unfueled.Add(building);
             }
@@ -265,7 +265,7 @@ public sealed partial class Simulation
     /// <summary>Sets a fuel burner's fuel: one fuel by name, or null for Best. False for a building without a fuel slot or a resource that is not a fuel.</summary>
     public bool SetFuelChoice(int id, ResourceType? fuel)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || !building.Def.BurnsFuel || (fuel is ResourceType type && !building.Def.Fuels.Contains(type)))
         {
             return false;

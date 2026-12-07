@@ -1,0 +1,12 @@
+newmtl concrete_dark
+Kd 0.540 0.540 0.520
+
+newmtl concrete
+Kd 0.660 0.660 0.640
+
+newmtl concrete_90
+Kd 0.594 0.594 0.576
+
+newmtl concrete_94
+Kd 0.620 0.620 0.602
+

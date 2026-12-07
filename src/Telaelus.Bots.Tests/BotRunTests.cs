@@ -12,7 +12,7 @@ public class BotRunTests
     private const int World = 1;
     private const float FieldAmount = 5000f;
 
-    /// <summary>The empty map (its HQ in the corner at fine cells 84..93, 2..17, some 30 to 50 fine cells east of the fields) with two forests, a quarry, Copper Ore, Limestone, and a sand patch, and optionally Iron Ore and Coal.</summary>
+    /// <summary>The empty map (its HQ in the corner at fine cells 84..93, 2..17, some 30 to 50 fine cells east of the fields) with two forests, a quarry, Copper Ore, Limestone, and a sand patch (room for Sand Collectors beside the Lumber Camps), and optionally Iron Ore and Coal.</summary>
     private static Simulation Prepared(bool ironOre = true, bool coal = true)
     {
         var sim = new Simulation(WorldSettings.Empty);
@@ -22,7 +22,7 @@ public class BotRunTests
         sim.Debug.PlaceField(ResourceType.Stone, 13, 7, FieldAmount);
         for (int x = 10; x <= 13; x++)
         {
-            for (int z = 2; z <= 4; z++)
+            for (int z = 2; z <= 5; z++)
             {
                 sim.Debug.SetTerrain(x, z, TerrainType.Sand);
             }

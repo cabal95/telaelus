@@ -165,6 +165,11 @@ public sealed partial class PlannerBot
                 continue;
             }
             any = true;
+            if (!building.Built)
+            {
+                // It takes its orders once built; until then it counts as coming.
+                continue;
+            }
             Recipe recipe = building.Recipes[index];
             float limit = Stock(type) + Sim.RoomFor(type);
             int target = (int)Math.Max(Simulation.PerCycle(recipe), Math.Min(Math.Ceiling(WantOf(type)), Math.Floor(limit)));
@@ -639,6 +644,11 @@ public sealed partial class PlannerBot
     /// </summary>
     private bool ExtendNetwork(Vector3 target, (int X, int Z, int Width, int Depth)? keepClear = null)
     {
+        if (Sim.Buildings.Any(b => b.Def.IsHub && !b.Built))
+        {
+            // A hub under construction is reach on the way: wait for it rather than place another.
+            return true;
+        }
         List<Building> online = Sim.Buildings.Where(b => b.Online && b.Enabled && b.Def.IsHub).ToList();
         if (online.Count == 0)
         {

@@ -393,6 +393,8 @@ public static class StateSnapshot
                     ["tip"] = new JsonArray(upgradeTip.Select(line => (JsonNode)line).ToArray())
                 }
                 : null;
+            ui["parts"] = new JsonArray(root.BuildingDetail.ShownParts.Select(part => (JsonNode)part).ToArray());
+            ui["progress"] = root.BuildingDetail.ProgressShown is float shownProgress ? Round(shownProgress) : null;
             ui["destroy"] = root.BuildingDetail.DestroyText;
             ui["destroyTip"] = root.BuildingDetail.DestroyText is null ? null : root.BuildingDetail.DestroyTip;
             ui["fuel"] = root.BuildingDetail.FuelText;
@@ -686,6 +688,8 @@ public static class StateSnapshot
                 ["depth"] = b.Depth,
                 ["currentField"] = b.CurrentField?.Id,
                 ["enabled"] = b.Enabled,
+                ["built"] = b.Built,
+                ["buildLeft"] = Round(b.BuildLeft),
                 ["online"] = b.Online,
                 ["output"] = Amounts(b.Output),
                 ["burning"] = b.BurnLeft > 0f ? b.Burning?.ToString() : null,

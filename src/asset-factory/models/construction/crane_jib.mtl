@@ -1,0 +1,9 @@
+newmtl band_yellow
+Kd 0.940 0.800 0.180
+
+newmtl band_yellow_105
+Kd 0.987 0.840 0.189
+
+newmtl band_yellow_90
+Kd 0.846 0.720 0.162
+

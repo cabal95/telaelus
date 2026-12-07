@@ -1,0 +1,9 @@
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+
+newmtl steel
+Kd 0.460 0.520 0.600
+
+newmtl steel_light
+Kd 0.620 0.680 0.760
+

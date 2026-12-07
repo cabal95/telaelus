@@ -61,6 +61,18 @@ public sealed class Building
     /// <summary>The inputs the running cycle took (refunded if the building is destroyed mid-cycle).</summary>
     public List<ResourceAmount> CycleInputs { get; } = new();
 
+    /// <summary>Seconds left to build it (or its upgrade); 0 once built. Under construction it only occupies its cells.</summary>
+    public float BuildLeft { get; set; }
+
+    /// <summary>Whether it is built (not under construction).</summary>
+    public bool Built => BuildLeft <= 0f;
+
+    /// <summary>The level an upgrade under construction goes back to if cancelled; 0 when no upgrade is building.</summary>
+    public int UpgradingFrom { get; set; }
+
+    /// <summary>How far its construction has come, 0 to 1 (1 once built).</summary>
+    public float BuildProgress => Built ? 1f : Mathf.Clamp(1f - BuildLeft / Def.BuildSeconds, 0f, 1f);
+
     /// <summary>Whether the building runs; a switched-off building does nothing (see Simulation.SetBuildingEnabled).</summary>
     public bool Enabled { get; set; } = true;
 

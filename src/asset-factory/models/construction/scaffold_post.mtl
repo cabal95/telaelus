@@ -1,0 +1,9 @@
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+
+newmtl wood
+Kd 0.580 0.410 0.240
+
+newmtl log_end
+Kd 0.800 0.660 0.450
+

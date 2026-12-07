@@ -1,0 +1,30 @@
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+
+newmtl band_yellow_85
+Kd 0.799 0.680 0.153
+
+newmtl band_yellow
+Kd 0.940 0.800 0.180
+
+newmtl hull
+Kd 0.800 0.820 0.840
+
+newmtl glass
+Kd 0.620 0.820 0.900
+
+newmtl band_yellow_90
+Kd 0.846 0.720 0.162
+
+newmtl metal
+Kd 0.580 0.600 0.630
+
+newmtl concrete
+Kd 0.660 0.660 0.640
+
+newmtl concrete_dark
+Kd 0.540 0.540 0.520
+
+newmtl band_red
+Kd 0.820 0.240 0.200
+

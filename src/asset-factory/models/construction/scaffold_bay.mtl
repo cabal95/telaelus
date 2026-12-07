@@ -1,0 +1,12 @@
+newmtl wood
+Kd 0.580 0.410 0.240
+
+newmtl wood_dark
+Kd 0.400 0.280 0.170
+
+newmtl plank
+Kd 0.800 0.620 0.400
+
+newmtl plank_dark
+Kd 0.660 0.500 0.320
+

@@ -101,7 +101,9 @@ planned multiplayer feasible.
   changes stage, and freed with the terrain tile; it reports each field's visible model count, its
   stage while its tile is built; fields in unexplored cells are left out),
   `BuildingViews` (footprint-sized building boxes, created and freed as buildings appear and are
-  removed; `GameRoot` passes only the buildings on explored cells), `TruckViews` (a truck model
+  removed, swapped when a building goes up a level; `GameRoot` passes only the buildings on
+  explored cells; while a building or its upgrade builds, its `ConstructionView` stands in its
+  place, see Construction scenes below), `TruckViews` (a truck model
   per truck, placed at its sim position each frame and turned smoothly toward its heading, with the
   carried resource's item model on its bed, at 0.7 scale, while loaded), `RoadViews` (rebuilt
   when `RoadVersion` changes: each road tile the piece from `assets/models/infrastructure/` whose
@@ -405,17 +407,48 @@ ui-style.md. There is no text HUD; the screen holds:
      Drill Rig", sized to its label, above Destroy. Its tooltip is the next level's description,
      then its price (the difference in cost, short amounts marked) or, while that level is
      locked, what it needs (as a locked build menu cell). It is disabled while locked or short;
-     pressing it upgrades the building in place (`Simulation.TryUpgrade`), and its model, picture,
-     and panel switch to the new level.
+     pressing it upgrades the building in place (`Simulation.TryUpgrade`): its title and picture
+     switch to the new level, it shows its construction (below) while the upgrade builds, and then
+     its model and panel are the new level's.
   8. **Destroy** (not for the HQ), alone at the bottom, sized to its label and centered, whose
      tooltip shows its refund ("Refund: 13 Wood, 8 Stone", or "Refund: nothing") and which asks
      once: the first click changes it to "Confirm destroy" for 3 seconds, and a second click in
      that time destroys the building.
 
+  **Under construction** (a new building, or an upgrade, building), the panel shows only the
+  title (the level being built), the turntable (its model), the state line "Under construction",
+  a progress bar toward done (`Building.BuildProgress`), and **Cancel** in Destroy's place; the
+  status strip, rows, every section, and Upgrade are hidden, for storage buildings and hubs too.
+  Cancel's tooltip shows its full refund ("Refund: 25 Wood, 15 Stone"), and one click cancels
+  (`Simulation.TryCancelConstruction`), with no confirming: a cancelled new building closes the
+  panel, and a cancelled upgrade shows the previous level again. When construction finishes the
+  panel shows the built building. `BuildingDetail.ShownParts` lists the parts showing (for
+  scenarios).
+
   Pickers choose their form (segmented cells or a dropdown) when the panel shows a building, by
   the panel's width then, so a picker never changes form under the player. The panel closes
   itself when its building is gone. While it is open, its building keeps the hover outline in
   the world.
+- **Construction scenes** (`ConstructionView`, in the world): a building under construction
+  shows, in place of its model, a scene placed at its footprint's min corner and laid out from the
+  footprint (width along X, depth along Z), from the `construction/` pieces (art-style.md), each a
+  multiple of 2 cells so any even footprint takes them:
+  - a foundation tile on every 2 x 2 tile;
+  - material piles on the tiles off the edge, nearest the middle first (the center-most tile when
+    every tile touches the edge): logs and stone for scaffolding, steel and stone for the crane;
+  - a post (scaffolding) or column (steel frame) on every 2-cell grid point of the edge, and a bay
+    (scaffolding, with its plank walkway outward) or beam (frame) on every edge segment between
+    them, per level, 1.6 tall;
+  - with the crane (`BuildingDef.UsesCrane`), a tower on a footing at the min-corner tile (the
+    frame's corner column and its two beams give way to it), `2 + ceil(long side / 4)` mast
+    segments high, its cab, jib, and hook turning together: the jib (`ceil(reach / 2) + 1`
+    segments) points toward the footprint's middle, the hook hangs over the middle, and it swings
+    60 degrees either way on a 6 s period the whole time.
+
+  The stage (`ConstructionView.StageFor`) steps with progress, without tweening: 1 below 25%
+  (foundation and three piles), 2 to 50% (one level), 3 to 75% (two levels), 4 to done (three
+  levels, one pile). The pieces are rebuilt only when the stage changes. When the building is
+  built the scene goes and its model appears. The build ghost is unchanged.
 - **Network view** (`NetworkView`, in the world): hub coverage as one flat translucent plane whose
   shader tints each point once (accent where any online hub covers it, else gray where an offline
   or switched-off one does), so overlapping coverage never darkens, and the links between online

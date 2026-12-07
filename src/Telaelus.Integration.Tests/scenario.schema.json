@@ -213,7 +213,7 @@
       }
     },
     "placeBuilding": {
-      "description": "Place a building through the normal placement rules (fails the step if invalid), at a level for a leveled family (1 by default).",
+      "description": "Place a building through the normal placement rules (fails the step if invalid), free, at a level for a leveled family (1 by default), already built unless built is false (then under construction).",
       "type": "object",
       "required": ["placeBuilding"],
       "additionalProperties": false,
@@ -226,7 +226,8 @@
             "type": { "$ref": "#/definitions/building" },
             "anchor": { "$ref": "#/definitions/pair" },
             "facing": { "$ref": "#/definitions/facing" },
-            "level": { "type": "integer", "minimum": 1, "maximum": 3 }
+            "level": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "built": { "type": "boolean" }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

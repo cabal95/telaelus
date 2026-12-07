@@ -109,6 +109,13 @@ public sealed class BuildingData
     public List<AmountData> Paid { get; set; } = new();
 
     public bool Enabled { get; set; }
+
+    /// <summary>Seconds left to build it or its upgrade; 0 (built) in a save from before construction.</summary>
+    public float BuildLeft { get; set; }
+
+    /// <summary>The level an upgrade under construction goes back to if cancelled; 0 for none.</summary>
+    public int UpgradingFrom { get; set; }
+
     public int RecipeIndex { get; set; }
     public int? PendingRecipe { get; set; }
     /// <summary>Each input choice as [recipe, input, type]; an older save's [input, type] is for its RecipeIndex.</summary>

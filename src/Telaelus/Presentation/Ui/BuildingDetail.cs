@@ -31,6 +31,7 @@ public partial class BuildingDetail : Dialog
     private Simulation _sim = null!;
     private ResourceIcons _icons = null!;
     private TurntableView _turntable = null!;
+    private int _turntableLevel;
     private StatusStrip _strip = null!;
     private IconToggle _toggle = null!;
     private Label _state = null!;
@@ -149,6 +150,44 @@ public partial class BuildingDetail : Dialog
     public string Title => TitleLabel.Text;
 
     public string? DestroyText => _destroy.Visible ? _destroy.Text : null;
+
+    /// <summary>The parts of the panel showing, top to bottom: turntable, strip, state, rows, progress, each section by name, upgrade, destroy.</summary>
+    public IReadOnlyList<string> ShownParts
+    {
+        get
+        {
+            var parts = new List<string> { "turntable" };
+            if (_strip.Visible)
+            {
+                parts.Add("strip");
+            }
+            if (_state.Visible)
+            {
+                parts.Add("state");
+            }
+            if (_rows.Visible && Rows.Any())
+            {
+                parts.Add("rows");
+            }
+            if (_progress.Visible)
+            {
+                parts.Add("progress");
+            }
+            parts.AddRange(_sections.Where(section => section.Visible).Select(section => section.Name.ToString()));
+            if (_upgrade.Visible)
+            {
+                parts.Add("upgrade");
+            }
+            if (_destroy.Visible)
+            {
+                parts.Add("destroy");
+            }
+            return parts;
+        }
+    }
+
+    /// <summary>The progress bar's value (0 to 1) while it shows, else null.</summary>
+    public float? ProgressShown => _progress.Visible ? (float)_progress.Value : null;
 
     /// <summary>The Upgrade button as shown (its label, whether it can be pressed, its tooltip lines), or null when hidden.</summary>
     public (string Text, bool Enabled, IReadOnlyList<string> Tip)? UpgradeShown => _upgrade.Visible
@@ -623,6 +662,7 @@ public partial class BuildingDetail : Dialog
         _room = Mathf.Max(Host.UiSize.X / 3f, 280f) - 2 * UiTheme.Padding - ScrollBarRoom;
         TitleLabel.Text = building.Def.Name;
         _turntable.Show(building.Type, building.Level);
+        _turntableLevel = building.Level;
         Host.Open(this);
         Refresh();
     }
@@ -641,6 +681,21 @@ public partial class BuildingDetail : Dialog
             Host.Close(this);
             return;
         }
+
+        TitleLabel.Text = building.Def.Name;
+        if (_turntableLevel != building.Level)
+        {
+            // An upgrade began, finished its level, or was cancelled back.
+            _turntable.Show(building.Type, building.Level);
+            _turntableLevel = building.Level;
+        }
+        if (!building.Built)
+        {
+            RefreshConstruction(building);
+            return;
+        }
+        _strip.Visible = true;
+        _rows.Visible = true;
 
         BuildingDef def = building.Def;
         bool storage = def.Storage != StorageRole.None;
@@ -729,6 +784,35 @@ public partial class BuildingDetail : Dialog
         _destroy.Visible = !def.Permanent;
         _destroy.Text = _confirmLeft > 0 ? "Confirm destroy" : "Destroy";
         DestroyTip = "Refund: " + RefundText(building);
+        if (_destroyHovered)
+        {
+            Host.ShowHover(_destroy, TipLine.Wrapped(DestroyTip).ToList());
+        }
+    }
+
+    /// <summary>
+    /// The panel of a building (or upgrade) under construction: only the turntable, "Under
+    /// construction", its progress, and Cancel where Destroy sits (a full refund, without confirming).
+    /// </summary>
+    private void RefreshConstruction(Building building)
+    {
+        _strip.Visible = false;
+        _rows.Visible = false;
+        _state.Visible = true;
+        _state.Text = "Under construction";
+        _stateTone = Tone.Normal;
+        _state.AddThemeColorOverride("font_color", UiTheme.ColorOf(_stateTone));
+        _progress.Visible = true;
+        _progress.Value = building.BuildProgress;
+        foreach (VBoxContainer section in _sections)
+        {
+            section.Visible = false;
+        }
+        _upgrade.Visible = false;
+        _destroy.Visible = true;
+        _destroy.Text = "Cancel";
+        _confirmLeft = 0;
+        DestroyTip = "Refund: " + AmountsText(_sim.CancelRefund(building));
         if (_destroyHovered)
         {
             Host.ShowHover(_destroy, TipLine.Wrapped(DestroyTip).ToList());
@@ -1590,9 +1674,13 @@ public partial class BuildingDetail : Dialog
 
     private string RefundText(Building building)
     {
-        string refund = string.Join(", ", _sim.DestroyRefund(building)
-            .Select(a => $"{(int)a.Amount} {ResourceDefs.For(a.Type).Name}"));
-        return refund.Length > 0 ? refund : "nothing";
+        return AmountsText(_sim.DestroyRefund(building));
+    }
+
+    private static string AmountsText(IEnumerable<ResourceAmount> amounts)
+    {
+        string text = string.Join(", ", amounts.Select(a => $"{(int)a.Amount} {ResourceDefs.For(a.Type).Name}"));
+        return text.Length > 0 ? text : "nothing";
     }
 
     private void OnToggle()
@@ -1608,6 +1696,13 @@ public partial class BuildingDetail : Dialog
     {
         if (Building is not Building building)
         {
+            return;
+        }
+        if (!building.Built)
+        {
+            // Cancel: a full refund, with no confirming click. A cancelled new building closes the panel on the next refresh.
+            _sim.TryCancelConstruction(building.Id);
+            Refresh();
             return;
         }
         if (_confirmLeft <= 0)

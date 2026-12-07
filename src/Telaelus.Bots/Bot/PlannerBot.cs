@@ -372,7 +372,8 @@ public sealed partial class PlannerBot : IBot
             return type;
         }
         List<Building> makers = MakersOf(type);
-        if (makers.Count == 0 || makers.Any(b => Sim.BuildingStatusOf(b).State == BuildingState.Working))
+        // A maker under construction is not starved: it is coming.
+        if (makers.Count == 0 || makers.Any(b => !b.Built || Sim.BuildingStatusOf(b).State == BuildingState.Working))
         {
             return type;
         }

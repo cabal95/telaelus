@@ -274,9 +274,9 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
-    public StepOutcome PlaceBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1)
+    public StepOutcome PlaceBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1, bool built = true)
     {
-        _root.Sim.Debug.PlaceBuilding(type, anchorX, anchorZ, facing, level);
+        _root.Sim.Debug.PlaceBuilding(type, anchorX, anchorZ, facing, level, built);
         return StepOutcome.Ok;
     }
 

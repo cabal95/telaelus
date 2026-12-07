@@ -335,11 +335,17 @@ public sealed partial class Simulation
         {
             return Array.Empty<ResourceAmount>();
         }
+        return LevelPrice(building.Type, building.Level);
+    }
+
+    /// <summary>The price of going from a level to the next: the next level's cost less this level's, per resource, never below 0.</summary>
+    private static List<ResourceAmount> LevelPrice(BuildingType type, int level)
+    {
         var price = new List<ResourceAmount>();
-        foreach (ResourceAmount cost in BuildingDefs.For(building.Type, building.Level + 1).Cost)
+        foreach (ResourceAmount cost in BuildingDefs.For(type, level + 1).Cost)
         {
             float have = 0f;
-            foreach (ResourceAmount paid in building.Def.Cost)
+            foreach (ResourceAmount paid in BuildingDefs.For(type, level).Cost)
             {
                 if (paid.Type == cost.Type)
                 {
@@ -354,18 +360,21 @@ public sealed partial class Simulation
         return price;
     }
 
-    /// <summary>Whether a building can go up a level now: below its top, the next level unlocked, and its price held.</summary>
+    /// <summary>Whether a building can go up a level now: built, below its top, the next level unlocked, and its price held.</summary>
     public bool CanUpgrade(Building building)
     {
-        return building.Level < BuildingDefs.Levels(building.Type)
+        return building.Built
+            && building.Level < BuildingDefs.Levels(building.Type)
             && IsUnlocked(building.Type, building.Level + 1)
             && HasAll(UpgradePrice(building));
     }
 
     /// <summary>
-    /// Takes a building up one level in place: pays the price and swaps in the next level's definition
-    /// and recipes. Everything else stays (id, position, on/off, queue or hold, choices, buffers); a
-    /// running cycle finishes at the new speed, and a level that burns no fuel puts out its fire. False, changing nothing, when it cannot (see <see cref="CanUpgrade"/>).
+    /// Takes a building up one level in place: pays the price, swaps in the next level's definition
+    /// and recipes, and starts building the upgrade (the building stops until it is built; see
+    /// <see cref="TryCancelConstruction"/>). Everything else stays (id, position, on/off, queue or
+    /// hold, choices, buffers); a running cycle finishes at the new speed once built, and a level that
+    /// burns no fuel puts out its fire. False, changing nothing, when it cannot (see <see cref="CanUpgrade"/>).
     /// </summary>
     public bool TryUpgrade(int id)
     {
@@ -379,7 +388,9 @@ public sealed partial class Simulation
             AddToStockpile(cost.Type, -cost.Amount);
             building.Paid.Add(cost);
         }
+        building.UpgradingFrom = building.Level;
         building.SetLevel(building.Level + 1);
+        building.BuildLeft = building.Def.BuildSeconds;
         if (!building.Def.BurnsFuel)
         {
             // The unit in its fire was spent when taken; the new level runs on Power alone.
@@ -392,8 +403,8 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Places a building as the player does: the spot must pass <see cref="CanPlace"/>,
-    /// and the building must be unlocked and affordable. Its cost is deducted; a
-    /// refused placement changes nothing.
+    /// and the building must be unlocked and affordable. Its cost is deducted and it starts
+    /// under construction (see <see cref="BuildingDef.BuildSeconds"/>); a refused placement changes nothing.
     /// </summary>
     public bool TryPlaceBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1)
     {
@@ -406,7 +417,7 @@ public sealed partial class Simulation
         {
             AddToStockpile(cost.Type, -cost.Amount);
         }
-        AddBuilding(type, anchorX, anchorZ, facing, level);
+        AddBuilding(type, anchorX, anchorZ, facing, level, built: false);
         return true;
     }
 
@@ -414,6 +425,67 @@ public sealed partial class Simulation
     public Building? BuildingById(int id)
     {
         return _buildings.Find(b => b.Id == id);
+    }
+
+    /// <summary>The built building with an id, or null for none or one under construction (whose settings cannot change).</summary>
+    private Building? BuiltById(int id)
+    {
+        return BuildingById(id) is { Built: true } building ? building : null;
+    }
+
+    /// <summary>What cancelling a building under construction gives back: a new building's whole cost, or an upgrade's price (empty for a built building).</summary>
+    public IReadOnlyList<ResourceAmount> CancelRefund(Building building)
+    {
+        if (building.Built)
+        {
+            return Array.Empty<ResourceAmount>();
+        }
+        return building.UpgradingFrom == 0 ? new List<ResourceAmount>(building.Paid) : LevelPrice(building.Type, building.UpgradingFrom);
+    }
+
+    /// <summary>
+    /// Cancels a building under construction, with a full refund. A new building goes, refunding its
+    /// whole cost; an upgrade goes back to the level it came from, refunding the upgrade's price, and
+    /// works again as it did. False when there is no such building or it is built.
+    /// </summary>
+    public bool TryCancelConstruction(int id)
+    {
+        Building? building = BuildingById(id);
+        if (building is null || building.Built)
+        {
+            return false;
+        }
+        IReadOnlyList<ResourceAmount> refund = CancelRefund(building);
+        foreach (ResourceAmount amount in refund)
+        {
+            AddToStockpile(amount.Type, amount.Amount);
+        }
+        if (building.UpgradingFrom == 0)
+        {
+            RemoveBuilding(building);
+            return true;
+        }
+        int keep = Math.Max(0, building.Paid.Count - refund.Count);
+        building.Paid.RemoveRange(keep, building.Paid.Count - keep);
+        building.SetLevel(building.UpgradingFrom);
+        building.UpgradingFrom = 0;
+        building.BuildLeft = 0f;
+        RecomputeNetwork();
+        return true;
+    }
+
+    /// <summary>Finishes a building's construction: a new building's Depot truck arrives and its Forester plot is planted; an upgrade works at its new level.</summary>
+    private void CompleteConstruction(Building building)
+    {
+        building.BuildLeft = 0f;
+        bool upgrade = building.UpgradingFrom != 0;
+        building.UpgradingFrom = 0;
+        RecomputeNetwork();
+        if (!upgrade)
+        {
+            TrucksOnBuildingsChanged(building, added: true);
+            RenewablesOnBuildingAdded(building);
+        }
     }
 
     /// <summary>The building whose footprint covers a fine cell, or null.</summary>
@@ -429,7 +501,7 @@ public sealed partial class Simulation
     /// <summary>The switched-on extractors working a field right now (whose current field it is).</summary>
     public List<Building> ExtractorsWorking(ResourceField field)
     {
-        return _buildings.FindAll(b => b.Enabled && b.Def.IsExtractor && ReferenceEquals(b.CurrentField, field));
+        return _buildings.FindAll(b => b.Enabled && b.Built && b.Def.IsExtractor && ReferenceEquals(b.CurrentField, field));
     }
 
     /// <summary>
@@ -440,7 +512,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool SetBuildingEnabled(int id, bool enabled)
     {
-        Building? building = BuildingById(id);
+        Building? building = BuiltById(id);
         if (building is null || building.Def.Permanent)
         {
             return false;
@@ -511,12 +583,13 @@ public sealed partial class Simulation
     /// <summary>
     /// Destroys a building: removes it, frees its cells, and adds its refund
     /// (<see cref="DestroyRefund"/>) to the stockpile, even past a storage limit. False when there
-    /// is no such building or it is permanent (the HQ).
+    /// is no such building, it is permanent (the HQ), or it is under construction (see
+    /// <see cref="TryCancelConstruction"/>).
     /// </summary>
     public bool TryDestroyBuilding(int id)
     {
         Building? building = BuildingById(id);
-        if (building is null || building.Def.Permanent)
+        if (building is null || building.Def.Permanent || !building.Built)
         {
             return false;
         }
@@ -556,6 +629,10 @@ public sealed partial class Simulation
     /// </summary>
     public BuildingStatus BuildingStatusOf(Building building)
     {
+        if (!building.Built)
+        {
+            return new BuildingStatus(BuildingState.Building, "Under construction");
+        }
         if (!building.Enabled)
         {
             return new BuildingStatus(BuildingState.Off, "Switched off");
@@ -673,9 +750,13 @@ public sealed partial class Simulation
         return new BuildingStatus(BuildingState.Idle, "Waiting for " + string.Join(", ", missing));
     }
 
-    private Building AddBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1)
+    private Building AddBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1, bool built = true)
     {
         var building = new Building(_nextBuildingId++, type, anchorX, anchorZ, facing, level);
+        if (!built)
+        {
+            building.BuildLeft = building.Def.BuildSeconds;
+        }
         _buildings.Add(building);
         for (int x = anchorX; x < anchorX + building.Width; x++)
         {
@@ -686,8 +767,11 @@ public sealed partial class Simulation
         }
         PathCellsChanged(anchorX, anchorZ, anchorX + building.Width - 1, anchorZ + building.Depth - 1, opened: false);
         RecomputeNetwork();
-        TrucksOnBuildingsChanged(building, added: true);
-        RenewablesOnBuildingAdded(building);
+        if (built)
+        {
+            TrucksOnBuildingsChanged(building, added: true);
+            RenewablesOnBuildingAdded(building);
+        }
         return building;
     }
 
@@ -938,10 +1022,11 @@ public sealed partial class Simulation
 
     private void StepBuildings(double dt)
     {
+        StepConstruction(dt);
         StepCapacity(dt);
         foreach (Building building in _buildings)
         {
-            if (!building.Enabled)
+            if (!building.Enabled || !building.Built)
             {
                 continue;
             }
@@ -978,6 +1063,31 @@ public sealed partial class Simulation
             }
         }
         StepResearch(dt);
+    }
+
+    /// <summary>Counts every construction down at a flat rate, wherever it is and whatever its power or network.</summary>
+    private void StepConstruction(double dt)
+    {
+        List<Building>? done = null;
+        foreach (Building building in _buildings)
+        {
+            if (building.Built)
+            {
+                continue;
+            }
+            building.BuildLeft -= (float)dt;
+            if (building.BuildLeft <= 0f)
+            {
+                (done ??= new List<Building>()).Add(building);
+            }
+        }
+        if (done is not null)
+        {
+            foreach (Building building in done)
+            {
+                CompleteConstruction(building);
+            }
+        }
     }
 
     private void StepExtractor(Building building, double dt)
