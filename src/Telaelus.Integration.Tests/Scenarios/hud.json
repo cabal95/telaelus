@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "hud",
-  "description": "The screen UI: the debug overlay starts hidden and F3 toggles it; the top bar shows the six starting deposits with name tooltips, and no Power, Water, Sand, or ship bill with none on the network; the hint overlay shows the harvest hint and its bar; I opens and closes the inventory on its Resources choice, discovered resources first; the inventory and a building's detail panel replace each other; a panel covers the debug overlay.",
+  "description": "The screen UI: the debug overlay starts hidden and F3 toggles it; the top bar shows the six starting deposits with name tooltips, and no Power, Water, or ship bill with none on the network; the hint overlay shows the harvest hint and its bar; I opens and closes the inventory on its Resources choice, discovered resources first; the inventory and a building's detail panel replace each other; a panel covers the debug overlay.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -23,9 +23,8 @@
     { "comment": "Each discovery pinned itself, in table order; Crude Oil, with no storage for it yet, shows dim, not full.", "expect": "ui.topBar.items[1]", "equals": { "type": "CrudeOil", "amount": 0, "limit": 0, "full": true, "text": "0", "tone": "dim" } },
     { "expect": "ui.topBar.items[2]", "equals": { "type": "Iron", "amount": 12, "limit": null, "full": false, "text": "12", "tone": "normal" } },
     { "expect": "ui.topBar.items[3]", "exists": false },
-    { "comment": "Power, Water, and Sand stay off the bar while the network has none of them, and the ship bill is the Shipyard's.", "expect": "ui.topBar.power", "equals": null },
+    { "comment": "Power and Water stay off the bar while the network has none of them, and the ship bill is the Shipyard's.", "expect": "ui.topBar.power", "equals": null },
     { "expect": "ui.topBar.water", "equals": null },
-    { "expect": "ui.topBar.sand", "equals": null },
     { "expect": "ui.topBar.launch", "exists": false },
     { "comment": "The bar rebuilt as the pins changed; let it lay out before hovering.", "wait": 2 },
     { "hoverUi": { "id": "topBar/Wood" } },

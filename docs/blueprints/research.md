@@ -35,7 +35,8 @@ storage only by hand or by truck.
 | Advanced Logging | 3 | 1500 s | 40 Steel, 20 Electric Motor | Powered Logging | column 0, row 3 | Lumber Camp level 3, Advanced Lumber Mill |
 | Powered Pumping | 2 | 900 s | 30 Steel, 20 Copper | none | column 0, row 4 | Water Pump level 2, Pumping Station |
 | Advanced Pumping | 3 | 1500 s | 40 Steel, 20 Concrete, 10 Electric Motor | Powered Pumping | column 0, row 4 | Water Pump level 3, Advanced Pumping Station |
-| Sand Sifting | 2 | 900 s | 30 Steel, 20 Glass | none | column 0, row 5 | Sand Collector level 2, Sand Sifter |
+| Sand Collection | 2 | 600 s | 30 Iron, 10 Glass | none | column 0, row 5 | Sand Collector level 1, Sand Collector |
+| Sand Sifting | 2 | 900 s | 30 Steel, 20 Glass | Sand Collection | column 1, row 5 | Sand Collector level 2, Sand Sifter |
 | Dredging | 3 | 1500 s | 40 Steel, 10 Electric Motor | Sand Sifting | column 0, row 5 | Sand Collector level 3, Sand Dredge |
 | Oil Rigs | 2 | 900 s | 40 Steel, 20 Copper | none | column 0, row 6 | Oil Well level 2, Oil Rig |
 | Deep Drilling | 3 | 1500 s | 60 Steel, 20 Concrete, 10 Electric Motor | Oil Rigs | column 0, row 6 | Oil Well level 3, Deep Well |
@@ -50,7 +51,9 @@ because they will later gain prerequisites of their own.)
 - **Level projects** (buildings.md, Levels) sit in their level's tier, a row per family. Each is
   described as "The Mine can be built or upgraded to a Drill Rig." and the level's description.
   Steelmaking is paid in tier 1 items, since Steel is made only once it is done; the other tier 2
-  level fees take Steel. Its card, drawer, and toast show the level's building picture
+  level fees take Steel, except Sand Collection's. Sand Collection is the one project for a level
+  1: the Sand Collector cannot be built until it is done, even at tier 2, and it is described as
+  "The Sand Collector can be built." and the level's description. Its card, drawer, and toast show the level's building picture
   (`ResearchTree.Picture`) in place of an icon model.
 - **Speed projects** make a family work faster at every level, level 1 included (buildings.md,
   Capacity): two steps per family, the second needing the first and replacing its part, not

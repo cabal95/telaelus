@@ -140,7 +140,8 @@ public class BillOfMaterialsTests
         BillOfMaterials bom = Bom("tier:2");
         Assert.Contains(bom.Projects, p => p.Project == ResearchProject.SteelWorks);
         Assert.Equal(1, CountOf(bom, BuildingType.Glassworks));
-        Assert.Equal(1, CountOf(bom, BuildingType.SandCollector));
+        Assert.Equal(1, CountOf(bom, BuildingType.SandPit));
+        Assert.Equal(0, CountOf(bom, BuildingType.SandCollector));
         Assert.Equal(1, CountOf(bom, BuildingType.ResearchLab));
     }
 

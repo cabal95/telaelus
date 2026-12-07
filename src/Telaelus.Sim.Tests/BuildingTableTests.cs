@@ -13,12 +13,15 @@ namespace Telaelus.Sim.Tests;
 /// </summary>
 public class BuildingTableTests
 {
-    private const string Header = "| Building | Tier | Size | Build cost | Draws | Supplies | Burns / eats | Makes |";
+    private const string Header = "| Building | Tier | Size | Build cost | Draws | Supplies | Burns | Makes |";
 
     /// <summary>Collectors whose output the definitions do not name in a way a table can say plainly.</summary>
     private static readonly Dictionary<string, string> MakesInWords = new()
     {
         ["Quarry"] = "1 Stone every 6 s (or Limestone beside a Highlands mountain), beside a mountain",
+        ["Sand Collector"] = "1 Sand every 16 s, on Sand ground",
+        ["Sand Sifter"] = "1 Sand every 12 s, on Sand ground",
+        ["Sand Dredge"] = "1 Sand every 8 s, on Sand ground",
         ["Deep Well"] = "with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it",
         ["Deep Mine"] = "with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it"
     };
@@ -55,10 +58,6 @@ public class BuildingTableTests
             if (d.BurnsFuel)
             {
                 burns.Add("fuel: " + string.Join(", ", d.Fuels.Select(Name)));
-            }
-            if (d.Eats is (ResourceType eats, float every))
-            {
-                burns.Add($"1 {Name(eats)} every {Num(every)} s");
             }
             lines.Add($"| {d.Name} | {d.Tier} | {d.Width} x {d.Depth} | {cost} | {draws} | {supplies} | {string.Join("; ", burns)} | {string.Join("<br>", Makes(type, level, d))} |");
         }

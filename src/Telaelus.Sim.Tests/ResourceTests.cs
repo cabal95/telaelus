@@ -25,7 +25,7 @@ public class ResourceTests
                 Assert.Equal(ResourceKind.Deposit, def.Kind);
             }
         }
-        Assert.Equal(ResourceKind.TerrainSourced, ResourceDefs.For(ResourceType.Sand).Kind);
+        Assert.Equal(ResourceKind.Deposit, ResourceDefs.For(ResourceType.Sand).Kind);
         Assert.Equal(ResourceKind.TerrainSourced, ResourceDefs.For(ResourceType.Water).Kind);
         Assert.False(ResourceDefs.For(ResourceType.CrudeOil).HandHarvestable);
     }
@@ -90,7 +90,6 @@ public class ResourceTests
     }
 
     [Theory]
-    [InlineData(ResourceType.Sand)]
     [InlineData(ResourceType.Water)]
     [InlineData(ResourceType.Iron)]
     [InlineData(ResourceType.RocketFuel)]

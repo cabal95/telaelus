@@ -81,7 +81,17 @@ public static class PreCheck
                 break;
             }
             InputPreferences current = preferences;
-            if (Fallback.Instead(blocked, current, sim, CanSource) is not ResourceType instead)
+            if (Fallback.Instead(blocked, current, sim, CanSource) is ResourceType instead)
+            {
+                preferences = preferences.With(instead);
+            }
+            // Making a deposit waits for its maker's tier, which needs some of the deposit first
+            // (Steel Works takes Glass): only a deposit with some in reach can switch.
+            else if (available.GetValueOrDefault(blocked) > 0 && Fallback.MakeInstead(blocked, current, _ => true, CanSource))
+            {
+                preferences = preferences.Making(blocked);
+            }
+            else
             {
                 blocker = Blocker(blocked);
                 break;
@@ -89,7 +99,6 @@ public static class PreCheck
             // The bot switches once the blocked resource's fields run out, so the playthrough is
             // the old bill as far as those fields go and the new one for the rest.
             double done = Math.Clamp(available.GetValueOrDefault(blocked) / need[blocked], 0, 1);
-            preferences = preferences.With(instead);
             BillOfMaterials next = BillOfMaterials.For(goal, preferences);
             Dictionary<ResourceType, double> nextNeed = Needs(next);
             foreach (ResourceType type in need.Keys.Union(nextNeed.Keys).ToList())
@@ -106,7 +115,7 @@ public static class PreCheck
             .Select(r => new PreCheckLine(Names.Of(r), Math.Ceiling(Math.Round(need[r], 3)), Math.Floor(available.GetValueOrDefault(r)),
                 fields.GetValueOrDefault(r), nearest.TryGetValue(r, out double d) ? Math.Round(d, 1) : null))
             .ToList();
-        return new PreCheckResult(blocker is null, blocker, preferences.Preferred.Select(Names.Of).ToList(), reach, lines);
+        return new PreCheckResult(blocker is null, blocker, preferences.Names().ToList(), reach, lines);
 
         string Blocker(ResourceType type)
         {
@@ -131,7 +140,7 @@ public static class PreCheck
     /// <summary>Whether an option can be sourced from what is in reach: a deposit with any, or a made item whose chosen raw inputs can.</summary>
     private static bool Sourceable(ResourceType type, InputPreferences preferences, IReadOnlyDictionary<ResourceType, double> available)
     {
-        if (Makers.IsDeposit(type))
+        if (preferences.Extracts(type))
         {
             return available.GetValueOrDefault(type) > 0;
         }

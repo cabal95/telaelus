@@ -125,25 +125,21 @@ public class LaterTiersTests
     }
 
     [Fact]
-    public void TheConcreteMixer_DrawsSandAndWater()
+    public void TheConcreteMixer_DrawsPowerAndWater_AndTakesCementAndSand()
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Cement, 1f);
         Building mixer = sim.Debug.PlaceBuilding(BuildingType.ConcreteMixer, 56, 8, Facing.North);
         SimTestHelpers.Order(sim, mixer);
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Sand"), sim.BuildingStatusOf(mixer));
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Waiting for Sand"), sim.BuildingStatusOf(mixer));
+        Assert.Equal(10f, mixer.Def.Draw(CapacityType.Power));
+        Assert.Equal(2f, mixer.Def.Draw(CapacityType.Water));
 
-        // A 6 x 6 Sand Collector needs a 2 x 2 block of Sand map cells (fine x 48..55, z 16..23).
-        sim.Debug.SetTerrain(12, 4, TerrainType.Sand);
-        sim.Debug.SetTerrain(13, 4, TerrainType.Sand);
-        sim.Debug.SetTerrain(12, 5, TerrainType.Sand);
-        sim.Debug.SetTerrain(13, 5, TerrainType.Sand);
-        Building collector = sim.Debug.PlaceBuilding(BuildingType.SandCollector, 48, 16, Facing.North);
-        Assert.True(collector.Online);
+        sim.Debug.SeedStockpile(ResourceType.Sand, 2f);
         SimTestHelpers.Seconds(sim, 10.2);
-
         Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Concrete));
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Sand));
     }
 
     /// <summary>

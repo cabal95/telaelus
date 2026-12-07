@@ -42,7 +42,7 @@ public class LevelTests
     [InlineData(BuildingType.Mine, "Mine", 1, "Drill Rig", 2, "Deep Mine", 3, 6)]
     [InlineData(BuildingType.LumberCamp, "Lumber Camp", 1, "Lumber Mill", 2, "Advanced Lumber Mill", 3, 6)]
     [InlineData(BuildingType.WaterPump, "Water Pump", 1, "Pumping Station", 2, "Advanced Pumping Station", 3, 6)]
-    [InlineData(BuildingType.SandCollector, "Sand Collector", 1, "Sand Sifter", 2, "Sand Dredge", 3, 6)]
+    [InlineData(BuildingType.SandCollector, "Sand Collector", 2, "Sand Sifter", 2, "Sand Dredge", 3, 6)]
     [InlineData(BuildingType.OilWell, "Oil Well", 2, "Oil Rig", 2, "Deep Well", 3, 6)]
     [InlineData(BuildingType.Smelter, "Smelter", 1, "Steel Mill", 2, "Electric Smelter", 2, 8)]
     [InlineData(BuildingType.Kiln, "Charcoal Kiln", 1, "Cement Kiln", 1, "Tile Kiln", 3, 8)]
@@ -62,7 +62,8 @@ public class LevelTests
             Assert.Equal(expected[level - 1].Tier, def.Tier);
             Assert.Equal((size, size), def.Footprint(Facing.North));
             Assert.Equal((size, size), def.Footprint(Facing.East));
-            Assert.Equal(level == 1, ResearchDefs.UnlockingLevel(type, level) is null);
+            // Every level past the first waits for research, and the Sand Collector's first does too.
+            Assert.Equal(level == 1 && type != BuildingType.SandCollector, ResearchDefs.UnlockingLevel(type, level) is null);
         }
     }
 

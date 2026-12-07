@@ -23,7 +23,8 @@ public readonly record struct Maker(BuildingKey Building, int RecipeIndex)
 /// Who makes what, from the definitions. A deposit comes from the lowest level of the lowest-tier
 /// extractor family that works it (never the Quarry, Forester, or a deep level); a made item from
 /// the building and level with a recipe for it of the lowest tier, then level, then type order.
-/// Sand and Water are capacity, supplied by a provider rather than made.
+/// Water is capacity, supplied by a provider rather than made. A deposit can have a maker too (Sand,
+/// from the Rock Crusher), which a plan uses only when it makes that deposit instead.
 /// </summary>
 public static class Makers
 {
@@ -49,6 +50,12 @@ public static class Makers
             : throw new InvalidOperationException($"no extractor works {deposit}");
     }
 
+    /// <summary>Whether a recipe makes the resource (every made item; a deposit only sometimes).</summary>
+    public static bool HasMaker(ResourceType type)
+    {
+        return MadeBy.ContainsKey(type);
+    }
+
     public static Maker MakerOf(ResourceType item)
     {
         return MadeBy.TryGetValue(item, out Maker maker)
@@ -63,7 +70,6 @@ public static class Makers
         {
             CapacityType.Power => new BuildingKey(BuildingType.BurnerGenerator, 1),
             CapacityType.Water => new BuildingKey(BuildingType.WaterPump, 1),
-            CapacityType.Sand => new BuildingKey(BuildingType.SandCollector, 1),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
         };
     }

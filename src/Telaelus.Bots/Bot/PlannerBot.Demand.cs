@@ -58,7 +58,7 @@ public sealed partial class PlannerBot
         }
         try
         {
-            if (Makers.IsDeposit(type))
+            if (Preferences.Extracts(type))
             {
                 DemandDeposit(type);
             }
@@ -145,7 +145,7 @@ public sealed partial class PlannerBot
 
     private bool HasSource(ResourceType type)
     {
-        return Makers.IsDeposit(type) ? ExtractorsOf(type).Any() : MakersOf(type).Count > 0;
+        return Preferences.Extracts(type) ? ExtractorsOf(type).Any() : MakersOf(type).Count > 0;
     }
 
     /// <summary>
@@ -363,20 +363,28 @@ public sealed partial class PlannerBot
 
     private bool TryFallback(ResourceType type, string reason)
     {
-        if (Fallback.Instead(type, Preferences, Sim, CanSource) is not ResourceType instead)
+        if (Fallback.Instead(type, Preferences, Sim, CanSource) is ResourceType instead)
         {
-            return false;
+            Preferences = Preferences.With(instead);
+            _context.Recorder.Milestone($"{Names.Of(type)} to {Names.Of(instead)}", reason);
+            Replan();
+            return true;
         }
-        Preferences = Preferences.With(instead);
-        _context.Recorder.Milestone($"{Names.Of(type)} to {Names.Of(instead)}", reason);
-        Replan();
-        return true;
+        // A maker that waits for a tier the player has not opened is no way out yet.
+        if (Fallback.MakeInstead(type, Preferences, key => Sim.UnlockedTier >= key.Def.Tier && Sim.IsUnlocked(key.Type, key.Level), CanSource))
+        {
+            Preferences = Preferences.Making(type);
+            _context.Recorder.Milestone($"{Names.Of(type)} to {Makers.MakerOf(type).Building.Name}", reason);
+            Replan();
+            return true;
+        }
+        return false;
     }
 
     /// <summary>Whether an option can be sourced: a deposit discovered with a field explored, or a made item whose raw inputs can.</summary>
     private bool CanSource(ResourceType type)
     {
-        if (Makers.IsDeposit(type))
+        if (Preferences.Extracts(type))
         {
             return Sim.IsDiscovered(type) && FieldFor(type, unworked: false) is not null;
         }

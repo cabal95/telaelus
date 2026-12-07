@@ -161,7 +161,7 @@ and `FieldWeights`):
 | Grassland | 0.013 | Wood (2), Stone (1), Iron Ore (1), Limestone (1) |
 | Forest | 0.15 | Wood (1) |
 | Highlands | 0.023 | Iron Ore (3), Copper Ore (2), Coal (2), Stone (2), Bauxite (1), Limestone (1), Quartz (1) |
-| Desert | 0.013 | Copper Ore (1), Crude Oil (2), Bauxite (1), Titanium Ore (1) |
+| Desert | 0.013 | Sand (3), Copper Ore (1), Crude Oil (2), Bauxite (1), Titanium Ore (1) |
 | Swamp | 0.02 | Wood (2), Sulfur (1) |
 | Tundra | 0.01 | Iron Ore (2), Quartz (1), Titanium Ore (1), Rare Earths (1), Uranium Ore (1) |
 | Volcanic | 0.013 | Iron Ore (2), Stone (2), Sulfur (2), Crystals (1) |

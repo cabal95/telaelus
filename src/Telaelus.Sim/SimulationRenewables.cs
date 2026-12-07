@@ -226,6 +226,10 @@ public sealed partial class Simulation
         {
             return new[] { deposit };
         }
+        if (building.Def.Placement == Placement.OnSand)
+        {
+            return new[] { ResourceType.Sand };
+        }
         if (building.Def.Placement == Placement.BesideMountain)
         {
             return MountainBeside(building.AnchorX, building.AnchorZ, building.Width, building.Depth, highlandsOnly: true)
@@ -375,31 +379,6 @@ public sealed partial class Simulation
         }
         building.Progress -= unit;
         PutUnit(building, type, 1f);
-    }
-
-    // ---- Eating providers (the Rock Crusher) --------------------------------
-
-    /// <summary>
-    /// Works a provider that eats through its current unit, taking the next from storage (online)
-    /// when it is used up; false when there is nothing to eat.
-    /// </summary>
-    private bool Feed(Building building, double dt)
-    {
-        (ResourceType food, float seconds) = building.Def.Eats!.Value;
-        if (building.FeedLeft <= 0f)
-        {
-            _stockpile.TryGetValue(food, out float stock);
-            if (!building.Online || stock < 1f - RoomTolerance)
-            {
-                building.Starved = true;
-                return false;
-            }
-            AddToStockpile(food, -1f);
-            building.FeedLeft = seconds;
-        }
-        building.Starved = false;
-        building.FeedLeft = Math.Max(0f, building.FeedLeft - (float)dt * WorkSpeed(building));
-        return true;
     }
 
     // ---- Reach ---------------------------------------------------------------

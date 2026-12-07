@@ -38,7 +38,7 @@ public class StorageTests
                     Assert.True(storage.Cargo > 0f, $"{type} has no Cargo weight");
                     break;
                 default:
-                    Assert.Contains(type, new[] { ResourceType.Sand, ResourceType.Water });
+                    Assert.Equal(ResourceType.Water, type);
                     break;
             }
         }
@@ -58,7 +58,7 @@ public class StorageTests
         Assert.Equal(0f, sim.StorageLimit(ResourceType.CrudeOil));
         Assert.Equal(0f, sim.StorageLimit(ResourceType.UraniumOre));
         Assert.Equal(150f, sim.CargoPool);
-        Assert.Equal(float.PositiveInfinity, sim.RoomFor(ResourceType.Sand));
+        Assert.Equal(float.PositiveInfinity, sim.RoomFor(ResourceType.Water));
     }
 
     [Fact]

@@ -11,7 +11,7 @@ namespace Telaelus.Presentation.Ui;
 /// Left, the pinned resources (see <see cref="ResourcePins"/>) in table order, each as an icon and
 /// its amount, in the danger color when storage has no room for another unit (dim while it has no
 /// storage at all), each with a tooltip naming it with its amount and limit ("Wood 45 / 100"). Right, the clock (a sun icon by day, a moon icon by night,
-/// and "14:00"), then each capacity (Power, Water, Sand) once the network has any supply or demand
+/// and "14:00"), then each capacity (Power, Water) once the network has any supply or demand
 /// of it: its icon and demand over supply ("45 / 100"), colored by its state, "Blackout:" before it
 /// in a blackout; then what Battery Banks hold (the Battery icon and "3200 / 6000", in the warning
 /// color while discharging) once there is one. It takes the mouse but no keys.
@@ -255,7 +255,7 @@ public partial class TopBar : HudOverlay
             CapacityReading reading = sim.Capacity(type);
             // Off the bar until the network has something to say about it (a Battery Bank counts for Power).
             entry.Visible = reading.Supply > 0f || reading.Demand > 0f || reading.StoreCapacity > 0f;
-            icon.Texture ??= type == CapacityType.Power ? _icons.Icon("power") : _icons.For(type == CapacityType.Water ? ResourceType.Water : ResourceType.Sand);
+            icon.Texture ??= type == CapacityType.Power ? _icons.Icon("power") : _icons.For(ResourceType.Water);
             state.Visible = reading.State == CapacityState.Blackout;
             amount.Text = $"{Mathf.CeilToInt(reading.Demand)} / {Mathf.FloorToInt(reading.Supply)}";
             amount.AddThemeColorOverride("font_color", CapacityColor(reading.Demand, reading.Supply));

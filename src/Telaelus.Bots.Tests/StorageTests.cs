@@ -35,7 +35,7 @@ public class StorageTests
     {
         Simulation sim = context.Sim;
         return string.Join("\n", context.Recorder.Log!) + "\n" + string.Join("\n", sim.Buildings.Select(b => $"{b.Def.Name} #{b.Id} L{b.Level} on={b.Enabled} online={b.Online} {sim.BuildingStatusOf(b).State} {sim.BuildingStatusOf(b).IdleReason}"))
-            + $"\nPower {sim.Capacity(CapacityType.Power).State} {sim.Capacity(CapacityType.Power).Supply}/{sim.Capacity(CapacityType.Power).Demand} Sand {sim.Capacity(CapacityType.Sand).State}";
+            + $"\nPower {sim.Capacity(CapacityType.Power).State} {sim.Capacity(CapacityType.Power).Supply}/{sim.Capacity(CapacityType.Power).Demand}";
     }
 
     [Fact]

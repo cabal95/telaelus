@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "later-tiers",
-  "description": "The later tiers beside the HQ: a Sawmill makes Lumber; a Cement Kiln burns fuel to make Cement and a Concrete Mixer on Sand and Water turns it into Concrete; a Brine Well on a salt flat pumps Lithium into a Stockyard; a Semiconductor Fab's display stand changes with its recipe.",
+  "description": "The later tiers beside the HQ: a Sawmill makes Lumber; a Cement Kiln burns fuel to make Cement and a Concrete Mixer on Power and Water turns it and stored Sand into Concrete; a Brine Well on a salt flat pumps Lithium into a Stockyard; a Semiconductor Fab's display stand changes with its recipe.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -9,7 +9,7 @@
     { "seedStockpile": { "type": "Wood", "amount": 4 } },
     { "seedStockpile": { "type": "Limestone", "amount": 2 } },
     { "seedStockpile": { "type": "Silicon", "amount": 1 } },
-    { "comment": "Power, Water, and Sand: six Burner Generators, two Water Pumps on the pond at map cell (19, 6), and a Sand Collector on a 2 x 2 block of Sand at map cells (12..13, 4..5).", "placeBuilding": { "type": "BurnerGenerator", "anchor": [78, 0] } },
+    { "comment": "Power and Water: six Burner Generators and two Water Pumps on the pond at map cell (19, 6); a Sand Pit (idle, with no field) and 2 Sand in storage for the Concrete Mixer.", "placeBuilding": { "type": "BurnerGenerator", "anchor": [78, 0] } },
     { "placeBuilding": { "type": "BurnerGenerator", "anchor": [72, 0] } },
     { "placeBuilding": { "type": "BurnerGenerator", "anchor": [66, 0] } },
     { "placeBuilding": { "type": "BurnerGenerator", "anchor": [60, 0] } },
@@ -18,8 +18,8 @@
     { "changeTiles": { "type": "ShallowWater", "cells": [[19, 6]] } },
     { "placeBuilding": { "type": "WaterPump", "anchor": [76, 18], "facing": "South" } },
     { "placeBuilding": { "type": "WaterPump", "anchor": [70, 24], "facing": "East" } },
-    { "changeTiles": { "type": "Sand", "from": [12, 4], "to": [13, 5] } },
-    { "placeBuilding": { "type": "SandCollector", "anchor": [48, 16] } },
+    { "seedStockpile": { "type": "Sand", "amount": 2 } },
+    { "placeBuilding": { "type": "SandPit", "anchor": [48, 16] } },
     { "teleportPlayer": { "x": 36, "z": 24 } },
 
     { "placeBuilding": { "type": "Sawmill", "anchor": [76, 8] } },

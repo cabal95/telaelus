@@ -144,24 +144,6 @@ public class RenewablesTests
     }
 
     [Fact]
-    public void TheRockCrusher_SuppliesSand_WhileItHasStone()
-    {
-        Simulation sim = Powered();
-        sim.Debug.SeedStockpile(ResourceType.Stone, 2f);
-        Building crusher = sim.Debug.PlaceBuilding(BuildingType.RockCrusher, 48, 8, Facing.North);
-        SimTestHelpers.Ticks(sim, 1);
-
-        Assert.Equal(4f, sim.Capacity(CapacityType.Sand).Supply);
-        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Stone));
-
-        // One Stone each 10 s: the second goes at 10 s, and at 20 s there is none.
-        SimTestHelpers.Seconds(sim, 20.5);
-        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));
-        Assert.Equal(0f, sim.Capacity(CapacityType.Sand).Supply);
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Waiting for Stone"), sim.BuildingStatusOf(crusher));
-    }
-
-    [Fact]
     public void DeepLevels_WorkAWorkedOutCellTheyBorder()
     {
         var sim = new Simulation();

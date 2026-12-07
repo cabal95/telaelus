@@ -247,8 +247,7 @@ public sealed partial class PlannerBot
 
     /// <summary>
     /// Builds a provider of a type (fueling or reconnecting an existing one comes first): for Power a
-    /// Water Wheel when an explored river takes one, else the Burner Generator; the Water Pump facing water, the Sand Collector on sand (a Rock Crusher
-    /// once tier 2 is open and no sand is known).
+    /// Water Wheel when an explored river takes one, else the Burner Generator; the Water Pump facing water.
     /// </summary>
     private void BuildProvider(CapacityType type, bool forShortfall, BuildingKey? key)
     {
@@ -257,10 +256,6 @@ public sealed partial class PlannerBot
             return;
         }
         BuildingKey provider = key ?? Makers.ProviderOf(type);
-        if (key is null && type == CapacityType.Sand && !Sim.IsDiscovered(ResourceType.Sand) && Sim.UnlockedTier >= 2)
-        {
-            provider = new BuildingKey(BuildingType.RockCrusher, 1);
-        }
         // Power that burns nothing comes first, as players build it: a Water Wheel wherever an explored river allows one.
         if (key is null && type == CapacityType.Power && RiverSpotKnown())
         {

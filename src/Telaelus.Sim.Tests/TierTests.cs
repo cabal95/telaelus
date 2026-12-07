@@ -35,7 +35,9 @@ public class TierTests
         foreach (BuildingType type in Enum.GetValues<BuildingType>())
         {
             BuildingDef def = BuildingDefs.For(type);
-            Assert.True((def.Buildable && def.Tier <= tier) == sim.IsUnlocked(type), $"{type} at unlocked tier {tier}");
+            // A level 1 behind research (the Sand Collector) waits for its project too.
+            bool researched = ResearchDefs.UnlockingLevel(type, 1) is null;
+            Assert.True((def.Buildable && def.Tier <= tier && researched) == sim.IsUnlocked(type), $"{type} at unlocked tier {tier}");
         }
     }
 
@@ -163,7 +165,7 @@ public class TierTests
     [Fact]
     public void ATierNBuilding_MakesTierNItems()
     {
-        // The exception: the Brine Well's Lithium is raw. A level is judged by the recipes it adds; the
+        // The exceptions: the Brine Well's Lithium and the Rock Crusher's Sand are raw. A level is judged by the recipes it adds; the
         // ones it keeps from the level below are that level's.
         foreach ((BuildingType type, int level) in BuildingDefs.AllLevels())
         {
@@ -171,7 +173,7 @@ public class TierTests
             BuildingDef def = BuildingDefs.For(type, level);
             foreach (Recipe recipe in Recipes.For(type, level).Skip(kept))
             {
-                foreach (ResourceAmount output in recipe.Outputs.Where(o => !(type == BuildingType.BrineWell && o.Type == ResourceType.Lithium)))
+                foreach (ResourceAmount output in recipe.Outputs.Where(o => !(type == BuildingType.BrineWell && o.Type == ResourceType.Lithium) && !(type == BuildingType.RockCrusher && o.Type == ResourceType.Sand)))
                 {
                     Assert.True(ResourceDefs.For(output.Type).Tier == def.Tier, $"{def.Name} makes {output.Type}");
                 }

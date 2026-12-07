@@ -17,6 +17,7 @@ public enum ResearchProject
     PoweredMining,
     PoweredLogging,
     PoweredPumping,
+    SandCollection,
     SandSifting,
     OilRigs,
     DeepMining,
@@ -254,13 +255,32 @@ public static class ResearchDefs
             Array.Empty<ResearchProject>(),
             0,
             4),
+        [ResearchProject.SandCollection] = new ResearchDef(
+            "Sand Collection",
+            $"The Sand Collector can be built. {BuildingDefs.DescriptionOf(BuildingType.SandCollector, 1)}",
+            600f,
+            new ResourceAmount[]
+            {
+                new(ResourceType.Iron, 30f),
+                new(ResourceType.Glass, 10f)
+            },
+            Array.Empty<ResearchProject>(),
+            0,
+            5)
+        {
+            Tier = 2,
+            UnlocksLevel = (BuildingType.SandCollector, 1)
+        },
         [ResearchProject.SandSifting] = LevelProject("Sand Sifting", BuildingType.SandCollector, 2, 900f, new ResourceAmount[]
             {
                 new(ResourceType.Steel, 30f),
                 new(ResourceType.Glass, 20f)
             },
-            Array.Empty<ResearchProject>(),
-            0,
+            new[]
+            {
+                ResearchProject.SandCollection
+            },
+            1,
             5),
         [ResearchProject.OilRigs] = LevelProject("Oil Rigs", BuildingType.OilWell, 2, 900f, new ResourceAmount[]
             {

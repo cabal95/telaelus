@@ -1180,16 +1180,6 @@ public partial class BuildingDetail : Dialog
         _rows.Set("Site", building.SiteMotherlode is { Motherlode: MotherlodeType kind }
             ? MotherlodeDefs.For(kind).Name + " motherlode"
             : building.SiteDeposit is ResourceType deposit ? "Worked-out " + ResourceDefs.For(deposit).Name : null);
-        if (def.Eats is (ResourceType food, float seconds))
-        {
-            _sim.Stockpile.TryGetValue(food, out float stock);
-            _rows.Set("Eats", $"1 {ResourceDefs.For(food).Name} every {seconds:0} s; {Mathf.FloorToInt(stock)} in storage");
-        }
-        else
-        {
-            _rows.Set("Eats", null);
-        }
-
         _outputChoices = def.ProduceSeconds > 0f ? _sim.OutputChoices(building).ToList() : new List<ResourceType>();
         bool show = _outputChoices.Count > 0;
         _output.Visible = show;
@@ -1414,7 +1404,7 @@ public partial class BuildingDetail : Dialog
     }
 
     /// <summary>
-    /// A capacity entry (Power, Water, Sand): a consumer's draw ("-10") in the capacity's state color
+    /// A capacity entry (Power, Water): a consumer's draw ("-10") in the capacity's state color
     /// (warning offline or in a brownout, danger in a blackout), or a provider's supply ("+16", less
     /// when its own draws or the daylight slow it; warning offline); dim while switched off; null
     /// when it neither draws nor supplies.
@@ -1423,12 +1413,7 @@ public partial class BuildingDetail : Dialog
     {
         BuildingDef def = building.Def;
         string id = Camel(capacity.ToString());
-        Texture2D? icon = capacity switch
-        {
-            CapacityType.Power => _icons.Icon("power"),
-            CapacityType.Water => _icons.For(ResourceType.Water),
-            _ => _icons.For(ResourceType.Sand)
-        };
+        Texture2D? icon = capacity == CapacityType.Power ? _icons.Icon("power") : _icons.For(ResourceType.Water);
         float draw = def.Draw(capacity);
         if (draw > 0f)
         {

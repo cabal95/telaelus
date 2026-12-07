@@ -59,7 +59,7 @@ down, that feeds the space game.
 **Logistics model:**
 
 - **The HQ network.** Hubs link buildings to the HQ; everything linked is online and shares the
-  one storage and the network's Power, Water, and Sand. Anything not linked is offline, even with
+  one storage and the network's Power and Water. Anything not linked is offline, even with
   its own power. Online processors take inputs from storage and put outputs into it directly.
 - **Trucks** move raw resources: each truck loops collector to HQ, loading from the collector's
   local buffer and unloading into storage. They serve every collector, online or offline.
@@ -127,16 +127,16 @@ everything else here is the plan for later changesets, and every number is a pla
 tuning.
 
 **Supply models.** Every resource is **Stored** (counted units in storage, used up per cycle) or
-**Capacity** (Power, Water, and Sand: an amount providers put on the network, drawn while a
+**Capacity** (Power and Water: an amount providers put on the network, drawn while a
 building runs, never stockpiled). Finite or infinite describes the source, not the model.
 
 **Catalog.** A tier is a stage of the game, not chain depth: items inside a tier can feed each
 other in chains of any length. Every recipe has exactly one output.
 
-- **Raw, finite (14):** Wood, Stone, Iron Ore, Copper Ore, Coal, Crude Oil, Bauxite, Limestone,
-  Quartz, Titanium Ore, Sulfur, Rare Earths, Uranium Ore, Crystals.
-- **Raw, infinite:** Water, Sand, and Power (Capacity); Lithium (Brine Well); air (Air
-  Separator).
+- **Raw, finite (15):** Wood, Stone, Sand, Iron Ore, Copper Ore, Coal, Crude Oil, Bauxite,
+  Limestone, Quartz, Titanium Ore, Sulfur, Rare Earths, Uranium Ore, Crystals. Sand is also made
+  from Stone (Rock Crusher) and gathered from Sand ground (Sand Collector).
+- **Raw, infinite:** Water and Power (Capacity); Lithium (Brine Well); air (Air Separator).
 - **Tier 1, refined:** Iron, Copper, Steel, Glass, Lumber, Charcoal, Cement, Concrete, Kerosene,
   Plastic, Hydrogen, Liquid Oxygen, Aluminum, Silicon, Sulfuric Acid, Rubber, Titanium, Carbon
   Fiber, Rocket Fuel, Enriched Uranium.
@@ -160,7 +160,7 @@ flowchart LR
     subgraph Raw["Raw"]
         Wood; Stone; IronOre[Iron Ore]; CopperOre[Copper Ore]; Coal; CrudeOil[Crude Oil]
         Bauxite; Limestone; Quartz; TitaniumOre[Titanium Ore]; Sulfur; RareEarths[Rare Earths]
-        UraniumOre[Uranium Ore]; Crystals; Lithium; Water([Water]); Sand([Sand]); Air([Air])
+        UraniumOre[Uranium Ore]; Crystals; Lithium; Water([Water]); Sand; Air([Air])
     end
     subgraph T1["Tier 1: refined"]
         Iron; Copper; Steel; Glass; Lumber; Charcoal; Cement; Concrete; Kerosene; Plastic
@@ -189,12 +189,12 @@ flowchart LR
     Coal --> Steel
     Charcoal --> Steel
     Limestone --> Steel
-    Sand -.-> Glass
+    Sand --> Glass
     Wood --> Lumber
     Wood --> Charcoal
     Limestone --> Cement
     Cement --> Concrete
-    Sand -.-> Concrete
+    Sand --> Concrete
     Water -.-> Concrete
     CrudeOil --> Kerosene
     CrudeOil --> Plastic
@@ -295,7 +295,7 @@ Tank Farm for fluids, Vault for radioactive and precious) and by the Silo, which
 resource and comes first. Manufactured solids share a Warehouse pool measured in **Cargo**. The
 HQ gives base capacity in every class. The top bar shows pinned resources.
 
-**Power, Water, and Sand.** Tier-0 buildings need no power; tier 1 and up do, except storage,
+**Power and Water.** Tier-0 buildings need no power; tier 1 and up do, except storage,
 hubs, and generators. When demand passes supply, every consumer slows by twice the overload (10%
 over is 80% speed) up to 25% over, and past that everything on that resource stops (a blackout)
 until the player adds supply or switches buildings off. Readouts show demand over supply: normal

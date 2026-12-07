@@ -316,7 +316,7 @@ public sealed partial class Simulation
         {
             return false;
         }
-        return level == 1 || (ResearchDefs.UnlockingLevel(type, level) is ResearchProject project && IsResearched(project));
+        return ResearchDefs.UnlockingLevel(type, level) is ResearchProject project ? IsResearched(project) : level == 1;
     }
 
     /// <summary>Whether the stockpile holds the building's whole cost at a level.</summary>
@@ -663,12 +663,6 @@ public sealed partial class Simulation
         }
         if (building.Def.IsProvider)
         {
-            if (building.Def.Eats is (ResourceType food, float _) && building.Starved)
-            {
-                return new BuildingStatus(BuildingState.Idle, building.Online
-                    ? $"Waiting for {ResourceDefs.For(food).Name}"
-                    : "Offline: supplies nothing");
-            }
             if (building.Def.BurnsFuel && !HasFuel(building))
             {
                 return new BuildingStatus(BuildingState.Idle, building.Online ? "Waiting for fuel" : "Offline: supplies nothing");

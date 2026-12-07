@@ -133,9 +133,6 @@ public sealed record BuildingDef(
     /// <summary>A deep level: an extractor that falls back to the worked-out cells and motherlodes around it.</summary>
     public bool IsDeep => IsExtractor && ProduceSeconds > 0f;
 
-    /// <summary>What a provider eats from storage while it runs: one unit of the type every so many seconds (the Rock Crusher).</summary>
-    public (ResourceType Type, float Seconds)? Eats { get; init; }
-
     /// <summary>A Forester's plot: the Wood its field grows to, the seconds it grows, and the seconds it stands bare after it is cut.</summary>
     public (float Amount, float GrowSeconds, float RegrowSeconds)? Plot { get; init; }
 
@@ -194,6 +191,17 @@ public static class BuildingDefs
         ResourceType.Limestone,
         ResourceType.Sulfur,
         ResourceType.TitaniumOre
+    }, 7f)
+    {
+        OutputBuffer = 20f
+    };
+    private static readonly BuildingDef SandPit = new("Sand Pit", 6, 6, new ResourceAmount[]
+    {
+        new(ResourceType.Wood, 20f),
+        new(ResourceType.Stone, 10f)
+    }, new[]
+    {
+        ResourceType.Sand
     }, 7f)
     {
         OutputBuffer = 20f
@@ -272,11 +280,7 @@ public static class BuildingDefs
         new(ResourceType.Wood, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        BurnsFuel = true,
-        Draws = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Sand] = 2f
-        }
+        BurnsFuel = true
     };
 
     private static readonly BuildingDef Hq = new("HQ", 10, 16, Array.Empty<ResourceAmount>(), Array.Empty<ResourceType>(), 0f)
@@ -498,41 +502,45 @@ public static class BuildingDefs
         }
     };
     // The Sand Collector family: Sand Collector, Sand Sifter, Sand Dredge.
+    // Collectors without a field: each gathers Sand from the desert ground it stands on.
     private static readonly BuildingDef SandCollector = new("Sand Collector", 6, 6, new ResourceAmount[]
     {
-        new(ResourceType.Wood, 20f),
-        new(ResourceType.Stone, 10f)
-    }, Array.Empty<ResourceType>(), 0f)
-    {
-        Supplies = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Sand] = 2f
-        },
-        Placement = Placement.OnSand
-    };
-
-    private static readonly BuildingDef SandSifter = new("Sand Sifter", 6, 6, new ResourceAmount[]
-    {
-        new(ResourceType.Wood, 20f),
+        new(ResourceType.Lumber, 20f),
         new(ResourceType.Stone, 10f),
-        new(ResourceType.Iron, 20f),
-        new(ResourceType.Steel, 10f)
+        new(ResourceType.Concrete, 10f)
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        Supplies = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Sand] = 4f
-        },
         Placement = Placement.OnSand,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 5f
-        }
+        },
+        ProduceSeconds = 16f,
+        OutputBuffer = 40f
+    };
+
+    private static readonly BuildingDef SandSifter = new("Sand Sifter", 6, 6, new ResourceAmount[]
+    {
+        new(ResourceType.Lumber, 20f),
+        new(ResourceType.Stone, 10f),
+        new(ResourceType.Iron, 20f),
+        new(ResourceType.Steel, 10f),
+        new(ResourceType.Concrete, 10f)
+    }, Array.Empty<ResourceType>(), 0f)
+    {
+        Tier = 2,
+        Placement = Placement.OnSand,
+        Draws = new Dictionary<CapacityType, float>
+        {
+            [CapacityType.Power] = 10f
+        },
+        ProduceSeconds = 12f,
+        OutputBuffer = 40f
     };
     private static readonly BuildingDef SandDredge = new("Sand Dredge", 6, 6, new ResourceAmount[]
     {
-        new(ResourceType.Wood, 20f),
+        new(ResourceType.Lumber, 20f),
         new(ResourceType.Stone, 10f),
         new(ResourceType.Iron, 20f),
         new(ResourceType.Steel, 40f),
@@ -540,15 +548,13 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 3,
-        Supplies = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Sand] = 8f
-        },
         Placement = Placement.OnSand,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 10f
-        }
+            [CapacityType.Power] = 15f
+        },
+        ProduceSeconds = 8f,
+        OutputBuffer = 40f
     };
 
     private static readonly BuildingDef Depot = new("Depot", 6, 6, new ResourceAmount[]
@@ -609,12 +615,7 @@ public static class BuildingDefs
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 15f
-        },
-        Supplies = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Sand] = 4f
-        },
-        Eats = (ResourceType.Stone, 10f)
+        }
     };
     private static readonly BuildingDef DeepWell = new("Deep Well", 6, 6, new ResourceAmount[]
     {
@@ -845,7 +846,6 @@ public static class BuildingDefs
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 10f,
-            [CapacityType.Sand] = 2f,
             [CapacityType.Water] = 2f
         }
     };
@@ -978,13 +978,14 @@ public static class BuildingDefs
         [BuildingType.WaterWheel] = "Makes Power with no fuel; build it across a straight river.",
         [BuildingType.BurnerGenerator] = "Makes lots of Power by burning Coal, Charcoal, or Wood.",
         [BuildingType.WaterPump] = "Supplies a little Water; build it facing water.",
-        [BuildingType.SandCollector] = "Supplies a little Sand; build it on sand.",
+        [BuildingType.SandPit] = "Digs Sand from a Sand field.",
+        [BuildingType.SandCollector] = "Slowly gathers Sand from desert ground; needs Power.",
         [BuildingType.Glassworks] = "Makes Glass from Sand; burns fuel.",
         [BuildingType.Depot] = "Its trucks haul resources from collectors back to the HQ.",
         [BuildingType.Forester] = "Plants a Wood field that regrows on open grass; needs Power, Water.",
         [BuildingType.Quarry] = "Cuts Stone (or Limestone) beside a mountain; needs Power.",
         [BuildingType.Kiln] = "Turns Wood into Charcoal for fuel and steelmaking.",
-        [BuildingType.RockCrusher] = "Supplies Sand anywhere by crushing Stone; needs Power.",
+        [BuildingType.RockCrusher] = "Crushes Stone into Sand; needs Power.",
         [BuildingType.Electrolyzer] = "Makes Hydrogen or Liquid Oxygen from Water; needs Power.",
         [BuildingType.FuelPlant] = "Makes Rocket Fuel from Kerosene and Hydrogen; needs Power.",
         [BuildingType.ChemicalPlant] = "Makes Plastic, Rubber, and more from Crude Oil and Sulfur; needs Power.",
@@ -993,7 +994,7 @@ public static class BuildingDefs
         [BuildingType.AssemblyPlant] = "Assembles advanced parts such as Control Module and Fuel Tank.",
         [BuildingType.Shipyard] = "Builds Hull Sections and Engines, and launches your ship.",
         [BuildingType.Sawmill] = "Saws Wood into Lumber.",
-        [BuildingType.ConcreteMixer] = "Mixes Cement into Concrete; needs Power, Sand, and Water.",
+        [BuildingType.ConcreteMixer] = "Mixes Cement and Sand into Concrete; needs Power and Water.",
         [BuildingType.BrineWell] = "Draws Lithium from desert salt flats; needs Power and Water.",
         [BuildingType.SemiconductorFab] = "Makes Silicon Wafers, Processors, and Solar Cells; needs Power.",
         [BuildingType.EnrichmentPlant] = "Turns Uranium Ore into Enriched Uranium and Fuel Rods; needs Power.",
@@ -1012,8 +1013,8 @@ public static class BuildingDefs
         [(BuildingType.LumberCamp, 3)] = "The fastest Lumber Camp: cuts nearby Wood; needs Power.",
         [(BuildingType.WaterPump, 2)] = "Supplies more Water facing water; needs Power.",
         [(BuildingType.WaterPump, 3)] = "Supplies four Pumps' worth of Water facing water; needs Power.",
-        [(BuildingType.SandCollector, 2)] = "Supplies two Collectors' worth of Sand on sand; needs Power.",
-        [(BuildingType.SandCollector, 3)] = "Supplies four Collectors' worth of Sand on sand; needs Power.",
+        [(BuildingType.SandCollector, 2)] = "Gathers Sand faster than a Collector; needs Power.",
+        [(BuildingType.SandCollector, 3)] = "Gathers Sand twice as fast as a Collector; needs Power.",
         [(BuildingType.OilWell, 2)] = "A faster, powered Oil Well: pumps Crude Oil from a seep.",
         [(BuildingType.OilWell, 3)] = "Pumps on past worked-out oil and Salt Domes beside it; needs Power.",
         [(BuildingType.Smelter, 2)] = "Smelts Iron and Copper, and makes Steel; runs on Power.",
@@ -1073,6 +1074,7 @@ public static class BuildingDefs
         return type switch
         {
             BuildingType.Mine => Mine,
+            BuildingType.SandPit => SandPit,
             BuildingType.LumberCamp => LumberCamp,
             BuildingType.Smelter => Smelter,
             BuildingType.Refinery => Refinery,

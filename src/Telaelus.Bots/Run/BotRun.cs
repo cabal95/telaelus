@@ -131,7 +131,7 @@ public static class BotRun
                 ? check?.Blocker
                 : LongestBlocker() ?? (outcome == RunOutcome.Stalled ? "unknown" : null);
             return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, blocker,
-                crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Preferred ?? Array.Empty<ResourceType>(), exploration, check,
+                crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Names() ?? Array.Empty<string>(), exploration, check,
                 sim?.Bridges ?? Array.Empty<Bridge>());
         }
 

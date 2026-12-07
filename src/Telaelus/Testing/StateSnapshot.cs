@@ -524,8 +524,6 @@ public static class StateSnapshot
             ["powerTone"] = bar.CapacityTone(CapacityType.Power),
             ["water"] = bar.CapacityText(CapacityType.Water),
             ["waterTone"] = bar.CapacityTone(CapacityType.Water),
-            ["sand"] = bar.CapacityText(CapacityType.Sand),
-            ["sandTone"] = bar.CapacityTone(CapacityType.Sand),
             ["clock"] = bar.ClockText,
             ["store"] = bar.StoreText
         };

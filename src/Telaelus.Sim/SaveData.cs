@@ -144,8 +144,6 @@ public sealed class BuildingData
     public ResourceType? SiteDeposit { get; set; }
     public int? Plot { get; set; }
     public float PlotWait { get; set; }
-    public float FeedLeft { get; set; }
-    public bool Starved { get; set; }
 }
 
 public sealed class TruckData
@@ -189,7 +187,8 @@ public sealed class BridgeData
 
 public sealed class CapacityData
 {
-    public CapacityType Type { get; set; }
+    /// <summary>The capacity type's name, kept as text so a save from before a type was removed (Sand) still loads.</summary>
+    public string Type { get; set; } = "";
     public float Supply { get; set; }
     public float Demand { get; set; }
     public float Speed { get; set; }

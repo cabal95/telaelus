@@ -265,7 +265,7 @@ public partial class BuildMenu : Dialog
             ResearchProject opens = ResearchDefs.All.First(p => ResearchDefs.For(p).Unlocks == tier);
             lines.Add(new TipLine($"Needs {ResearchDefs.For(opens).Name} research", UiTheme.Warning));
         }
-        if (level > 1 && ResearchDefs.UnlockingLevel(type, level) is ResearchProject project && !sim.IsResearched(project))
+        if (ResearchDefs.UnlockingLevel(type, level) is ResearchProject project && !sim.IsResearched(project))
         {
             ResearchDef def = ResearchDefs.For(project);
             lines.Add(new TipLine($"Needs {def.Name} research", UiTheme.Warning));

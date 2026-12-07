@@ -42,19 +42,21 @@ the app, tested by `src/Telaelus.Bots.Tests`.
 ### Makers: who makes what
 
 - `Makers` builds its tables once from the definitions.
-- **Raw** resources are deposits (`ResourceKind.Deposit`) and capacity (Sand, Water). Every other
-  resource is made, including Lithium (the Brine Well's) and the no-input recipes (Glass,
-  Hydrogen, Liquid Oxygen).
+- **Raw** resources are deposits (`ResourceKind.Deposit`) and capacity (Water). Every other
+  resource is made, including Lithium (the Brine Well's) and the no-input recipes (Hydrogen,
+  Liquid Oxygen). A deposit can have a maker too (`HasMaker`: Sand, from the Rock Crusher), which
+  a plan uses only when it makes that deposit instead (Input choices, below).
 - **A deposit's extractor** is the lowest level of the lowest-tier extractor family whose `Works`
-  includes it, deep levels excluded: the Mine for Stone and the Mine's ores, the Lumber Camp for
-  Wood, the Oil Well for Crude Oil, and the Drill Rig (Mine level 2) for Rare Earths, Uranium Ore,
-  and Crystals. The Quarry and Forester (not extractors) are never chosen.
+  includes it, deep levels excluded: the Mine for Stone and the Mine's ores, the Sand Pit for Sand,
+  the Lumber Camp for Wood, the Oil Well for Crude Oil, and the Drill Rig (Mine level 2) for Rare Earths, Uranium Ore,
+  and Crystals. The Quarry, Forester, and Sand Collector family (not extractors) are never chosen,
+  so the bots do not build Sand Collectors.
 - **A made item's maker** (`MakerOf`, a building, level, and recipe index) is the buildable
   building and level with a recipe for it of the lowest tier, then lowest level, then
   `BuildingType` order: Iron from the Smelter, Steel from the Steel Mill, Silicon from the
   Electric Smelter, Charcoal from the Charcoal Kiln.
-- **Providers** (`ProviderOf`): the Burner Generator for Power, the Water Pump for Water, the Sand
-  Collector for Sand. **Stores**: the lowest-tier class store of a storage class (`StoreFor`:
+- **Providers** (`ProviderOf`): the Burner Generator for Power and the Water Pump for Water.
+  **Stores**: the lowest-tier class store of a storage class (`StoreFor`:
   Stockyard, Tank Farm, Vault) and the Warehouse for Cargo (`CargoStore`).
 
 ### Input choices
@@ -64,6 +66,12 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   `InputPreferences` is an ordered list of preferred resources: a choice takes the first preferred
   resource among its options, else its first option (Coal today). `InputPreferences.None` has
   none; `With` adds one after the rest.
+- A deposit with a maker is a choice too: extracted or made. `InputPreferences.Made` lists the
+  deposits the plan makes from their recipe instead (`Making` adds one). `Extracts` is whether the
+  plan gets a resource from fields (a deposit not in `Made`), `IsRaw` whether it is raw to the plan
+  (extracted, or capacity), and `SourceOf` its source (an extracted deposit's extractor, a made
+  resource's maker, null for capacity). `Names` lists every choice for reports: the preferred
+  options, then each made deposit as "Sand (made)".
 - Preferences are a setting of a plan, not a fact of the world. `InputOptions` lists every
   resource that is an option somewhere (Wood, Coal, Charcoal today; the Fission Reactor's Fuel Rod
   is its only fuel, so not a choice).
@@ -74,10 +82,12 @@ the app, tested by `src/Telaelus.Bots.Tests`.
 
 - **The closure** grows from the goal until a pass adds nothing:
   - every resource the goal, a needed building's cost, or a needed project's fee calls for is
-    needed, and so is the chosen input of each needed made item's recipe;
+    needed, and so is the chosen input of each needed made item's recipe (a made deposit counts as
+    a made item);
   - each needed resource's maker or extractor is needed (a capacity resource's provider);
-  - a needed building above tier 1 needs its tier's unlock project, and a level above 1 its level
-    project (`ResearchDefs.UnlockingLevel`); a building counts as its level only, since its cost
+  - a needed building above tier 1 needs its tier's unlock project, and a level with a level
+    project its project (`ResearchDefs.UnlockingLevel`; every level above 1, and the Sand
+    Collector's level 1); a building counts as its level only, since its cost
     includes the levels below;
   - a burner's chosen fuel is needed (the Burner Generator's included, though its amount is not
     counted, below);
@@ -156,7 +166,10 @@ fields the bot could ever reach, and the run ends at once as **Unwinnable** when
   bot switches once the short resource's fields run out, so the need becomes a blend: the old bill
   as far as the short resource's supply goes, the new bill (with the switch preferred) for the
   rest. This repeats until nothing is short (pass) or a short resource has no switch left
-  (Unwinnable).
+  (Unwinnable). When `Fallback.Instead` has no switch, a short deposit with a maker may be made
+  instead (`Fallback.MakeInstead`, Sand from the Rock Crusher), but only when some of it is in
+  reach: the maker's tier needs some of the deposit first (Steel Works takes Glass, which takes
+  Sand).
 - **Verdict.** `PreCheckResult`: whether winnable, the blocker (`Rare Earths: need 10, 9 in reach
   (13 fields, nearest 123 map cells)`, or `..., none within 327 map cells`), the preferences it
   ended with, the reach, and per needed resource a line with needed, in reach, field count, and the
@@ -371,7 +384,11 @@ network could not reach for 600 s.
 **Falling back** (`Bot/Fallback.cs`). When a raw resource that is only one option of a choice
 (Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, and another option
 can be sourced, the bot adds that option to its preferences, records a milestone ("Coal to
-Charcoal"), and re-plans. A resource that is no option anywhere it is needed stays the blocker.
+Charcoal"), and re-plans. Failing that, a deposit with a maker is made instead
+(`Fallback.MakeInstead`): when the plan does not make it already, the maker's tier and research
+are open, and every input of its recipe (by the preferences) can be sourced and is not the deposit
+itself, the bot adds it to `Made`, records a milestone ("Sand to Rock Crusher"), and re-plans. A
+resource that is neither stays the blocker.
 
 **Blocker.** The bot keeps a one-line description of what it is stuck on ("Copper Ore not found
 within 8 map cells", "waiting for 40 Steel for Vault"). A run that ends without reaching its goal

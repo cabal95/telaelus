@@ -80,7 +80,7 @@ pausing it and stepping frame by frame.
   Forester only on an open Grass cell, its field unworkable while growing, cut by a Lumber Camp,
   regrowing 30 s after, stopping in a Water blackout, gone with the building; a Quarry only beside a
   mountain, Stone every 6 s, Limestone only in the Highlands, served by a truck; the Charcoal
-  Kiln's recipe; the Rock Crusher supplying Sand while it has Stone; the deep buildings only exactly
+  Kiln's recipe; the deep buildings only exactly
   over a worked-out cell they work, at their rates; a Deep Mine on a Laterite's center (snapping,
   refused off-center or twice), yielding its chosen resource at its share's rate, collected from
   beside the motherlode by the player and a truck; one on walkable Swamp mud; a motherlode not
@@ -115,9 +115,16 @@ pausing it and stepping frame by frame.
   stopping without Water; a consumer of two types running at the slower (Water at half speed with
   Power plenty); a Pumping Station supplying at its power speed (12.8 at 80%) and nothing in a
   power blackout; Water providers only with their front on water (a pond or a river channel; either side in
-  a lake's inside corner; every level the same) and
-  Sand providers only wholly on Sand; the Glassworks in a Sand blackout, waiting for fuel, then
-  making Glass every 12 s on Coal; Sand and Water never stored.
+  a lake's inside corner; every level the same); Water never stored.
+- `SandTests`: Sand a hand-harvestable stored deposit with Stone's limits (100 at the HQ); a Sand
+  field harvested by hand; a Sand Pit working a Sand field and idle ("No fields in range") beside
+  only Iron Ore; a Glassworks waiting for Sand, then making Glass from stored Sand on Coal; a Rock Crusher
+  turning 2 Stone into 1 Sand each 10 s and stopping at the Sand limit ("Storage full: Sand");
+  each Sand Collector level gathering one Sand at its rate (16, 12, and 8 s) on Sand ground, with
+  Sand its only output; Sand Collectors only wholly on Sand; the Sand Pit open at tier 1 and the
+  Sand Collector locked until Sand Collection, even at tier 2, its level 2 still locked, and Sand
+  Collection a prerequisite of Sand Sifting; a save from when Sand was capacity loading with its
+  Glassworks waiting for Sand.
 - `PowerTests`: brownout speeds and a blackout past a quarter over, demand counting idle
   consumers; offline buildings neither drawing nor supplying; the Burner Generator burning whenever
   on, Best fuel first, stopping when switched off, its burning unit not refunded; a fuel choice
@@ -230,8 +237,9 @@ pausing it and stepping frame by frame.
   Steel Works; a project in a locked tier locked until its tier unlocks; a loaded building in a
   locked tier working while no more can be placed; every buildable building tier 1 to 4 costing
   nothing above its tier; each tier's gateways built from the tier below; a tier N building making
-  tier N items (Lithium excepted, and a level judged by the recipes it adds); each unlock project
-  in the tier below the one it unlocks and paid in its own tier.
+  tier N items (Lithium and the Rock Crusher's Sand excepted, and a level judged by the recipes it
+  adds); a level 1 behind research (the Sand Collector) locked until its project too; each unlock
+  project in the tier below the one it unlocks and paid in its own tier.
 - `VersionTests`: the sim assembly's informational version is MinVer's (`0.2.0` or `0.2.1-dev.5`)
   and the commit, never the SDK's default `1.0.0`.
 - `ProcessSpeedTests`: each speed project's family, part, tier, place, and needs; a level 1 Mine
@@ -241,9 +249,9 @@ pausing it and stepping frame by frame.
   Coal with Better Smelting I at 155%; a faster Steel Mill drawing the same Power; a second step
   locked until its first is done; a save keeping the boost.
 - `LevelTests`: each family's level names, tiers, one square footprint (6 x 6, or 8 x 8 for the Smelter and Kiln), and unlocking projects; the
-  Smelter's and Kiln's recipes by level, each level keeping the one below's in order; a level
-  above 1 locked with its tier open until its project is done, and still locked while the tier is
-  closed; placing at a level paying and recording that level's cost; `UpgradePrice` as the
+  Smelter's and Kiln's recipes by level, each level keeping the one below's in order; every level
+  above 1 waiting for research, and the Sand Collector's level 1 too; a level above 1 locked with
+  its tier open until its project is done, and still locked while the tier is closed; placing at a level paying and recording that level's cost; `UpgradePrice` as the
   difference per resource, empty at the top level; each level's cost including the level below's,
   so a Mine upgraded twice pays what a Deep Mine costs; `TryUpgrade` refused while locked or one unit
   short; an upgrade paying, keeping the id, queue, hold, and input choices, and adding the new
@@ -261,7 +269,8 @@ pausing it and stepping frame by frame.
   refined resource having a maker, a Silicon Wafer cycle making two, the Brine Well's placement (on
   a salt flat, refused on Desert Sand and off the flat) and its Lithium into a Stockyard, the Air
   Separator's Liquid Oxygen with no Water, the Cement Kiln waiting for fuel and then burning it
-  with no Power, the Concrete Mixer in a Sand blackout and then making Concrete, and an
+  with no Power, the Concrete Mixer drawing Power and Water, waiting for Sand, then taking Cement
+  and Sand to make Concrete, and an
   end-to-end run from seeded materials through two Semiconductor Fabs, an Electronics Works, an
   Assembly Plant, and two Enrichment Plants to a Computer and a Fuel Rod.
 - `RefiningTests`: each building's recipes; the Steel Mill on Auto taking Coal, on Charcoal only
@@ -388,8 +397,8 @@ pausing it and stepping frame by frame.
   drawn), and `offlineMarkers` (how many offline markers are drawn),
   `topBar`: its `items` (each pinned resource's `type`, `amount`, `limit` (null for a Cargo or
   unlimited resource), `full`, the `text` shown (the amount), and its `tone`: `normal`,
-  `danger` when full, or `dim` with no storage), its `power`, `water`, and `sand` readouts ("45 / 100", "Blackout: 140 / 100", or null
-  while hidden) and their `powerTone`, `waterTone`, and `sandTone`, its `clock` ("14:00"), and its
+  `danger` when full, or `dim` with no storage), its `power` and `water` readouts ("45 / 100", "Blackout: 140 / 100", or null
+  while hidden) and their `powerTone` and `waterTone`, its `clock` ("14:00"), and its
   `store` (the Battery Banks' readout, or null with none), `hint`: the hint's `text`, `progress`,
   and `storageFull` or null, `toasts`: the notifications shown, newest first, each `style`
   (`brief` or `lasting`), `title`, `detail` (or null), `remaining` seconds (one decimal), and
@@ -410,12 +419,12 @@ pausing it and stepping frame by frame.
   `locked`, and `outline`: `running`, `complete`, `selected`, or `none`), and its `drawer` (the selected `project`, its `state` as shown,
   `button`, `enabled`, `fee`, `time`, and `progress` 0 to 1); while the
   detail panel is open, `building` (its id), `strip` (the status strip in order, each entry's
-  `id` (`switch` for the on/off toggle, then `network`, `power`, `water`, `sand`, `charge`,
+  `id` (`switch` for the on/off toggle, then `network`, `power`, `water`, `charge`,
   `burning`, `speed`, `truck`), `value` as shown ("-10", "+35", "53%", "22 s", or null), `tone`
   (`normal`, `dim`, `good`, `warning`, or `danger`), and `tip`, its tooltip), `state` (the state
   line, "Working" or "Idle: " and the reason, or null) and `stateTone`, `title` (the panel's
   title, the building's level name), `rows` (each shown status
-  row, keyed in camel case: `research`, `site`, `plot`, `eats`, `inRange`, `workingOn`, `recipe`,
+  row, keyed in camel case: `research`, `site`, `plot`, `inRange`, `workingOn`, `recipe`,
   `buffer`, `links`, `reach`), `trucks` (a Depot's bays in order, each `state`, its truck's state
   in camel case or `empty`, and `tip`, as "Truck 2: Parked" or "Empty bay"; null for other
   buildings),
@@ -469,7 +478,7 @@ pausing it and stepping frame by frame.
   progress, 0 to 1), and `ui` with `open` (`mainMenu` on the menu) and `menu` (`title`, `version` (the version label), `buttons`:
   the shown, enabled ones, `saves`: the main menu's save list (each `name`, `loadable`, and
   `outdated`) while it shows, else null, and `savesPrompt`, the list's question or null));
-  `stockpile` (every resource); `capacity` (`power`, `water`, and `sand`, each with `supply`,
+  `stockpile` (every resource); `capacity` (`power` and `water`, each with `supply`,
   `demand`, `speed`, and `state`: `normal`, `brownout`, or `blackout`, and once there is a Battery
   Bank, `stored`, `storeCapacity`, and `storeFlow`); `timeOfDay` and `daylight`; `research` (its
   `active` project or null, `speed`, and `projects`, each camel-cased with `state`, `progress`, and
@@ -642,7 +651,7 @@ pausing it and stepping frame by frame.
   `fog` (on the empty map with fog, a field beyond sight is not drawn and cannot be hovered;
   coming into sight reveals it, and it stays revealed after the player leaves),
   `hud` (the debug overlay starts hidden and F3 toggles it; the top bar starts with no pins on the
-  empty map, then shows each discovery pinned in table order as amounts, Crude Oil dim with no storage, with tooltips of name, amount, and limit, and no Power, Water, Sand, or ship bill with none on the network; the hint overlay shows the harvest hint
+  empty map, then shows each discovery pinned in table order as amounts, Crude Oil dim with no storage, with tooltips of name, amount, and limit, and no Power, Water, or ship bill with none on the network; the hint overlay shows the harvest hint
   and its bar; I opens and closes the inventory, grouped by tier with discovered resources first;
   the inventory and a building's detail replace each other; a panel covers the debug overlay),
   `power` (a Drill Rig with no supply is in a blackout; two Burner Generators on Coal power it; three
@@ -684,8 +693,8 @@ pausing it and stepping frame by frame.
   `power-consumers` (at midday a Solar Array's 60 Power charging a Battery Bank at 50, with the
   clock, power, and store readouts; at night the bank carrying a Drill Rig at Normal; a Fission
   Reactor on Fuel Rods and Water adding 400),
-  `later-tiers` (a Sawmill's Lumber; a Cement Kiln's Cement turned into Concrete by a Concrete
-  Mixer on Sand and Water; a Brine Well on a salt flat pumping Lithium into a Stockyard; a
+  `later-tiers` (a Sawmill's Lumber; a Cement Kiln's Cement and stored Sand turned into Concrete by
+  a Concrete Mixer on Power and Water; a Brine Well on a salt flat pumping Lithium into a Stockyard; a
   Semiconductor Fab's display stand and recipe changing to Processor when its Silicon Wafer order
   is done),
   `first-ship` (a Fabricator making Hull Plate, its display stand showing the part and changing
@@ -706,7 +715,7 @@ pausing it and stepping frame by frame.
   `renewables` (a Forester on Water and Power growing its trees, a Lumber Camp idle until they are
   grown and then cutting; a Quarry beside a mountain; a Deep Mine on a Laterite producing Iron Ore,
   its panel's Site row and Output picker; a worked-out Crude Oil marker named on hover; a Rock
-  Crusher supplying 4 Sand),
+  Crusher crushing seeded Stone into at least 8 Sand in 90 s),
   `trucks` (a new Depot online beside the HQ with one truck, its panel showing a bay per truck
   slot, buying a second from its panel,
   selling it for 8 Iron and 5 Wood back (the first then selling for nothing) and buying it again, a
@@ -714,10 +723,9 @@ pausing it and stepping frame by frame.
   filled to 12 getting a truck that loads, carries it round to the HQ's pad, backs on, unloads it
   into storage there (hovering it reads Unloading), and parks, the
   Mine's truck entry in its status strip, hovering a parked truck),
-  `capacity` (a Glassworks with no Sand is in a blackout, in `Danger` on the Sand readout beside Power; a Sand
-  Collector on Sand supplies it and Glass is made; five Glassworks on four Collectors are a Sand
-  brownout at half speed, in `Warning`, shown in the Glassworks panel's Sand entry (in `Warning`)
-  and its recipe),
+  `sand` (a Sand field discovers Sand, which pins itself on the top bar with Stone's limit and no
+  Sand capacity readout; a Glassworks waits for Sand, makes Glass from 4 seeded Sand, and waits
+  again; its panel's recipe row reads "2 Sand to 1 Glass, 12 s"),
   `network` (a Mine out of reach is offline with the warning marker and makes nothing; E still
   collects what its buffer holds; N shows the overlay; one Small Hub in the HQ's link range brings it
   online and working; the placement tooltip's
@@ -741,7 +749,8 @@ pausing it and stepping frame by frame.
   affordable in color and short ones gray; a locked tier chosen showing "Locked: unlocked by Steel Works research" and its buildings as
   locked cells, a click on one keeping the menu open; a level whose research is not done a locked cell, last,
   its tooltip naming that research and a click on it doing nothing; after Steel Works Tier 2
-  showing its 12 open buildings and 7 locked levels and the menu reopening on the tier last viewed; the modal menu stops the world; a hover shows the
+  showing its 12 open buildings and 8 locked levels (the Sand Collector's level 1 among them, behind
+  Sand Collection) and the menu reopening on the tier last viewed; the modal menu stops the world; a hover shows the
   description and then the cost; B, Escape, and Close close it; clicking an unaffordable cell
   selects it with the placement tooltip),
   `process-speed` (a level 1 Mine with no Speed entry, then "+25%" in green after Better Mining I;
@@ -785,7 +794,7 @@ pausing it and stepping frame by frame.
   across chunks that checks the walk ended where it should), `showcase` (the README's screenshot:
   a town of 55 buildings of 36 types on the demo save's world, placed providers first so the
   Fission Reactor has its Water, every queueing processor given an order, Material Transfer done
-  and Steel Works running; after 20 seconds power, water, and sand are normal and the last
+  and Steel Works running; after 20 seconds power and water are normal and the last
   building is online, then a shot at zoom 50 that is copied to `docs/images/showcase.png` by hand).
 
 ### Live control channel

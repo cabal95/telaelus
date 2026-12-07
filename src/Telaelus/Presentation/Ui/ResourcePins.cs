@@ -16,8 +16,8 @@ public sealed class ResourcePins
     public const int Max = 8;
 
     /// <summary>
-    /// Whether a resource can be pinned: not Sand or Water, which are capacity with their own
-    /// readouts on the top bar beside Power.
+    /// Whether a resource can be pinned: not Water, which is capacity with its own readout on the
+    /// top bar beside Power.
     /// </summary>
     public static bool CanPin(ResourceType type)
     {

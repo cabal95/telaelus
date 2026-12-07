@@ -211,6 +211,64 @@ def sulfur(seed):
     return m, mat.mats
 
 
+# ---------------------------------------------------------------- sand
+SAND_SHAPES = {
+    # the cones in the pile, each (x, z of its tip, foot radius, height)
+    "cone": [(0.0, 0.0, 0.52, 0.46)],
+    "lean": [(0.08, 0.04, 0.48, 0.44), (-0.24, -0.06, 0.32, 0.24)],  # poured while the spout moved
+    "twin": [(-0.14, -0.06, 0.42, 0.42), (0.24, 0.12, 0.32, 0.3)],
+}
+
+
+def sand(seed, shape):
+    """A pile of pale sand poured from above, lighter and warmer than sand ground.
+
+    Each cone has a blunt tip, straight sides at sand's resting slope, and a foot that flares out a
+    little where the last grains rolled. A cone is a polar grid around its tip, its rim wobbling a
+    little; a pile of two lets the smaller cone sink into the larger, as a second pour does. Slide
+    streaks run down from the tip: some spokes take the darker dune color, so the pile reads as
+    poured, not heaped by wind.
+    """
+    rnd = random.Random(seed)
+    m, mat = Mesh(), Materials()
+
+    def profile(d):
+        # 1 at the tip, 0 at the foot: a straight slope, rounded at the tip and flared at the foot.
+        return min(0.96 - 0.5 * d * d, (1 - d) ** 1.35)
+
+    rings = [0.0, 0.08, 0.24, 0.42, 0.6, 0.76, 0.9, 1.0]
+    for cx, cz, radius, top in SAND_SHAPES[shape]:
+        spokes = 12 if radius > 0.4 else 9
+        lumps = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.03, 0.06), rnd.randint(2, 4)) for _ in range(2)]
+        grid = []
+        for k in range(spokes):
+            a = (k + rnd.uniform(-0.15, 0.15)) * 2 * math.pi / spokes
+            reach = radius * (1 + sum(amp * math.sin(n * a + ph) for ph, amp, n in lumps))
+            grid.append([(cx + math.cos(a) * reach * f, top * profile(f), cz + math.sin(a) * reach * f) for f in rings])
+        streak = [rnd.random() < 0.35 for _ in range(spokes)]
+        for k in range(spokes):
+            nxt = (k + 1) % spokes
+            for i in range(len(rings) - 1):
+                a, b = grid[k][i], grid[k][i + 1]
+                c, d = grid[nxt][i + 1], grid[nxt][i]
+                # A streak darkens its wedge from below the tip down to the foot.
+                key = "dune_shade" if streak[k] and i >= 2 else "dune"
+                f = 0.96 if i >= len(rings) - 2 else 1.0
+                if i == 0:
+                    m.tri(mat(key, f), a, b, c, outward=(0, 1, 0))
+                else:
+                    for t in ((a, b, c), (a, c, d)):
+                        m.tri(mat(key, f), *t, outward=(0, 1, 0))
+    return m, mat.mats
+
+
+SAND_VARIANTS = {331: "cone", 337: "lean", 347: "twin"}  # seed -> shape, for sand_a, _b, _c
+
+
+def sand_field(seed):
+    return sand(seed, SAND_VARIANTS[seed])
+
+
 # ---------------------------------------------------------------- coal
 def coal(seed):
     """A low heap of angular black lumps."""
@@ -388,6 +446,7 @@ DEPOSITS = {
     "rare_earths": (rare_earths, (271, 277, 281)),
     "uranium_ore": (uranium_ore, (283, 293, 307)),
     "crystals": (crystals, (311, 313, 317)),
+    "sand": (sand_field, tuple(SAND_VARIANTS)),
 }
 
 

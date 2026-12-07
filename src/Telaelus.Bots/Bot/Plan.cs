@@ -68,7 +68,7 @@ public sealed class Plan
             }
         }
 
-        List<HashSet<PlanStep>> deps = unordered.Select(step => DependenciesOf(step, unordered)).ToList();
+        List<HashSet<PlanStep>> deps = unordered.Select(step => DependenciesOf(step, unordered, preferences)).ToList();
         var ordered = new List<PlanStep>();
         var placed = new HashSet<PlanStep>();
         while (ordered.Count < unordered.Count)
@@ -103,7 +103,7 @@ public sealed class Plan
         return new Plan(bom, steps);
     }
 
-    private static HashSet<PlanStep> DependenciesOf(PlanStep step, List<PlanStep> all)
+    private static HashSet<PlanStep> DependenciesOf(PlanStep step, List<PlanStep> all, InputPreferences preferences)
     {
         var deps = new HashSet<PlanStep>(ReferenceEqualityComparer.Instance);
         void AddBuilding(BuildingKey key)
@@ -124,7 +124,7 @@ public sealed class Plan
         {
             foreach (ResourceAmount amount in amounts)
             {
-                if (SourceOf(amount.Type) is BuildingKey source && source.Type != self?.Type)
+                if (preferences.SourceOf(amount.Type) is BuildingKey source && source.Type != self?.Type)
                 {
                     AddBuilding(source);
                 }
@@ -139,7 +139,7 @@ public sealed class Plan
             {
                 AddProject(BillOfMaterials.UnlockProject(def.Tier));
             }
-            if (key.Level > 1 && ResearchDefs.UnlockingLevel(key.Type, key.Level) is ResearchProject level)
+            if (ResearchDefs.UnlockingLevel(key.Type, key.Level) is ResearchProject level)
             {
                 AddProject(level);
             }
@@ -167,16 +167,6 @@ public sealed class Plan
             AddSourcesOf(def.Fee, null);
         }
         return deps;
-    }
-
-    /// <summary>Who supplies a resource: a made item's maker, a deposit's extractor, or null for capacity.</summary>
-    public static BuildingKey? SourceOf(ResourceType type)
-    {
-        if (CapacityResources.CapacityOf(type) is not null)
-        {
-            return null;
-        }
-        return Makers.IsDeposit(type) ? Makers.ExtractorFor(type) : Makers.MakerOf(type).Building;
     }
 
     /// <summary>How many of a building and level the plan wants.</summary>

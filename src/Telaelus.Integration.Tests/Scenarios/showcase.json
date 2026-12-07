@@ -160,7 +160,6 @@
     {"wait": 600},
     {"expect": "capacity.power.state", "equals": "normal"},
     {"expect": "capacity.water.state", "equals": "normal"},
-    {"expect": "capacity.sand.state", "equals": "normal"},
     {"expect": "research.active", "equals": "SteelWorks"},
     {"expect": "buildings[54].online", "equals": true},
 

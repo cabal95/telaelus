@@ -190,7 +190,7 @@ public sealed record BillOfMaterials(
                 AddBuilding(Makers.ProviderOf(capacity), 1);
                 return;
             }
-            if (Makers.IsDeposit(item))
+            if (_preferences.Extracts(item))
             {
                 AddBuilding(Makers.ExtractorFor(item), 1);
                 return;
@@ -330,7 +330,7 @@ public sealed record BillOfMaterials(
             }
             foreach (ResourceType item in Items)
             {
-                if (Makers.IsRaw(item))
+                if (_preferences.IsRaw(item))
                 {
                     continue;
                 }
@@ -431,7 +431,7 @@ public sealed record BillOfMaterials(
                 BuildList(fullRun),
                 ProjectList(),
                 ItemList(fullRun),
-                RawList(goalRun, buildingRun, researchRun, fullRun),
+                RawList(goalRun, buildingRun, researchRun, fullRun, _preferences),
                 CapacityList(),
                 TimeFloor(fullRun),
                 new[]
@@ -541,7 +541,7 @@ public sealed record BillOfMaterials(
                 for (int i = 0; i < recipe.Inputs.Count; i++)
                 {
                     ResourceType input = _closure.ChosenInput(recipe, i);
-                    if (!Makers.IsRaw(input))
+                    if (!_preferences.IsRaw(input))
                     {
                         Visit(input);
                     }
@@ -553,7 +553,7 @@ public sealed record BillOfMaterials(
 
             foreach (ResourceType item in _closure.Items)
             {
-                if (!Makers.IsRaw(item))
+                if (!_preferences.IsRaw(item))
                 {
                     Visit(item);
                 }
@@ -575,7 +575,7 @@ public sealed record BillOfMaterials(
                 {
                     continue;
                 }
-                if (Makers.IsDeposit(item))
+                if (_preferences.Extracts(item))
                 {
                     key = Makers.ExtractorFor(item);
                     work = run.Needed.GetValueOrDefault(item) * (ResourceDefs.For(item).GatherSeconds ?? 0f) / key.Def.Speed;
@@ -708,12 +708,12 @@ public sealed record BillOfMaterials(
             return list;
         }
 
-        private static List<BomRaw> RawList(Run goal, Run buildings, Run research, Run full)
+        private static List<BomRaw> RawList(Run goal, Run buildings, Run research, Run full, InputPreferences preferences)
         {
             var list = new List<BomRaw>();
             foreach (ResourceType type in Enum.GetValues<ResourceType>())
             {
-                if (!Makers.IsDeposit(type))
+                if (!preferences.Extracts(type))
                 {
                     continue;
                 }

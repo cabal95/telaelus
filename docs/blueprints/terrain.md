@@ -129,7 +129,7 @@ offers, following the signature resources in docs/game-plan.md:
 | Grassland | Grass | Wood 250, Stone 250, Iron Ore 250 |
 | Forest | Grass | Wood 500 |
 | Highlands | Rock | Iron Ore 400, Copper Ore 300, Coal 400, Stone 400 |
-| Desert | Sand | Copper Ore 250, Crude Oil 500 |
+| Desert | Sand | Sand 1000, Copper Ore 1000, Crude Oil 2000, Bauxite 1000, Titanium Ore 1000 |
 | Swamp | Mud | Wood 250 |
 | Tundra | Snow | Iron Ore 250 |
 | Volcanic | Rock | Iron Ore 400, Stone 400 |

@@ -40,6 +40,7 @@ public static class MinimapColors
         [ResourceType.CopperOre] = new Color(0.85f, 0.52f, 0.25f),
         [ResourceType.Coal] = new Color(0.12f, 0.12f, 0.13f),
         [ResourceType.CrudeOil] = new Color(0.25f, 0.15f, 0.30f),
+        [ResourceType.Sand] = new Color(0.96f, 0.80f, 0.40f),
         [ResourceType.Bauxite] = new Color(0.72f, 0.40f, 0.45f),
         [ResourceType.Limestone] = new Color(0.86f, 0.84f, 0.72f),
         [ResourceType.Quartz] = new Color(0.95f, 0.85f, 0.95f),

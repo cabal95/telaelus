@@ -324,17 +324,17 @@ public sealed partial class PlannerBot : IBot
             return;
         }
         ResourceType type2 = Trace(start, 0);
-        BuildingKey? key = Plan.SourceOf(type2);
+        BuildingKey? key = Preferences.SourceOf(type2);
         if (key is not BuildingKey source || !Sim.IsUnlocked(source.Type, source.Level))
         {
             return;
         }
-        int count = Makers.IsDeposit(type2) ? ExtractorsOf(type2).Count() : MakersOf(type2).Count;
+        int count = Preferences.Extracts(type2) ? ExtractorsOf(type2).Count() : MakersOf(type2).Count;
         if (count == 0 || count >= Settings.MaxMakersPerResource || !AffordsWithoutStarving(source.Def.Cost, type2))
         {
             return;
         }
-        bool deposit = Makers.IsDeposit(type2);
+        bool deposit = Preferences.Extracts(type2);
         IEnumerable<Building> standing = deposit ? ExtractorsOf(type2) : MakersOf(type2);
         // More help only when the ones standing have all worked (not full, not waiting for inputs)
         // for a while, and, for a resource trucks carry, the trucks keep up.
@@ -367,7 +367,7 @@ public sealed partial class PlannerBot : IBot
     /// <summary>Follows a bottleneck down: a made item whose makers wait for an input is really short of that input.</summary>
     private ResourceType Trace(ResourceType type, int depth)
     {
-        if (depth > 6 || Makers.IsDeposit(type) || CapacityResources.CapacityOf(type) is not null)
+        if (depth > 6 || Preferences.IsRaw(type))
         {
             return type;
         }

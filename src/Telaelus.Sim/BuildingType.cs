@@ -8,6 +8,7 @@ namespace Telaelus.Sim;
 public enum BuildingType
 {
     Mine,
+    SandPit,
     LumberCamp,
     Smelter,
     Refinery,

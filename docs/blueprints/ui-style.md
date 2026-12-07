@@ -59,7 +59,7 @@ were not there, and they may cover it.
 | `TextDim` | 0.60, 0.64, 0.61 | Secondary text, hints, undiscovered resources' names |
 | `Accent` | 0.98, 0.80, 0.35 | Hover outline, title rule, tooltip headings |
 | `Short` | 1.00, 0.42, 0.38 | A cost amount the player lacks |
-| `Danger` | 0.85, 0.30, 0.25 | Destructive buttons; a capacity blackout (Power, Water, Sand); a full pin on the top bar |
+| `Danger` | 0.85, 0.30, 0.25 | Destructive buttons; a capacity blackout (Power, Water); a full pin on the top bar |
 | `Warning` | 0.98, 0.66, 0.18 | Storage full (inventory, the harvest hint); a capacity brownout; a status that is degraded or cut off |
 | `Good` | 0.30, 0.95, 0.70 | On and online (the on/off toggle, the Network entry); the hubs' glowing green |
 | `Backdrop` | black at 35% | Behind a modal |
@@ -150,8 +150,8 @@ The two kinds place themselves:
   pinned resource as a 22-unit icon and its amount in whole numbers (no limit), in `Danger` when
   its storage is full and in `TextDim` while it has no storage at all (a limit of 0, as Crude Oil
   before a Tank Farm), each with a tooltip naming it with its amount and limit ("Wood 45 / 100";
-  opening below the entry, so it never covers its neighbors). Right: the clock (a sun or moon icon and "14:00"), then Power, Water,
-  and Sand, each only once the network has supply or demand of it (its icon and demand over
+  opening below the entry, so it never covers its neighbors). Right: the clock (a sun or moon icon and "14:00"), then Power and
+  Water, each only once the network has supply or demand of it (its icon and demand over
   supply, in normal text, `Warning`, or `Danger` by state, with "Blackout:" in `Danger` before the
   icon in a blackout, and a name tooltip), then the Battery Banks' store (the Battery icon and
   "stored / capacity", `Warning` while discharging) once there is a bank. Every entry (each pin,

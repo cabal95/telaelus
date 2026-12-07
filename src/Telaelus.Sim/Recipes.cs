@@ -34,7 +34,8 @@ public static class Recipes
     private static readonly Recipe Iron = Make(16f, ResourceType.Iron, (ResourceType.IronOre, 1f));
     private static readonly Recipe Copper = Make(16f, ResourceType.Copper, (ResourceType.CopperOre, 1f));
     private static readonly Recipe Kerosene = Make(8f, ResourceType.Kerosene, (ResourceType.CrudeOil, 1f));
-    private static readonly Recipe Glass = Make(12f, ResourceType.Glass);
+    private static readonly Recipe Glass = Make(12f, ResourceType.Glass, (ResourceType.Sand, 2f));
+    private static readonly Recipe Sand = Make(10f, ResourceType.Sand, (ResourceType.Stone, 2f));
     private static readonly Recipe Charcoal = Make(15f, ResourceType.Charcoal, (ResourceType.Wood, 3f));
 
     private static readonly Recipe Steel = Make(20f, ResourceType.Steel,
@@ -51,7 +52,7 @@ public static class Recipes
     private static readonly Recipe Titanium = Make(20f, ResourceType.Titanium, (ResourceType.TitaniumOre, 2f));
     private static readonly Recipe Lumber = Make(8f, ResourceType.Lumber, (ResourceType.Wood, 2f));
     private static readonly Recipe Cement = Make(12f, ResourceType.Cement, (ResourceType.Limestone, 2f));
-    private static readonly Recipe Concrete = MakeMany(10f, ResourceType.Concrete, 2f, (ResourceType.Cement, 1f));
+    private static readonly Recipe Concrete = MakeMany(10f, ResourceType.Concrete, 2f, (ResourceType.Cement, 1f), (ResourceType.Sand, 2f));
     private static readonly Recipe SulfuricAcid = MakeMany(8f, ResourceType.SulfuricAcid, 2f, (ResourceType.Sulfur, 1f));
     private static readonly Recipe EnrichedUranium = Make(30f, ResourceType.EnrichedUranium,
         (ResourceType.UraniumOre, 2f), (ResourceType.SulfuricAcid, 1f));
@@ -126,6 +127,7 @@ public static class Recipes
             BuildingType.Smelter => new[] { Iron, Copper },
             BuildingType.Refinery => new[] { Kerosene },
             BuildingType.Glassworks => new[] { Glass },
+            BuildingType.RockCrusher => new[] { Sand },
             BuildingType.Kiln => new[] { Charcoal },
             BuildingType.Electrolyzer => new[] { Hydrogen, LiquidOxygen },
             BuildingType.FuelPlant => new[] { RocketFuel },

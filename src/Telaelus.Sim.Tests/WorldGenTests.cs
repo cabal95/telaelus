@@ -350,7 +350,7 @@ public class WorldGenTests
     public void TheNewDeposits_GenerateInTheirBiomes()
     {
         var found = new HashSet<ResourceType>();
-        for (int seed = 1; seed <= 6 && found.Count < 8; seed++)
+        for (int seed = 1; seed <= 6 && found.Count < 9; seed++)
         {
             Simulation sim = Generated(seed);
             for (int cx = -2; cx <= 2; cx++)
@@ -368,7 +368,8 @@ public class WorldGenTests
         ResourceType[] newer =
         {
             ResourceType.Bauxite, ResourceType.Quartz, ResourceType.Limestone, ResourceType.Sulfur,
-            ResourceType.TitaniumOre, ResourceType.RareEarths, ResourceType.UraniumOre, ResourceType.Crystals
+            ResourceType.TitaniumOre, ResourceType.RareEarths, ResourceType.UraniumOre, ResourceType.Crystals,
+            ResourceType.Sand
         };
         Assert.All(newer, type => Assert.Contains(type, found));
     }

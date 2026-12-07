@@ -1,3 +1,4 @@
+using Telaelus.Bots.Bot;
 using Telaelus.Bots.Planning;
 using Telaelus.Sim;
 
@@ -41,5 +42,24 @@ public class MakersTests
         };
         Assert.Equal(ResourceType.Coal, preferences.Choose(options));
         Assert.Equal(ResourceType.Charcoal, preferences.With(ResourceType.Charcoal).Choose(options));
+    }
+
+    [Fact]
+    public void SandIsExtracted_UntilThePlanMakesItInARockCrusher()
+    {
+        InputPreferences none = InputPreferences.None;
+        Assert.True(none.Extracts(ResourceType.Sand));
+        Assert.Equal(new BuildingKey(BuildingType.SandPit, 1), none.SourceOf(ResourceType.Sand));
+
+        Assert.True(Fallback.MakeInstead(ResourceType.Sand, none, _ => true, _ => true));
+        Assert.False(Fallback.MakeInstead(ResourceType.Sand, none, _ => false, _ => true));
+        Assert.False(Fallback.MakeInstead(ResourceType.Sand, none, _ => true, type => type != ResourceType.Stone));
+        Assert.False(Fallback.MakeInstead(ResourceType.IronOre, none, _ => true, _ => true));
+
+        InputPreferences made = none.Making(ResourceType.Sand);
+        Assert.False(made.Extracts(ResourceType.Sand));
+        Assert.Equal(new BuildingKey(BuildingType.RockCrusher, 1), made.SourceOf(ResourceType.Sand));
+        Assert.False(Fallback.MakeInstead(ResourceType.Sand, made, _ => true, _ => true));
+        Assert.Equal(new[] { "Charcoal", "Sand (made)" }, made.With(ResourceType.Charcoal).Names());
     }
 }

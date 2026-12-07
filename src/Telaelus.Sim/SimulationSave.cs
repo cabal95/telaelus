@@ -119,7 +119,7 @@ public sealed partial class Simulation
             CapacityReading r = _capacity[(int)type];
             data.Capacity.Add(new CapacityData
             {
-                Type = type,
+                Type = type.ToString(),
                 Supply = r.Supply,
                 Demand = r.Demand,
                 Speed = r.Speed,
@@ -191,9 +191,7 @@ public sealed partial class Simulation
                 Progress = d.Progress,
                 OutputChoice = d.OutputChoice,
                 SiteDeposit = d.SiteDeposit,
-                PlotWait = d.PlotWait,
-                FeedLeft = d.FeedLeft,
-                Starved = d.Starved
+                PlotWait = d.PlotWait
             };
             if (d.Paid.Count > 0)
             {
@@ -345,7 +343,11 @@ public sealed partial class Simulation
         _nextBridgeId = data.NextBridgeId;
         foreach (CapacityData c in data.Capacity)
         {
-            _capacity[(int)c.Type] = new CapacityReading(c.Supply, c.Demand, c.Speed, c.State, c.Stored, c.StoreCapacity, c.StoreFlow);
+            if (!Enum.TryParse(c.Type, out CapacityType type) || !Enum.IsDefined(type))
+            {
+                continue;
+            }
+            _capacity[(int)type] = new CapacityReading(c.Supply, c.Demand, c.Speed, c.State, c.Stored, c.StoreCapacity, c.StoreFlow);
         }
 
         RecountExplored();
@@ -477,9 +479,7 @@ public sealed partial class Simulation
             SiteMotherlode = b.SiteMotherlode?.Id,
             SiteDeposit = b.SiteDeposit,
             Plot = b.Plot?.Id,
-            PlotWait = b.PlotWait,
-            FeedLeft = b.FeedLeft,
-            Starved = b.Starved
+            PlotWait = b.PlotWait
         };
     }
 

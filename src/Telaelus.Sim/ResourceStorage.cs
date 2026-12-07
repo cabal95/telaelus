@@ -3,7 +3,7 @@ namespace Telaelus.Sim;
 /// <summary>How a resource is stored: which kind of building raises its limit.</summary>
 public enum StorageClass
 {
-    /// <summary>No limit (Sand and Water, which become Capacity resources).</summary>
+    /// <summary>No limit (Water, a Capacity resource).</summary>
     Unlimited,
 
     /// <summary>Solid raw materials: a per-type limit raised by the HQ, Silos, and Stockyards.</summary>

@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "renewables",
-  "description": "Renewables beside the HQ: a Forester on Water and Power grows its trees (they rise as they grow) and a Lumber Camp cuts them once grown; a Quarry beside a mountain yields Stone; a Deep Mine beside a Laterite motherlode yields its chosen resource and its panel shows the site and the Output picker; a worked-out Crude Oil cell shows its marker and names it on hover; a Rock Crusher supplies Sand from Stone.",
+  "description": "Renewables beside the HQ: a Forester on Water and Power grows its trees (they rise as they grow) and a Lumber Camp cuts them once grown; a Quarry beside a mountain yields Stone; a Deep Mine beside a Laterite motherlode yields its chosen resource and its panel shows the site and the Output picker; a worked-out Crude Oil cell shows its marker and names it on hover; a Rock Crusher crushes Stone into Sand.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -27,12 +27,14 @@
     { "placeBuilding": { "type": "Mine", "anchor": [44, 2], "level": 3 } },
     { "setWorkedOut": { "mapCell": [8, 5], "deposit": "CrudeOil" } },
     { "placeBuilding": { "type": "RockCrusher", "anchor": [48, 16] } },
+    { "seedStockpile": { "type": "Stone", "amount": 20 } },
+    { "queueCraft": { "anchor": [48, 16], "recipe": 0, "count": 99 } },
     { "comment": "A second Burner Generator: the Forester, Quarry, Deep Mine, and Rock Crusher draw 57 Power.", "placeBuilding": { "type": "BurnerGenerator", "anchor": [54, 0] } },
     { "wait": 2700 },
     { "comment": "Half grown at 90 s.", "expect": "fields[0].growing", "equals": true },
     { "expect": "buildings[7].online", "equals": true },
     { "expect": "buildings[7].producing", "equals": "IronOre" },
-    { "expect": "capacity.sand.supply", "equals": 4 },
+    { "comment": "Nine 10 s cycles in 90 s.", "expect": "stockpile.Sand", "gte": 8 },
     { "screenshot": "half-grown" },
 
     { "wait": 2800 },

@@ -8,7 +8,8 @@ namespace Telaelus.Bots.Bot;
 /// <summary>
 /// Falling back: when a raw resource needed only as one option of a choice cannot be found, the bot
 /// prefers another option of that choice that it can source (Coal to Charcoal, then to Wood as
-/// fuel). It is never told which option to use; it finds out from the world.
+/// fuel); when a deposit with a recipe cannot be found, it makes it instead (Sand from Stone in a
+/// Rock Crusher). It is never told which option to use; it finds out from the world.
 /// </summary>
 public static class Fallback
 {
@@ -58,5 +59,32 @@ public static class Fallback
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Whether to make a blocked deposit from its recipe instead: it has one, the plan does not make
+    /// it already, the maker is open (<paramref name="open"/>), and every input can be sourced.
+    /// </summary>
+    public static bool MakeInstead(ResourceType blocked, InputPreferences preferences, System.Func<BuildingKey, bool> open,
+        System.Func<ResourceType, bool> canSource)
+    {
+        if (!Makers.IsDeposit(blocked) || !Makers.HasMaker(blocked) || preferences.Made.Contains(blocked))
+        {
+            return false;
+        }
+        Maker maker = Makers.MakerOf(blocked);
+        if (!open(maker.Building))
+        {
+            return false;
+        }
+        for (int i = 0; i < maker.Recipe.Inputs.Count; i++)
+        {
+            ResourceType input = preferences.Choose(maker.Recipe.OptionsFor(i));
+            if (input == blocked || !canSource(input))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }

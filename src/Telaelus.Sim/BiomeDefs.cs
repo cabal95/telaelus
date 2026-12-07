@@ -111,6 +111,7 @@ public static class BiomeDefs
         TerrainType.Sand,
         new Dictionary<ResourceType, float>
         {
+            [ResourceType.Sand] = 1000f,
             [ResourceType.CopperOre] = 1000f,
             [ResourceType.CrudeOil] = 2000f,
             [ResourceType.Bauxite] = 1000f,
@@ -119,6 +120,7 @@ public static class BiomeDefs
         0.013f,
         new Dictionary<ResourceType, int>
         {
+            [ResourceType.Sand] = 3,
             [ResourceType.CopperOre] = 1,
             [ResourceType.CrudeOil] = 2,
             [ResourceType.Bauxite] = 1,

@@ -1,0 +1,12 @@
+newmtl dune
+Kd 0.920 0.800 0.540
+
+newmtl dune_96
+Kd 0.883 0.768 0.518
+
+newmtl dune_shade
+Kd 0.830 0.690 0.440
+
+newmtl dune_shade_96
+Kd 0.797 0.662 0.422
+

@@ -32,6 +32,7 @@ public static class BuildingModels
             BuildingType.WaterWheel => "water_wheel",
             BuildingType.BurnerGenerator => "burner_generator",
             BuildingType.RockCrusher => "rock_crusher",
+            BuildingType.SandPit => "sand_pit",
             BuildingType.FuelPlant => "fuel_plant",
             BuildingType.ChemicalPlant => "chemical_plant",
             BuildingType.ElectronicsWorks => "electronics_works",

@@ -3,33 +3,20 @@ namespace Telaelus.Sim.Tests;
 public class CapacityTests
 {
     /// <summary>
-    /// The empty map with a pond at map cell (17, 6) (fine x 68..71, z 24..27) and Sand at map cells
-    /// (14..15, 8..9) (fine x 56..63, z 32..39, room for a 6 x 6 Sand Collector), both south-west of
-    /// the HQ and in its coverage.
+    /// The empty map with a pond at map cell (17, 6) (fine x 68..71, z 24..27), south-west of the HQ
+    /// and in its coverage.
     /// </summary>
     private static Simulation EmptyMap()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SetTerrain(17, 6, TerrainType.ShallowWater);
-        for (int mapX = 14; mapX <= 15; mapX++)
-        {
-            for (int mapZ = 8; mapZ <= 9; mapZ++)
-            {
-                sim.Debug.SetTerrain(mapX, mapZ, TerrainType.Sand);
-            }
-        }
         return sim;
     }
 
     private static CapacityReading Water(Simulation sim)
     {
         return sim.Capacity(CapacityType.Water);
-    }
-
-    private static CapacityReading Sand(Simulation sim)
-    {
-        return sim.Capacity(CapacityType.Sand);
     }
 
     [Fact]
@@ -177,49 +164,5 @@ public class CapacityTests
         {
             Assert.Equal(Placement.FacingWater, BuildingDefs.For(BuildingType.WaterPump, level).Placement);
         }
-    }
-
-    [Fact]
-    public void SandProviders_GoWhollyOnSand()
-    {
-        Simulation sim = EmptyMap();
-        // Map cells (5..6, 5..6) are Sand: fine cells x 20..27, z 20..27.
-        sim.Debug.SetTerrain(5, 5, TerrainType.Sand);
-        sim.Debug.SetTerrain(6, 5, TerrainType.Sand);
-        sim.Debug.SetTerrain(5, 6, TerrainType.Sand);
-        sim.Debug.SetTerrain(6, 6, TerrainType.Sand);
-
-        Assert.True(sim.CanPlace(BuildingType.SandCollector, 20, 20, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.SandCollector, 22, 22, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.SandCollector, 19, 20, Facing.North));
-        Assert.False(sim.CanPlace(BuildingType.SandCollector, 22, 23, Facing.North));
-    }
-
-    [Fact]
-    public void TheGlassworks_MakesGlassFromSandAndFuel()
-    {
-        Simulation sim = EmptyMap();
-        Building glassworks = sim.Debug.PlaceBuilding(BuildingType.Glassworks, 44, 8, Facing.North);
-        SimTestHelpers.Order(sim, glassworks);
-        SimTestHelpers.Ticks(sim, 1);
-        Assert.True(glassworks.Online);
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Sand"), sim.BuildingStatusOf(glassworks));
-
-        Building collector = sim.Debug.PlaceBuilding(BuildingType.SandCollector, 56, 32, Facing.North);
-        Assert.True(collector.Online);
-        SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(new CapacityReading(2f, 2f, 1f, CapacityState.Normal), Sand(sim));
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Waiting for fuel"), sim.BuildingStatusOf(glassworks));
-
-        // One Coal burns 40 s at Coal's +30%, so a 12 s cycle takes 9.2 s: four finish, the fifth starts.
-        sim.Debug.SeedStockpile(ResourceType.Coal, 1f);
-        SimTestHelpers.Seconds(sim, 38.0);
-        Assert.Equal(4f, SimTestHelpers.Stock(sim, ResourceType.Glass));
-        // The fuel's speed multiplies the capacity speed: Sand at 1, Coal at 1.3.
-        Assert.Equal(1.3f, sim.WorkSpeed(glassworks), 3);
-
-        // Sand and Water are never stored.
-        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Sand));
-        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Water));
     }
 }

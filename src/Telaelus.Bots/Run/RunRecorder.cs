@@ -253,7 +253,7 @@ public sealed class RunRecorder
     }
 
     public RunReport Build(RunHeader header, RunOutcome outcome, double wallSeconds, string? blocker, string? crash,
-        int progress, int planSteps, IEnumerable<ResourceType> preferences, ExplorationMetrics? exploration, PreCheckResult? preCheck,
+        int progress, int planSteps, IEnumerable<string> preferences, ExplorationMetrics? exploration, PreCheckResult? preCheck,
         IReadOnlyList<Bridge> bridges)
     {
         var capacity = Simulation.CapacityTypes.Select(type => new CapacityMetrics(
@@ -288,7 +288,7 @@ public sealed class RunRecorder
             progress,
             planSteps,
             _milestones.ToList(),
-            preferences.Select(Names.Of).ToList(),
+            preferences.ToList(),
             capacity,
             storage,
             new SortedDictionary<string, int>(_storesBuilt, StringComparer.Ordinal),

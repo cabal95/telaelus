@@ -8,20 +8,18 @@ namespace Telaelus.Sim;
 public enum CapacityType
 {
     Power,
-    Water,
-    Sand
+    Water
 }
 
 /// <summary>The resources that are capacity rather than stock.</summary>
 public static class CapacityResources
 {
-    /// <summary>The capacity type a resource is (Water, Sand), or null for a stored resource.</summary>
+    /// <summary>The capacity type a resource is (Water), or null for a stored resource.</summary>
     public static CapacityType? CapacityOf(ResourceType type)
     {
         return type switch
         {
             ResourceType.Water => CapacityType.Water,
-            ResourceType.Sand => CapacityType.Sand,
             _ => null
         };
     }

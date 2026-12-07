@@ -134,12 +134,6 @@ public sealed class Building
     /// <summary>Seconds left before a bare Forester plot plants again.</summary>
     public float PlotWait { get; set; }
 
-    /// <summary>Seconds left on the unit a provider that eats (the Rock Crusher) is working through.</summary>
-    public float FeedLeft { get; set; }
-
-    /// <summary>Whether a provider that eats had nothing to eat this tick.</summary>
-    public bool Starved { get; set; }
-
     public Building(int id, BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1)
     {
         Id = id;

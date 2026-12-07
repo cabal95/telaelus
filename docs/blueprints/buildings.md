@@ -10,16 +10,16 @@ ship from a Shipyard, which closes the on-planet loop.
 
 ### Building types and definitions
 
-- `BuildingType` has thirty-nine values: the leveled families **Mine**, **Lumber Camp**,
-  **Smelter**, **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each,
-  Levels below), the **Refinery**, the **HQ**, the storage buildings **Silo**, **Stockyard**,
-  **Tank Farm**, **Warehouse**, and **Vault**, the hubs **Small Hub** and **Relay**, the generators
-  **Water Wheel** and **Burner Generator**, the **Glassworks**, the **Depot**, the renewables
-  **Forester**, **Quarry**, and **Rock Crusher**, the powered refining **Electrolyzer**, **Fuel
-  Plant**, and **Chemical Plant**, the parts buildings **Fabricator**, **Electronics Works**,
-  **Assembly Plant**, and **Shipyard**, the later tiers' **Sawmill**, **Concrete Mixer**, **Brine
-  Well**, **Semiconductor Fab**, and **Enrichment Plant**, the power buildings **Solar Array**,
-  **Battery Bank**, and **Fission Reactor**, and the **Research Lab**.
+- `BuildingType` has forty values: the leveled families **Mine**, **Lumber Camp**, **Smelter**,
+  **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each, Levels
+  below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
+  **Stockyard**, **Tank Farm**, **Warehouse**, and **Vault**, the hubs **Small Hub** and
+  **Relay**, the generators **Water Wheel** and **Burner Generator**, the **Glassworks**, the
+  **Depot**, the renewables **Forester**, **Quarry**, and **Rock Crusher**, the powered refining
+  **Electrolyzer**, **Fuel Plant**, and **Chemical Plant**, the parts buildings **Fabricator**,
+  **Electronics Works**, **Assembly Plant**, and **Shipyard**, the later tiers' **Sawmill**,
+  **Concrete Mixer**, **Brine Well**, **Semiconductor Fab**, and **Enrichment Plant**, the power
+  buildings **Solar Array**, **Battery Bank**, and **Fission Reactor**, and the **Research Lab**.
 - Each type has a `BuildingDef` (in `BuildingDefs`): a display name, a footprint in fine cells
   (width along X, depth along Z when facing North), a cost, a speed, and for an extractor, the
   deposit types it works (`Works`; a building is an extractor when the list is not empty) and its
@@ -38,6 +38,7 @@ ship from a Shipyard, which closes the on-planet loop.
   |-------------|-----------|----------------------------|-----------------------------------|-------------|
   | Lumber Camp | 6 x 6     | 10 Wood                    | Wood                              | 7 units     |
   | Mine        | 6 x 6     | 25 Wood, 15 Stone          | Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore | 7 units     |
+  | Sand Pit    | 6 x 6     | 20 Wood, 10 Stone          | Sand                              | 7 units     |
   | Smelter     | 8 x 8     | 40 Stone, 15 Wood          |                                   |             |
   | Oil Well    | 6 x 6     | 25 Iron, 20 Stone, 10 Wood | Crude Oil                         | 4 units     |
   | Refinery    | 8 x 8     | 40 Iron, 30 Stone, 20 Wood |                                   |             |
@@ -66,12 +67,12 @@ ship from a Shipyard, which closes the on-planet loop.
 
 - A `Recipe` has inputs, outputs (each a `ResourceAmount`), and a cycle time. Recipes are defined
   centrally:
-  - Extractors (Mine, Lumber Camp, Oil Well): no recipe; each takes one unit at a time at the
-    deposit's gather time over its speed (at 100%: Wood 4 s, Stone and Coal 6 s, Iron Ore and
-    Copper Ore 8 s, Crude Oil 4 s).
+  - Extractors (Mine, Sand Pit, Lumber Camp, Oil Well): no recipe; each takes one unit at a time
+    at the deposit's gather time over its speed (at 100%: Wood and Sand 4 s, Stone and Coal 6 s,
+    Iron Ore and Copper Ore 8 s, Crude Oil 4 s).
   - Smelter: 1 Iron Ore to 1 Iron, or 1 Copper Ore to 1 Copper, cycle 16 s (burns fuel).
   - Refinery: 1 Crude Oil to 1 Kerosene, cycle 8 s (Rocket Fuel is made from it in the Fuel Plant).
-  - Glassworks: no inputs to 1 Glass, cycle 12 s (its Sand is capacity, below).
+  - Glassworks: 2 Sand to 1 Glass, cycle 12 s (burns fuel).
   - Charcoal Kiln: 3 Wood to 1 Charcoal, cycle 15 s (no fuel slot: part of the wood burns).
   Processors run at half the pace of one base extractor, so one Mine keeps two Smelters busy and
   one Oil Well two Refineries.
@@ -85,16 +86,17 @@ place for balancing. The sections below hold the rules; this table only gathers 
 from `BuildingDefs` and `Recipes`. `BuildingTableTests` rebuilds it from them and fails when this
 copy differs, printing the table as it should read, so a change to a cost, draw, or recipe
 updates its row here in the same change. **Draws** and **Supplies** are capacity per second while online and switched
-on (Power, Water, Sand); **Burns / eats** is fuel taken from storage; **Makes**
+on (Power, Water); **Burns** is fuel taken from storage; **Makes**
 lists each recipe as inputs → outputs (cycle time), an extractor's deposits, work radius, and speed
 (its rate is the deposit's gather time over that speed), a collector's rate, and any other role.
-Recipes marked "(capacity only)" use only the Sand or Water they draw.
+Recipes marked "(capacity only)" use only the Water they draw.
 
-| Building | Tier | Size | Build cost | Draws | Supplies | Burns / eats | Makes |
+| Building | Tier | Size | Build cost | Draws | Supplies | Burns | Makes |
 |---|---|---|---|---|---|---|---|
 | Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 7, speed 1) |
 | Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 1.75) |
 | Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 30 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 2.15)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
+| Sand Pit | 1 | 6 x 6 | 20 Wood, 10 Stone |  |  |  | works Sand (radius 7, speed 1) |
 | Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 7, speed 1) |
 | Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 9, speed 1.75) |
 | Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 9, speed 2.15) |
@@ -118,17 +120,17 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 | Water Pump | 1 | 6 x 6 | 20 Wood, 10 Stone |  | 4 Water |  |  |
 | Pumping Station | 2 | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 5 Power | 10 Water |  |  |
 | Advanced Pumping Station | 3 | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 10 Power | 16 Water |  |  |
-| Sand Collector | 1 | 6 x 6 | 20 Wood, 10 Stone |  | 2 Sand |  |  |
-| Sand Sifter | 2 | 6 x 6 | 20 Wood, 10 Stone, 20 Iron, 10 Steel | 5 Power | 4 Sand |  |  |
-| Sand Dredge | 3 | 6 x 6 | 20 Wood, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 10 Power | 8 Sand |  |  |
-| Glassworks | 1 | 8 x 8 | 40 Stone, 20 Wood | 2 Sand |  | fuel: Coal, Charcoal, Wood | (capacity only) → 1 Glass (12 s) |
+| Sand Collector | 2 | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 5 Power |  |  | 1 Sand every 16 s, on Sand ground |
+| Sand Sifter | 2 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 10 Power |  |  | 1 Sand every 12 s, on Sand ground |
+| Sand Dredge | 3 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 15 Power |  |  | 1 Sand every 8 s, on Sand ground |
+| Glassworks | 1 | 8 x 8 | 40 Stone, 20 Wood |  |  | fuel: Coal, Charcoal, Wood | 2 Sand → 1 Glass (12 s) |
 | Depot | 1 | 6 x 6 | 40 Wood, 20 Stone |  |  |  | 4 truck bays |
 | Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 2 Power, 5 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
 | Quarry | 2 | 6 x 6 | 40 Iron, 30 Wood | 10 Power |  |  | 1 Stone every 6 s (or Limestone beside a Highlands mountain), beside a mountain |
 | Charcoal Kiln | 1 | 8 x 8 | 30 Stone, 10 Wood |  |  |  | 3 Wood → 1 Charcoal (15 s) |
 | Cement Kiln | 1 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber |  |  | fuel: Coal, Charcoal, Wood | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s) |
 | Tile Kiln | 3 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 30 Power |  |  | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s)<br>1 Silicon + 1 Aluminum → 2 Ceramic Tile (15 s) |
-| Rock Crusher | 2 | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 15 Power | 4 Sand | 1 Stone every 10 s |  |
+| Rock Crusher | 2 | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 15 Power |  |  | 2 Stone → 1 Sand (10 s) |
 | Electrolyzer | 2 | 8 x 8 | 40 Iron, 20 Copper | 50 Power, 4 Water |  |  | (capacity only) → 1 Hydrogen (6 s)<br>(capacity only) → 1 Liquid Oxygen (6 s) |
 | Fuel Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 1 Kerosene + 1 Hydrogen → 1 Rocket Fuel (8 s) |
 | Chemical Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 25 Power, 2 Water |  |  | 2 Crude Oil → 1 Plastic (10 s)<br>1 Crude Oil + 1 Sulfur → 1 Rubber (12 s)<br>2 Plastic → 1 Carbon Fiber (15 s)<br>1 Sulfur → 2 Sulfuric Acid (8 s) |
@@ -137,7 +139,7 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 | Assembly Plant | 4 | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 40 Power |  |  | 4 Circuit + 2 Hull Plate + 2 Glass → 1 Control Module (40 s)<br>4 Titanium + 2 Machine Parts + 6 Ceramic Tile → 1 Thruster Assembly (45 s)<br>4 Aluminum Frame + 4 Composite Panel → 1 Fuel Tank (40 s)<br>2 Processor + 2 Circuit + 2 Insulated Cable → 1 Computer (40 s)<br>6 Ceramic Tile + 2 Composite Panel → 1 Heat Shield (40 s)<br>2 Electric Motor + 2 Machine Parts + 2 Glass → 1 Life Support Unit (45 s)<br>1 Processor + 2 Magnet + 2 Glass → 1 Sensor Array (40 s) |
 | Shipyard | 4 | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 50 Power |  |  | 4 Hull Plate + 2 Steel Beam → 1 Hull Section (60 s)<br>2 Thruster Assembly + 2 Fuel Tank + 4 Machine Parts → 1 Engine (90 s) |
 | Sawmill | 1 | 6 x 6 | 30 Wood, 20 Stone |  |  |  | 2 Wood → 1 Lumber (8 s) |
-| Concrete Mixer | 2 | 6 x 6 | 30 Iron, 20 Lumber | 10 Power, 2 Sand, 2 Water |  |  | 1 Cement → 2 Concrete (10 s) |
+| Concrete Mixer | 2 | 6 x 6 | 30 Iron, 20 Lumber | 10 Power, 2 Water |  |  | 1 Cement + 2 Sand → 2 Concrete (10 s) |
 | Brine Well | 2 | 6 x 6 | 30 Steel, 20 Concrete | 15 Power, 2 Water |  |  | (capacity only) → 1 Lithium (10 s) |
 | Semiconductor Fab | 3 | 10 x 10 | 40 Steel, 30 Concrete, 20 Glass | 40 Power, 4 Water |  |  | 1 Silicon → 2 Silicon Wafer (10 s)<br>2 Silicon Wafer + 1 Circuit + 1 Sulfuric Acid → 1 Processor (20 s)<br>1 Silicon Wafer + 1 Glass + 2 Copper Wire → 1 Solar Cell (15 s) |
 | Enrichment Plant | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Electric Motor, 10 Computer | 80 Power, 2 Water |  |  | 2 Uranium Ore + 1 Sulfuric Acid → 1 Enriched Uranium (30 s)<br>2 Enriched Uranium + 2 Steel → 1 Fuel Rod (40 s) |
@@ -183,10 +185,11 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   range. This allows planning ahead and later lets resources be created around a building.
 - **Unlocking**: a building is unlocked (`IsUnlocked(type, level)`) when it is buildable (never the
   HQ) and its tier is at or below the unlocked tier (`UnlockedTier`, research.md): tier 1 from the
-  start, and each higher tier once its unlock research is complete. A leveled family's level above
-  1 also needs its level project complete (Levels, below). Holding a building's cost does not
-  unlock it. A building of a locked tier that is already placed (from an older save) keeps working and
-  can be destroyed, but no more can be placed. `CanAfford` is whether the stockpile holds the
+  start, and each higher tier once its unlock research is complete. A level with an unlocking
+  research project also needs that project complete, even a level 1 (the Sand Collector's, by
+  Sand Collection); a level with none is open only at level 1 (Levels, below). Holding a
+  building's cost does not unlock it. A building of a locked tier that is already placed (from an
+  older save) keeps working and can be destroyed, but no more can be placed. `CanAfford` is whether the stockpile holds the
   whole cost now.
 - **Tiers**: buildings, items (resources.md), and research share four tiers, and a tier N building
   makes tier N items (the exception: the Brine Well's Lithium is raw; a level is judged by the
@@ -196,8 +199,8 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 
   | Tier | Name | Buildings (and levels) |
   |---|---|---|
-  | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Collector, Depot, Silo, Stockyard, Warehouse, Small Hub, Relay, Research Lab (and the HQ, roads, and bridges) |
-  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Tank Farm, Vault, Rock Crusher, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well |
+  | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Pit, Depot, Silo, Stockyard, Warehouse, Small Hub, Relay, Research Lab (and the HQ, roads, and bridges) |
+  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Rock Crusher, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well |
   | 3 | Components | Gateways: Fabricator, Electronics Works. Then Deep Mine, Deep Well, Advanced Lumber Mill, Advanced Pumping Station, Sand Dredge, Tile Kiln (each a level 3), Semiconductor Fab, Solar Array, Battery Bank |
   | 4 | Assembly | Gateway: Assembly Plant. Then Enrichment Plant, Fission Reactor, Shipyard |
 - **Levels**: seven families are one building type with three **levels** each, every level its
@@ -213,7 +216,7 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   | Mine | Mine (tier 1): unpowered, radius 7, 100% | Drill Rig (2): 10 Power, radius 9, +75%, adds Rare Earths, Uranium Ore, Crystals | Deep Mine (3): 30 Power, +115%, deep (below) |
   | Lumber Camp | Lumber Camp (1): radius 7, 100% | Lumber Mill (2): 5 Power, radius 9, +75% | Advanced Lumber Mill (3): 10 Power, +115% |
   | Water Pump | Water Pump (1): 4 Water | Pumping Station (2): 5 Power, 10 Water | Advanced Pumping Station (3): 10 Power, 16 Water |
-  | Sand Collector | Sand Collector (1): 2 Sand | Sand Sifter (2): 5 Power, 4 Sand | Sand Dredge (3): 10 Power, 8 Sand |
+  | Sand Collector | Sand Collector (2): 5 Power, 1 Sand every 16 s | Sand Sifter (2): 10 Power, every 12 s | Sand Dredge (3): 15 Power, every 8 s |
   | Oil Well | Oil Well (2): radius 4, 100% | Oil Rig (2): 10 Power, +75% | Deep Well (3): 15 Power, +115%, deep (below) |
   | Smelter | Smelter (1): burns fuel; Iron, Copper | Steel Mill (2): 20 Power, no fuel; adds Steel | Electric Smelter (2): 60 Power; adds Aluminum, Silicon, Titanium |
   | Kiln | Charcoal Kiln (1): Charcoal | Cement Kiln (1): burns fuel; adds Cement | Tile Kiln (3): 30 Power, no fuel; adds Ceramic Tile |
@@ -221,7 +224,8 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
   Costs per level are in the At a glance table. Each level's cost includes everything the level
   below costs (a test holds this), so building a level directly costs the same as building level
   1 and upgrading: the Drill Rig is the Mine's 25 Wood and 15 Stone plus its 30 Iron and 5 Stone.
-  A level above 1 is unlocked by its own research project (research.md).
+  A level above 1 is unlocked by its own research project (research.md), and so is the Sand
+  Collector's level 1 (Sand Collection).
 - **Upgrading** (`TryUpgrade(id)`, checked by `CanUpgrade`): a leveled building below its top level
   goes up one level in place once the next level is unlocked and storage holds its price
   (`UpgradePrice`: the next level's cost less this level's, per resource, which is exactly the
@@ -257,7 +261,7 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 - A building under construction has the seconds left in `Building.BuildLeft` (0 once built;
   `Built`, and `BuildProgress` from 0 to 1). It counts down every step from placement, at a flat
   rate (`StepConstruction`), whatever its power, network, or on/off, and wherever the player is.
-- **Under construction a building only occupies its cells.** It does not run, burn, eat, draw or
+- **Under construction a building only occupies its cells.** It does not run, burn, draw or
   supply capacity, link or cover as a hub (it stays offline, and the network does not reach past
   it), raise storage limits, take or dispatch trucks, research, or launch. Its status is
   `Building` ("Under construction"), ahead of every other state.
@@ -305,7 +309,7 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 
 ### Capacity
 
-- **Capacity** (`CapacityType`: Power, Water, Sand, in that order) is supplied by providers and
+- **Capacity** (`CapacityType`: Power and Water, in that order) is supplied by providers and
   reserved by consumers while they are switched on; it is never stored. Each tick, before
   buildings work (`StepCapacity`): every switched-on fuel-burning provider burns (a Burner
   Generator burns whenever it is on, with or without demand, online or not; switching it off is how
@@ -347,27 +351,22 @@ Recipes marked "(capacity only)" use only the Sand or Water they draw.
 | Water Pump (level 1) | 6 x 6 | 20 Wood, 10 Stone | 4 Water |  | FacingWater |
 | Pumping Station (level 2) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 10 Water | 5 Power | FacingWater |
 | Advanced Pumping Station (level 3) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 16 Water | 10 Power | FacingWater |
-| Sand Collector (level 1) | 6 x 6 | 20 Wood, 10 Stone | 2 Sand |  | OnSand |
-| Sand Sifter (level 2) | 6 x 6 | 20 Wood, 10 Stone, 20 Iron, 10 Steel | 4 Sand | 5 Power | OnSand |
-| Sand Dredge (level 3) | 6 x 6 | 20 Wood, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 8 Sand | 10 Power | OnSand |
-| Rock Crusher | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 4 Sand | 15 Power | Standard; eats 1 Stone every 10 s (`Eats`) |
 
 | Consumer | Footprint | Cost | Draws | Speed | Works | Buffer |
 |---|---|---|---|---|---|---|
 | Lumber Mill (Lumber Camp level 2) | 6 x 6 | 30 Wood, 20 Iron | 5 Power | +75% | Wood, radius 9 | 40 |
 | Drill Rig (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power | +75% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 9 | 40 |
 | Refinery | 8 x 8 | as above | 25 Power, 2 Water (its cooling) |  |  |  |
-| Glassworks | 8 x 8 | 40 Stone, 20 Wood | 2 Sand |  |  |  |
 
 - Early power is small on purpose: Water Wheels and Burner Generators keep a starting base going,
   while the heavy makers (40 to 80 Power each) push a growing base toward the later power
   buildings (Solar Arrays, Battery Banks, the Fission Reactor).
-- The small providers and the Glassworks are tier 1; the Pumping Station, Sand Dredge, Lumber
-  Mill, Drill Rig, and Refinery tier 2. A Pumping Station is four Pumps' worth for some Power, and
-  a Sand Dredge four Collectors'.
+- The small providers and the Glassworks are tier 1; the Pumping Station, Lumber Mill, Drill Rig,
+  and Refinery tier 2. A Pumping Station is four Pumps' worth for some Power.
 - **The Glassworks** is a furnace: it burns fuel like the Smelter (Coal, Charcoal, or Wood, Best by
-  default) and needs no power. Its Glass goes to the Cargo pool. It makes from nothing but queues
-  (its fuel and the Cargo pool are worth guarding).
+  default) and needs no power. It takes 2 Sand from storage each cycle and waits ("Waiting for
+  Sand") without it. Its Glass goes to the Cargo pool. It queues (its fuel and the Cargo pool are
+  worth guarding).
 
 - **The Water Wheel's placement** (`CanPlaceAcrossRiver`): its 6 x 6 footprint is wrapped (Placement,
   above) around one map cell whose river is Straight, facing along the flow (North or South on a
@@ -580,7 +579,7 @@ And seven buildings, all processors:
 |---|---|---|---|---|---|
 | Sawmill | 6 x 6 | 30 Wood, 20 Stone | 1 |  | Lumber: 2 Wood, 8 s |
 | Cement Kiln (Kiln level 2) | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber | 1 | burns fuel | Charcoal as the Charcoal Kiln; Cement: 2 Limestone, 12 s |
-| Concrete Mixer | 6 x 6 | 30 Iron, 20 Lumber | 2 | 10 Power, 2 Sand, 2 Water | 2 Concrete: 1 Cement, 10 s |
+| Concrete Mixer | 6 x 6 | 30 Iron, 20 Lumber | 2 | 10 Power, 2 Water | 2 Concrete: 1 Cement, 2 Sand, 10 s |
 | Brine Well | 6 x 6 | 30 Steel, 20 Concrete | 2 | 15 Power, 2 Water | Lithium: no inputs, 10 s |
 | Semiconductor Fab | 10 x 10 | 40 Steel, 30 Concrete, 20 Glass | 3 | 40 Power, 4 Water | 2 Silicon Wafer: 1 Silicon, 10 s; Processor: 2 Silicon Wafer, 1 Circuit, 1 Sulfuric Acid, 20 s; Solar Cell: 1 Silicon Wafer, 1 Glass, 2 Copper Wire, 15 s |
 | Enrichment Plant | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Electric Motor, 10 Computer | 4 | 80 Power, 2 Water | Enriched Uranium: 2 Uranium Ore, 1 Sulfuric Acid, 30 s; Fuel Rod: 2 Enriched Uranium, 2 Steel, 40 s |
@@ -626,7 +625,10 @@ And seven buildings, all processors:
 | Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 2 Power, 5 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
 | Quarry | 6 x 6 | 40 Iron, 30 Wood | 2; 10 Power | BesideMountain | 1 Stone (or Limestone) every 6 s; buffer 40 |
 | Charcoal Kiln (Kiln level 1) | 8 x 8 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
-| Rock Crusher | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 2; 15 Power | Standard | A Sand provider (Capacity, above) |
+| Rock Crusher | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 2; 15 Power | Standard | A processor: 1 Sand from 2 Stone every 10 s |
+| Sand Collector (level 1) | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 2; 5 Power | OnSand | 1 Sand every 16 s; buffer 40 |
+| Sand Sifter (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 2; 10 Power | OnSand | 1 Sand every 12 s; buffer 40 |
+| Sand Dredge (level 3) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 3; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
 | Deep Well (Oil Well level 3) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 3; 15 Power | Standard | Live Crude Oil in radius 4 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
 | Deep Mine (Mine level 3) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 30 Power | Standard | The Drill Rig's fields in radius 9 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
 
@@ -637,23 +639,23 @@ And seven buildings, all processors:
   Lumber Camps, Lumber Mills, and the player. When it is cut down the plot stands bare
   (`PlotWait`, 30 s at the same speed) and then plants again. Destroying the Forester removes its
   field. A Forester's field leaves no worked-out record.
-- **Collectors without a field** (`ProduceSeconds` above 0: the Quarry, Deep Well, and Deep Mine)
+- **Collectors without a field** (`ProduceSeconds` above 0: the Quarry, Deep Well, Deep Mine, and
+  the Sand Collector family)
   step their progress at their work speed and deliver one unit of their output (`OutputOf`) every
   `UnitSeconds`, like an extractor: into storage when the network transfers it, else into their
   buffer; a whole unit waits while there is no room ("Storage full: Stone" or "Full: waiting for
   pickup"). `OutputChoices` lists what one may yield, the default first: the
-  Quarry Stone, and Limestone too beside a Highlands mountain; a building over a worked-out cell
-  that deposit; a building on a motherlode its yields (resources.md). `SetOutputChoice` picks one;
-  it takes effect on the next unit, and what is in the buffer stays.
+  Quarry Stone, and Limestone too beside a Highlands mountain; a Sand Collector (OnSand) Sand; a
+  building over a worked-out cell that deposit; a building on a motherlode its yields
+  (resources.md). `SetOutputChoice` picks one; it takes effect on the next unit, and what is in the buffer stays.
 - **On a motherlode** a building's rate is the motherlode's for the chosen yield (5 s for its
   largest share, longer in proportion for a smaller one). Its **reach** (`ReachOf`, where trucks
   stop and the player collects with E) is the whole motherlode, since nobody walks on the ring
   around it; any other building's reach is its footprint.
 - A placed Deep Well or Deep Mine records its site (`SiteMotherlode` or `SiteDeposit`). Only one
   building fits on a motherlode's center, so a motherlode yields one resource at a time.
-- **The Rock Crusher** eats (`Eats`): while switched on, each tick it works through its current
-  Stone at its work speed and, when that is used up, takes the next from storage (online only).
-  With none it supplies nothing ("Waiting for Stone").
+- **The Rock Crusher** is a processor with one recipe, 2 Stone to 1 Sand in 10 s, run from its
+  crafting queue like any other; it makes Sand anywhere, and stops when Sand's limit is full.
 
 ### Fuel
 
@@ -778,9 +780,10 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Water Pump | Supplies a little Water; build it facing water. |
   | Pumping Station (Water Pump level 2) | Supplies more Water facing water; needs Power. |
   | Advanced Pumping Station (Water Pump level 3) | Supplies four Pumps' worth of Water facing water; needs Power. |
-  | Sand Collector | Supplies a little Sand; build it on sand. |
-  | Sand Sifter (Sand Collector level 2) | Supplies two Collectors' worth of Sand on sand; needs Power. |
-  | Sand Dredge (Sand Collector level 3) | Supplies four Collectors' worth of Sand on sand; needs Power. |
+  | Sand Pit | Digs Sand from a Sand field. |
+  | Sand Collector | Slowly gathers Sand from desert ground; needs Power. |
+  | Sand Sifter (Sand Collector level 2) | Gathers Sand faster than a Collector; needs Power. |
+  | Sand Dredge (Sand Collector level 3) | Gathers Sand twice as fast as a Collector; needs Power. |
   | Glassworks | Makes Glass from Sand; burns fuel. |
   | Depot | Its trucks haul resources from collectors back to the HQ. |
   | Forester | Plants a Wood field that regrows on open grass; needs Power, Water. |
@@ -788,7 +791,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Charcoal Kiln | Turns Wood into Charcoal for fuel and steelmaking. |
   | Cement Kiln (Kiln level 2) | Adds Cement from Limestone; burns fuel. |
   | Tile Kiln (Kiln level 3) | Adds Ceramic Tile from Silicon and Aluminum; runs on Power. |
-  | Rock Crusher | Supplies Sand anywhere by crushing Stone; needs Power. |
+  | Rock Crusher | Crushes Stone into Sand; needs Power. |
   | Electrolyzer | Makes Hydrogen or Liquid Oxygen from Water; needs Power. |
   | Fuel Plant | Makes Rocket Fuel from Kerosene and Hydrogen; needs Power. |
   | Chemical Plant | Makes Plastic, Rubber, and more from Crude Oil and Sulfur; needs Power. |
@@ -797,7 +800,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Assembly Plant | Assembles advanced parts such as Control Module and Fuel Tank. |
   | Shipyard | Builds Hull Sections and Engines, and launches your ship. |
   | Sawmill | Saws Wood into Lumber. |
-  | Concrete Mixer | Mixes Cement into Concrete; needs Power, Sand, and Water. |
+  | Concrete Mixer | Mixes Cement and Sand into Concrete; needs Power and Water. |
   | Brine Well | Draws Lithium from desert salt flats; needs Power and Water. |
   | Semiconductor Fab | Makes Silicon Wafers, Processors, and Solar Cells; needs Power. |
   | Enrichment Plant | Turns Uranium Ore into Enriched Uranium and Fuel Rods; needs Power. |
@@ -828,8 +831,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   A consumer that is offline is idle "No Power: offline" (naming the first type it draws, in
   `CapacityType` order), and in a blackout of a type it draws "Blackout: Water" (checked first). A
   fuel burner with no fuel at hand is idle "Waiting for fuel"; an offline provider is idle
-  "Offline: supplies nothing", and an eating provider with
-  nothing to eat "Waiting for Stone". A collector without a field works until its unit has no room,
+  "Offline: supplies nothing". A collector without a field works until its unit has no room,
   as an extractor; a Forester always reports Working. Storage
   buildings and hubs report Working (they do no work).
 - A permanent building (the HQ) cannot be switched off or destroyed: `SetBuildingEnabled` and
@@ -879,7 +881,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   and a hand-wheel valve), Pumping Station (a pump hall with two intake pipes off the front, a
   banded water tank, light blue), Sand Collector (a hopper on four legs over a sand pile with a
   chute to the front, tan), Sand Dredge (a scoop wheel over a sand pit at the front, a conveyor up
-  to a hopper, a motor house, tan), Glassworks (a long works: a stone furnace with a glowing kiln
+  to a hopper, a motor house, tan), Sand Pit (a shallow pit at the front left, a wooden sluice
+  from a head box at the front right down to a sand heap at the back right, tan), Glassworks (a
+  long works: a stone furnace with a glowing kiln
   mouth at the back, a cooling line of panes down its length under an open roof frame, and a rack
   of finished panes at the front, pale cyan), Depot (a garage across the back half with two roller
   doors and a fuel pump between them, tyres behind, and an apron painted with four bays at the

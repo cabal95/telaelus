@@ -135,15 +135,15 @@ ui-style.md. There is no text HUD; the screen holds:
 - **Top bar** (`TopBar`, always shown): the pinned resources (`ResourcePins`, saved with the game;
   at most 8, `ResourcePins.Max`, kept in table order; none at start: a new game pins what it
   discovered around the HQ, in table order, and each later first discovery pins itself while the
-  bar has room (`AutoPin`, from the sim's `Discovered` events); Sand and Water can never be
-  pinned, `ResourcePins.CanPin`, and a loaded save's pins drop them and keep at most 8), each as its icon and
+  bar has room (`AutoPin`, from the sim's `Discovered` events); Water can never be pinned,
+  `ResourcePins.CanPin`, and a loaded save's pins drop it and keep at most 8), each as its icon and
   its amount alone (`TopBar.PinText`), in `Danger` when storage has no room for another unit and
   dim while it has no storage at all (`TopBar.PinColor`), with a tooltip of its name, amount, and
   limit ("Wood 45 / 100", `HudOverlay.StorageText`). Then the clock
   (the `icons/sun` icon while there is daylight, from first light to dark, else `icons/moon`, and the hour of a 24-hour day,
-  "14:00"), then each capacity in `CapacityType` order (Power, Water, Sand), shown only once the
+  "14:00"), then each capacity in `CapacityType` order (Power, Water), shown only once the
   network has any supply or demand of it (or, for Power, a Battery Bank): its icon (the
-  `icons/power` bolt, or the Water or Sand item's icon) and demand over supply ("45 / 100", or
+  `icons/power` bolt, or the Water item's icon) and demand over supply ("45 / 100", or
   "Blackout:" before the icon), in normal text, `Warning` in a brownout, or `Danger` in a blackout,
   with a name tooltip; and once there is a Battery Bank, what the banks hold (the Battery item's
   icon and "3200 / 6000", `Warning` while discharging). Pinning or unpinning rebuilds the pins. The
@@ -254,13 +254,13 @@ ui-style.md. There is no text HUD; the screen holds:
   are discovered.
   The panel reopens on the last choice viewed ("Resources" the first time); the choice is not
   saved and starts again with a new game or a load. A discovered row is its icon, "Wood (45 / 100)" (the amount alone for
-  a Cargo or unlimited resource, as "Iron (23)"; demand over supply for Sand and Water, as "Water
+  a Cargo or unlimited resource, as "Iron (23)"; demand over supply for Water, as "Water
   (2 / 4)", colored by its state), including those at 0, in `Warning` when storage has no room for
   another unit, and a pin at the right, an icon toggle (ui-style.md) the size of the row's icon
   that pins or unpins it: the `pin` icon upright in `Accent` while on the top bar, tilted 45
   degrees in `TextDim` (`Text` on hover) while not, its tooltip "Unpin from the top bar" or "Pin to
   the top bar"; disabled and faded, with "The top bar holds 8: unpin one first", while 8 are pinned
-  and it is not one. Sand and Water have no pin (they have their own top bar readouts), and a row
+  and it is not one. Water has no pin (it has its own top bar readout), and a row
   with no pin keeps its space empty so the rows line up. An undiscovered row is darkened: its icon
   tinted `Silhouette` and its name in `TextDim`, with no amount or pin, and a tooltip, "Not yet found" for a raw resource or "Not yet made" for an item. The
   body scrolls. Like every panel, opening it closes a building's detail panel and the other way
@@ -284,7 +284,8 @@ ui-style.md. There is no text HUD; the screen holds:
   affordable on plain ground, grayscale when not; a hover names the tool and its price; clicking
   one closes the menu and selects that line tool, buildings.md). A building's cell shows its
   picture and name, in full color when affordable and in grayscale when not. A level whose tier is
-  open but whose research is not done is a **locked** cell, after the others (by name): its picture
+  open but whose research is not done (a level 1 too, when research unlocks it, as Sand Collection
+  does the Sand Collector) is a **locked** cell, after the others (by name): its picture
   grayscale and dimmed, its name in `TextDim` (every cell of a locked tier is one). Hovering a cell outlines it and shows its tooltip:
   its description (buildings.md) in `TextDim` broken into lines of about 44 characters
   (`TipLine.Wrapped`), then its cost, or for a locked cell what it needs ("Needs Powered Mining
@@ -305,7 +306,7 @@ ui-style.md. There is no text HUD; the screen holds:
      "On: click to turn off" or "Off: click to turn on"; clicking calls `SetBuildingEnabled`; not
      on a storage building); **Network** (the hub mast, `Good` "Online: connected to the network"
      or `Warning` "Offline: outside the network"); one entry per capacity type the building draws
-     or supplies (**Power** as the bolt, **Water** and **Sand** as their item icons): a consumer's
+     or supplies (**Power** as the bolt, **Water** as its item icon): a consumer's
      draw as "-10", in `Text`, `Warning` in a brownout ("Draws 10 Power, running at 80%") or
      offline ("Draws 10 Power: offline, so it gets none"), `Danger` in a blackout ("Draws 10 Power:
      blackout"); a provider's supply as "+16" ("Supplies 16 Power", "Supplies 12.8 of 16 Power"
@@ -331,11 +332,11 @@ ui-style.md. There is no text HUD; the screen holds:
   4. **Text rows** (`StatusRows`): Research (a Research Lab's running project, "Material Transfer,
      40%, speed 1x", or "No research running"), Site (a Deep Well or Deep Mine working the site
      beside it: "Worked-out Iron Ore", "Laterite motherlode"), Plot (a Forester: "Growing: 2:10 left", "Grown: 112 / 150 Wood",
-     or "Replanting in 18 s"), Eats (the Rock Crusher: "1 Stone every 10 s; 230 in storage"), In
+     or "Replanting in 18 s"), In
      range (extractors: the fields in the work area counted by type, each followed by what those
      fields hold in all, as "Iron Ore 2 (500), Stone 1 (250)", or "none"), Working on (only for a
      building that works more than one type: the current field's type and amount left, as "Stone
-     (212 left)"), Recipe (processors: "1 Iron Ore to 1 Iron, 16 s"; "1 Glass, 12 s" with no
+     (212 left)"), Recipe (processors: "1 Iron Ore to 1 Iron, 16 s"; "1 Lithium, 10 s" with no
      inputs; an alternative input as all of them, "2 Iron + 1 Coal or Charcoal + 1 Limestone to 1
      Steel, 20 s"; "(next: Copper)" while a change waits for the running cycle; on a queueing
      processor only while it has an order or a cycle), Buffer (a collector's output buffer,
@@ -463,7 +464,7 @@ ui-style.md. There is no text HUD; the screen holds:
   "Online", or offline in `Warning`: "Offline (no hub in reach)" for a hub and "Offline: will not
   work" for anything else, for the spot (`WouldBeOnline`), for each
   capacity type the building draws or supplies, that and the network's figure with it added when
-  the spot is online ("Draws 2 Sand: Sand 4 / 2", "Supplies 16 Water: Water 2 / 20", colored by the
+  the spot is online ("Draws 2 Water: Water 4 / 2", "Supplies 16 Water: Water 2 / 20", colored by the
   state that would give), for a building that stores Power "Stores 6000 Power, gives up to 50 at a
   time" (`StoreCapacity`, `StoreRate`), and the dim hint "R rotate   Esc cancel". Outside build mode the same tooltip names the truck nearest the
   pointer (within 28 pixels of its middle): "Truck" in the accent color over its state, or, with

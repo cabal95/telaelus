@@ -31,7 +31,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   | Limestone, Sulfur | Deposit | yes | 6 s | fields (Mine, Drill Rig) |
   | TitaniumOre | Deposit | yes | 10 s | fields (Mine, Drill Rig) |
   | RareEarths, UraniumOre, Crystals | Deposit | no | 12 s | fields (Drill Rig only) |
-  | Sand | TerrainSourced | no | | capacity from a Sand Collector or Sand Dredge on Sand (buildings.md) |
+  | Sand | Deposit | yes | 4 s | Sand fields (Sand Pit); also made by the Rock Crusher and gathered by a Sand Collector on Sand ground (buildings.md) |
   | Water | TerrainSourced | no | | capacity from a Water Pump or Pumping Station facing water (buildings.md) |
   | Lithium | TerrainSourced | no | | a Brine Well on a salt flat (buildings.md) |
 
@@ -39,12 +39,12 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   the Smelter Iron and Copper, its Steel Mill level Steel too, and its Electric Smelter level
   Aluminum, Silicon, and Titanium too; the Refinery Kerosene; the Fuel Plant Rocket Fuel (Kerosene
   and Hydrogen); the Electrolyzer Hydrogen and Liquid Oxygen (the only source of Liquid Oxygen);
-  the Chemical Plant Plastic, Rubber, and Carbon Fiber; the Glassworks Glass; the Kiln Charcoal,
-  its Cement Kiln level Cement too, and its Tile Kiln level Ceramic Tile too; the Fabricator Hull
+  the Chemical Plant Plastic, Rubber, and Carbon Fiber; the Glassworks Glass (from Sand); the Kiln
+  Charcoal, its Cement Kiln level Cement too, and its Tile Kiln level Ceramic Tile too; the Fabricator Hull
   Plate, Steel Beam, Aluminum Frame, Machine Parts, and Composite Panel; the Electronics Works
   Copper Wire and Circuit; the Assembly Plant Control Module, Thruster Assembly, and Fuel Tank; the
   Shipyard Hull Section and Engine. The later tiers: the Sawmill Lumber; the Concrete Mixer
-  Concrete; the Chemical Plant also Sulfuric Acid; the Enrichment Plant Enriched Uranium and Fuel
+  Concrete (from Cement and Sand); the Chemical Plant also Sulfuric Acid; the Enrichment Plant Enriched Uranium and Fuel
   Rod; the Fabricator also Magnet, Electric Motor, and Armor Plate; the Electronics Works also Insulated Cable and Battery; the Semiconductor Fab Silicon
   Wafer, Processor, and Solar Cell; the Assembly Plant also Computer, Heat Shield, Life Support
   Unit, and Sensor Array (buildings.md has the recipes). Every refined resource has a maker:
@@ -74,8 +74,8 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   never clears during play and resets with the world.
 - A deposit is discovered when a field of it first lies in an explored map cell: when the cell is
   revealed, when a field is placed in an already explored cell, and for every cell at once in a
-  world without fog. Sand is discovered when a Sand cell is explored, and Water when a ShallowWater
-  or DeepWater cell or a river is; a debug edit to an explored cell's terrain or feature counts.
+  world without fog. Sand is also discovered when a Sand cell is explored, and Water when a
+  ShallowWater or DeepWater cell or a river is; a debug edit to an explored cell's terrain or feature counts.
 - Anything else (Lithium and every refined resource) is discovered when the stockpile first holds
   some of it, and holding a resource always discovers it (`Debug.SeedStockpile` included).
 - Every deposit has fields in some biome (world-generation.md), so each is discovered when a field
@@ -179,11 +179,11 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 
   | Class | Limit | Resources |
   |---|---|---|
-  | Bulk | per type | Wood, Stone, Iron Ore, Copper Ore, Coal, Bauxite, Limestone, Quartz, Titanium Ore, Sulfur, Lithium, Charcoal |
+  | Bulk | per type | Wood, Stone, Sand, Iron Ore, Copper Ore, Coal, Bauxite, Limestone, Quartz, Titanium Ore, Sulfur, Lithium, Charcoal |
   | Fluid | per type | Crude Oil, Kerosene, Rocket Fuel, Hydrogen, Liquid Oxygen, Sulfuric Acid |
   | Secure | per type | Rare Earths, Uranium Ore, Crystals, Enriched Uranium, Fuel Rod |
   | Cargo | one shared pool | every other tier 1 to 4 resource |
-  | Unlimited | none | Sand, Water |
+  | Unlimited | none | Water |
 
 - A per-type resource's limit (`StorageLimit`) is the sum, over every **online** building (see
   buildings.md: a storage building out of a hub's reach adds nothing), of what it adds
@@ -196,7 +196,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 
   | Resources | HQ base | Silo step | Class step |
   |---|---|---|---|
-  | Wood, Stone | 100 | 300 | 200 |
+  | Wood, Stone, Sand | 100 | 300 | 200 |
   | Iron Ore, Copper Ore, Coal, Charcoal, Limestone | 60 | 200 | 120 |
   | Bauxite, Quartz, Titanium Ore, Sulfur | 0 | 150 | 80 |
   | Lithium | 0 | 100 | 50 |
@@ -216,20 +216,20 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   Sensor Array 4, Heat Shield and Life Support Unit 6, Thruster Assembly 8, Fuel Tank 10, Hull
   Section 20, Engine 25.
 - `RoomFor(type)` is how much more fits: the limit less the amount for a per-type resource, the
-  free pool over the weight for a Cargo resource, and infinite for Sand and Water. It is never
-  below 0.
-- **Sand and Water are capacity, not stock** (`CapacityResources.CapacityOf`): their quantity never
-  matters, only how much the network supplies at once against what its consumers draw (buildings.md,
-  Capacity). Nothing adds them to storage, so their stock stays 0; they keep their storage class
-  (Unlimited), icon, and discovery.
+  free pool over the weight for a Cargo resource, and infinite for Water. It is never below 0.
+- **Water is capacity, not stock** (`CapacityResources.CapacityOf`): its quantity never matters,
+  only how much the network supplies at once against what its consumers draw (buildings.md,
+  Capacity). Nothing adds it to storage, so its stock stays 0; it keeps its storage class
+  (Unlimited), icon, and discovery. Sand is stored like any Bulk deposit: each type has its own
+  limit, so Sand shares Stone's numbers but not its space.
 - **Gathering and production add only what fits** (hand-harvesting and extractors, see below and
   buildings.md; processors, see buildings.md). **Returns** (a destroy refund, the inputs a
   switched-off processor hands back) and `Debug.SeedStockpile` add in full, even past a limit.
   An amount can sit above its limit (after a return, or when a storage building is destroyed or a
   Silo changes); nothing is removed, and gathering and production of it wait until it falls
   below the limit.
-- With only the HQ, the starting materials (Wood, Stone, Iron Ore, Copper Ore, Coal, Charcoal,
-  Limestone) and 150 Cargo fit; every other per-type resource needs its storage building first.
+- With only the HQ, the starting materials (Wood, Stone, Sand, Iron Ore, Copper Ore, Coal,
+  Charcoal, Limestone) and 150 Cargo fit; every other per-type resource needs its storage building first.
   Every building cost fits the HQ's base except the Vault's Steel.
 
 ### Stockpile and hand-harvesting
@@ -276,7 +276,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   all generated by the asset factory; a Wood field draws its biome's tree family: conifers in
   Forest, swamp trees in Swamp, broadleaf trees in Grassland and anywhere else), scaling to a target height (Iron Ore and
   Copper Ore ~0.8 units, Coal ~0.6, Stone ~0.9, Bauxite ~0.7, Quartz ~0.9, Limestone ~0.8, Sulfur
-  ~0.5, Titanium Ore ~0.8, Rare Earths and Uranium Ore ~0.7, Crystals ~1.1; Crude Oil is a flat
+  ~0.5, Titanium Ore ~0.8, Rare Earths and Uranium Ore ~0.7, Crystals ~1.1, Sand ~0.5; Crude Oil is a flat
   pool, so its slot width sets its size; Wood 2.5 units for a field of 1000 or less, rising to 3.5
   at 2000 or more, so Forest trees stand taller) but capping the footprint to the slot size
   (1.2 units); it seats the model on the ground with a deterministic yaw and variant per slot. A
@@ -284,8 +284,8 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   every deposit has its own today. The
   models are required: a missing file throws (see presentation.md). Assets and conventions live in
   `src/Telaelus/assets/models/nature/README.md`.
-- The top bar shows the pinned resources' amounts and limits (Sand and Water are never pinned:
-  they read as capacity beside Power once the network has any), and the inventory panel (I) the
+- The top bar shows the pinned resources' amounts and limits (Water is never pinned: it reads as
+  capacity beside Power once the network has any), and the inventory panel (I) the
   Cargo pool and every resource by tier, discovered or not;
   the hint overlay shows "[E] Harvest" with the resource's icon, name, and a progress bar toward
   the next unit when a hand-harvestable field is in range (see presentation.md).

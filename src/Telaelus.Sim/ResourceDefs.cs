@@ -66,7 +66,7 @@ public static class ResourceDefs
         [ResourceType.RareEarths] = Deposit("Rare Earths", 12f, ResourceStorage.Secure(50f), handHarvestable: false),
         [ResourceType.UraniumOre] = Deposit("Uranium Ore", 12f, ResourceStorage.Secure(30f), handHarvestable: false),
         [ResourceType.Crystals] = Deposit("Crystals", 12f, ResourceStorage.Secure(30f), handHarvestable: false),
-        [ResourceType.Sand] = TerrainSourced("Sand", ResourceStorage.Unlimited),
+        [ResourceType.Sand] = Deposit("Sand", 4f, ResourceStorage.Bulk(100f, 300f, 200f)),
         [ResourceType.Water] = TerrainSourced("Water", ResourceStorage.Unlimited),
         [ResourceType.Lithium] = TerrainSourced("Lithium", ResourceStorage.Bulk(0f, 100f, 50f)),
         [ResourceType.Iron] = Refined("Iron", 1, ResourceStorage.Pooled(1f)),

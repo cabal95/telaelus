@@ -57,6 +57,14 @@ public static class NodeModels
                 "nature/crude_oil_c"
             },
             0.05f),
+        [ResourceType.Sand] = new ModelSpec(
+            new[]
+            {
+                "nature/sand_a",
+                "nature/sand_b",
+                "nature/sand_c"
+            },
+            0.5f),
         [ResourceType.Bauxite] = new ModelSpec(
             new[]
             {

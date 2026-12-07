@@ -140,7 +140,7 @@ or 1.05 for facet variation). A new material extends the table.
 | burner_accent | 0.88, 0.36, 0.16 | Burner Generator identity color (orange-red) |
 | power_accent | 1.00, 0.86, 0.12 | The powered family's mark: power pole bands, stripes, junction boxes |
 | water_accent | 0.40, 0.74, 0.98 | Water Pump and Pumping Station identity color (light blue roof, bands, valve) |
-| sand_accent | 0.90, 0.72, 0.42 | Sand Collector and Sand Dredge identity color (tan bands, chute, scoops) |
+| sand_accent | 0.90, 0.72, 0.42 | Sand Collector, Sand Dredge, and Sand Pit identity color (tan bands, chute, scoops, sluice lining, pennant) |
 | glass_accent | 0.66, 0.94, 0.96 | Glassworks identity color (pale cyan band, roof ties, pane rack) |
 | depot_accent | 0.92, 0.20, 0.24 | Depot trim and its trucks' cabs (a bright red) |
 | steel_accent | 0.36, 0.52, 0.74 | Steel Mill roof and band (a steel blue) |
@@ -155,6 +155,7 @@ or 1.05 for facet variation). A new material extends the table.
 | kiln_accent | 0.68, 0.34, 0.22 | Charcoal Kiln's brick domes |
 | tilled | 0.42, 0.30, 0.20 | The Forester's tilled plot |
 | motherlode_rock | 0.30, 0.28, 0.27 | A motherlode's dark rock mound |
+| dune, dune_shade | 0.92, 0.80, 0.54 / 0.83, 0.69, 0.44 | Sand field piles (lighter and warmer than sand ground) and their slide streaks; the Sand Pit's heaps |
 | fabricator_accent | 0.96, 0.56, 0.16 | Fabricator press, gantry, and band (a machine orange) |
 | electronics_accent | 0.24, 0.72, 0.38 | Electronics Works band, annex, and spools (a circuit green) |
 | assembly_accent | 0.20, 0.32, 0.70 | Assembly Plant band, crane rail, and bay door frame (a deep blue) |
@@ -189,7 +190,11 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   cream slabs; Sulfur a yellow crust with bright knobs over grey rock; Titanium Ore dark rock with
   metallic blue-grey veins; Rare Earths pale rock flecked pink and violet; Uranium Ore dark rock
   with faintly glowing yellow-green veins (`uranium_glow`); Crystals tall violet shards with
-  glowing tips (`crystal_light`).
+  glowing tips (`crystal_light`); Sand a pile of pale `dune` sand poured from above: a cone with a
+  blunt tip, straight sides, and a slightly flared foot, with darker `dune_shade` slide streaks
+  running down from the tip, so the pile stands out from sand ground (`sand_a` one cone, `sand_b`
+  a cone with a low shoulder where the pour moved, `sand_c` a large cone and a smaller one sunk
+  into its side).
 - Size targets: the player about 1.4 tall, deposits (Iron Ore and Copper Ore about 0.8, Coal 0.6,
   Stone 0.9; Crude Oil is a flat pool about 0.05 high), trees 2.5 to 3.5 (by field size),
   mountains 3.2 to 3.5, buildings 1.2 to 2.2 (see buildings.md; the Deep Well's derrick about
@@ -224,7 +229,11 @@ Emissive materials glow at half their base color. Mountains keep their own stone
 - The renewables: Forester (a fenced tilled plot with a potting shed, a water tank, and a power
   pole; the trees are its field), Quarry (stepped benches cut into a block at the back, a derrick
   crane, cut blocks at the front), Charcoal Kiln (two domed brick kilns, logs, a charcoal heap),
-  Rock Crusher (a hopper over a jaw crusher, a conveyor to a sand pile), Deep Well (a tall derrick
+  Rock Crusher (a hopper over a jaw crusher, a conveyor to a sand pile), Sand Pit (3 x 3 drawn, one
+  level, unpowered: a shallow pit inside a low spoil berm at the front left, damp at the bottom
+  with a puddle, a dug heap, and a plank down into it; a wooden sluice on trestles, lined in
+  `sand_accent` with a thin water strip, from a tan-banded head box on posts at the front right
+  down to a `dune` heap with a shovel at the back right; a tan pennant at the back left), Deep Well (a tall derrick
   over a capped wellhead on an oil-stained pad, a pump motor, a tank), Deep Mine (a steel headframe
   with a winding wheel over a shaft, a winding house, an ore skip to a tipple). Sites:
   `worked_out_oil` (a flat dry brown stain), `worked_out_pit` (a shallow pit with a spoil rim),

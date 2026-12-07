@@ -655,6 +655,79 @@ def rock_crusher():
     return m, mat.mats
 
 
+def sand_pit():
+    """A shallow pit dug into a sand plot at the front left inside a low spoil berm, damp at the
+    bottom with a puddle and a plank down into it; a wooden sluice on trestles from a tan-banded
+    head box at the front right down to a heap of washed sand at the back right, a shovel in the
+    heap, and a tan pennant at the back left. Unpowered: no power pole."""
+    m, mat = Mesh(), Materials()
+    hx, hz = half(3), half(3)
+    g = 0.04
+    box(m, mat("sand", 0.9), -hx, 0, -hz, hx, g, hz, mat_top=mat("sand"))
+    # the pit: an outer berm foot, a crest, and a damp floor, each a rectangle, sloped between
+    x0, x1, z0, z1 = -1.3, 0.45, -0.25, 1.3
+
+    def rect(inset, y):
+        return [(x0 + inset, y, z0 + inset), (x1 - inset, y, z0 + inset), (x1 - inset, y, z1 - inset),
+                (x0 + inset, y, z1 - inset)]
+    foot, crest, floor = rect(0.0, g), rect(0.14, g + 0.17), rect(0.42, g + 0.01)
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    for k in range(4):
+        j = (k + 1) % 4
+        mid = ((foot[k][0] + foot[j][0]) / 2 - cx, 0, (foot[k][2] + foot[j][2]) / 2 - cz)
+        quad(m, mat("sand", 0.96), foot[k], foot[j], crest[j], crest[k], (mid[0], 0.8, mid[2]))
+        quad(m, mat("sand", 0.8), crest[k], crest[j], floor[j], floor[k], (-mid[0], 0.8, -mid[2]))
+    quad(m, mat("sand", 0.68), *floor, (0, 1, 0))
+    fx0, fz0, fx1, fz1 = floor[0][0], floor[0][2], floor[2][0], floor[2][2]
+    box(m, mat("shallow_water"), fx0, g + 0.01, fz1 - 0.3, fx0 + 0.38, g + 0.02, fz1)
+    # dug sand heaped on the floor, and a plank from the floor up over the front berm
+    spike(m, mat("dune"), (fx1 - 0.25, g + 0.01, fz0 + 0.3), (fx1 - 0.25, g + 0.17, fz0 + 0.3), 0.2, segs=7)
+    quad(m, mat("wood"), (-0.62, g + 0.03, fz0 + 0.12), (-0.46, g + 0.03, fz0 + 0.12),
+         (-0.46, g + 0.2, z0 + 0.1), (-0.62, g + 0.2, z0 + 0.1), (0, 1, -0.5))
+    # the head box on four posts at the back right, sand heaped in it
+    bx0, bx1, bz0, bz1, by = 0.7, 1.3, 0.55, 1.2, 0.72
+    for x in (bx0 + 0.05, bx1 - 0.05):
+        for z in (bz0 + 0.05, bz1 - 0.05):
+            cylinder(m, mat("wood_dark"), (x, g, z), (x, by, z), 0.04, segs=5)
+    box(m, mat("wood"), bx0, by, bz0, bx1, by + 0.3, bz1, mat_top=mat("dune", 0.95))
+    box(m, mat("sand_accent"), bx0 - 0.02, by + 0.14, bz0 - 0.02, bx1 + 0.02, by + 0.27, bz1 + 0.02)
+    spike(m, mat("dune"), (1.0, by + 0.3, 0.88), (1.0, by + 0.45, 0.88), 0.26, segs=6)
+    # the sluice: an open trough falling to the front, water down its floor, tan rails on its sides
+    tx, w, wall = 1.0, 0.15, 0.1
+    top, low = (bz0, by + 0.02), (-0.72, 0.36)
+
+    def at(t):
+        return low[0] + (top[0] - low[0]) * t, low[1] + (top[1] - low[1]) * t
+    (za, ya), (zb, yb) = at(1.0), at(0.0)
+    quad(m, mat("sand_accent"), (tx - w, ya, za), (tx + w, ya, za), (tx + w, yb, zb), (tx - w, yb, zb), (0, 1, 0))
+    quad(m, mat("shallow_water", 1.1), (tx - 0.05, ya + 0.01, za), (tx + 0.05, ya + 0.01, za),
+         (tx + 0.05, yb + 0.01, zb), (tx - 0.05, yb + 0.01, zb), (0, 1, 0))
+    for side in (-1, 1):
+        x = tx + side * w
+        quad(m, mat("wood"), (x, ya - 0.03, za), (x, yb - 0.03, zb), (x, yb + wall, zb), (x, ya + wall, za), (side, 0, 0))
+        quad(m, mat("wood", 0.9), (x, ya - 0.03, za), (x, yb - 0.03, zb), (x, yb + wall, zb), (x, ya + wall, za), (-side, 0, 0))
+        quad(m, mat("sand_accent"), (x - 0.025, ya + wall, za), (x + 0.025, ya + wall, za),
+             (x + 0.025, yb + wall, zb), (x - 0.025, yb + wall, zb), (0, 1, 0))
+    for t in (0.3, 0.68):
+        z, y = at(t)
+        for side in (-1, 1):
+            cylinder(m, mat("wood_dark"), (tx + side * (w + 0.06), g, z), (tx + side * (w + 0.02), y, z), 0.03, segs=4)
+        box(m, mat("wood_dark"), tx - w - 0.08, y - 0.06, z - 0.03, tx + w + 0.08, y - 0.02, z + 0.03)
+    # washed sand heaped under the sluice's mouth, a shovel in it
+    spike(m, mat("dune"), (tx, g, -0.98), (tx, g + 0.42, -0.98), 0.4, segs=8)
+    cylinder(m, mat("wood"), (0.72, g + 0.12, -1.02), (0.5, g + 0.62, -1.1), 0.022, segs=4)
+    box(m, mat("metal_dark"), 0.68, g + 0.02, -1.08, 0.8, g + 0.16, -0.98)
+    # the pennant at the front left
+    cylinder(m, mat("wood_dark"), (-1.15, g, -1.1), (-1.15, g + 1.05, -1.1), 0.03, segs=5)
+    flag = ((-1.15, g + 1.03, -1.1), (-0.68, g + 0.9, -1.1), (-1.15, g + 0.75, -1.1))
+    m.tri(mat("sand_accent"), *flag, outward=(0, 0, -1))
+    m.tri(mat("sand_accent"), *flag, outward=(0, 0, 1))
+    # Drawn with the head box at the back, then mirrored front to back (winding kept): the box
+    # stands at the far end from the game camera and the sluice runs down toward it, in full view.
+    m.tris = [(mt, (a[0], a[1], -a[2]), (c[0], c[1], -c[2]), (b[0], b[1], -b[2])) for mt, a, b, c in m.tris]
+    return m, mat.mats
+
+
 def deep_well():
     """A tall derrick at the center over a capped wellhead on an oil-stained pad (the old seep), a
     pump motor and a short tank to one side, a pipe rack, and a power pole."""
@@ -1490,7 +1563,7 @@ BUILDINGS = {"refinery": refinery,
              "hq": hq, "silo": silo, "stockyard": stockyard, "tank_farm": tank_farm,
              "warehouse": warehouse, "vault": vault, "small_hub": small_hub, "relay": relay,
              "water_wheel": water_wheel, "burner_generator": burner_generator, "glassworks": glassworks,
-             "depot": depot, "forester": forester, "quarry": quarry, "rock_crusher": rock_crusher, "electrolyzer": electrolyzer, "fuel_plant": fuel_plant,
+             "depot": depot, "forester": forester, "quarry": quarry, "rock_crusher": rock_crusher, "sand_pit": sand_pit, "electrolyzer": electrolyzer, "fuel_plant": fuel_plant,
              "chemical_plant": chemical_plant, "fabricator": fabricator,
              "electronics_works": electronics_works, "assembly_plant": assembly_plant,
              "shipyard": shipyard, "display_stand": display_stand, "ship_engine": ship_engine,
@@ -1971,7 +2044,7 @@ SIZES = {
     "stockyard": ((3, 3), (6, 6)), "tank_farm": ((3, 3), (6, 6)), "warehouse": ((3, 3), (6, 6)),
     "vault": ((3, 3), (6, 6)), "small_hub": ((1, 1), (4, 4)), "relay": ((2, 2), (4, 4)),
     "burner_generator": ((4, 4), (6, 6)), "glassworks": ((3, 6), (8, 8)), "depot": ((4, 4), (6, 6)),
-    "quarry": ((3, 3), (6, 6)), "rock_crusher": ((3, 3), (6, 6)),
+    "quarry": ((3, 3), (6, 6)), "rock_crusher": ((3, 3), (6, 6)), "sand_pit": ((3, 3), (6, 6)),
     "electrolyzer": ((4, 5), (8, 8)), "fuel_plant": ((4, 5), (8, 8)), "chemical_plant": ((5, 6), (8, 8)),
     "fabricator": ((4, 6), (8, 8)), "electronics_works": ((4, 5), (8, 8)),
     "assembly_plant": ((6, 8), (10, 10)), "shipyard": ((8, 12), (12, 20)), "sawmill": ((3, 5), (6, 6)),
