@@ -86,10 +86,12 @@ because they will later gain prerequisites of their own.)
   | Better Smelting II | 2 | 900 s | 60 Steel, 30 Copper | Better Smelting I | column 0, row 7 | Smelter +50% |
   | Better Drilling I | 2 | 900 s | 40 Steel, 20 Copper | none | column 0, row 9 | Oil Well +25% |
   | Better Drilling II | 3 | 1500 s | 60 Steel, 20 Concrete, 10 Electric Motor | Better Drilling I | column 0, row 9 | Oil Well +50% |
+  | Better Crushing | 2 | 600 s | 40 Iron, 20 Steel, 20 Stone | none | column 0, row 11 | Rock Crusher +50% |
 
   A speed chain sits first on its row in each section, so its line runs straight from one
   section to the next; the Oil Well's has a row of its own (row 9), since its level projects
-  span the same tiers.
+  span the same tiers. The Rock Crusher's is one step (Better Crushing, a cycle from 30 s to 20 s)
+  on a row of its own (row 11).
 
 ### Tiers
 

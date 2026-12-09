@@ -39,6 +39,7 @@ public sealed partial class PlannerBot
 
     private void UpkeepNeed()
     {
+        EndStopgaps();
         DemolishDeadExtractors();
         DemolishUncutForesters();
         DemolishIdleOutposts();

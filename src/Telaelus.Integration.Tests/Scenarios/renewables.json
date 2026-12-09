@@ -34,7 +34,7 @@
     { "comment": "Half grown at 90 s.", "expect": "fields[0].growing", "equals": true },
     { "expect": "buildings[7].online", "equals": true },
     { "expect": "buildings[7].producing", "equals": "IronOre" },
-    { "comment": "Nine 10 s cycles in 90 s.", "expect": "stockpile.Sand", "gte": 8 },
+    { "comment": "30 s cycles of 4 Stone: two done by 90 s (the first waits on power).", "expect": "stockpile.Sand", "gte": 2 },
     { "screenshot": "half-grown" },
 
     { "wait": 2800 },

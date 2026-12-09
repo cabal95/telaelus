@@ -167,9 +167,9 @@ fields the bot could ever reach, and the run ends at once as **Unwinnable** when
   as far as the short resource's supply goes, the new bill (with the switch preferred) for the
   rest. This repeats until nothing is short (pass) or a short resource has no switch left
   (Unwinnable). When `Fallback.Instead` has no switch, a short deposit with a maker may be made
-  instead (`Fallback.MakeInstead`, Sand from the Rock Crusher), but only when some of it is in
-  reach: the maker's tier needs some of the deposit first (Steel Works takes Glass, which takes
-  Sand).
+  instead (`Fallback.MakeInstead`, Sand from the Rock Crusher). When reaching the maker's tier
+  takes some of the deposit itself (a bill of materials for that tier lists it), it switches only
+  with some of it in reach; a tier 1 maker, like the Rock Crusher, can always be switched to.
 - **Verdict.** `PreCheckResult`: whether winnable, the blocker (`Rare Earths: need 10, 9 in reach
   (13 fields, nearest 123 map cells)`, or `..., none within 327 map cells`), the preferences it
   ended with, the reach, and per needed resource a line with needed, in reach, field count, and the
@@ -428,7 +428,11 @@ Charcoal"), and re-plans. Failing that, a deposit with a maker is made instead
 (`Fallback.MakeInstead`): when the plan does not make it already, the maker's tier and research
 are open, and every input of its recipe (by the preferences) can be sourced and is not the deposit
 itself, the bot adds it to `Made`, records a milestone ("Sand to Rock Crusher"), and re-plans. A
-resource that is neither stays the blocker.
+resource that is neither stays the blocker. Making a deposit is a stopgap (`EndStopgaps`, each
+think): until a field of it lies where the network reaches, or a hub could from an anchor with a
+free slot, a player left with nothing else to do, not even a hand-harvest, explores for one
+(`ExploreForStopgaps`, after the idle player's harvest); once one does, the bot takes it out of `Made`
+("Sand back to fields"), re-plans, and extracts it again, leaving its makers idle.
 
 **Blocker.** The bot keeps a one-line description of what it is stuck on ("Copper Ore not found
 within 8 map cells", "waiting for 40 Steel for Vault"). A run that ends without reaching its goal

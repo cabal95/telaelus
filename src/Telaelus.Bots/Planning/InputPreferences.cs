@@ -77,4 +77,10 @@ public sealed class InputPreferences
     {
         return new InputPreferences(Preferred, Made.Append(deposit));
     }
+
+    /// <summary>These preferences with a made deposit extracted again.</summary>
+    public InputPreferences Extracting(ResourceType deposit)
+    {
+        return new InputPreferences(Preferred, Made.Where(type => type != deposit));
+    }
 }

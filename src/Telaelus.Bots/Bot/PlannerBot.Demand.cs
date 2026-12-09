@@ -488,6 +488,59 @@ public sealed partial class PlannerBot
 
     private const double ShareSeconds = 300;
 
+    private bool StopgapFieldInReach(ResourceType deposit)
+    {
+        return Known.Fields(deposit).Any(f => f.Field.Workable && !_unreachable.Contains(f.Field.Id) && InNetworkReach(f.Field));
+    }
+
+    /// <summary>
+    /// A player left with nothing at all to do, not even a hand-harvest, explores for a field of a
+    /// made deposit while none is known (reaching a known one is the network's work), until <see cref="StopgapExploreSeconds"/> pass with no new cell explored (the
+    /// explorer can keep naming cells it never reaches, and the walking holds up the player).
+    /// </summary>
+    private void ExploreForStopgaps()
+    {
+        if (Sim.ExploredCount != _lastExplored)
+        {
+            _lastExplored = Sim.ExploredCount;
+            _exploredChangedAt = _context.Time;
+        }
+        if (_task is null && _context.Time - _exploredChangedAt < StopgapExploreSeconds
+            && _stopgaps.Any(deposit => !Known.Fields(deposit).Any(f => f.Field.Workable))
+            && _explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
+        {
+            Claim(new ExploreTask(to));
+        }
+    }
+
+    private int _lastExplored = -1;
+    private double _exploredChangedAt;
+    private const double StopgapExploreSeconds = 600;
+
+    /// <summary>Deposits the bot switched to making (Sand from the Rock Crusher) until a field of them is in reach.</summary>
+    private readonly HashSet<ResourceType> _stopgaps = new();
+
+    /// <summary>
+    /// Making a deposit is a stopgap: once a field of it lies where the network reaches, or a hub
+    /// could from an anchor with a free slot, the bot extracts it again (its makers stand idle).
+    /// </summary>
+    private void EndStopgaps()
+    {
+        foreach (ResourceType deposit in _stopgaps.OrderBy(type => type).ToList())
+        {
+            if (!StopgapFieldInReach(deposit))
+            {
+                continue;
+            }
+            _stopgaps.Remove(deposit);
+            Preferences = Preferences.Extracting(deposit);
+            _beyondSince.Remove(deposit);
+            _context.Recorder.Milestone($"{Names.Of(deposit)} back to fields", "a field is in reach");
+            Replan();
+            return;
+        }
+    }
+
     private bool TryFallback(ResourceType type, string reason)
     {
         if (Fallback.Instead(type, Preferences, Sim, CanSource) is ResourceType instead)
@@ -501,6 +554,7 @@ public sealed partial class PlannerBot
         if (Fallback.MakeInstead(type, Preferences, key => Sim.UnlockedTier >= key.Def.Tier && Sim.IsUnlocked(key.Type, key.Level), CanSource))
         {
             Preferences = Preferences.Making(type);
+            _stopgaps.Add(type);
             _context.Recorder.Milestone($"{Names.Of(type)} to {Makers.MakerOf(type).Building.Name}", reason);
             Replan();
             return true;

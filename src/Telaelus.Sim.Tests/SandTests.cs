@@ -102,22 +102,39 @@ public class SandTests
     }
 
     [Fact]
-    public void TheRockCrusher_TurnsTwoStoneIntoOneSand_AndStopsAtTheSandLimit()
+    public void TheRockCrusher_TurnsFourStoneIntoOneSandEvery30Seconds_AndStopsAtTheSandLimit()
     {
         Simulation sim = Powered();
-        sim.Debug.SeedStockpile(ResourceType.Stone, 4f);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 8f);
         Building crusher = sim.Debug.PlaceBuilding(BuildingType.RockCrusher, 44, 8, Facing.North);
         SimTestHelpers.Order(sim, crusher);
 
-        SimTestHelpers.Seconds(sim, 20.5);
+        SimTestHelpers.Seconds(sim, 29.5);
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Sand));
+        SimTestHelpers.Seconds(sim, 31);
         Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Sand));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));
 
         sim.Debug.SeedStockpile(ResourceType.Sand, sim.StorageLimit(ResourceType.Sand) - 2f);
-        sim.Debug.SeedStockpile(ResourceType.Stone, 10f);
-        SimTestHelpers.Seconds(sim, 10.5);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 12f);
+        SimTestHelpers.Seconds(sim, 60.5);
         Assert.Equal(sim.StorageLimit(ResourceType.Sand), SimTestHelpers.Stock(sim, ResourceType.Sand));
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Storage full: Sand"), sim.BuildingStatusOf(crusher));
+    }
+
+    [Fact]
+    public void BetterCrushing_MakesARockCrusherCycleTake20Seconds()
+    {
+        Simulation sim = Powered();
+        sim.Debug.SetResearchProgress(ResearchProject.BetterCrushing, ResearchDefs.For(ResearchProject.BetterCrushing).Work);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 4f);
+        Building crusher = sim.Debug.PlaceBuilding(BuildingType.RockCrusher, 44, 8, Facing.North);
+        SimTestHelpers.Order(sim, crusher);
+
+        SimTestHelpers.Seconds(sim, 19.5);
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Sand));
+        SimTestHelpers.Seconds(sim, 1);
+        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Sand));
     }
 
     [Theory]

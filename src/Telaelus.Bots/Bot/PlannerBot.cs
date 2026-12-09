@@ -138,6 +138,7 @@ public sealed partial class PlannerBot : IBot
         ThroughputNeed();
         ShareWithExplore();
         IdlePlayer();
+        ExploreForStopgaps();
         HoldTrip();
         ApplyTask();
         RecordStorage();

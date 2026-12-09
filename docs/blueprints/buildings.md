@@ -135,7 +135,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Charcoal Kiln | 1 | 8 x 8 | 30 Stone, 10 Wood |  |  |  | 3 Wood → 1 Charcoal (15 s) |
 | Cement Kiln | 1 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber |  |  | fuel: Coal, Charcoal, Wood | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s) |
 | Tile Kiln | 3 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 30 Power |  |  | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s)<br>1 Silicon + 1 Aluminum → 2 Ceramic Tile (15 s) |
-| Rock Crusher | 2 | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 15 Power |  |  | 2 Stone → 1 Sand (10 s) |
+| Rock Crusher | 1 | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 15 Power |  |  | 4 Stone → 1 Sand (30 s) |
 | Electrolyzer | 2 | 8 x 8 | 40 Iron, 20 Copper | 50 Power, 4 Water |  |  | (capacity only) → 1 Hydrogen (6 s)<br>(capacity only) → 1 Liquid Oxygen (6 s) |
 | Fuel Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 1 Kerosene + 1 Hydrogen → 1 Rocket Fuel (8 s) |
 | Chemical Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 25 Power, 2 Water |  |  | 2 Crude Oil → 1 Plastic (10 s)<br>1 Crude Oil + 1 Sulfur → 1 Rubber (12 s)<br>2 Plastic → 1 Carbon Fiber (15 s)<br>1 Sulfur → 2 Sulfuric Acid (8 s) |
@@ -207,8 +207,8 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
   | Tier | Name | Buildings (and levels) |
   |---|---|---|
-  | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Pit, Depot, Silo, Stockyard, Warehouse, Small Hub, Research Lab (and the HQ, roads, and bridges) |
-  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Rock Crusher, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well, and by the Outposts project the Outpost and Relay |
+  | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Pit, Rock Crusher, Depot, Silo, Stockyard, Warehouse, Small Hub, Research Lab (and the HQ, roads, and bridges) |
+  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well, and by the Outposts project the Outpost and Relay |
   | 3 | Components | Gateways: Fabricator, Electronics Works. Then Deep Mine, Deep Well, Advanced Lumber Mill, Advanced Pumping Station, Sand Dredge, Tile Kiln (each a level 3), Medium Hub (Small Hub level 2), Semiconductor Fab, Solar Array, Battery Bank |
   | 4 | Assembly | Gateway: Assembly Plant. Then Large Hub (Small Hub level 3), Enrichment Plant, Fission Reactor, Shipyard |
 - **Levels**: eight families are one building type with three **levels** each, every level its
@@ -668,7 +668,7 @@ And seven buildings, all processors:
 | Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 5 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
 | Quarry | 6 x 6 | 40 Iron, 30 Wood | 2; 10 Power | BesideMountain | 1 Stone (or Limestone) every 6 s; buffer 40 |
 | Charcoal Kiln (Kiln level 1) | 8 x 8 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
-| Rock Crusher | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 2; 15 Power | Standard | A processor: 1 Sand from 2 Stone every 10 s |
+| Rock Crusher | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 1; 15 Power | Standard | A processor: 1 Sand from 4 Stone every 30 s (20 s with Better Crushing) |
 | Sand Collector (level 1) | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 2; 5 Power | OnSand | 1 Sand every 16 s; buffer 40 |
 | Sand Sifter (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 2; 10 Power | OnSand | 1 Sand every 12 s; buffer 40 |
 | Sand Dredge (level 3) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 3; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
@@ -697,8 +697,11 @@ And seven buildings, all processors:
   around it; any other building's reach is its footprint.
 - A placed Deep Well or Deep Mine records its site (`SiteMotherlode` or `SiteDeposit`). Only one
   building fits on a motherlode's center, so a motherlode yields one resource at a time.
-- **The Rock Crusher** is a processor with one recipe, 2 Stone to 1 Sand in 10 s, run from its
-  crafting queue like any other; it makes Sand anywhere, and stops when Sand's limit is full.
+- **The Rock Crusher** is a processor with one recipe, 4 Stone to 1 Sand in 30 s, run from its
+  crafting queue like any other; it makes Sand anywhere, and stops when Sand's limit is full. It is
+  tier 1 so that a world with no Sand nearby can still make the Glass that Steel Works takes, but
+  slow and costly in Stone so Sand fields stay the better source; Better Crushing (research.md)
+  brings a cycle to 20 s.
 
 ### Fuel
 

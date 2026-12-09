@@ -37,6 +37,7 @@ public class ProcessSpeedTests
     [InlineData(ResearchProject.BetterSmelting2, BuildingType.Smelter, 0.5f, 2, 0, 7, ResearchProject.BetterSmelting1)]
     [InlineData(ResearchProject.BetterDrilling1, BuildingType.OilWell, 0.25f, 2, 0, 9, null)]
     [InlineData(ResearchProject.BetterDrilling2, BuildingType.OilWell, 0.5f, 3, 0, 9, ResearchProject.BetterDrilling1)]
+    [InlineData(ResearchProject.BetterCrushing, BuildingType.RockCrusher, 0.5f, 2, 0, 11, null)]
     public void EachSpeedProject_HasItsFamilyPartTierPlaceAndNeeds(ResearchProject project, BuildingType family, float bonus,
         int tier, int column, int row, ResearchProject? needs)
     {

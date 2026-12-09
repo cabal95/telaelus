@@ -38,7 +38,8 @@ public enum ResearchProject
     MediumHubs,
     LargeHubs,
     NetworkExpansion1,
-    NetworkExpansion2
+    NetworkExpansion2,
+    BetterCrushing
 }
 
 /// <summary>Where a project stands for the player.</summary>
@@ -436,6 +437,15 @@ public static class ResearchDefs
             Array.Empty<ResearchProject>(),
             0,
             9),
+        [ResearchProject.BetterCrushing] = SpeedProject("Better Crushing", BuildingType.RockCrusher, "Rock Crushers", 0.5f, 2, 600f, new ResourceAmount[]
+            {
+                new(ResourceType.Iron, 40f),
+                new(ResourceType.Steel, 20f),
+                new(ResourceType.Stone, 20f)
+            },
+            Array.Empty<ResearchProject>(),
+            0,
+            11),
         [ResearchProject.Outposts] = new ResearchDef(
             "Outposts",
             "Unlocks the Outpost, a remote base for hubs where trucks unload, and the Relay, which links it home.",

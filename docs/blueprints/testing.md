@@ -118,7 +118,8 @@ pausing it and stepping frame by frame.
 - `SandTests`: Sand a hand-harvestable stored deposit with Stone's limits (100 at the HQ); a Sand
   field harvested by hand; a Sand Pit working a Sand field and idle ("No fields in range") beside
   only Iron Ore; a Glassworks waiting for Sand, then making Glass from stored Sand on Coal; a Rock Crusher
-  turning 2 Stone into 1 Sand each 10 s and stopping at the Sand limit ("Storage full: Sand");
+  turning 4 Stone into 1 Sand each 30 s (20 s after Better Crushing) and stopping at the Sand limit
+  ("Storage full: Sand");
   each Sand Collector level gathering one Sand at its rate (16, 12, and 8 s) on Sand ground, with
   Sand its only output; Sand Collectors only wholly on Sand; the Sand Pit open at tier 1 and the
   Sand Collector locked until Sand Collection, even at tier 2, its level 2 still locked, and Sand
@@ -725,7 +726,7 @@ pausing it and stepping frame by frame.
   `renewables` (a Forester on Water growing its trees, a Lumber Camp idle until they are
   grown and then cutting; a Quarry beside a mountain; a Deep Mine on a Laterite producing Iron Ore,
   its panel's Site row and Output picker; a worked-out Crude Oil marker named on hover; a Rock
-  Crusher crushing seeded Stone into at least 8 Sand in 90 s),
+  Crusher crushing seeded Stone into at least 2 Sand in 90 s),
   `trucks` (a new Depot online beside the HQ with one truck, its panel showing a bay per truck
   slot, buying a second from its panel,
   selling it for 8 Iron and 5 Wood back (the first then selling for nothing) and buying it again, a
@@ -759,7 +760,7 @@ pausing it and stepping frame by frame.
   affordable in color and short ones gray; a locked tier chosen showing "Locked: unlocked by Steel Works research" and its buildings as
   locked cells, a click on one keeping the menu open; a level whose research is not done a locked cell, last,
   its tooltip naming that research and a click on it doing nothing; after Steel Works Tier 2
-  showing its 12 open buildings and 8 locked levels (the Sand Collector's level 1 among them, behind
+  showing its 11 open buildings and 8 locked levels (the Sand Collector's level 1 among them, behind
   Sand Collection) and the menu reopening on the tier last viewed; the modal menu stops the world; a hover shows the
   description and then the cost; B, Escape, and Close close it; clicking an unaffordable cell
   selects it with the placement tooltip),

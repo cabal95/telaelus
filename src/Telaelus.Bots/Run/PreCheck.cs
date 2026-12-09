@@ -85,9 +85,10 @@ public static class PreCheck
             {
                 preferences = preferences.With(instead);
             }
-            // Making a deposit waits for its maker's tier, which needs some of the deposit first
-            // (Steel Works takes Glass): only a deposit with some in reach can switch.
-            else if (available.GetValueOrDefault(blocked) > 0 && Fallback.MakeInstead(blocked, current, _ => true, CanSource))
+            // Making a deposit waits for its maker's tier, which may need some of the deposit first:
+            // then only a deposit with some in reach can switch.
+            else if (Makers.HasMaker(blocked) && (available.GetValueOrDefault(blocked) > 0 || !TierNeeds(Makers.MakerOf(blocked).Building.Def.Tier, blocked, current))
+                && Fallback.MakeInstead(blocked, current, _ => true, CanSource))
             {
                 preferences = preferences.Making(blocked);
             }
@@ -162,5 +163,11 @@ public static class PreCheck
         int dx = Math.Max(0, Math.Max(field.MapX - hx, hx - (field.MapX + field.Size - 1)));
         int dz = Math.Max(0, Math.Max(field.MapZ - hz, hz - (field.MapZ + field.Size - 1)));
         return Math.Sqrt(dx * dx + dz * dz);
+    }
+
+    /// <summary>Whether reaching a tier takes some of a deposit (Steel Works takes Glass, from Sand); tier 1 takes nothing.</summary>
+    private static bool TierNeeds(int tier, ResourceType deposit, InputPreferences preferences)
+    {
+        return tier > 1 && BillOfMaterials.For(Goal.Parse($"tier:{tier}"), preferences).Raw.Any(r => r.Resource == deposit);
     }
 }

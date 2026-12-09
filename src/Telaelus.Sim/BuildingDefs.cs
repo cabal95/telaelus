@@ -683,11 +683,11 @@ public static class BuildingDefs
     private static readonly BuildingDef RockCrusher = new("Rock Crusher", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 30f),
-        new(ResourceType.Steel, 10f),
-        new(ResourceType.Stone, 20f)
+        new(ResourceType.Stone, 20f),
+        new(ResourceType.Lumber, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        Tier = 2,
+        Tier = 1,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 15f
