@@ -129,13 +129,13 @@ or 1.05 for facet variation). A new material extends the table.
 | smelter_accent | 0.78, 0.26, 0.20 | Smelter identity color (red) |
 | refinery_accent | 0.22, 0.42, 0.78 | Refinery identity color (blue) |
 | oil_well_accent | 0.92, 0.74, 0.16 | Oil Well identity color (yellow, with oil black) |
-| hq_accent | 0.16, 0.60, 0.56 | HQ identity color (teal) |
+| hq_accent | 0.16, 0.60, 0.56 | HQ identity color (teal), shared by the Outpost |
 | silo_accent | 0.42, 0.66, 0.28 | Silo identity color (green) |
 | stockyard_accent | 0.56, 0.40, 0.74 | Stockyard identity color (purple) |
 | tank_farm_accent | 0.30, 0.78, 0.92 | Tank Farm identity color (cyan) |
 | warehouse_accent | 0.84, 0.36, 0.58 | Warehouse identity color (pink) |
 | vault_accent | 0.78, 0.62, 0.22 | Vault identity color (gold) |
-| hub_accent | 0.30, 0.95, 0.70 | The Small Hub's and Relay's glowing ring (emissive) |
+| hub_accent | 0.30, 0.95, 0.70 | The hubs' (Small, Medium, Large) and Relay's glowing rings (emissive) |
 | water_wheel_accent | 0.25, 0.58, 0.92 | Water Wheel identity color (blue paddles and housing roof) |
 | burner_accent | 0.88, 0.36, 0.16 | Burner Generator identity color (orange-red) |
 | power_accent | 1.00, 0.86, 0.12 | The powered family's mark: power pole bands, stripes, junction boxes |
@@ -169,7 +169,7 @@ or 1.05 for facet variation). A new material extends the table.
 | reactor_accent | 0.46, 0.42, 0.90 | Fission Reactor bands (a radiation blue-violet) |
 | sun | 1.00, 0.84, 0.30 | The sun icon |
 | moon | 0.86, 0.89, 0.96 | The moon icon |
-| icon_mono | 0.96, 0.96, 0.96 | Icons the UI tints by state (`power_switch`, `network`, `speed`): a light neutral, so a tint shows true |
+| icon_mono | 0.96, 0.96, 0.96 | Icons the UI tints by state (`power_switch`, `network`, `hub_slots`, `speed`): a light neutral, so a tint shows true |
 | research_accent | 0.36, 0.86, 0.66 | Research Lab band and awning (a mint green) |
 | gravel | 0.56, 0.51, 0.43 | Road surface |
 | gravel_edge | 0.43, 0.39, 0.32 | Road verges, pebbles, and slab sides |
@@ -210,7 +210,7 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   Tile Kiln), and the dropped Aluminum Smelter and Air Separator, are no longer exported; their
   descriptions below stay as the parts the level models are built from.
 - **Standard sizes** (buildings.md): buildings stand on 6 x 6, 8 x 8, or 10 x 10 footprints, with
-  the HQ (10 x 16), the Shipyard (12 x 20), and the Small Hub and Relay (4 x 4) their own sizes.
+  the HQ (10 x 16), the Shipyard (12 x 20), and the Small Hub's levels and Relay (4 x 4) their own sizes.
   Most models are drawn at an older, smaller size and scaled up when generated (`SIZES` and
   `sized` in `building_gen.py`): one uniform scale, the smaller of the width and depth ratios, so
   a model keeps its proportions and grows taller with its footprint. Where the shape changes (a
@@ -218,6 +218,19 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   footprint as its yard. The sizes the descriptions below give are the authored ones. The Water
   Wheel is drawn at 6 x 6: the wheel over the center strip's channel, stone banks either side, a
   gear house with a power pole on one bank, a shed and crates on the other, and a plank footbridge.
+  The Outpost is also drawn at its size, 8 x 8.
+- The Outpost (`outpost`, 8 x 8) is the HQ's smaller cousin in the same hull grays and
+  `hq_accent`: a flat landing pad at the front (a dark metal disc of radius 1.2 with a teal ring,
+  0.16 high, centered 2.6 in front of the footprint center, 1.4 inside the front edge, the same
+  relation the HQ's pad has to its front edge), left clear for a truck to stand on; behind it a
+  low hall (4.6 x 2.8, walls 1.35 high under a shallow roof to 1.8) with a teal band, a door under
+  an awning facing the pad and lit windows either side; a short comms tower at the back (2.3
+  high, a mast to about 3.2) with a teal band and a small dish; and a few crates beside the pad.
+- The Small Hub family (`small_hub_1` to `_3`: Small, Medium, and Large Hub, 4 x 4) is one mast
+  growing: a metal mast on a dark square block on a stone plot, a dark cap and a glowing
+  `hub_accent` spike at its top, drawn at 1 x 1 and scaled 4x like the Small Hub. Each level's
+  mast is 0.42 (1.7 in the game) taller than the last and carries one more glowing ring below the
+  top (one, two, three rings, about 6.2, 7.9, and 9.6 tall in the game), its block a little wider.
 - The tier-1 refining buildings are bigger than the tier-0 start and mostly long: Steel Mill (4 x
   6, a brick hall with a tipped converter and chimney at the back, a casting bay, billets at the
   front), Electrolyzer (4 x 5, two rows of cells, a rectifier house, an oxygen and a hydrogen tank
@@ -258,9 +271,10 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   across the front, an intake pipe). Icons (`assets/models/icons/`): `sun` (a pale yellow
   disc with eight rays), `moon` (a pale crescent), `power` (a lightning bolt in
   `power_accent`), `power_switch` (the power symbol: a ring broken at the top by a vertical bar),
-  `network` (a hub mast on a base with a ring around its top and a round cap) and `speed` (a
+  `network` (a hub mast on a base with a ring around its top and a round cap), `hub_slots` (three
+  of the `network` masts side by side, at 0.8 scale) and `speed` (a
   gauge: a half dial with three ticks, its needle pointing right for fast, from a round hub), flat
-  shapes facing the game camera. The last three are `icon_mono`, a light neutral the UI tints by
+  shapes facing the game camera. The last four are `icon_mono`, a light neutral the UI tints by
   state
   (`Good` green on and online, `TextDim` off, `Warning` offline; ui-style.md); the green of
   `Good` is the hubs' `hub_accent`. The detail panel's truck icon is the `units/truck` model

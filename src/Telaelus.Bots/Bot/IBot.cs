@@ -14,6 +14,12 @@ public interface IBot
 
     /// <summary>The plan's progress: steps done. A run that sees no progress and no milestone for a while has stalled.</summary>
     int Progress { get; }
+
+    /// <summary>
+    /// How much of what the bot wants is in storage (each want counted up to its amount). A new
+    /// high counts as progress too: a slow hand-harvested chain is not a stall.
+    /// </summary>
+    float Gathered { get; }
 }
 
 /// <summary>

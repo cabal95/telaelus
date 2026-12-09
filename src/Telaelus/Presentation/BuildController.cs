@@ -263,7 +263,7 @@ public partial class BuildController : Node3D
             width,
             depth,
             center,
-            _sim.CanPlace(Selected.Value, anchorX, anchorZ, facing),
+            _sim.CanPlace(Selected.Value, anchorX, anchorZ, facing) && !_sim.NoHubSlotFor(Selected.Value, anchorX, anchorZ, facing),
             _sim.CanAfford(Selected.Value, SelectedLevel),
             fieldsInRange,
             _sim.WouldBeOnline(Selected.Value, anchorX, anchorZ, facing),
@@ -793,6 +793,12 @@ public partial class BuildController : Node3D
             : GetViewport().GetMousePosition();
     }
 
+    /// <summary>An anchor's name in a sentence: "the HQ" or "an Outpost".</summary>
+    public static string AnchorName(Building anchor)
+    {
+        return anchor.Type == BuildingType.Hq ? "the HQ" : "an Outpost";
+    }
+
     /// <summary>
     /// The placement tooltip's lines while a building is selected: its name, its cost
     /// (short amounts marked), fields in range for an extractor, whether the spot is online,
@@ -818,9 +824,19 @@ public partial class BuildController : Node3D
         }
         if (CurrentGhost() is GhostInfo ghost)
         {
-            // Only a hub has a use offline (it can be linked later); everything else needs the network.
-            lines.Add(ghost.Online ? new TipLine("Online")
-                : new TipLine(def.IsHub ? "Offline (no hub in reach)" : "Offline: will not work", UiTheme.Warning));
+            if (def.TakesSlot)
+            {
+                // A hub takes a slot at the anchor it joins; with none free in reach it cannot be placed.
+                lines.Add(_sim.WouldJoin(type, ghost.AnchorX, ghost.AnchorZ, ghost.Facing) is Building anchor
+                    ? new TipLine($"Joins {AnchorName(anchor)}: {_sim.HubsOf(anchor).Count} of {_sim.SlotsOf(anchor)} hubs")
+                    : new TipLine("No free hub slot in reach", UiTheme.Warning));
+            }
+            else
+            {
+                // A Relay or Outpost has a use offline (it can be linked later); everything else needs the network.
+                lines.Add(ghost.Online ? new TipLine("Online")
+                    : new TipLine(def.IsHub ? "Offline (no Relay in reach)" : "Offline: will not work", UiTheme.Warning));
+            }
             foreach (CapacityType capacity in Simulation.CapacityTypes)
             {
                 float draw = def.Draw(capacity);

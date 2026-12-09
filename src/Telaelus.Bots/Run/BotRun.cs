@@ -33,6 +33,9 @@ public static class BotRun
 {
     public const double StepSeconds = 1.0 / 30.0;
 
+    /// <summary>How much more of what is wanted must be gathered than ever before to count as progress.</summary>
+    private const float GatheredStep = 1f;
+
     /// <summary>A run on the Starter planet generated from the world seed, as New Game makes it.</summary>
     public static RunReport Play(RunSpec spec)
     {
@@ -68,6 +71,8 @@ public static class BotRun
             int lastProgress = -1;
             int lastExplored = -1;
             float lastResearch = -1f;
+            float mostGathered = 0f;
+            int lastBuilds = 0;
             double progressAt = 0;
             int blockersProgress = -1;
             while (true)
@@ -97,10 +102,23 @@ public static class BotRun
                     recorder.Milestone("Goal met", spec.Goal.ToString());
                     return Finish(RunOutcome.Reached, null);
                 }
-                // Exploring new ground and running research count as progress: a search for a far
-                // deposit or a long research on one lab is not a stall.
+                // Exploring new ground, running research, placing a building, and gathering more of
+                // what is wanted than ever since the last step or building count as progress: a
+                // search for a far deposit, a long research on one lab, or a slow hand-harvested
+                // chain is not a stall.
                 float research = sim.ActiveResearch is ResearchProject project ? sim.ResearchProgress(project) : 0f;
-                if (bot.Progress != lastProgress || sim.ExploredCount != lastExplored || research != lastResearch)
+                bool built = recorder.Builds != lastBuilds;
+                lastBuilds = recorder.Builds;
+                if (bot.Progress != lastProgress || built)
+                {
+                    mostGathered = 0f;
+                }
+                bool gathered = bot.Gathered > mostGathered + GatheredStep;
+                if (gathered)
+                {
+                    mostGathered = bot.Gathered;
+                }
+                if (bot.Progress != lastProgress || sim.ExploredCount != lastExplored || research != lastResearch || gathered || built)
                 {
                     lastProgress = bot.Progress;
                     lastExplored = sim.ExploredCount;

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c1nx5ynfa3tg1"
-path="res://.godot/imported/small_hub.glb-241a8f30f84ef7010ad2890b0fe72b20.scn"
+uid="uid://ch5di513wd8lq"
+path="res://.godot/imported/hub_slots.glb-81441c427580b1eb1fda8cd0caa6036a.scn"
 
 [deps]
 
-source_file="res://assets/models/buildings/small_hub.glb"
-dest_files=["res://.godot/imported/small_hub.glb-241a8f30f84ef7010ad2890b0fe72b20.scn"]
+source_file="res://assets/models/icons/hub_slots.glb"
+dest_files=["res://.godot/imported/hub_slots.glb-81441c427580b1eb1fda8cd0caa6036a.scn"]
 
 [params]
 

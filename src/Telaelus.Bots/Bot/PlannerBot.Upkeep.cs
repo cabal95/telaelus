@@ -141,15 +141,7 @@ public sealed partial class PlannerBot
     /// <summary>One more extractor on an unworked field of a deposit (its cost demanded, so harvested by hand when short), or exploring for a field.</summary>
     private void AddExtractorFor(ResourceType deposit)
     {
-        if (FieldFor(deposit, unworked: true) is ResourceField field)
-        {
-            BuildingKey extractor = Makers.ExtractorFor(deposit);
-            BuildAt(extractor, ExtractorRequest(extractor, field), $"more {Names.Of(deposit)}");
-        }
-        else
-        {
-            Explore(deposit);
-        }
+        PlaceExtractor(Makers.ExtractorFor(deposit), deposit, $"more {Names.Of(deposit)}");
     }
 
     private bool SavingFuel => _savingFuel is not null;
@@ -215,7 +207,10 @@ public sealed partial class PlannerBot
     {
         foreach (Building building in Sim.Buildings.Where(b => b.Def.IsExtractor).OrderBy(b => b.Id).ToList())
         {
-            bool dead = Sim.BuildingStatusOf(building).IdleReason == "No fields in range";
+            // A Forester's plot regrows after each cutting: the extractor beside it waits for it.
+            bool dead = Sim.BuildingStatusOf(building).IdleReason == "No fields in range"
+                && !Sim.Buildings.Any(f => f.Type == BuildingType.Forester
+                    && f.Position.DistanceTo(building.Position) <= building.Def.WorkRadius + ForesterReach);
             if (!dead)
             {
                 _deadSince.Remove(building.Id);

@@ -25,8 +25,8 @@ public class CapacityTests
         Simulation sim = EmptyMap();
         Building pump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 66, 18, Facing.South);
         Building refinery = sim.Debug.PlaceBuilding(BuildingType.Refinery, 56, 8, Facing.North);
-        sim.Debug.SetTerrain(2, 10, TerrainType.ShallowWater);
-        Building farPump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 8, 34, Facing.South);
+        sim.Debug.SetTerrain(2, 22, TerrainType.ShallowWater);
+        Building farPump = sim.Debug.PlaceBuilding(BuildingType.WaterPump, 8, 82, Facing.South);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.True(pump.Online);

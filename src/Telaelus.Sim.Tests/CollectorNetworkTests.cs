@@ -5,7 +5,7 @@ namespace Telaelus.Sim.Tests;
 /// <summary>Collectors work only on the HQ's network; what they hold stays collectable by hand.</summary>
 public class CollectorNetworkTests
 {
-    // The empty map's HQ center is (89, 10), its coverage 57: the west side of the map is far outside it.
+    // The empty map's HQ center is (89, 10), its coverage 80: the map's south-west corner is outside it.
     private static Simulation EmptyMap()
     {
         var sim = new Simulation();
@@ -13,19 +13,11 @@ public class CollectorNetworkTests
         return sim;
     }
 
-    /// <summary>A Lumber Camp beside a Wood field at map cell (2, 10), about 80 units from the HQ.</summary>
+    /// <summary>A Lumber Camp beside a Wood field at map cell (2, 21), its footprint 103 units from the HQ's center.</summary>
     private static Building FarCamp(Simulation sim)
     {
-        sim.Debug.PlaceField(ResourceType.Wood, 2, 10);
-        return sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 13, 41, Facing.North);
-    }
-
-    private static void SwitchHubs(Simulation sim, bool on)
-    {
-        foreach (Building hub in SimTestHelpers.ConnectedHubs(sim))
-        {
-            sim.SetBuildingEnabled(hub.Id, on);
-        }
+        sim.Debug.PlaceField(ResourceType.Wood, 2, 21);
+        return sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 13, 85, Facing.North);
     }
 
     [Fact]
@@ -33,10 +25,10 @@ public class CollectorNetworkTests
     {
         Simulation sim = EmptyMap();
         Building camp = FarCamp(sim);
-        sim.Debug.PlaceField(ResourceType.Stone, 2, 2);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 13, 9, Facing.North);
-        sim.Debug.PlaceField(ResourceType.CrudeOil, 6, 12);
-        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 29, 49, Facing.North);
+        sim.Debug.PlaceField(ResourceType.Stone, 1, 18);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 9, 72, Facing.North);
+        sim.Debug.PlaceField(ResourceType.CrudeOil, 6, 22);
+        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 29, 89, Facing.North);
 
         SimTestHelpers.Seconds(sim, 60.0);
 
@@ -60,13 +52,13 @@ public class CollectorNetworkTests
         Assert.True(camp.Progress > 0f);
         Assert.Equal(new BuildingStatus(BuildingState.Working, null), sim.BuildingStatusOf(camp));
 
-        // Switching off the chain of hubs cuts it off.
-        SwitchHubs(sim, false);
+        // Destroying its hub cuts it off.
+        SimTestHelpers.Disconnect(sim);
         SimTestHelpers.Ticks(sim, 1);
         Assert.False(camp.Online);
         Assert.Equal(0f, camp.Progress);
 
-        SwitchHubs(sim, true);
+        SimTestHelpers.Connect(sim, camp.Position.X, camp.Position.Z);
         SimTestHelpers.Seconds(sim, 10.0);
         Assert.True(camp.OutputCount >= 1f);
     }
@@ -103,7 +95,7 @@ public class CollectorNetworkTests
         SimTestHelpers.Seconds(sim, 3.0);
         Assert.Equal(TruckState.ToCollector, truck.State);
 
-        SwitchHubs(sim, false);
+        SimTestHelpers.Disconnect(sim);
         SimTestHelpers.Ticks(sim, 2);
 
         Assert.Equal(TruckState.ToDepot, truck.State);
@@ -112,11 +104,14 @@ public class CollectorNetworkTests
     }
 
     [Fact]
-    public void TheHqAndSmallHubs_ReachFurther()
+    public void TheNetworksReach_IsAnchorsHubsAndRelays()
     {
-        Assert.Equal(57f, BuildingDefs.For(BuildingType.Hq).CoverageRadius);
-        Assert.Equal(66f, BuildingDefs.For(BuildingType.Hq).LinkRadius);
-        Assert.Equal(16.5f, BuildingDefs.For(BuildingType.SmallHub).CoverageRadius);
-        Assert.Equal(33f, BuildingDefs.For(BuildingType.SmallHub).LinkRadius);
+        BuildingDef hq = BuildingDefs.For(BuildingType.Hq);
+        BuildingDef outpost = BuildingDefs.For(BuildingType.Outpost);
+        Assert.Equal((80f, 100f, 4), (hq.CoverageRadius, hq.HubReach, hq.HubSlots));
+        Assert.Equal((40f, 80f, 3), (outpost.CoverageRadius, outpost.HubReach, outpost.HubSlots));
+        Assert.Equal(new[] { 32f, 44f, 56f }, new[] { 1, 2, 3 }.Select(level => BuildingDefs.For(BuildingType.SmallHub, level).CoverageRadius));
+        Assert.Equal(180f, BuildingDefs.For(BuildingType.Relay).LinkRadius);
+        Assert.Equal(0f, hq.LinkRadius);
     }
 }

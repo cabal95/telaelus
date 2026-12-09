@@ -158,6 +158,8 @@ public sealed class TruckData
     public ResourceType? Cargo { get; set; }
     public float Amount { get; set; }
     public int? Target { get; set; }
+    /// <summary>The anchor it takes its load to; absent in saves from before Outposts (the HQ then).</summary>
+    public int? DropOff { get; set; }
     public float Timer { get; set; }
     /// <summary>The cell centers it follows, x and z in pairs (y is always 0).</summary>
     public float[] Path { get; set; } = System.Array.Empty<float>();

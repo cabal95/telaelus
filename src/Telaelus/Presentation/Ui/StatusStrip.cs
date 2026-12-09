@@ -42,6 +42,9 @@ public partial class StatusStrip : FlowContainer
     /// <summary>The entries as last shown, in order, for the snapshot.</summary>
     public IReadOnlyList<StatusEntry> Shown => _shown;
 
+    /// <summary>The id of the entry under the mouse, or null.</summary>
+    public string? HoveredId { get; private set; }
+
     /// <summary>Shows these entries in order, reusing the nodes of the last call.</summary>
     public void Show(IReadOnlyList<StatusEntry> entries)
     {
@@ -87,10 +90,15 @@ public partial class StatusStrip : FlowContainer
         {
             if (index < _shown.Count)
             {
+                HoveredId = _shown[index].Id;
                 _host.ShowHover(box, TipLine.Wrapped(_shown[index].Tip).ToArray());
             }
         };
-        box.MouseExited += () => _host.HideHover(box);
+        box.MouseExited += () =>
+        {
+            HoveredId = null;
+            _host.HideHover(box);
+        };
         AddChild(box);
         return (box, icon, value);
     }

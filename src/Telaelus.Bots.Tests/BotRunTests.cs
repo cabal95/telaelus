@@ -58,6 +58,17 @@ public class BotRunTests
     }
 
     [Fact]
+    public void SandBeyondTheHomeReachIsFetchedByHand_WithoutTurningBackForNearerWants()
+    {
+        // World 7's only known Sand lies some 87 map cells out, past every hub the HQ can hold, and
+        // the Glass Tier 2 needs comes from it before Outposts can be researched. A player that turned
+        // back for its nearby Coal loop on every think never reached it and stalled on the Sand Pit.
+        RunReport report = BotRun.Play(new RunSpec(Goal.Parse("tier:2"), 7, 1, MaxHours: 4));
+
+        Assert.True(report.Outcome == RunOutcome.Reached, $"{report.Outcome} at {report.GameSeconds:0} s: {report.Blocker}");
+    }
+
+    [Fact]
     public void ARunIsDeterministicSerialOrParallel()
     {
         RunSpec[] specs =

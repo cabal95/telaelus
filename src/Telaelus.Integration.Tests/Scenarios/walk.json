@@ -71,8 +71,8 @@
     { "press": "Space" },
     { "wait": 12 },
 
-    { "comment": "In build mode a left click places and a right click walks.", "seedStockpile": { "type": "Wood", "amount": 30 } },
-    { "seedStockpile": { "type": "Stone", "amount": 30 } },
+    { "comment": "In build mode a left click places and a right click walks.", "seedStockpile": { "type": "Stone", "amount": 60 } },
+    { "seedStockpile": { "type": "Lumber", "amount": 40 } },
     { "press": "B" },
     { "wait": 1 },
     { "clickUi": { "id": "buildMenu/SmallHub" } },

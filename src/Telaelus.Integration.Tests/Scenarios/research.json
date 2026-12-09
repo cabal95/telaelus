@@ -27,7 +27,8 @@
     { "comment": "One section per tier with projects; Tiers 2 and 3 name the research that unlocks them.", "expect": "ui.sections", "equals": [
       { "tier": 1, "heading": "TIER 1", "locked": false, "checked": false },
       { "tier": 2, "heading": "TIER 2: UNLOCKED BY STEEL WORKS RESEARCH", "locked": true, "checked": false },
-      { "tier": 3, "heading": "TIER 3: UNLOCKED BY ELECTRONICS RESEARCH", "locked": true, "checked": false }
+      { "tier": 3, "heading": "TIER 3: UNLOCKED BY ELECTRONICS RESEARCH", "locked": true, "checked": false },
+      { "tier": 4, "heading": "TIER 4: UNLOCKED BY COMPUTERS RESEARCH", "locked": true, "checked": false }
     ] },
     { "screenshot": "sections" },
     { "expect": "ui.cards[1].locked", "equals": true },

@@ -104,4 +104,17 @@ public class StorageTests
         Assert.False(lumberMill.Enabled);
         Assert.StartsWith("switch off Lumber Mill", context.Recorder.Log![0][8..]);
     }
+
+    [Fact]
+    public void ThePoolIsFullForAMakerThatCannotUnloadOneCycle()
+    {
+        var sim = new Simulation(WorldSettings.Empty);
+        // The HQ's pool is 150 Cargo: 149 Iron and 3 Copper Wire (a quarter each) leave a quarter free.
+        sim.Debug.SeedStockpile(ResourceType.Iron, 149f);
+        sim.Debug.SeedStockpile(ResourceType.CopperWire, 3f);
+
+        Assert.Equal(1f, sim.RoomFor(ResourceType.CopperWire), 2);
+        Assert.True(StorageManager.CargoFull(sim, ResourceType.CopperWire));
+        Assert.False(StorageManager.CargoFull(sim, ResourceType.Circuit));
+    }
 }

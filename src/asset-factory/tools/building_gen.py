@@ -247,17 +247,75 @@ def vault():
     return m, mat.mats
 
 
-def small_hub():
-    """A short mast on a square base, with a glowing ring near its top."""
+OUTPOST_PAD_Z = -2.6  # the pad's center: 2.6 in front of the footprint center, 1.4 inside the front edge
+
+
+def outpost():
+    """The HQ's smaller cousin on an 8 x 8 plot: a low hall with an entrance toward the front, a
+    short comms tower behind it, and a flat landing pad before the door where trucks back on."""
+    m, mat = Mesh(), Materials()
+    hx = half(8)
+    box(m, mat("stone_dark"), -hx, 0, -hx, hx, 0.1, hx, mat_top=mat("stone", 0.9))
+    # landing pad at the front, flat and clear for a truck
+    pz = OUTPOST_PAD_Z
+    cylinder(m, mat("metal_dark"), (0, 0.1, pz), (0, 0.14, pz), 1.2, segs=16)
+    cylinder(m, mat("hq_accent"), (0, 0.14, pz), (0, 0.15, pz), 1.0, segs=16)
+    cylinder(m, mat("metal_dark"), (0, 0.15, pz), (0, 0.16, pz), 0.85, segs=16)
+    # the hall, behind the pad: accent band, shallow roof, an entrance under an awning
+    x0, x1, z0, z1 = -2.3, 2.3, -0.9, 1.9
+    box(m, mat("hull"), x0, 0.1, z0, x1, 1.35, z1)
+    box(m, mat("hq_accent"), x0 - 0.02, 0.95, z0 - 0.02, x1 + 0.02, 1.12, z1 + 0.02)
+    prism_roof(m, mat("hull_dark"), x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, 1.35, 1.8, mat_gable=mat("hull"))
+    box(m, mat("shadow"), -0.45, 0.1, z0 - 0.01, 0.45, 0.85, z0)
+    box(m, mat("hq_accent"), -0.7, 0.9, z0 - 0.4, 0.7, 0.97, z0)
+    for x in (-1.6, -1.05, 1.05, 1.6):
+        box(m, mat("screen"), x - 0.18, 0.5, z0 - 0.01, x + 0.18, 0.78, z0)
+    # comms tower at the back, shorter than the HQ's, with a dish and a mast
+    tz = 2.85
+    cylinder(m, mat("hull"), (0, 0.1, tz), (0, 2.3, tz), 0.5, segs=12, mat_cap=mat("hull_dark"))
+    cylinder(m, mat("hq_accent"), (0, 1.65, tz), (0, 1.85, tz), 0.52, segs=12)
+    cylinder(m, mat("metal"), (0, 2.3, tz), (0, 3.0, tz), 0.045, segs=6)
+    spike(m, mat("band_red"), (0, 3.0, tz), (0, 3.18, tz), 0.055, segs=5)
+    cylinder(m, mat("metal_dark"), (0.25, 2.3, tz - 0.15), (0.45, 2.5, tz - 0.35), 0.045, segs=6)
+    cylinder(m, mat("hull_dark"), (0.45, 2.5, tz - 0.35), (0.6, 2.65, tz - 0.5), 0.4, segs=12)
+    # a few crates stacked off to one side of the pad, clear of it
+    for cx, cz in ((-3.1, -2.9), (3.1, -2.3)):
+        box(m, mat("wood"), cx - 0.3, 0.1, cz - 0.3, cx + 0.3, 0.55, cz + 0.3, mat_top=mat("wood", 1.1))
+    box(m, mat("wood_dark"), -3.15, 0.1, -2.15, -2.75, 0.4, -1.75, mat_top=mat("wood"))
+    return m, mat.mats
+
+
+def _hub(rings):
+    """A hub mast on a square base, authored on 1 x 1 (scaled to 4 x 4): taller and with one more
+    glowing ring at each level."""
     m, mat = Mesh(), Materials()
     hx, hz = half(1), half(1)
+    top = 1.35 + 0.42 * (rings - 1)
+    b = 0.18 + 0.02 * (rings - 1)
     box(m, mat("stone_dark"), -hx, 0, -hz, hx, 0.08, hz, mat_top=mat("stone"))
-    box(m, mat("metal_dark"), -0.18, 0.08, -0.18, 0.18, 0.3, 0.18, mat_top=mat("metal"))
-    cylinder(m, mat("metal"), (0, 0.3, 0), (0, 1.35, 0), 0.05, segs=6)
-    cylinder(m, mat("hub_accent"), (0, 1.1, 0), (0, 1.18, 0), 0.2, segs=10)
-    cylinder(m, mat("metal_dark"), (0, 1.35, 0), (0, 1.4, 0), 0.09, segs=8)
-    spike(m, mat("hub_accent"), (0, 1.4, 0), (0, 1.55, 0), 0.05, segs=5)
+    box(m, mat("metal_dark"), -b, 0.08, -b, b, 0.3, b, mat_top=mat("metal"))
+    cylinder(m, mat("metal"), (0, 0.3, 0), (0, top, 0), 0.05, segs=6)
+    for k in range(rings):
+        y = top - 0.25 - 0.42 * k
+        cylinder(m, mat("hub_accent"), (0, y, 0), (0, y + 0.08, 0), 0.2, segs=10)
+    cylinder(m, mat("metal_dark"), (0, top, 0), (0, top + 0.05, 0), 0.09, segs=8)
+    spike(m, mat("hub_accent"), (0, top + 0.05, 0), (0, top + 0.2, 0), 0.05, segs=5)
     return m, mat.mats
+
+
+def small_hub():
+    """A short mast on a square base, with a glowing ring near its top."""
+    return _hub(1)
+
+
+def medium_hub():
+    """The Small Hub's mast, taller, with a second glowing ring below the first."""
+    return _hub(2)
+
+
+def large_hub():
+    """Taller still, with a third glowing ring."""
+    return _hub(3)
 
 
 def relay():
@@ -1561,7 +1619,7 @@ def bridge_pier():
 # functions draw the level models' parts (LEVELS, below).
 BUILDINGS = {"refinery": refinery,
              "hq": hq, "silo": silo, "stockyard": stockyard, "tank_farm": tank_farm,
-             "warehouse": warehouse, "vault": vault, "small_hub": small_hub, "relay": relay,
+             "warehouse": warehouse, "vault": vault, "relay": relay, "outpost": outpost,
              "water_wheel": water_wheel, "burner_generator": burner_generator, "glassworks": glassworks,
              "depot": depot, "forester": forester, "quarry": quarry, "rock_crusher": rock_crusher, "sand_pit": sand_pit, "electrolyzer": electrolyzer, "fuel_plant": fuel_plant,
              "chemical_plant": chemical_plant, "fabricator": fabricator,
@@ -1581,7 +1639,8 @@ BUILDINGS = {"refinery": refinery,
 # One 4 x 4 model per level of each building family (docs/changesets/completed/2611261944-leveled-buildings.md),
 # named <family>_<level>. Refits stand today's model, scaled up a little (1.2x from 2 x 2, 1.1x
 # from 3 x 3), on the 4 x 4 plot with yard dressing; each family keeps its accent, and a powered
-# level adds a power pole.
+# level adds a power pole. The Small Hub's levels (Small, Medium, Large Hub) are its mast, taller
+# with one more ring per level, scaled from 1 x 1 like the Small Hub.
 
 LEVEL = half(4)
 PAD = 0.03
@@ -2032,13 +2091,14 @@ LEVELS = {"mine_1": mine_1, "mine_2": mine_2, "mine_3": mine_3,
           "sand_collector_3": sand_collector_3,
           "oil_well_1": oil_well_1, "oil_well_2": oil_well_2, "oil_well_3": oil_well_3,
           "smelter_1": smelter_1, "smelter_2": smelter_2, "smelter_3": smelter_3,
-          "kiln_1": kiln_1, "kiln_2": kiln_2, "kiln_3": kiln_3}
+          "kiln_1": kiln_1, "kiln_2": kiln_2, "kiln_3": kiln_3,
+          "small_hub_1": small_hub, "small_hub_2": medium_hub, "small_hub_3": large_hub}
 
 
 # Footprints in fine cells (width along X, depth along Z, facing North): the size each model was
 # authored at, and the size the game gives it now (docs/changesets building-sizes). A model is scaled
 # uniformly by the smaller ratio, centered; where the shape changes, a ground pad covers the rest of
-# the footprint as the building's yard. The Water Wheel is authored at its new size.
+# the footprint as the building's yard. The Water Wheel and the Outpost are authored at their sizes.
 SIZES = {
     "refinery": ((2, 3), (8, 8)), "hq": ((6, 10), (10, 16)), "silo": ((2, 2), (6, 6)),
     "stockyard": ((3, 3), (6, 6)), "tank_farm": ((3, 3), (6, 6)), "warehouse": ((3, 3), (6, 6)),

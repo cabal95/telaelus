@@ -304,8 +304,17 @@ ui-style.md. There is no text HUD; the screen holds:
      the picture's height. Its entries, in order, each only when it applies: the **on/off icon
      toggle** (`buildingDetail/toggle`, the power symbol, `Good` on and `TextDim` off, tooltip
      "On: click to turn off" or "Off: click to turn on"; clicking calls `SetBuildingEnabled`; not
-     on a storage building); **Network** (the hub mast, `Good` "Online: connected to the network"
-     or `Warning` "Offline: outside the network"); one entry per capacity type the building draws
+     on a storage building or a network building, which cannot be switched off); **Network** (the
+     hub mast, `Good` online or `Warning` offline; its tooltip says where a hub links, "Online:
+     linked to the HQ" or "Online: linked to an Outpost", how a Relay or Outpost reaches home,
+     "Online: linked to the HQ through 2 Relays", else "Online: connected to the network"; offline,
+     the reason from `NetworkProblem`, such as "Offline: no free hub slot in reach", "Offline: no
+     anchor in reach", or "Offline: its Outpost is not linked to the HQ"); **Hub slots** on the HQ
+     and an Outpost (the `hub_slots` icon and "3/4", `Text` even when full, tooltip "Hubs: 3 of 4
+     slots used"); **Drop-off** on a Depot (the `hq` or `outpost` picture of the anchor its trucks
+     deliver to, no value, tooltip "Trucks deliver to the HQ" or "Trucks deliver to an Outpost";
+     offline, the HQ picture dimmed, "No drop-off: offline"; hovering it outlines that anchor in
+     the world, `StatusStrip.HoveredId`); one entry per capacity type the building draws
      or supplies (**Power** as the bolt, **Water** as its item icon): a consumer's
      draw as "-10", in `Text`, `Warning` in a brownout ("Draws 10 Power, running at 80%") or
      offline ("Draws 10 Power: offline, so it gets none"), `Danger` in a blackout ("Draws 10 Power:
@@ -342,8 +351,8 @@ ui-style.md. There is no text HUD; the screen holds:
      processor only while it has an order or a cycle), Buffer (a collector's output buffer,
      "Iron Ore 12 / 20"; hidden once it holds nothing and every resource the collector may yield,
      from its fields in range or its output choices, goes straight to storage under Material
-     Transfer: `Simulation.UsesBuffer`), and a hub's Links (how many hubs it links to) and
-     Reach ("covers 16.5, links 33", to one decimal place).
+     Transfer: `Simulation.UsesBuffer`), and a network building's Reach (to one decimal place: an
+     anchor's "covers 80, hubs within 100", a Relay's "covers 4.5, links 180", a hub's "covers 32").
   5. **Progress bar** toward the next unit or through the cycle, with no label: extractors,
      collectors, and processors (a queueing processor only while it has an order or a cycle).
   6. **Sections**, each under a section heading and only when it has something:
@@ -393,7 +402,7 @@ ui-style.md. There is no text HUD; the screen holds:
      - **Trucks** (a Depot): a row of truck icons, one per bay, each colored by its truck's state
        (`Text` driving, loading, or unloading; `TextDim` parked; `Warning` waiting for the pad, or
        for room in older saves) with the state in its tooltip ("Truck 2: To HQ: 20 Iron Ore", by
-       `TruckText`: "Parked", "To Mine: Iron Ore", "Loading", "To HQ: 20 Iron Ore", "Waiting for
+       `TruckText`: "Parked", "To Mine: Iron Ore", "Loading", "To HQ: 20 Iron Ore" (or "To Outpost:"), "Waiting for
        the pad", "Backing onto the pad", "Unloading", "Waiting: storage full (Iron Ore)" (older
        saves only), "Heading home" (also while pulling off the pad)); an empty bay is the icon
        faint ("Empty bay"). Then Buy truck and Sell truck side by side at their labels' widths:
@@ -450,19 +459,26 @@ ui-style.md. There is no text HUD; the screen holds:
   (foundation and three piles), 2 to 50% (one level), 3 to 75% (two levels), 4 to done (three
   levels, one pile). The pieces are rebuilt only when the stage changes. When the building is
   built the scene goes and its model appears. The build ghost is unchanged.
-- **Network view** (`NetworkView`, in the world): hub coverage as one flat translucent plane whose
-  shader tints each point once (accent where any online hub covers it, else gray where an offline
-  or switched-off one does), so overlapping coverage never darkens, and the links between online
-  hubs as thin accent lines. It draws every hub while the network overlay is on (N toggles it; off at
-  start) or while a building is being placed, adding the ghost's own coverage (a green disc drawn over the plane) and lines to
-  the hubs it would link to when the ghost is a hub; with neither, it draws only the hub the detail
-  panel shows, if it shows one. Separately, every switched-on offline building carries a small
+- **Network view** (`NetworkView`, in the world): the coverage of every network building (the
+  HQ's, an Outpost's, a hub's, a Relay's; an upgrading hub's old level, `CoverageOf`) as one flat
+  translucent plane whose shader tints each point once (accent where any online one covers it,
+  else gray where an offline one does), so overlapping coverage never darkens, and the links
+  (`NetworkLinks`: each hub to its anchor, each Relay or Outpost to what reached it) as thin
+  accent lines. It draws the whole network while the network overlay is on (N toggles it; off at
+  start) or while a building is being placed, adding the ghost's own coverage (a green disc drawn
+  over the plane): for a hub ghost, a thin ring at the hub reach of the anchor it would join
+  (`WouldJoin`) and a line to it, or with no anchor to join, every online anchor's reach ring in
+  `Warning`; for an anchor ghost its own reach ring; for a Relay or Outpost ghost, lines to what
+  it would link. With neither, it draws only the network building the detail panel shows and its
+  links, if it shows one. Separately, every switched-on offline building carries a small
   `Warning` ring floating 2.4 units above its center.
 - **Placement tooltip:** while a building is selected (and no modal is open), a tooltip
   follows the pointer 28 units below and to the right of it, clear of the ghost: the building's
   name in the accent color, its cost (short amounts marked), fields in range for an extractor,
-  "Online", or offline in `Warning`: "Offline (no hub in reach)" for a hub and "Offline: will not
-  work" for anything else, for the spot (`WouldBeOnline`), for each
+  "Online", or offline in `Warning`: for a hub "Joins the HQ: 3 of 4 hubs" (or "an Outpost") or
+  "No free hub slot in reach" (where placing is refused), for a Relay or Outpost "Offline (no
+  Relay in reach)", and "Offline: will not work" for anything else, for the spot
+  (`WouldBeOnline`), for each
   capacity type the building draws or supplies, that and the network's figure with it added when
   the spot is online ("Draws 2 Water: Water 4 / 2", "Supplies 16 Water: Water 2 / 20", colored by the
   state that would give), for a building that stores Power "Stores 6000 Power, gives up to 50 at a

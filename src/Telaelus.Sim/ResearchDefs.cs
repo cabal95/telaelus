@@ -33,7 +33,12 @@ public enum ResearchProject
     BetterLogging2,
     BetterSmelting2,
     BetterDrilling1,
-    BetterDrilling2
+    BetterDrilling2,
+    Outposts,
+    MediumHubs,
+    LargeHubs,
+    NetworkExpansion1,
+    NetworkExpansion2
 }
 
 /// <summary>Where a project stands for the player.</summary>
@@ -86,6 +91,12 @@ public sealed record ResearchDef(
     /// largest complete project's, never a sum.
     /// </summary>
     public (BuildingType Family, float Bonus)? Speeds { get; init; }
+
+    /// <summary>The building types completing it unlocks (the Outpost and the Relay), beyond what its tier allows.</summary>
+    public IReadOnlyList<BuildingType> UnlocksBuildings { get; init; } = Array.Empty<BuildingType>();
+
+    /// <summary>A network project's hub slots, added to every anchor's (see Simulation.SlotsOf); 0 for any other project.</summary>
+    public int HubSlots { get; init; }
 }
 
 public static class ResearchDefs
@@ -425,6 +436,65 @@ public static class ResearchDefs
             Array.Empty<ResearchProject>(),
             0,
             9),
+        [ResearchProject.Outposts] = new ResearchDef(
+            "Outposts",
+            "Unlocks the Outpost, a remote base for hubs where trucks unload, and the Relay, which links it home.",
+            1200f,
+            new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 60f),
+                new(ResourceType.Copper, 40f),
+                new(ResourceType.Glass, 40f)
+            },
+            Array.Empty<ResearchProject>(),
+            0,
+            10)
+        {
+            Tier = 2,
+            UnlocksBuildings = new[]
+            {
+                BuildingType.Outpost,
+                BuildingType.Relay
+            }
+        },
+        [ResearchProject.MediumHubs] = LevelProject("Medium Hubs", BuildingType.SmallHub, 2, 1500f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Concrete, 20f),
+                new(ResourceType.ElectricMotor, 10f)
+            },
+            Array.Empty<ResearchProject>(),
+            0,
+            10),
+        [ResearchProject.LargeHubs] = LevelProject("Large Hubs", BuildingType.SmallHub, 3, 2400f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Circuit, 30f),
+                new(ResourceType.ElectricMotor, 20f)
+            },
+            new[]
+            {
+                ResearchProject.MediumHubs
+            },
+            0,
+            10),
+        [ResearchProject.NetworkExpansion1] = NetworkProject("Network Expansion I", 3, 1500f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Concrete, 30f),
+                new(ResourceType.ElectricMotor, 10f)
+            },
+            Array.Empty<ResearchProject>()),
+        [ResearchProject.NetworkExpansion2] = NetworkProject("Network Expansion II", 4, 2400f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Circuit, 30f),
+                new(ResourceType.Concrete, 20f)
+            },
+            new[]
+            {
+                ResearchProject.NetworkExpansion1
+            }),
         [ResearchProject.BetterDrilling2] = SpeedProject("Better Drilling II", BuildingType.OilWell, "Oil Wells", 0.5f, 3, 1500f, new ResourceAmount[]
             {
                 new(ResourceType.Steel, 60f),
@@ -467,9 +537,39 @@ public static class ResearchDefs
         };
     }
 
+    /// <summary>The hub slots a network project adds to every anchor.</summary>
+    public const int SlotsPerExpansion = 2;
+
+    // A project that adds hub slots to every anchor; the network row of its tier.
+    private static ResearchDef NetworkProject(string name, int tier, float work, IReadOnlyList<ResourceAmount> fee, IReadOnlyList<ResearchProject> needs)
+    {
+        string description = $"The HQ and every Outpost hold {SlotsPerExpansion} more hubs.";
+        return new ResearchDef(name, description, work, fee, needs, 0, 11)
+        {
+            Tier = tier,
+            HubSlots = SlotsPerExpansion
+        };
+    }
+
     public static ResearchDef For(ResearchProject project)
     {
         return Table[project];
+    }
+
+    /// <summary>The project that unlocks a building type itself (the Outpost and the Relay), or null for one its tier alone unlocks.</summary>
+    public static ResearchProject? UnlockingBuilding(BuildingType type)
+    {
+        foreach (ResearchProject project in All)
+        {
+            foreach (BuildingType unlocked in Table[project].UnlocksBuildings)
+            {
+                if (unlocked == type)
+                {
+                    return project;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>The project that unlocks a type's level, or null (level 1, or a type without levels).</summary>

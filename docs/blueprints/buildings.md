@@ -10,23 +10,26 @@ ship from a Shipyard, which closes the on-planet loop.
 
 ### Building types and definitions
 
-- `BuildingType` has forty values: the leveled families **Mine**, **Lumber Camp**, **Smelter**,
-  **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each, Levels
-  below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
-  **Stockyard**, **Tank Farm**, **Warehouse**, and **Vault**, the hubs **Small Hub** and
-  **Relay**, the generators **Water Wheel** and **Burner Generator**, the **Glassworks**, the
-  **Depot**, the renewables **Forester**, **Quarry**, and **Rock Crusher**, the powered refining
-  **Electrolyzer**, **Fuel Plant**, and **Chemical Plant**, the parts buildings **Fabricator**,
-  **Electronics Works**, **Assembly Plant**, and **Shipyard**, the later tiers' **Sawmill**,
-  **Concrete Mixer**, **Brine Well**, **Semiconductor Fab**, and **Enrichment Plant**, the power
-  buildings **Solar Array**, **Battery Bank**, and **Fission Reactor**, and the **Research Lab**.
+- `BuildingType` has forty-one values: the leveled families **Mine**, **Lumber Camp**,
+  **Smelter**, **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each,
+  Levels below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
+  **Stockyard**, **Tank Farm**, **Warehouse**, and **Vault**, the network buildings **Small Hub**
+  (three levels), **Relay**, and **Outpost**, the generators **Water Wheel** and **Burner
+  Generator**, the **Glassworks**, the **Depot**, the renewables **Forester**, **Quarry**, and
+  **Rock Crusher**, the powered refining **Electrolyzer**, **Fuel Plant**, and **Chemical Plant**,
+  the parts buildings **Fabricator**, **Electronics Works**, **Assembly Plant**, and **Shipyard**,
+  the later tiers' **Sawmill**, **Concrete Mixer**, **Brine Well**, **Semiconductor Fab**, and
+  **Enrichment Plant**, the power buildings **Solar Array**, **Battery Bank**, and **Fission
+  Reactor**, and the **Research Lab**.
 - Each type has a `BuildingDef` (in `BuildingDefs`): a display name, a footprint in fine cells
   (width along X, depth along Z when facing North), a cost, a speed, and for an extractor, the
   deposit types it works (`Works`; a building is an extractor when the list is not empty) and its
   work radius. It also has its `StorageRole` (None, Hq, Silo, ClassStore with the class it
   `StoresClass`, or Warehouse), the `CargoPool` it adds, whether it is `Permanent` (cannot be
   switched off or destroyed), whether it is `Buildable` (placed by the player; the world places
-  the HQ), a hub's `CoverageRadius` and `LinkRadius` (`IsHub` when either is set), and the sizes of
+  the HQ), its `Network` role (None, Anchor, Hub, or Relay; `IsHub` for any but None, with `IsAnchor`,
+  `IsRelay`, and `TakesSlot` for a hub) with its `CoverageRadius`, a Relay's `LinkRadius`, an
+  anchor's `HubReach`, `HubSlots`, and `PadOffset`, and the sizes of
   a collector's output buffer (`OutputBuffer`, units; processors have none). It
   has a `Tier` (1 to 4, see Tiers below), the capacity it `Draws` and `Supplies`
   (maps from `CapacityType` to amount; `Draw(type)` and `Supply(type)` read 0 for a type not
@@ -107,14 +110,16 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Oil Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood |  |  |  | works Crude Oil (radius 4, speed 1) |
 | Oil Rig | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 30 Steel | 10 Power |  |  | works Crude Oil (radius 4, speed 1.75) |
 | Deep Well | 3 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 4, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
-| HQ | 1 | 10 x 16 | placed by the world |  |  |  | network: covers 57, links 66 units<br>raises storage limits |
+| HQ | 1 | 10 x 16 | placed by the world |  |  |  | network anchor: covers 80, 4 hub slots within 100 units<br>raises storage limits |
 | Silo | 1 | 6 x 6 | 30 Wood |  |  |  | raises storage limits |
 | Stockyard | 1 | 6 x 6 | 40 Wood, 20 Iron |  |  |  | raises storage limits |
 | Tank Farm | 2 | 6 x 6 | 30 Iron, 20 Stone |  |  |  | raises storage limits |
 | Warehouse | 1 | 6 x 6 | 40 Wood, 30 Stone |  |  |  | raises storage limits |
 | Vault | 2 | 6 x 6 | 40 Steel, 40 Stone |  |  |  | raises storage limits |
-| Small Hub | 1 | 4 x 4 | 10 Wood, 5 Stone |  |  |  | network: covers 16.5, links 33 units |
-| Relay | 1 | 4 x 4 | 5 Wood, 10 Stone, 5 Iron |  |  |  | network: covers 4.5, links 135 units |
+| Small Hub | 1 | 4 x 4 | 60 Stone, 40 Lumber |  |  |  | network hub: covers 32 |
+| Medium Hub | 3 | 4 x 4 | 100 Stone, 65 Lumber, 10 Steel |  |  |  | network hub: covers 44 |
+| Large Hub | 4 | 4 x 4 | 150 Stone, 95 Lumber, 30 Steel, 10 Copper |  |  |  | network hub: covers 56 |
+| Relay | 2 | 4 x 4 | 5 Wood, 10 Stone, 5 Iron |  |  |  | network relay: covers 4.5, links 180 units |
 | Water Wheel | 1 | 6 x 6 | 40 Wood, 20 Stone |  | 5 Power |  |  |
 | Burner Generator | 1 | 6 x 6 | 60 Stone, 40 Iron |  | 35 Power | fuel: Coal, Charcoal, Wood |  |
 | Water Pump | 1 | 6 x 6 | 20 Wood, 10 Stone |  | 4 Water |  |  |
@@ -125,7 +130,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Sand Dredge | 3 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 15 Power |  |  | 1 Sand every 8 s, on Sand ground |
 | Glassworks | 1 | 8 x 8 | 40 Stone, 20 Wood |  |  | fuel: Coal, Charcoal, Wood | 2 Sand → 1 Glass (12 s) |
 | Depot | 1 | 6 x 6 | 40 Wood, 20 Stone |  |  |  | 4 truck bays |
-| Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 2 Power, 5 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
+| Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 5 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
 | Quarry | 2 | 6 x 6 | 40 Iron, 30 Wood | 10 Power |  |  | 1 Stone every 6 s (or Limestone beside a Highlands mountain), beside a mountain |
 | Charcoal Kiln | 1 | 8 x 8 | 30 Stone, 10 Wood |  |  |  | 3 Wood → 1 Charcoal (15 s) |
 | Cement Kiln | 1 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber |  |  | fuel: Coal, Charcoal, Wood | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s) |
@@ -147,6 +152,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Battery Bank | 3 | 6 x 6 | 20 Battery, 20 Steel, 10 Concrete |  | stores 6000 Power |  |  |
 | Fission Reactor | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 8 Water | 400 Power | fuel: Fuel Rod |  |
 | Research Lab | 1 | 8 x 8 | 40 Stone, 30 Wood, 30 Iron | 10 Power |  |  | research |
+| Outpost | 2 | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass |  |  |  | network anchor: covers 40, 3 hub slots within 80 units |
 
 ### Placement state: anchor and facing
 
@@ -187,9 +193,11 @@ Recipes marked "(capacity only)" use only the Water they draw.
   HQ) and its tier is at or below the unlocked tier (`UnlockedTier`, research.md): tier 1 from the
   start, and each higher tier once its unlock research is complete. A level with an unlocking
   research project also needs that project complete, even a level 1 (the Sand Collector's, by
-  Sand Collection); a level with none is open only at level 1 (Levels, below). Holding a
-  building's cost does not unlock it. A building of a locked tier that is already placed (from an
-  older save) keeps working and can be destroyed, but no more can be placed. `CanAfford` is whether the stockpile holds the
+  Sand Collection); a level with none is open only at level 1 (Levels, below). A building a
+  project unlocks (the Outpost and the Relay, by Outposts; `ResearchDefs.UnlockingBuilding`) needs
+  that project complete. Holding a building's cost does not unlock it. A building of a locked tier
+  that is already placed (from an older save) keeps working and can be destroyed, but no more can
+  be placed. `CanAfford` is whether the stockpile holds the
   whole cost now.
 - **Tiers**: buildings, items (resources.md), and research share four tiers, and a tier N building
   makes tier N items (the exception: the Brine Well's Lithium is raw; a level is judged by the
@@ -199,13 +207,13 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
   | Tier | Name | Buildings (and levels) |
   |---|---|---|
-  | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Pit, Depot, Silo, Stockyard, Warehouse, Small Hub, Relay, Research Lab (and the HQ, roads, and bridges) |
-  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Rock Crusher, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well |
-  | 3 | Components | Gateways: Fabricator, Electronics Works. Then Deep Mine, Deep Well, Advanced Lumber Mill, Advanced Pumping Station, Sand Dredge, Tile Kiln (each a level 3), Semiconductor Fab, Solar Array, Battery Bank |
-  | 4 | Assembly | Gateway: Assembly Plant. Then Enrichment Plant, Fission Reactor, Shipyard |
-- **Levels**: seven families are one building type with three **levels** each, every level its
+  | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Pit, Depot, Silo, Stockyard, Warehouse, Small Hub, Research Lab (and the HQ, roads, and bridges) |
+  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Rock Crusher, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well, and by the Outposts project the Outpost and Relay |
+  | 3 | Components | Gateways: Fabricator, Electronics Works. Then Deep Mine, Deep Well, Advanced Lumber Mill, Advanced Pumping Station, Sand Dredge, Tile Kiln (each a level 3), Medium Hub (Small Hub level 2), Semiconductor Fab, Solar Array, Battery Bank |
+  | 4 | Assembly | Gateway: Assembly Plant. Then Large Hub (Small Hub level 3), Enrichment Plant, Fission Reactor, Shipyard |
+- **Levels**: eight families are one building type with three **levels** each, every level its
   own definition (`BuildingDefs.For(type, level)`; `Levels(type)` is 3 for them and 1 for every
-  other type; `AllLevels()` lists each type and level). Every level of a family is 6 x 6 (8 x 8 for the Smelter and Kiln families), keeps
+  other type; `AllLevels()` lists each type and level). Every level of a family is 6 x 6 (8 x 8 for the Smelter and Kiln families, 4 x 4 for the Small Hub), keeps
   the family's placement rule (the Water Pump facing water, the Sand Collector on sand); an upgrade does not check placement again, and keeps
   the level below's recipes in order, adding its own after them (`Recipes.For(type, level)`), so a
   recipe index holds through an upgrade. A placed building has its `Level`, and its `Def` and
@@ -220,6 +228,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
   | Oil Well | Oil Well (2): radius 4, 100% | Oil Rig (2): 10 Power, +75% | Deep Well (3): 15 Power, +115%, deep (below) |
   | Smelter | Smelter (1): burns fuel; Iron, Copper | Steel Mill (2): 20 Power, no fuel; adds Steel | Electric Smelter (2): 60 Power; adds Aluminum, Silicon, Titanium |
   | Kiln | Charcoal Kiln (1): Charcoal | Cement Kiln (1): burns fuel; adds Cement | Tile Kiln (3): 30 Power, no fuel; adds Ceramic Tile |
+  | Small Hub | Small Hub (1): covers 32 | Medium Hub (3): covers 44 | Large Hub (4): covers 56 |
 
   Costs per level are in the At a glance table. Each level's cost includes everything the level
   below costs (a test holds this), so building a level directly costs the same as building level
@@ -282,28 +291,54 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
 ### Hubs and the HQ network
 
-- **Hubs** connect buildings to the HQ. Radii are in world units (one fine cell), from the hub's
-  footprint center:
+- The network is built of **anchors** (the HQ and Outposts), **hubs** (the Small Hub family), and
+  **Relays**; together they are the network buildings. Radii are in world units (one fine cell),
+  from the building's footprint center:
 
-  | Hub | Footprint | Cost | Coverage radius | Link radius |
-  |---|---|---|---|---|
-  | HQ | 10 x 16 | placed by the world | 57 | 66 |
-  | Small Hub | 4 x 4 | 10 Wood, 5 Stone | 16.5 | 33 |
-  | Relay | 4 x 4 | 5 Wood, 10 Stone, 5 Iron | 4.5 | 135 |
+  | | Footprint | Cost | Coverage | Hub reach | Hub slots | Link |
+  |---|---|---|---|---|---|---|
+  | HQ | 10 x 16 | placed by the world | 80 | 100 | 4 | |
+  | Outpost | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass | 40 | 80 | 3 | |
+  | Small Hub | 4 x 4 | 60 Stone, 40 Lumber | 32 | | | |
+  | Medium Hub (level 2) | 4 x 4 | 100 Stone, 65 Lumber, 10 Steel | 44 | | | |
+  | Large Hub (level 3) | 4 x 4 | 150 Stone, 95 Lumber, 30 Steel, 10 Copper | 56 | | | |
+  | Relay | 4 x 4 | 5 Wood, 10 Stone, 5 Iron | 4.5 | | | 180 |
 
-  A Small Hub's link radius is twice its coverage, so two Small Hubs at full link range have
-  coverage that meets between them.
+  A hub level's cost is its total; upgrading pays the difference (Levels). The Outpost and the
+  Relay are tier 2, unlocked by the Outposts project; Medium and Large Hubs come from the Medium
+  Hubs and Large Hubs projects (research.md). With Small Hubs the HQ's home area reaches about
+  130 units from its center (100 + 32), and about 155 with Large Hubs.
 
-- Two switched-on hubs **link** when the distance between their centers is at most the larger of
-  their link radii. The hubs linked to the HQ, directly or through others, are online; a cluster
-  that does not reach the HQ is offline, not a second network.
-- A building is **online** (`Building.Online`) when it is an online hub or an online hub
-  **covers** it: the nearest point of its footprint (`DistanceToFootprint`) is within the hub's
-  coverage radius, the same measure as an extractor's work radius. Everything else is offline.
-  A switched-off hub neither links nor covers, so switching one off cuts its branch.
-- `RecomputeNetwork` runs when a building is added (placing, the world's HQ), removed, or switched
-  on or off: a flood fill over the hubs from the HQ, then a coverage pass. Nothing is computed per
-  tick. `LinkedHubs(hub)` lists the online hubs a hub links to, and `WouldBeOnline(type, anchor,
+- **Links.** Relays link to anchors and to other Relays when the distance between centers is at
+  most the larger link radius (anchors have none, so 180). Anchors never link to each other, and
+  Relays never link hubs: an Outpost reaches the HQ only through Relays, however close it stands.
+  The anchors and Relays joined to the HQ, directly or through others, are online
+  (`RelayLinks`); an Outpost whose chain does not reach the HQ is offline, with its hubs and all
+  they cover.
+- **Hub slots.** A hub links only to an anchor whose hub reach holds its center, and takes one of
+  that anchor's slots: its own `HubSlots` plus every completed network project's (`SlotsOf`;
+  Network Expansion I and II add 2 each). Hubs are taken in id order (the order they were placed),
+  each joining the nearest online anchor in reach with a free slot (`HubsOf(anchor)` lists them);
+  one that finds none is offline. A hub under construction holds its slot. Relays take no slot.
+  Placing a hub where no anchor in reach has a free slot is refused (`NoHubSlotFor`), and
+  `WouldJoin(type, anchor, facing)` names the anchor a hub placed there would join.
+- A building is **online** (`Building.Online`) when it is an online network building or an online
+  anchor or hub **covers** it: the nearest point of its footprint (`DistanceToFootprint`) is
+  within the coverage radius, the same measure as an extractor's work radius. Network buildings
+  come online only by linking or by their slot, never by coverage. Each building's `Anchor` is
+  the anchor it belongs to (a hub's own, or for a covered building the nearest anchor among those
+  covering it and the anchors of the hubs covering it); `LinkedFrom` and `RelayHops` record how a
+  Relay or Outpost reached the HQ. None of these is saved.
+- A hub whose upgrade builds keeps its old level's coverage (`CoverageOf`), so upgrading never
+  takes its area offline.
+- **Network buildings cannot be switched off**: `SetBuildingEnabled` refuses them, and one switched
+  off in an older save is switched back on when it loads. To take one out, the player destroys it;
+  an Outpost's hubs then move to another anchor in reach with room, or go offline.
+- `RecomputeNetwork` runs when a building is added, removed, finishes building, or switched on or
+  off, and when a network project completes: the flood fill over anchors and Relays from the HQ,
+  then hub slots, then coverage. Nothing is computed per tick. `NetworkLinks()` lists every link
+  (each hub to its anchor, each Relay or Outpost to what reached it), `LinkedHubs(building)` one
+  building's, `NetworkProblem(building)` why it is offline, and `WouldBeOnline(type, anchor,
   facing)` whether a building placed there would be online (for the placement ghost).
 - Storage buildings count toward limits only while online (resources.md).
 
@@ -397,7 +432,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
   six Mines 40 out on the empty map, whose HQ faces its pad away from them). Upgrades that raise the
   capacity are partly offset by the time each unit takes to load. `TruckBalanceTests` measures it.
 - **Room:** a truck's room for a resource is storage's room (`RoomFor`) less what every other
-  loaded truck is carrying of it to the HQ (`ToHq` or `Unloading`). A truck's load from a
+  loaded truck is carrying of it to a drop-off (`ToHq` or `Unloading`). A truck's load from a
   collector (`LoadFor`) is the resource giving the biggest load, in whole units up to its capacity
   and that room (the most-held on a tie), or none when storage can take none of what it holds.
 - **Each tick, after buildings** (`StepTrucks`), a truck steps through its trip
@@ -408,23 +443,31 @@ Recipes marked "(capacity only)" use only the Water they draw.
     whose load is at least `TruckDefs.DispatchAt` (10), or at least 1 when the
     buffer is full, that no truck targets (`TruckFor`) and that it has not found unreachable (or
     found so with nothing explored since, or less than `UnreachableRetrySeconds`, 5, ago), it
-    takes the one with the biggest load, nearest on a tie, and the first a path reaches. A
+    takes the one with the biggest load, nearest on a tie, and the first a path reaches. It
+    skips a collector of another anchor that has an online Depot of its own, so the HQ's Depot
+    hauls a new Outpost's collectors only until the Outpost has a Depot. A
     collector full of what storage cannot take is no job; it stays full until room appears.
   - **ToCollector:** it drives beside the collector; if the collector is destroyed, goes offline,
     or its buffer falls under 1 unit first, it drops the job and heads home (dispatching again on
     the way).
   - **Loading** (0.25 s for each unit of its load on arrival): then it takes its load as it
-    stands then and drives to the HQ's pad (**ToHq**, below). A collector that goes offline while it loads
+    stands then and drives to its drop-off's pad (**ToHq**, named for the HQ but used for any
+    drop-off; saves store the name). The drop-off (`Truck.DropOff`, saved) is its Depot's anchor
+    (`DropOffOf(depot)`: the anchor the Depot belongs to, the HQ or an Outpost), or the nearest
+    online anchor when the Depot has none. A collector that goes offline while it loads
     sends it home empty (the load is taken only at the end). With nothing left to take it heads home; with
-    no path to the HQ it takes nothing and counts the collector unreachable.
-  - **At the HQ's pad** (`HqPad`, 6.6 units in front of the HQ's center, its landing pad): a
+    no path to the drop-off it takes nothing and counts the collector unreachable. A truck whose
+    drop-off is destroyed or goes offline on the way turns to its Depot's drop-off, or the nearest
+    online anchor (`Redirect`), so a load is never lost; an older save's trucks deliver to the HQ.
+  - **At the pad** (each anchor has one, `PadOf(anchor)`, `PadOffset` in front of its center:
+    6.6 for the HQ, 2.6 for an Outpost; `HqPad`, `PadHolder`, and `PadQueue` are the HQ's): a
     truck drives to the pad's front (2 units further out, just outside the HQ) and joins the line
     there (**WaitingForPad**, its place in line kept in its `Timer`). One truck holds the pad at a
-    time (`PadHolder`: backing on, unloading on it, or pulling off). The next in line, when the pad
+    time per pad (`PadHolderOf`: backing on, unloading on it, or pulling off). The next in line, when the pad
     is free, drives up to the front, turns its tail to the entrance, and backs on at half speed
     (**BackingOnPad**); it unloads on the pad with its bed to the hall, then drives off nose first
     to the front (**LeavingPad**) and heads home. The others wait in a line out from the front,
-    1.8 units apart, facing the HQ, moving up as it shortens (`PadQueue`). The pad moves are
+    1.8 units apart, facing the anchor, moving up as it shortens (`PadQueueOf`). The pad moves are
     straight runs over the HQ's forecourt, so paths never enter the HQ. With no path to the pad's
     front (a building on it), a truck unloads beside the HQ as before.
   - **Unloading** (0.25 s a unit): it puts the whole load into the stockpile, even past the limit
@@ -622,7 +665,7 @@ And seven buildings, all processors:
 
 | Building | Footprint | Cost | Tier, draws | Placement | Does |
 |---|---|---|---|---|---|
-| Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 2 Power, 5 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
+| Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 5 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
 | Quarry | 6 x 6 | 40 Iron, 30 Wood | 2; 10 Power | BesideMountain | 1 Stone (or Limestone) every 6 s; buffer 40 |
 | Charcoal Kiln (Kiln level 1) | 8 x 8 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
 | Rock Crusher | 6 x 6 | 30 Iron, 10 Steel, 20 Stone | 2; 15 Power | Standard | A processor: 1 Sand from 2 Stone every 10 s |
@@ -773,8 +816,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Tank Farm | Raises the Crude Oil, Kerosene, and other Fluid storage limits. |
   | Warehouse | Adds Cargo space for Iron, Steel, parts, and other goods. |
   | Vault | Raises the Rare Earths, Uranium Ore, and other Secure storage limits. |
-  | Small Hub | Extends the HQ's network to buildings nearby. |
-  | Relay | Links far-off hubs back to the HQ's network over a long distance. |
+  | Small Hub | Extends the HQ's or an Outpost's network to buildings nearby. |
+  | Relay | Links Outposts back to the HQ over a long distance. |
+  | Outpost | A remote base for hubs, linked home by Relays; trucks unload at its pad. |
   | Water Wheel | Makes Power with no fuel; build it across a straight river. |
   | Burner Generator | Makes lots of Power by burning Coal, Charcoal, or Wood. |
   | Water Pump | Supplies a little Water; build it facing water. |
@@ -786,7 +830,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Sand Dredge (Sand Collector level 3) | Gathers Sand twice as fast as a Collector; needs Power. |
   | Glassworks | Makes Glass from Sand; burns fuel. |
   | Depot | Its trucks haul resources from collectors back to the HQ. |
-  | Forester | Plants a Wood field that regrows on open grass; needs Power, Water. |
+  | Forester | Plants a Wood field that regrows on open grass; needs Water. |
   | Quarry | Cuts Stone (or Limestone) beside a mountain; needs Power. |
   | Charcoal Kiln | Turns Wood into Charcoal for fuel and steelmaking. |
   | Cement Kiln (Kiln level 2) | Adds Cement from Limestone; burns fuel. |
@@ -870,8 +914,10 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   ladder at the front, green), Stockyard (a fenced yard of stone, ore, and log heaps, open at the
   front, purple rails), Tank Farm (three banded tanks joined by pipes, a valve box at the front,
   cyan), Warehouse (a gabled shed with a roller door at the front and crates beside it, pink roof),
-  Vault (a squat armored bunker with a round door at the front and gold hazard bands), Small Hub (a
-  short mast on a square base with a glowing hub-green ring), Relay (a tall lattice tower with a dish
+  Vault (a squat armored bunker with a round door at the front and gold hazard bands), Outpost (a smaller cousin of the HQ: a gabled hall with
+  the teal band, a round landing pad at the front, crates, and a short comms tower with a dish),
+  Small Hub (a short mast on a square base with a glowing hub-green ring; the Medium and Large Hub
+  levels are taller, with two and three rings on a wider base), Relay (a tall lattice tower with a dish
   and the same glowing ring), Water Wheel (a paddle wheel on an axle between two stone piers on the
   banks, a generator housing on one, blue), Burner Generator (a banded boiler with a chimney, a
   coal hopper at the front, and a yellow junction box, orange-red), Lumber Mill (a saw hall with a

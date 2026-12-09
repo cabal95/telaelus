@@ -191,6 +191,10 @@ public sealed partial class Simulation
         _researched.Add(project);
         ResearchedChanged();
         SettleBuffers();
+        if (ResearchDefs.For(project).HubSlots > 0)
+        {
+            RecomputeNetwork();
+        }
     }
 
     private void ResetResearch()

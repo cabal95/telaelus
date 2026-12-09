@@ -207,7 +207,8 @@ public sealed partial class PlannerBot
     /// Whether a new draw fits a type with headroom: the nominal supply of the switched-on, online
     /// providers, less what the switched-on, online consumers draw and the new draw, keeps the
     /// headroom fraction of the supply free. A building under construction that will be online
-    /// counts as it will be once built.
+    /// counts as it will be once built, and a provider the bot rested or switched off to save its
+    /// fuel counts as on (a shortfall wakes it; saving ends when the fuel is back).
     /// </summary>
     private bool CapacityFits(CapacityType type, float draw)
     {
@@ -219,13 +220,24 @@ public sealed partial class PlannerBot
         float demand = 0f;
         foreach (Building building in Sim.Buildings)
         {
-            if (building.Enabled && (building.Online || (!building.Built && Sim.WouldBeOnline(building.Type, building.AnchorX, building.AnchorZ, building.Facing))))
+            bool on = building.Enabled || _rested.Any(r => r.Id == building.Id) || _saving.Contains(building.Id);
+            if (on && (building.Online || (!building.Built && Sim.WouldBeOnline(building.Type, building.AnchorX, building.AnchorZ, building.Facing))))
             {
                 supply += building.Def.Supply(type);
                 demand += building.Def.Draw(type);
             }
         }
         return supply > 0f && supply - demand - draw >= Settings.HeadroomFraction * supply - 0.001f;
+    }
+
+    /// <summary>A built burner supplying a type that is out of fuel or switched off to save it, or null.</summary>
+    private Building? StarvedBurner(CapacityType type)
+    {
+        return Sim.Buildings
+            .Where(b => b.Built && b.Def.BurnsFuel && b.Def.Supply(type) > 0f)
+            .Where(b => _saving.Contains(b.Id) || (b.Enabled && Sim.BuildingStatusOf(b).IdleReason == "Waiting for fuel"))
+            .OrderBy(b => b.Id)
+            .FirstOrDefault();
     }
 
     private const double RiverCheckSeconds = 60;
@@ -260,6 +272,11 @@ public sealed partial class PlannerBot
         if (key is null && type == CapacityType.Power && RiverSpotKnown())
         {
             provider = new BuildingKey(BuildingType.WaterWheel, 1);
+        }
+        else if (provider.Def.BurnsFuel && StarvedBurner(type) is not null)
+        {
+            // Another burner would starve beside it: fuel, not fires, is what is short.
+            return;
         }
         if (Build(provider, null, $"supplies {type}") == BuildResult.Placed)
         {

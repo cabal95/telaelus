@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Telaelus.Sim;
 
 /// <summary>
 /// Depot trucks. Each tick, after buildings work, every truck steps through its trip: an idle
-/// truck of a switched-on, online Depot takes the collector with the biggest load storage can take
-/// (at least <see cref="TruckDefs.DispatchAt"/>, or a full buffer's) that no other truck is heading
-/// to and that it can reach, nearest first on a tie; it drives beside it, loads that resource (up
-/// to <see cref="TruckDefs.Capacity"/>, and only what storage has room for once the other trucks'
-/// loads on the way are counted), drives beside the HQ, unloads all of it, and is idle again.
+/// truck of a switched-on, online Depot takes, among the collectors of its Depot's anchor and of
+/// any anchor without an online Depot, the one with the biggest load storage can take (at least
+/// <see cref="TruckDefs.DispatchAt"/>, or a full buffer's) that no other truck is heading to and
+/// that it can reach, nearest first on a tie; it drives beside it, loads that resource
+/// (up to <see cref="TruckDefs.Capacity"/>, and only what storage has room for once the other
+/// trucks' loads on the way are counted), drives to its drop-off's pad (its Depot's anchor, the HQ
+/// or an Outpost), unloads all of it into the network's storage, and is idle again.
 /// Loading and unloading take <see cref="TruckDefs.LoadSecondsPerUnit"/> a unit. With nothing to do
 /// it drives home and parks. A collector is any extractor, online or offline.
 /// </summary>
@@ -220,7 +223,46 @@ public sealed partial class Simulation
             {
                 DropJob(truck);
             }
+            if (ReferenceEquals(truck.DropOff, building))
+            {
+                // Its drop-off is gone: it turns to another on its next step (see Redirect).
+                truck.DropOff = null;
+            }
         }
+    }
+
+    /// <summary>Where a Depot's trucks unload: the anchor it belongs to (the HQ or an Outpost), or null while it is offline.</summary>
+    public static Building? DropOffOf(Building depot)
+    {
+        return depot.Online && depot.Anchor is { Online: true } anchor ? anchor : null;
+    }
+
+    /// <summary>A Depot's drop-off, or the nearest online anchor to a point when it has none (so a load always has somewhere to go).</summary>
+    private Building? DropOffFor(Building depot, Vector3 from)
+    {
+        return DropOffOf(depot) ?? OnlineAnchors.MinBy(a => a.Position.DistanceTo(from));
+    }
+
+    /// <summary>
+    /// Turns a loaded truck whose drop-off is gone or offline to its Depot's drop-off (or the nearest
+    /// online anchor), driving there afresh; it jumps to the new pad's front when no path reaches it.
+    /// </summary>
+    private void Redirect(Truck truck)
+    {
+        truck.DropOff = DropOffFor(truck.Depot, truck.Position);
+        if (truck.DropOff is not Building anchor)
+        {
+            return;
+        }
+        truck.State = TruckState.ToHq;
+        if (PathToDropOff(truck, anchor) is List<Vector3> path)
+        {
+            SetPath(truck, path);
+            return;
+        }
+        truck.Position = PadFront(anchor);
+        SetPath(truck, new List<Vector3>());
+        ArriveAtDropOff(truck);
     }
 
     private Building? Hq => _buildings.Find(b => b.Def.Storage == StorageRole.Hq);
@@ -256,6 +298,10 @@ public sealed partial class Simulation
 
     private void StepTruck(Truck truck, float dt)
     {
+        if ((truck.State is TruckState.ToHq or TruckState.WaitingForPad or TruckState.BackingOnPad) && truck.DropOff is not { Online: true })
+        {
+            Redirect(truck);
+        }
         switch (truck.State)
         {
             case TruckState.Parked:
@@ -299,7 +345,7 @@ public sealed partial class Simulation
             case TruckState.ToHq:
                 if (Drive(truck, dt))
                 {
-                    ArriveAtHq(truck);
+                    ArriveAtDropOff(truck);
                 }
                 break;
             case TruckState.WaitingForPad:
@@ -330,9 +376,23 @@ public sealed partial class Simulation
         var candidates = new List<(Building Building, float Load)>();
         // Nothing changes while it looks, so each resource's room is worked out once, not per collector.
         var rooms = new Dictionary<ResourceType, float>();
+        Building? home = DropOffOf(truck.Depot);
+        // A collector is left to the trucks of its own anchor's Depots while that anchor has one online.
+        var served = new HashSet<Building>();
+        foreach (Building depot in _buildings)
+        {
+            if (depot.Def.TruckSlots > 0 && DropOffOf(depot) is Building anchor)
+            {
+                served.Add(anchor);
+            }
+        }
         foreach (Building building in _buildings)
         {
             if (!building.Def.IsCollector || !building.Online || TruckFor(building) is not null || RecentlyUnreachable(building, truck))
+            {
+                continue;
+            }
+            if (building.Anchor is Building owner && !ReferenceEquals(owner, home) && served.Contains(owner))
             {
                 continue;
             }
@@ -429,12 +489,13 @@ public sealed partial class Simulation
         Building? target = truck.Target;
         truck.Target = null;
         (ResourceType? type, float take) = target is null ? (null, 0f) : LoadFor(target, truck);
-        if (target is null || type is not ResourceType cargo || take < 1f || Hq is not Building hq)
+        if (target is null || type is not ResourceType cargo || take < 1f || DropOffFor(truck.Depot, truck.Position) is not Building dropOff)
         {
             GoHome(truck);
             return;
         }
-        if (PathToHq(truck, hq) is not List<Vector3> path)
+        truck.DropOff = dropOff;
+        if (PathToDropOff(truck, dropOff) is not List<Vector3> path)
         {
             // Nothing it loads here could reach storage.
             MarkUnreachable(target, truck);
@@ -518,7 +579,7 @@ public sealed partial class Simulation
         List<Vector3>? path = truck.State switch
         {
             TruckState.ToCollector when truck.Target is Building target => FindPathBeside(truck.Position, target, truck.Depot),
-            TruckState.ToHq when Hq is Building hq => PathToHq(truck, hq),
+            TruckState.ToHq when truck.DropOff is Building anchor => PathToDropOff(truck, anchor),
             TruckState.ToDepot => FindPathTo(truck.Position, bayX, bayZ, truck.Depot),
             _ => null
         };
@@ -534,12 +595,12 @@ public sealed partial class Simulation
             }
             DropJob(truck);
         }
-        else if (truck.State == TruckState.ToHq && Hq is Building hq)
+        else if (truck.State == TruckState.ToHq && truck.DropOff is Building dropOff)
         {
-            // Walled in (or built over) with a load: it jumps to the HQ's pad rather than wait for ever.
-            truck.Position = PadFront(hq);
+            // Walled in (or built over) with a load: it jumps to its drop-off's pad rather than wait for ever.
+            truck.Position = PadFront(dropOff);
             SetPath(truck, new List<Vector3>());
-            ArriveAtHq(truck);
+            ArriveAtDropOff(truck);
         }
         else if (truck.State == TruckState.ToDepot)
         {

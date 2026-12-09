@@ -65,16 +65,16 @@ public class StorageTests
     public void Limits_SumTheHqAndEveryOnlineStorageBuilding()
     {
         Simulation sim = EmptyMap();
-        sim.Debug.PlaceBuilding(BuildingType.Stockyard, 20, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Stockyard, 26, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 32, 44, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Vault, 20, 50, Facing.North);
-        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 26, 50, Facing.North);
+        // In the map's south-west corner, past the HQ's coverage.
+        sim.Debug.PlaceBuilding(BuildingType.Stockyard, 20, 84, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Stockyard, 26, 84, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.TankFarm, 32, 84, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Vault, 20, 90, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Warehouse, 26, 90, Facing.North);
         Assert.Equal(100f, sim.StorageLimit(ResourceType.Wood));
 
-        // A Small Hub beside them covers all five once it is linked back to the HQ.
-        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 32, 50, Facing.North);
-        SimTestHelpers.Connect(sim, 34f, 52f);
+        // A Small Hub beside them, inside the HQ's hub reach, covers all five.
+        sim.Debug.PlaceBuilding(BuildingType.SmallHub, 32, 90, Facing.North);
 
         Assert.Equal(500f, sim.StorageLimit(ResourceType.Wood));
         Assert.Equal(160f, sim.StorageLimit(ResourceType.Bauxite));

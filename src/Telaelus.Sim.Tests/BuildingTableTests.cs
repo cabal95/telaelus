@@ -89,7 +89,12 @@ public class BuildingTableTests
         }
         if (d.IsHub)
         {
-            makes.Add($"network: covers {Num(d.CoverageRadius)}, links {Num(d.LinkRadius)} units");
+            makes.Add(d.Network switch
+            {
+                NetworkRole.Anchor => $"network anchor: covers {Num(d.CoverageRadius)}, {d.HubSlots} hub slots within {Num(d.HubReach)} units",
+                NetworkRole.Relay => $"network relay: covers {Num(d.CoverageRadius)}, links {Num(d.LinkRadius)} units",
+                _ => $"network hub: covers {Num(d.CoverageRadius)}"
+            });
         }
         if (d.TruckSlots > 0)
         {

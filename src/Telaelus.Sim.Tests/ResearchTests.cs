@@ -151,8 +151,8 @@ public class ResearchTests
         // An online Mine on Iron Ore beside the HQ, an offline one far away, and an online Drill Rig on Bauxite.
         sim.Debug.PlaceField(ResourceType.IronOre, 12, 4, 200f);
         Building near = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
-        sim.Debug.PlaceField(ResourceType.IronOre, 3, 3, 200f);
-        Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 12, 6, Facing.North);
+        sim.Debug.PlaceField(ResourceType.IronOre, 2, 21, 200f);
+        Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 13, 85, Facing.North);
         far.Output[ResourceType.IronOre] = 8f;
         sim.Debug.PlaceField(ResourceType.Bauxite, 11, 2, 200f);
         Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 38, 6, Facing.North, 2);

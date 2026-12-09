@@ -68,8 +68,8 @@ public class PowerTests
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 20, 40, Facing.North, 2);
-        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 26, 40, Facing.North);
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.FarX, SimTestHelpers.FarZ, Facing.North, 2);
+        Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, SimTestHelpers.FarX + 6, SimTestHelpers.FarZ, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(0f, sim.Capacity(CapacityType.Power).Supply);

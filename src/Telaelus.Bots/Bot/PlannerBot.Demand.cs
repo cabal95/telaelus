@@ -82,7 +82,13 @@ public sealed partial class PlannerBot
         PlaceExtractor(Makers.ExtractorFor(type), type, $"works {Names.Of(type)}");
     }
 
-    /// <summary>Places an extractor beside a field of the deposit (exploring when none is known).</summary>
+    /// <summary>
+    /// Places an extractor beside a field of the deposit (exploring when none is known). While no
+    /// extractor of it stands online (the network cannot reach the field yet, or what it costs is
+    /// still coming), the deposit is harvested by hand meanwhile. A deposit whose field the network
+    /// has not reached for <see cref="BotSettings.FallbackSearchMinutes"/> falls back as an unfound
+    /// one does (Coal to Charcoal), since what reaches it (an Outpost) may cost what it supplies.
+    /// </summary>
     private void PlaceExtractor(BuildingKey key, ResourceType type, string why)
     {
         if (FieldFor(type, unworked: true) is not ResourceField field)
@@ -90,8 +96,79 @@ public sealed partial class PlannerBot
             Explore(type);
             return;
         }
+        _reachingOut = false;
         BuildAt(key, ExtractorRequest(key, field), why);
+        bool beyond = _reachingOut && !ExtractorsOf(type).Any(b => b.Online);
+        if (!beyond)
+        {
+            _beyondSince.Remove(type);
+        }
+        else
+        {
+            if (!_beyondSince.TryGetValue(type, out double since))
+            {
+                since = _context.Time;
+                _beyondSince[type] = since;
+            }
+            if (type == ResourceType.Wood)
+            {
+                GrowWood();
+            }
+            if (_context.Time - since >= Settings.FallbackSearchMinutes * 60)
+            {
+                // Only to an option the network reaches now, so two fuels both beyond it never trade places.
+                _sourceInReach = true;
+                bool fellBack = TryFallback(type, $"{Names.Of(type)} beyond the network after {Settings.FallbackSearchMinutes:0} minutes");
+                _sourceInReach = false;
+                if (fellBack)
+                {
+                    return;
+                }
+            }
+        }
+        if (ResourceDefs.For(type).HandHarvestable && !ExtractorsOf(type).Any(b => b.Built && b.Online))
+        {
+            Claim(new HarvestTask(field, FarHarvestPriority));
+        }
     }
+
+    /// <summary>
+    /// With every forest beyond the network (those at home cut out), a Forester in reach grows a
+    /// plot a Lumber Camp can work, one at a time: another only once each standing Forester's plot
+    /// has an extractor beside it.
+    /// </summary>
+    private void GrowWood()
+    {
+        var key = new BuildingKey(BuildingType.Forester, 1);
+        if (Sim.UnlockedTier < key.Def.Tier || !Sim.IsUnlocked(key.Type, key.Level))
+        {
+            return;
+        }
+        if (Sim.Buildings.Any(b => b.Type == BuildingType.Forester && (!b.Built || !WorkedBeside(b))))
+        {
+            return;
+        }
+        Build(key, null, "grows Wood in reach");
+    }
+
+    /// <summary>Whether an extractor of a Forester's Wood stands close enough to cut its plot.</summary>
+    private bool WorkedBeside(Building forester)
+    {
+        return Sim.Buildings.Any(b => b.Def.IsExtractor && b.Def.Works.Contains(ResourceType.Wood)
+            && b.Position.DistanceTo(forester.Position) <= b.Def.WorkRadius + ForesterReach);
+    }
+
+    /// <summary>From a Forester's center to the far side of its plot (the map cell its footprint wraps).</summary>
+    private const float ForesterReach = 4f;
+
+    /// <summary>Whether a fallback's options must have a field the network reaches now (see <see cref="CanSource"/>).</summary>
+    private bool _sourceInReach;
+
+    /// <summary>Whether the last extractor search found only spots the network does not reach.</summary>
+    private bool _reachingOut;
+
+    /// <summary>When each deposit's nearest field was first found beyond the network's reach, while it still is.</summary>
+    private readonly Dictionary<ResourceType, double> _beyondSince = new();
 
     private void DemandMade(ResourceType type, float shortBy)
     {
@@ -350,6 +427,7 @@ public sealed partial class PlannerBot
         }
         if (_task is not null && _task.Priority >= ExplorePriority)
         {
+            _exploreWanted = type;
             return;
         }
         if (_explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
@@ -360,6 +438,28 @@ public sealed partial class PlannerBot
         SetBlocker($"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
         TryFallback(type, $"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
     }
+
+    /// <summary>A deposit not yet found that exploring for was put off this think by a harvest.</summary>
+    private ResourceType? _exploreWanted;
+
+    /// <summary>
+    /// A player kept hand-harvesting while a deposit a step needs is still unfound takes turns,
+    /// <see cref="ShareSeconds"/> of each, so the search never stops for good (a Stone harvest that
+    /// crushers eat as fast as it comes would otherwise hold the player for hours).
+    /// </summary>
+    private void ShareWithExplore()
+    {
+        if (_exploreWanted is null || _task is not HarvestTask || (int)(_context.Time / ShareSeconds) % 2 == 0)
+        {
+            return;
+        }
+        if (_explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
+        {
+            _task = new ExploreTask(to);
+        }
+    }
+
+    private const double ShareSeconds = 300;
 
     private bool TryFallback(ResourceType type, string reason)
     {
@@ -386,7 +486,8 @@ public sealed partial class PlannerBot
     {
         if (Preferences.Extracts(type))
         {
-            return Sim.IsDiscovered(type) && FieldFor(type, unworked: false) is not null;
+            return Sim.IsDiscovered(type) && FieldFor(type, unworked: false) is not null
+                && (!_sourceInReach || Known.Fields(type).Any(f => f.Field.Workable && InNetworkReach(f.Field)));
         }
         Maker maker = Makers.MakerOf(type);
         for (int i = 0; i < maker.Recipe.Inputs.Count; i++)
@@ -551,6 +652,7 @@ public sealed partial class PlannerBot
                 _sandUntil[(x, z)] = double.PositiveInfinity;
             }
         }
+        _reachingOut |= offline is not null;
         if (offline is Spot target && ExtendNetwork(key.Def.Center(target.X, target.Z, target.Facing), Footprint(key.Def, target)))
         {
             return null;
@@ -640,80 +742,141 @@ public sealed partial class PlannerBot
 
     /// <summary>Sand cells whose search found no spot (for good) or that the network could not reach (for a while).</summary>
     private readonly Dictionary<(int X, int Z), double> _sandUntil = new();
-    private const int RouteLead = 6;
     private const int RelayRouteLead = 20;
     private const double RouteRetrySeconds = 30;
     private const int RouteBlock = 8;
-    private readonly Dictionary<(int X, int Z), (int Hubs, int Explored, double At, List<(int X, int Z)>? Path)> _routes = new();
+    private readonly Dictionary<(int X, int Z), (int Links, int Explored, double At, List<(int X, int Z)>? Path)> _routes = new();
+
+    private static readonly ResearchProject[] Expansions =
+    {
+        ResearchProject.NetworkExpansion1,
+        ResearchProject.NetworkExpansion2
+    };
 
     /// <summary>
-    /// Places a hub toward a target beyond the network: a Small Hub, or a Relay when no Small Hub
-    /// gets nearer (Mud or water wider than a Small Hub's link in the way); false when neither does.
+    /// Reaches the network out to a target beyond it, one step a think (true while a step is taken
+    /// or under way): a Small Hub that joins an anchor with a free slot and covers the target; when
+    /// every anchor in reach is full, the next Network Expansion; past them all, an Outpost beside
+    /// the target and Relays from the network out to it.
     /// </summary>
     private bool ExtendNetwork(Vector3 target, (int X, int Z, int Width, int Depth)? keepClear = null)
     {
-        if (Sim.Buildings.Any(b => b.Def.IsHub && !b.Built))
+        if (Sim.Buildings.Any(b => (b.Def.TakesSlot || b.Def.IsRelay) && !b.Built))
         {
-            // A hub under construction is reach on the way: wait for it rather than place another.
+            // A hub or Relay under construction is reach on the way: wait for it rather than place another.
             return true;
         }
-        List<Building> online = Sim.Buildings.Where(b => b.Online && b.Enabled && b.Def.IsHub).ToList();
-        if (online.Count == 0)
+        var key = new BuildingKey(BuildingType.SmallHub, 1);
+        float covers = key.Def.CoverageRadius - 1f;
+        List<Building> near = Sim.OnlineAnchors.Where(a => a.Position.DistanceTo(target) <= a.Def.HubReach + covers).ToList();
+        if (near.Any(a => Sim.HubsOf(a).Count < Sim.SlotsOf(a)))
         {
-            SetBlocker("no online hub to reach the network out from");
-            return false;
-        }
-        // Far out, Relays cover the distance (a link takes the larger radius, so a Relay links to a Small Hub as far
-        // as to another Relay); near the target, Small Hubs fill in.
-        // A Relay it cannot pay for waits, so then Small Hubs go first (they cost no Iron).
-        BuildingDef relay = new BuildingKey(BuildingType.Relay, 1).Def;
-        bool far = online.Min(b => b.Position.DistanceTo(target)) > relay.LinkRadius
-            && relay.Cost.All(cost => Stock(cost.Type) >= cost.Amount);
-        if (StepNetwork(target, target, online, far, keepClear))
-        {
-            return true;
-        }
-        // Straight on is blocked (water, lava, a dead end): step along a route of explored land instead.
-        if (RouteWaypoint(target, online, far ? RelayRouteLead : RouteLead) is Vector3 waypoint && StepNetwork(waypoint, target, online, far, keepClear))
-        {
-            return true;
-        }
-        SetBlocker("no spot for a hub toward a building beyond the network");
-        return false;
-    }
-
-    /// <summary>
-    /// One hub from the online hub nearest <paramref name="toward"/>, nearer it than every hub
-    /// standing, and clear of the footprint (and its ring) of the building it reaches out for.
-    /// </summary>
-    private bool StepNetwork(Vector3 toward, Vector3 target, List<Building> online, bool relayFirst, (int X, int Z, int Width, int Depth)? keepClear)
-    {
-        float reached = Sim.Buildings.Where(b => b.Def.IsHub).Min(b => b.Position.DistanceTo(toward));
-        Building from = online.MinBy(b => b.Position.DistanceTo(toward))!;
-        BuildingType[] order = relayFirst
-            ? new[] { BuildingType.Relay, BuildingType.SmallHub }
-            : new[] { BuildingType.SmallHub, BuildingType.Relay };
-        foreach (BuildingType type in order)
-        {
-            var key = new BuildingKey(type, 1);
-            BuildingDef hub = key.Def;
-            bool Nearer(Spot spot, Vector3 center)
+            bool Covers(Spot spot, Vector3 center)
             {
-                return center.DistanceTo(toward) < reached - 1f
-                    && !(keepClear is (int kx, int kz, int kw, int kd) && Overlaps(Footprint(hub, spot), (kx - 1, kz - 1, kw + 2, kd + 2)))
-                    && online.Any(b => b.Position.DistanceTo(center) <= Math.Max(b.Def.LinkRadius, hub.LinkRadius) - 0.5f);
+                return center.DistanceTo(target) <= covers && Clear(key.Def, spot, keepClear);
             }
-            // The search stays within link reach of that hub, toward the goal.
-            float reach = Math.Max(from.Def.LinkRadius, hub.LinkRadius) - 0.5f;
-            float apart = from.Position.DistanceTo(toward);
-            Vector3 center = apart <= reach ? toward : from.Position + (toward - from.Position) / apart * reach;
-            if (Placement.Find(Sim, _context.Random, type, center, reach, requireOnline: false, Nearer) is Spot spot)
+            if (Placement.Find(Sim, _context.Random, key.Type, target, covers, requireOnline: true, Covers) is Spot spot)
             {
                 BuildAt(key, new PlaceRequest(target, 0f, Fixed: spot), "reaches the network out");
                 return true;
             }
+            SetBlocker("no spot for a hub toward a building beyond the network");
+            return false;
+        }
+        List<ResearchProject> expansions = Expansions.Where(p => !Sim.IsResearched(p)).ToList();
+        if (near.Count > 0 && expansions.Count > 0)
+        {
+            DemandProject(expansions[0]);
+            return true;
+        }
+        return ReachByOutpost(target, keepClear);
+    }
+
+    /// <summary>
+    /// An Outpost beside a target past every anchor's reach (once Outposts is researched), then
+    /// Relays from the network out to it, one a think.
+    /// </summary>
+    private bool ReachByOutpost(Vector3 target, (int X, int Z, int Width, int Depth)? keepClear)
+    {
+        if (!Sim.IsResearched(ResearchProject.Outposts))
+        {
+            DemandProject(ResearchProject.Outposts);
+            return true;
+        }
+        var key = new BuildingKey(BuildingType.Outpost, 1);
+        float serves = key.Def.HubReach + new BuildingKey(BuildingType.SmallHub, 1).Def.CoverageRadius - 1f;
+        Building? outpost = Sim.Buildings
+            .Where(b => b.Type == BuildingType.Outpost && !b.Online && b.Position.DistanceTo(target) <= serves)
+            .MinBy(b => b.Position.DistanceTo(target));
+        if (outpost is null)
+        {
+            // Near enough that its own coverage takes the target.
+            float covers = key.Def.CoverageRadius - 4f;
+            bool Beside(Spot spot, Vector3 center)
+            {
+                return center.DistanceTo(target) <= covers && Clear(key.Def, spot, keepClear);
+            }
+            if (Placement.Find(Sim, _context.Random, key.Type, target, covers, requireOnline: false, Beside) is Spot spot)
+            {
+                BuildAt(key, new PlaceRequest(target, 0f, Fixed: spot), "anchors the network far out");
+                return true;
+            }
+            SetBlocker("no spot for an Outpost toward a building beyond the network");
+            return false;
+        }
+        float link = new BuildingKey(BuildingType.Relay, 1).Def.LinkRadius - 0.5f;
+        if (Sim.Buildings.Any(b => b.Online && b.Def.IsRelay && b.Position.DistanceTo(outpost.Position) <= link))
+        {
+            // Linked once it is built.
+            return true;
+        }
+        if (StepRelay(outpost.Position, keepClear))
+        {
+            return true;
+        }
+        // Straight on is blocked (wide water, lava, a dead end): step along a route of explored land instead.
+        if (RouteWaypoint(outpost.Position, link) is Vector3 waypoint && StepRelay(waypoint, keepClear))
+        {
+            return true;
+        }
+        SetBlocker("no spot for a Relay toward an Outpost");
+        return false;
+    }
+
+    /// <summary>
+    /// One Relay from the online Relay or anchor nearest <paramref name="toward"/>, nearer it than
+    /// every one standing, and clear of the footprint (and its ring) of the building it reaches out for.
+    /// </summary>
+    private bool StepRelay(Vector3 toward, (int X, int Z, int Width, int Depth)? keepClear)
+    {
+        var key = new BuildingKey(BuildingType.Relay, 1);
+        List<Building> linkers = Sim.Buildings.Where(b => b.Online && (b.Def.IsRelay || b.Def.IsAnchor)).ToList();
+        if (linkers.Count == 0)
+        {
+            return false;
+        }
+        float reached = linkers.Min(b => b.Position.DistanceTo(toward));
+        Building from = linkers.MinBy(b => b.Position.DistanceTo(toward))!;
+        // A little short of the full link, so the search around it still finds spots in reach.
+        float reach = key.Def.LinkRadius - 10f;
+        Vector3 center = reached <= reach ? toward : from.Position + (toward - from.Position) / reached * reach;
+        bool Nearer(Spot spot, Vector3 at)
+        {
+            return at.DistanceTo(toward) < reached - 1f && Clear(key.Def, spot, keepClear);
+        }
+        if (Placement.Find(Sim, _context.Random, key.Type, center, RelaySearch, requireOnline: true, Nearer) is Spot spot)
+        {
+            BuildAt(key, new PlaceRequest(toward, 0f, Fixed: spot), "links an Outpost");
+            return true;
         }
         return false;
+    }
+
+    private const float RelaySearch = 30f;
+
+    private static bool Clear(BuildingDef def, Spot spot, (int X, int Z, int Width, int Depth)? keepClear)
+    {
+        return !(keepClear is (int kx, int kz, int kw, int kd) && Overlaps(Footprint(def, spot), (kx - 1, kz - 1, kw + 2, kd + 2)));
     }
 
     private static (int X, int Z, int Width, int Depth) Footprint(BuildingDef def, Spot spot)
@@ -728,47 +891,46 @@ public sealed partial class PlannerBot
     }
 
     /// <summary>
-    /// A point <paramref name="lead"/> map cells along the land route from the network to the
-    /// target, worked out again whenever the hubs change.
+    /// A point <see cref="RelayRouteLead"/> map cells along the land route from the network (every
+    /// cell within <paramref name="link"/> of an online Relay or anchor) to the target, worked out
+    /// again whenever the Relays and anchors change.
     /// </summary>
-    private Vector3? RouteWaypoint(Vector3 target, List<Building> online, int lead)
+    private Vector3? RouteWaypoint(Vector3 target, float link)
     {
         (int X, int Z) cell = (Simulation.MapCellOf((int)MathF.Floor(target.X)), Simulation.MapCellOf((int)MathF.Floor(target.Z)));
-        int hubs = Sim.Buildings.Count(b => b.Def.IsHub);
+        List<Building> linkers = Sim.Buildings.Where(b => b.Online && (b.Def.IsRelay || b.Def.IsAnchor)).ToList();
         // Kept per block of map cells, since the target's spot shifts a little between thinks; a missing
         // route is looked for again as exploring reveals ground, at most every RouteRetrySeconds.
         (int X, int Z) block = ((int)MathF.Floor(cell.X / (float)RouteBlock), (int)MathF.Floor(cell.Z / (float)RouteBlock));
         bool known = _routes.TryGetValue(block, out var route);
         bool retry = known && route.Path is null && Sim.ExploredCount != route.Explored && _context.Time - route.At >= RouteRetrySeconds;
-        if (!known || route.Hubs != hubs || retry)
+        if (!known || route.Links != linkers.Count || retry)
         {
             var covered = new HashSet<(int X, int Z)>();
-            float smallHub = new BuildingKey(BuildingType.SmallHub, 1).Def.LinkRadius;
-            foreach (Building b in online)
+            int span = (int)MathF.Ceiling(link / Simulation.FineCellsPerMapCell);
+            foreach (Building b in linkers)
             {
-                float radius = Math.Max(b.Def.LinkRadius, smallHub) - 0.5f;
-                int span = (int)MathF.Ceiling(radius / Simulation.FineCellsPerMapCell);
                 int hx = Simulation.MapCellOf((int)MathF.Floor(b.Position.X));
                 int hz = Simulation.MapCellOf((int)MathF.Floor(b.Position.Z));
                 for (int x = hx - span; x <= hx + span; x++)
                 {
                     for (int z = hz - span; z <= hz + span; z++)
                     {
-                        if (Simulation.MapCellCenter(x, z).DistanceTo(b.Position) <= radius)
+                        if (Simulation.MapCellCenter(x, z).DistanceTo(b.Position) <= link)
                         {
                             covered.Add((x, z));
                         }
                     }
                 }
             }
-            route = (hubs, Sim.ExploredCount, _context.Time, MapRoute.Find(Sim, cell, (x, z) => covered.Contains((x, z)), MapRoute.Buildable));
+            route = (linkers.Count, Sim.ExploredCount, _context.Time, MapRoute.Find(Sim, cell, (x, z) => covered.Contains((x, z)), MapRoute.Buildable));
             _routes[block] = route;
         }
         if (route.Path is not { Count: > 1 } path)
         {
             return null;
         }
-        (int wx, int wz) = path[Math.Min(lead, path.Count - 1)];
+        (int wx, int wz) = path[Math.Min(RelayRouteLead, path.Count - 1)];
         return Simulation.MapCellCenter(wx, wz);
     }
 
@@ -854,7 +1016,9 @@ public sealed partial class PlannerBot
     {
         if (_fieldChoice.TryGetValue((type, unworked), out ResourceField? kept) && kept.Workable && !_unreachable.Contains(kept.Id)
             && (!unworked || !_noSpotUntil.TryGetValue(kept.Id, out double until) || _context.Time >= until)
-            && (!unworked || Sim.ExtractorsWorking(kept).Count == 0))
+            && (!unworked || Sim.ExtractorsWorking(kept).Count == 0)
+            // A kept field beyond the network is chosen again now and then, for one that came in reach (a Forester's plot).
+            && (!unworked || (int)_context.Time % RechooseSeconds != 0 || InNetworkReach(kept)))
         {
             return kept;
         }
@@ -865,6 +1029,8 @@ public sealed partial class PlannerBot
         }
         return chosen;
     }
+
+    private const int RechooseSeconds = 30;
 
     private ResourceField? ChooseField(ResourceType type, bool unworked)
     {
@@ -889,9 +1055,27 @@ public sealed partial class PlannerBot
             {
                 fields = free;
             }
+            // A field the network covers, or a hub could reach from an anchor with a free slot, before
+            // a nearer one that waits for an Outpost (whose Steel may come from this very deposit).
+            List<(float, ResourceField)> reachable = fields.Where(f => InNetworkReach(f.Field)).ToList();
+            if (reachable.Count > 0)
+            {
+                fields = reachable;
+            }
         }
         float nearest = fields[0].Distance;
         int ties = fields.Count(f => f.Distance <= nearest * 1.1f + 0.5f);
         return fields[_context.Random.Pick(BotStream.Ties, Math.Min(ties, 4))].Field;
+    }
+
+    private bool InNetworkReach(ResourceField field)
+    {
+        Vector3 center = field.Center;
+        if (Sim.Buildings.Any(b => b.Online && b.Def.CoverageRadius > 0f && b.Position.DistanceTo(center) <= b.Def.CoverageRadius))
+        {
+            return true;
+        }
+        float covers = new BuildingKey(BuildingType.SmallHub, 1).Def.CoverageRadius - 1f;
+        return Sim.OnlineAnchors.Any(a => Sim.HubsOf(a).Count < Sim.SlotsOf(a) && a.Position.DistanceTo(center) <= a.Def.HubReach + covers);
     }
 }

@@ -13,8 +13,9 @@ public class TruckTests
 
     /// <summary>
     /// The empty map with a network over its south-west, where the tests' Mines stand (trucks serve
-    /// only online collectors): a Relay 51.4 from the HQ's center, a second 23.4 on, and two Small
-    /// Hubs covering (20, 40), (10, 50), (20, 50), and (30, 50). The Depot at (20, 20) stays outside it.
+    /// only online collectors): two Small Hubs, each in the HQ's hub reach, covering (20, 40), (10,
+    /// 50), (20, 50), and (30, 50). Two Relays stand between them and the HQ (from when hubs linked
+    /// through Relays); they link only to the HQ now, and stay because the tests' paths run past them.
     /// </summary>
     private static Simulation EmptyMap(bool fog = false)
     {

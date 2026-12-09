@@ -132,6 +132,9 @@ public partial class BuildingDetail : Dialog
         ? _strip.Shown.Prepend(new StatusEntry("switch", null, null, _toggle.On ? Tone.Good : Tone.Dim, _toggle.Tip)).ToList()
         : _strip.Shown;
 
+    /// <summary>The id of the status strip entry under the mouse, or null.</summary>
+    public string? HoveredStripEntry => Visible ? _strip.HoveredId : null;
+
     /// <summary>The state line as shown and its tone, or null when hidden, for the snapshot.</summary>
     public (string Text, Tone Tone)? State => _state.Visible ? (_state.Text, _stateTone) : null;
 
@@ -264,7 +267,7 @@ public partial class BuildingDetail : Dialog
         _state.Name = "State";
         _state.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Body.AddChild(_state);
-        _rows = new StatusRows("Research", "Site", "Plot", "Eats", "In range", "Working on", "Recipe", "Buffer", "Links", "Reach");
+        _rows = new StatusRows("Research", "Site", "Plot", "Eats", "In range", "Working on", "Recipe", "Buffer", "Reach");
         Body.AddChild(_rows);
         _progress = StatusRows.MakeProgressBar();
         Body.AddChild(_progress);
@@ -699,7 +702,8 @@ public partial class BuildingDetail : Dialog
 
         BuildingDef def = building.Def;
         bool storage = def.Storage != StorageRole.None;
-        _toggle.Visible = !storage;
+        // Network buildings cannot be switched off.
+        _toggle.Visible = !storage && !def.IsHub;
         _toggle.On = building.Enabled;
         _toggle.Picture ??= _icons.Icon("power_switch");
         _strip.Show(StripEntries(building));
@@ -725,8 +729,7 @@ public partial class BuildingDetail : Dialog
         RefreshLaunch(building);
         RefreshRenewables(building);
         RefreshRecipePickers(building);
-        _rows.Set("Links", def.IsHub ? _sim.LinkedHubs(building).Count.ToString() : null);
-        _rows.Set("Reach", def.IsHub ? $"covers {def.CoverageRadius:0.#}, links {def.LinkRadius:0.#}" : null);
+        _rows.Set("Reach", ReachText(def));
 
         float progress = 0f;
         if (def.IsExtractor)
@@ -819,19 +822,63 @@ public partial class BuildingDetail : Dialog
         }
     }
 
+    /// <summary>A network building's reach in words: what it covers, and an anchor's hub reach or a Relay's links.</summary>
+    private static string? ReachText(BuildingDef def)
+    {
+        return def.Network switch
+        {
+            NetworkRole.Anchor => $"covers {def.CoverageRadius:0.#}, hubs within {def.HubReach:0.#}",
+            NetworkRole.Relay => $"covers {def.CoverageRadius:0.#}, links {def.LinkRadius:0.#}",
+            NetworkRole.Hub => $"covers {def.CoverageRadius:0.#}",
+            _ => null
+        };
+    }
+
+    /// <summary>The Network entry's tooltip: where a network building links, or why it is offline.</summary>
+    private string NetworkTip(Building building)
+    {
+        if (!building.Online)
+        {
+            return _sim.NetworkProblem(building) is string problem ? "Offline: " + problem : "Offline: outside the network";
+        }
+        if (building.Def.TakesSlot && building.Anchor is Building anchor)
+        {
+            return "Online: linked to " + BuildController.AnchorName(anchor);
+        }
+        if (building.Def.IsRelay || building.Type == BuildingType.Outpost)
+        {
+            // The Relays between it and the HQ, not counting a Relay itself.
+            int between = building.RelayHops - (building.Def.IsRelay ? 1 : 0);
+            return between == 0 ? "Online: linked to the HQ"
+                : $"Online: linked to the HQ through {between} Relay{(between == 1 ? "" : "s")}";
+        }
+        return "Online: connected to the network";
+    }
+
     /// <summary>
-    /// The status strip's entries, each only when it applies: Network, each capacity drawn or
-    /// supplied, a Battery Bank's charge, the fuel burning, and a collector's truck. (The on/off
-    /// toggle sits ahead of them.)
+    /// The status strip's entries, each only when it applies: Network, an anchor's hub slots, a
+    /// Depot's drop-off, each capacity drawn or supplied, a Battery Bank's charge, the fuel burning,
+    /// and a collector's truck. (The on/off toggle sits ahead of them.)
     /// </summary>
     private List<StatusEntry> StripEntries(Building building)
     {
         var entries = new List<StatusEntry>
         {
-            building.Online
-                ? new StatusEntry("network", _icons.Icon("network"), null, Tone.Good, "Online: connected to the network")
-                : new StatusEntry("network", _icons.Icon("network"), null, Tone.Warning, "Offline: outside the network")
+            new("network", _icons.Icon("network"), null, building.Online ? Tone.Good : Tone.Warning, NetworkTip(building))
         };
+        if (building.Def.IsAnchor)
+        {
+            int used = _sim.HubsOf(building).Count;
+            int slots = _sim.SlotsOf(building);
+            entries.Add(new StatusEntry("hubSlots", _icons.Icon("hub_slots"), $"{used}/{slots}", Tone.Normal, $"Hubs: {used} of {slots} slots used"));
+        }
+        if (building.Def.TruckSlots > 0)
+        {
+            entries.Add(Simulation.DropOffOf(building) is Building dropOff
+                ? new StatusEntry("dropOff", _icons.Icon(dropOff.Type == BuildingType.Hq ? "hq" : "outpost"), null, Tone.Normal,
+                    "Trucks deliver to " + BuildController.AnchorName(dropOff))
+                : new StatusEntry("dropOff", _icons.Icon("hq"), null, Tone.Dim, "No drop-off: offline"));
+        }
         foreach (CapacityType capacity in Simulation.CapacityTypes)
         {
             if (CapacityEntry(building, capacity) is StatusEntry entry)

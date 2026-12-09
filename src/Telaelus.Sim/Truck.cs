@@ -15,10 +15,13 @@ public enum TruckState
     /// <summary>Loading from a collector's buffer.</summary>
     Loading,
 
-    /// <summary>Driving its load to the HQ's pad (or beside the HQ when the pad cannot be reached).</summary>
+    /// <summary>
+    /// Driving its load to its drop-off's pad, the HQ's or an Outpost's (or beside the anchor when
+    /// the pad cannot be reached). The name is from when the HQ was the only drop-off; saves keep it.
+    /// </summary>
     ToHq,
 
-    /// <summary>Unloading into storage at the HQ.</summary>
+    /// <summary>Unloading into storage at its drop-off.</summary>
     Unloading,
 
     /// <summary>
@@ -30,13 +33,13 @@ public enum TruckState
     /// <summary>Driving home to park.</summary>
     ToDepot,
 
-    /// <summary>In line in front of the HQ's pad, waiting for it to be free (its Timer holds its place in line).</summary>
+    /// <summary>In line in front of its drop-off's pad, waiting for it to be free (its Timer holds its place in line).</summary>
     WaitingForPad,
 
-    /// <summary>Backing onto the HQ's pad, its tail to the entrance.</summary>
+    /// <summary>Backing onto its drop-off's pad, its tail to the entrance.</summary>
     BackingOnPad,
 
-    /// <summary>Driving off the HQ's pad, nose first, before heading home.</summary>
+    /// <summary>Driving off its drop-off's pad, nose first, before heading home.</summary>
     LeavingPad
 }
 
@@ -64,7 +67,7 @@ public static class TruckDefs
 }
 
 /// <summary>
-/// A Depot's truck: it drives a collector's buffer to the HQ on its own (see
+/// A Depot's truck: it drives a collector's buffer to its Depot's drop-off (the HQ or an Outpost) on its own (see
 /// Simulation.StepTrucks). Trucks are units, not buildings: they occupy no cells and pass through
 /// the player and each other, though nothing can be placed on the cell one stands on.
 /// </summary>
@@ -92,6 +95,9 @@ public sealed class Truck
     public ResourceType? Cargo { get; set; }
 
     public float Amount { get; set; }
+
+    /// <summary>The anchor (the HQ or an Outpost) it is taking its load to, or null when it carries none.</summary>
+    public Building? DropOff { get; set; }
 
     /// <summary>The collector it is heading to or loading from, or null.</summary>
     public Building? Target { get; set; }

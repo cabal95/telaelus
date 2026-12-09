@@ -63,6 +63,8 @@ public sealed partial class PlannerBot : IBot
 
     public int Progress { get; private set; }
 
+    public float Gathered => _lastWants.Sum(want => Math.Min(Stock(want.Key), want.Value.Amount));
+
     public int PlanSteps => _plan.Steps.Count;
 
     public Plan CurrentPlan => _plan;
@@ -93,6 +95,7 @@ public sealed partial class PlannerBot : IBot
         _visiting.Clear();
         _building.Clear();
         _task = null;
+        _exploreWanted = null;
         _blocker = null;
         _worked = null;
         UpdateDone();
@@ -100,6 +103,12 @@ public sealed partial class PlannerBot : IBot
         if (_goal is LaunchGoal && Sim.CanLaunchShip())
         {
             _context.Act("launch", "ship", Sim.TryLaunchShip);
+        }
+        else if (_goal is LaunchGoal && Sim.LaunchBillMet && Sim.LaunchShipyard is null
+            && Sim.Buildings.FirstOrDefault(b => b.Type == BuildingType.Shipyard && b.Built && !b.Enabled && b.Online) is Building shipyard)
+        {
+            // A Shipyard switched off (shed for power or to save fuel) still has to launch the ship.
+            _context.Act("switch on", $"{shipyard.Def.Name} #{shipyard.Id} (to launch)", () => Sim.SetBuildingEnabled(shipyard.Id, true));
         }
         UpkeepNeed();
         if (!SavingFuel)
@@ -112,7 +121,9 @@ public sealed partial class PlannerBot : IBot
         ResearchNeed();
         StepNeed();
         ThroughputNeed();
+        ShareWithExplore();
         IdlePlayer();
+        HoldTrip();
         ApplyTask();
         RecordStorage();
         TrackWaits();
@@ -533,6 +544,8 @@ public sealed partial class PlannerBot : IBot
     private const int CollectPriority = 5;
     private const int BootstrapHarvestPriority = 4;
     private const int ExplorePriority = 3;
+    // Harvesting a demanded deposit no online extractor works yet: after exploring for one not yet found.
+    private const int FarHarvestPriority = 2;
     private const int IdleHarvestPriority = 1;
 
     private void Claim(PlayerTask task)
@@ -543,7 +556,11 @@ public sealed partial class PlannerBot : IBot
         }
     }
 
-    /// <summary>With the player unclaimed: collect a wanted buffer before a Depot stands, else hand-harvest the shortest wanted resource.</summary>
+    /// <summary>
+    /// With the player unclaimed: hand-harvest the shortest wanted resource, keeping to the one it
+    /// harvested last while that is still short (two shortfalls that trade places would otherwise
+    /// turn the player round on every think, so a far field is never reached).
+    /// </summary>
     private void IdlePlayer()
     {
         if (_task is not null)
@@ -555,16 +572,50 @@ public sealed partial class PlannerBot : IBot
         foreach ((ResourceType type, (float amount, int _)) in _wants.OrderBy(pair => pair.Value.Order))
         {
             float shortBy = amount - Stock(type);
-            if (shortBy > bestShort && ResourceDefs.For(type).HandHarvestable && Makers.IsDeposit(type) && Sim.RoomFor(type) >= 1f
-                && FieldFor(type, unworked: false) is not null)
+            if (shortBy > 0f && ResourceDefs.For(type).HandHarvestable && Makers.IsDeposit(type) && Sim.RoomFor(type) >= 1f
+                && FieldFor(type, unworked: false) is not null && (shortBy > bestShort || type == _idleHarvest))
             {
-                bestShort = shortBy;
+                bestShort = type == _idleHarvest ? float.MaxValue : shortBy;
                 best = type;
             }
         }
+        _idleHarvest = best;
         if (best is ResourceType harvest && FieldFor(harvest, unworked: false) is ResourceField field)
         {
             Claim(new HarvestTask(field, IdleHarvestPriority));
+        }
+    }
+
+    private ResourceType? _idleHarvest;
+
+    /// <summary>A far harvest the player has set out on: its field, the field's amount when it started, and when.</summary>
+    private sealed record Trip(ResourceField Field, float StartAmount, double StartedAt);
+
+    private Trip? _trip;
+
+    private const float TripDistance = 24f;
+    private const float TripBatch = 30f;
+    private const double TripSeconds = 600;
+
+    /// <summary>
+    /// A harvest that starts a far walk becomes a trip, kept over every other claim until it has
+    /// gathered a batch, storage is full, the field gives out or cannot be reached, or ten minutes
+    /// pass. Two short deposits whose claims trade places (a Coal loop near the HQ and Sand far out)
+    /// would otherwise turn the player round before it ever reached the far field.
+    /// </summary>
+    private void HoldTrip()
+    {
+        if (_trip is Trip trip && trip.Field.Workable && trip.Field.Amount > 0f && !_unreachable.Contains(trip.Field.Id)
+            && Sim.RoomFor(trip.Field.Type) >= 1f && trip.StartAmount - trip.Field.Amount < TripBatch
+            && _context.Time - trip.StartedAt < TripSeconds)
+        {
+            _task = new HarvestTask(trip.Field, BootstrapHarvestPriority);
+            return;
+        }
+        _trip = null;
+        if (_task is HarvestTask harvest && Simulation.DistanceToField(Sim.Player.Position, harvest.Field) > TripDistance)
+        {
+            _trip = new Trip(harvest.Field, harvest.Field.Amount, _context.Time);
         }
     }
 

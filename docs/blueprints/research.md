@@ -19,8 +19,10 @@ storage only by hand or by truck.
   tier's tree (`Column`, `Row`, within the tier), its **tier** (`Tier`, 1 to 4: it is locked while that tier is), the
   building tier it unlocks if it is a tier's unlock project (`Unlocks`), the building level it
   unlocks if it is a level project (`UnlocksLevel`, a type and level; `ResearchDefs.UnlockingLevel`
-  finds it), the family and research part if it is a speed project (`Speeds`), and for a transfer
-  project the raw resources it carries (`Transfers`).
+  finds it), the family and research part if it is a speed project (`Speeds`), for a transfer
+  project the raw resources it carries (`Transfers`), the building types it unlocks itself
+  (`UnlocksBuildings`; `ResearchDefs.UnlockingBuilding` finds it), and for a network project the
+  hub slots it adds to every anchor (`HubSlots`).
 
 | Project | Tier | Work | Fee | Prerequisites | Place | Unlocks or transfers |
 |---|---|---|---|---|---|---|
@@ -44,6 +46,11 @@ storage only by hand or by truck.
 | Electric Smelting | 2 | 1200 s | 60 Steel, 30 Copper, 20 Glass | Steelmaking | column 2, row 7 | Smelter level 3, Electric Smelter |
 | Cement | 1 | 600 s | 30 Iron, 40 Stone, 40 Wood | none | column 0, row 8 | Kiln level 2, Cement Kiln |
 | Tile Firing | 3 | 1500 s | 40 Concrete, 20 Silicon, 20 Steel | Cement | column 0, row 8 | Kiln level 3, Tile Kiln |
+| Outposts | 2 | 1200 s | 60 Steel, 40 Copper, 40 Glass | none | column 0, row 10 | the Outpost and the Relay |
+| Medium Hubs | 3 | 1500 s | 40 Steel, 20 Concrete, 10 Electric Motor | none | column 0, row 10 | Small Hub level 2, Medium Hub |
+| Large Hubs | 4 | 2400 s | 40 Steel, 30 Circuit, 20 Electric Motor | Medium Hubs | column 0, row 10 | Small Hub level 3, Large Hub |
+| Network Expansion I | 3 | 1500 s | 40 Steel, 30 Concrete, 10 Electric Motor | none | column 0, row 11 | +2 hub slots at every anchor |
+| Network Expansion II | 4 | 2400 s | 40 Steel, 30 Circuit, 20 Concrete | Network Expansion I | column 0, row 11 | +2 more hub slots at every anchor |
 
 (placeholders; a game day is `Simulation.DayLength`, 600 s. The unlock projects' fees are modest
 because they will later gain prerequisites of their own.)
@@ -55,6 +62,13 @@ because they will later gain prerequisites of their own.)
   1: the Sand Collector cannot be built until it is done, even at tier 2, and it is described as
   "The Sand Collector can be built." and the level's description. Its card, drawer, and toast show the level's building picture
   (`ResearchTree.Picture`) in place of an icon model.
+- **Outposts** unlocks two buildings of tier 2 (buildings.md, Hubs and the HQ network): until it
+  is complete neither can be placed, though Relays already standing in an older save keep
+  working. Its card, drawer, and toast show the Outpost's building picture.
+- **Network projects** (Network Expansion I and II) add `HubSlots` (`ResearchDefs.SlotsPerExpansion`,
+  2) to every anchor's slots; completing one recomputes the network, so hubs waiting for a slot
+  come online. Each is described as "The HQ and every Outpost hold 2 more hubs." and shows the
+  `hub_slots` icon. Large Hubs and Network Expansion II are the first tier 4 projects.
 - **Speed projects** make a family work faster at every level, level 1 included (buildings.md,
   Capacity): two steps per family, the second needing the first and replacing its part, not
   adding to it. Each is described as "Mines work 25% faster, at every level." (the second "...,

@@ -79,6 +79,20 @@ public sealed class Building
     /// <summary>Whether it is on the HQ network (see Simulation.RecomputeNetwork).</summary>
     public bool Online { get; set; }
 
+    /// <summary>
+    /// The anchor (the HQ or an Outpost) it belongs to, worked out with the network and never saved:
+    /// an anchor's is itself, a hub's the anchor whose slot it holds, a Relay's the nearest online
+    /// anchor, and a covered building's the nearest anchor among those covering it or holding the
+    /// hubs that do. Null when it belongs to none (offline).
+    /// </summary>
+    public Building? Anchor { get; internal set; }
+
+    /// <summary>A Relay's or Outpost's link toward the HQ (the Relay or anchor it was reached from), or null.</summary>
+    public Building? LinkedFrom { get; internal set; }
+
+    /// <summary>How many Relays stand between an online Relay or Outpost and the HQ, itself included for a Relay.</summary>
+    public int RelayHops { get; internal set; }
+
     /// <summary>Its output buffer: units waiting to be collected (or, online, to drain into storage).</summary>
     public Dictionary<ResourceType, float> Output { get; } = new();
 

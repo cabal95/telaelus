@@ -73,9 +73,16 @@ public sealed class RunRecorder
     /// <summary>When set, every command is also written here as a line (for debugging one run).</summary>
     public List<string>? Log { get; set; }
 
+    /// <summary>Buildings placed or upgraded so far.</summary>
+    public int Builds { get; private set; }
+
     public void Command(string kind, string detail, bool ok)
     {
         _commandCount++;
+        if (ok && kind is "place" or "upgrade")
+        {
+            Builds++;
+        }
         Log?.Add($"{Planning.BomReport.Time(Now)} {kind} {detail}{(ok ? "" : " (refused)")}");
         _commands[kind] = _commands.GetValueOrDefault(kind) + 1;
         if (!ok)

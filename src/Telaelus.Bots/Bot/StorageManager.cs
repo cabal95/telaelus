@@ -61,11 +61,20 @@ public static class StorageManager
         return null;
     }
 
-    /// <summary>Whether a Cargo resource has no room for one more unit (the pool is full of other things).</summary>
+    /// <summary>
+    /// Whether a Cargo resource has no room for what its maker delivers at once (the pool is full of
+    /// other things): a maker of two Copper Wire a cycle cannot unload into room for one, and holds
+    /// them, so it cannot start its next recipe either.
+    /// </summary>
     public static bool CargoFull(Simulation sim, ResourceType type)
     {
         ResourceStorage storage = ResourceDefs.For(type).Storage;
-        return !storage.IsPerType && storage.Class == StorageClass.Cargo && sim.RoomFor(type) < 1f;
+        if (storage.IsPerType || storage.Class != StorageClass.Cargo)
+        {
+            return false;
+        }
+        int delivered = Makers.HasMaker(type) ? Simulation.PerCycle(Makers.MakerOf(type).Recipe) : 1;
+        return sim.RoomFor(type) < Math.Max(1, delivered);
     }
 
     /// <summary>Whether a batch cannot fit in storage as it stands (its step is Blocked on that resource).</summary>

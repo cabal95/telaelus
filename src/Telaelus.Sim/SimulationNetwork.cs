@@ -6,12 +6,16 @@ using Godot;
 namespace Telaelus.Sim;
 
 /// <summary>
-/// The HQ network and hand interaction with buildings. Hubs (the HQ, Small Hubs, Relays) link
-/// when the distance between their centers is at most the larger of their link radii; the hubs
-/// linked to the HQ, directly or through others, are online, and so is every building whose
-/// footprint comes within an online hub's coverage radius of its center. Switched-off hubs
-/// neither link nor cover. The network is recomputed when a building is placed, destroyed, or
-/// switched, never per tick. Holding the harvest intent beside a building for
+/// The HQ network and hand interaction with buildings. The network is a tree of anchors (the HQ
+/// and Outposts), hubs, and Relays. Relays link to anchors and to each other when the distance
+/// between their centers is at most a Relay's link radius; anchors never link to each other
+/// directly. The anchors and Relays linked to the HQ, directly or through others, are online.
+/// Each hub (a Small, Medium, or Large Hub) then takes a slot at the nearest online anchor within
+/// that anchor's hub reach that has one free, in the order the hubs were placed; a hub with no
+/// slot is offline. Every building whose footprint comes within an online anchor's or hub's
+/// coverage radius of its center is online. Network buildings cannot be switched off. The network
+/// is recomputed when a building is placed, destroyed, built, or upgraded and when research adds
+/// hub slots, never per tick. Holding the harvest intent beside a building for
 /// <see cref="HandCollectSeconds"/> collects everything in its output buffer that storage has room for.
 /// </summary>
 public sealed partial class Simulation
@@ -50,69 +54,259 @@ public sealed partial class Simulation
         return Mathf.Sqrt(dx * dx + dz * dz);
     }
 
-    private static bool Links(Building a, Building b)
+    /// <summary>Whether a Relay links to an anchor or another Relay: their centers within the larger of their link radii (anchors have none, so two anchors never link).</summary>
+    private static bool RelayLinks(Building a, Building b)
     {
-        return a.Position.DistanceTo(b.Position) <= Math.Max(a.Def.LinkRadius, b.Def.LinkRadius);
+        return (a.Def.IsRelay || b.Def.IsRelay) && !a.Def.TakesSlot && !b.Def.TakesSlot
+            && a.Position.DistanceTo(b.Position) <= Math.Max(a.Def.LinkRadius, b.Def.LinkRadius);
+    }
+
+    /// <summary>Whether a hub stands within an anchor's hub reach.</summary>
+    private static bool InReach(Building anchor, Building hub)
+    {
+        return anchor.Position.DistanceTo(hub.Position) <= anchor.Def.HubReach;
+    }
+
+    /// <summary>
+    /// The coverage a network building gives: its level's radius, or while a hub's upgrade builds,
+    /// the level it is upgrading from (so upgrading a hub never takes its area offline).
+    /// </summary>
+    public static float CoverageOf(Building building)
+    {
+        return building.UpgradingFrom > 0 ? BuildingDefs.For(building.Type, building.UpgradingFrom).CoverageRadius : building.Def.CoverageRadius;
     }
 
     private static bool Covers(Building hub, Building building)
     {
-        return DistanceToFootprint(hub.Position, building) <= hub.Def.CoverageRadius;
+        return DistanceToFootprint(hub.Position, building) <= CoverageOf(hub);
     }
 
-    /// <summary>Recomputes which buildings are online: a flood fill over the switched-on, built hubs from the HQ, then a coverage pass (a building under construction stays offline).</summary>
+    // Whether a network building links and covers: built, or a hub whose upgrade builds over a built level.
+    private static bool Standing(Building building)
+    {
+        return building.Built || building.UpgradingFrom > 0;
+    }
+
+    /// <summary>An anchor's hub slots: its own and every complete network project's.</summary>
+    public int SlotsOf(Building anchor)
+    {
+        if (!anchor.Def.IsAnchor)
+        {
+            return 0;
+        }
+        int slots = anchor.Def.HubSlots;
+        foreach (ResearchProject project in _researched)
+        {
+            slots += ResearchDefs.For(project).HubSlots;
+        }
+        return slots;
+    }
+
+    /// <summary>The hubs holding an anchor's slots (built or not), in the order they were placed.</summary>
+    public List<Building> HubsOf(Building anchor)
+    {
+        return _buildings.FindAll(b => b.Def.TakesSlot && ReferenceEquals(b.Anchor, anchor));
+    }
+
+    /// <summary>The online anchors (the HQ and online Outposts).</summary>
+    public IEnumerable<Building> OnlineAnchors => _buildings.Where(b => b.Def.IsAnchor && b.Online);
+
+    /// <summary>
+    /// Recomputes which buildings are online and which anchor each belongs to: a flood fill over
+    /// the built anchors and Relays from the HQ, then each hub's slot, then coverage (a building
+    /// under construction stays offline; a hub whose upgrade builds keeps its old level's coverage).
+    /// </summary>
     private void RecomputeNetwork()
     {
         StorageChanged();
-        var online = new List<Building>();
         var queue = new Queue<Building>();
         foreach (Building building in _buildings)
         {
             building.Online = building.Def.Storage == StorageRole.Hq;
+            building.Anchor = null;
+            building.LinkedFrom = null;
+            building.RelayHops = 0;
             if (building.Online)
             {
-                online.Add(building);
+                building.Anchor = building;
                 queue.Enqueue(building);
             }
         }
         while (queue.Count > 0)
         {
-            Building hub = queue.Dequeue();
+            Building node = queue.Dequeue();
             foreach (Building other in _buildings)
             {
-                if (!other.Online && other.Enabled && other.Built && other.Def.IsHub && Links(hub, other))
+                if (!other.Online && (other.Def.IsRelay || other.Def.IsAnchor) && Standing(other) && RelayLinks(node, other))
                 {
                     other.Online = true;
-                    online.Add(other);
+                    other.LinkedFrom = node;
+                    other.RelayHops = node.RelayHops + (other.Def.IsRelay ? 1 : 0);
+                    if (other.Def.IsAnchor)
+                    {
+                        other.Anchor = other;
+                    }
                     queue.Enqueue(other);
                 }
             }
         }
+
+        List<Building> anchors = OnlineAnchors.ToList();
+        var used = anchors.ToDictionary(a => a, _ => 0);
+        foreach (Building hub in _buildings.Where(b => b.Def.TakesSlot).OrderBy(b => b.Id))
+        {
+            Building? best = null;
+            foreach (Building anchor in anchors)
+            {
+                if (InReach(anchor, hub) && used[anchor] < SlotsOf(anchor)
+                    && (best is null || anchor.Position.DistanceTo(hub.Position) < best.Position.DistanceTo(hub.Position)))
+                {
+                    best = anchor;
+                }
+            }
+            if (best is not null)
+            {
+                used[best]++;
+                hub.Anchor = best;
+                hub.Online = Standing(hub);
+            }
+        }
+
+        List<Building> covering = _buildings.FindAll(b => b.Online && b.Def.IsHub && Standing(b));
         foreach (Building building in _buildings)
         {
-            if (!building.Online && building.Built)
+            if (building.Def.IsRelay && building.Online)
             {
-                building.Online = online.Exists(hub => Covers(hub, building));
+                building.Anchor = NearestAnchor(building.Position, anchors);
+            }
+            // Network buildings come online only by linking (or a hub by its slot), never by coverage.
+            if (building.Online || !building.Built || building.Def.IsHub)
+            {
+                continue;
+            }
+            Building? anchor = null;
+            foreach (Building hub in covering)
+            {
+                if (Covers(hub, building) && (hub.Anchor ?? NearestAnchor(hub.Position, anchors)) is Building candidate
+                    && (anchor is null || candidate.Position.DistanceTo(building.Position) < anchor.Position.DistanceTo(building.Position)))
+                {
+                    anchor = candidate;
+                }
+            }
+            building.Online = anchor is not null;
+            building.Anchor = anchor;
+        }
+    }
+
+    private static Building? NearestAnchor(Vector3 point, List<Building> anchors)
+    {
+        return anchors.Count == 0 ? null : anchors.MinBy(a => a.Position.DistanceTo(point));
+    }
+
+    /// <summary>
+    /// Every link drawn between online network buildings: each hub to its anchor, and each Relay or
+    /// Outpost to the Relay or anchor it was reached from.
+    /// </summary>
+    public IEnumerable<(Building From, Building To)> NetworkLinks()
+    {
+        foreach (Building building in _buildings)
+        {
+            if (!building.Online)
+            {
+                continue;
+            }
+            if (building.Def.TakesSlot && building.Anchor is Building anchor)
+            {
+                yield return (building, anchor);
+            }
+            else if (building.LinkedFrom is Building from)
+            {
+                yield return (building, from);
             }
         }
     }
 
-    /// <summary>The online hubs a hub links to (for the overlay and a selected hub).</summary>
-    public List<Building> LinkedHubs(Building hub)
+    /// <summary>The links that touch a network building (for a selected hub, anchor, or Relay).</summary>
+    public List<Building> LinkedHubs(Building building)
     {
-        return _buildings.FindAll(other => !ReferenceEquals(other, hub) && other.Online && other.Enabled
-            && other.Def.IsHub && Links(hub, other));
+        var linked = new List<Building>();
+        foreach ((Building from, Building to) in NetworkLinks())
+        {
+            if (ReferenceEquals(from, building))
+            {
+                linked.Add(to);
+            }
+            else if (ReferenceEquals(to, building))
+            {
+                linked.Add(from);
+            }
+        }
+        return linked;
+    }
+
+    /// <summary>Why a network building is offline, in a few words; null when it is online or not a network building.</summary>
+    public string? NetworkProblem(Building building)
+    {
+        if (building.Online || !building.Def.IsHub)
+        {
+            return null;
+        }
+        if (!building.Built && building.UpgradingFrom == 0)
+        {
+            return "under construction";
+        }
+        if (building.Def.TakesSlot)
+        {
+            List<Building> inReach = _buildings.FindAll(a => a.Def.IsAnchor && InReach(a, building));
+            if (inReach.Any(a => a.Online))
+            {
+                return "no free hub slot in reach";
+            }
+            return inReach.Count > 0 ? "its Outpost is not linked to the HQ" : "no anchor in reach";
+        }
+        return building.Def.IsRelay ? "no Relay or anchor in reach" : "not linked to the HQ by Relays";
     }
 
     /// <summary>
-    /// Whether a building placed here would be online: a hub that would link to an online hub, or
-    /// any building whose footprint an online hub covers.
+    /// The anchor a hub placed here would join: the nearest online anchor within its hub reach with
+    /// a free slot, or null. Null too for a type that is not a hub.
+    /// </summary>
+    public Building? WouldJoin(BuildingType type, int anchorX, int anchorZ, Facing facing)
+    {
+        if (!BuildingDefs.For(type).TakesSlot)
+        {
+            return null;
+        }
+        var probe = new Building(-1, type, anchorX, anchorZ, facing);
+        return OnlineAnchors
+            .Where(a => InReach(a, probe) && HubsOf(a).Count < SlotsOf(a))
+            .OrderBy(a => a.Position.DistanceTo(probe.Position))
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Whether a building placed here would be online: a hub that would get a slot, a Relay or
+    /// Outpost that would link to an online Relay or anchor, or any other building whose footprint
+    /// an online anchor or hub covers.
     /// </summary>
     public bool WouldBeOnline(BuildingType type, int anchorX, int anchorZ, Facing facing)
     {
         var probe = new Building(-1, type, anchorX, anchorZ, facing);
-        return _buildings.Exists(hub => hub.Online && hub.Enabled && hub.Def.IsHub
-            && (Covers(hub, probe) || (probe.Def.IsHub && Links(hub, probe))));
+        if (probe.Def.TakesSlot)
+        {
+            return WouldJoin(type, anchorX, anchorZ, facing) is not null;
+        }
+        if (probe.Def.IsRelay || probe.Def.IsAnchor)
+        {
+            return _buildings.Exists(b => b.Online && (b.Def.IsRelay || b.Def.IsAnchor) && RelayLinks(b, probe));
+        }
+        return _buildings.Exists(hub => hub.Online && hub.Def.IsHub && Standing(hub) && Covers(hub, probe));
+    }
+
+    /// <summary>Whether placing a type here is refused for want of a hub slot: a hub no online anchor in reach has room for.</summary>
+    public bool NoHubSlotFor(BuildingType type, int anchorX, int anchorZ, Facing facing)
+    {
+        return BuildingDefs.For(type).TakesSlot && WouldJoin(type, anchorX, anchorZ, facing) is null;
     }
 
     // ---- Buffers ----------------------------------------------------------

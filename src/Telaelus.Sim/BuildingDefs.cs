@@ -5,6 +5,21 @@ using Godot;
 
 namespace Telaelus.Sim;
 
+/// <summary>What a building does on the network (see Simulation.RecomputeNetwork).</summary>
+public enum NetworkRole
+{
+    None,
+
+    /// <summary>The HQ or an Outpost: it covers buildings near it and holds hub slots for the hubs within its reach.</summary>
+    Anchor,
+
+    /// <summary>A Small, Medium, or Large Hub: it links only to an anchor, taking one of its slots, and covers buildings near it.</summary>
+    Hub,
+
+    /// <summary>A Relay: it links to anchors and other Relays over a long distance, never to hubs.</summary>
+    Relay
+}
+
 /// <summary>What a building does for storage.</summary>
 public enum StorageRole
 {
@@ -58,14 +73,33 @@ public sealed record BuildingDef(
     /// <summary>Whether the player can place it (it is in the build menu); the world places the HQ.</summary>
     public bool Buildable { get; init; } = true;
 
-    /// <summary>A hub's coverage radius: buildings whose footprint comes this close to its center join the network.</summary>
+    /// <summary>What it does on the network: an anchor, a hub, a Relay, or nothing.</summary>
+    public NetworkRole Network { get; init; } = NetworkRole.None;
+
+    /// <summary>A network building's coverage radius: buildings whose footprint comes this close to its center join the network.</summary>
     public float CoverageRadius { get; init; }
 
-    /// <summary>A hub's link radius: hubs whose centers are this close link (the larger of the two radii counts).</summary>
+    /// <summary>A Relay's link radius: a Relay links to an anchor or another Relay whose center is this close.</summary>
     public float LinkRadius { get; init; }
 
-    /// <summary>Whether it is a hub (the HQ, a Small Hub, a Relay).</summary>
-    public bool IsHub => CoverageRadius > 0f || LinkRadius > 0f;
+    /// <summary>An anchor's hub reach: a hub links to it when their centers are this close.</summary>
+    public float HubReach { get; init; }
+
+    /// <summary>An anchor's hub slots before research (see Simulation.SlotsOf).</summary>
+    public int HubSlots { get; init; }
+
+    /// <summary>How far in front of an anchor's center its landing pad is, where trucks unload.</summary>
+    public float PadOffset { get; init; }
+
+    /// <summary>Whether it is a network building (an anchor, a hub, or a Relay); these cannot be switched off.</summary>
+    public bool IsHub => Network != NetworkRole.None;
+
+    public bool IsAnchor => Network == NetworkRole.Anchor;
+
+    public bool IsRelay => Network == NetworkRole.Relay;
+
+    /// <summary>A hub that takes an anchor's slot (a Small, Medium, or Large Hub).</summary>
+    public bool TakesSlot => Network == NetworkRole.Hub;
 
     /// <summary>How many units its output buffer holds (extractors and processors; 0 for none).</summary>
     public float OutputBuffer { get; init; }
@@ -289,8 +323,26 @@ public static class BuildingDefs
         CargoPool = 150f,
         Permanent = true,
         Buildable = false,
-        CoverageRadius = 57f,
-        LinkRadius = 66f
+        Network = NetworkRole.Anchor,
+        CoverageRadius = 80f,
+        HubReach = 100f,
+        HubSlots = 4,
+        PadOffset = 6.6f
+    };
+    private static readonly BuildingDef Outpost = new("Outpost", 8, 8, new ResourceAmount[]
+    {
+        new(ResourceType.Steel, 60f),
+        new(ResourceType.Iron, 60f),
+        new(ResourceType.Stone, 80f),
+        new(ResourceType.Glass, 40f)
+    }, Array.Empty<ResourceType>(), 0f)
+    {
+        Tier = 2,
+        Network = NetworkRole.Anchor,
+        CoverageRadius = 40f,
+        HubReach = 80f,
+        HubSlots = 3,
+        PadOffset = 2.6f
     };
     private static readonly BuildingDef Silo = new("Silo", 6, 6, new ResourceAmount[]
     {
@@ -340,12 +392,35 @@ public static class BuildingDefs
 
     private static readonly BuildingDef SmallHub = new("Small Hub", 4, 4, new ResourceAmount[]
     {
-        new(ResourceType.Wood, 10f),
-        new(ResourceType.Stone, 5f)
+        new(ResourceType.Stone, 60f),
+        new(ResourceType.Lumber, 40f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        CoverageRadius = 16.5f,
-        LinkRadius = 33f
+        Network = NetworkRole.Hub,
+        CoverageRadius = 32f
+    };
+    private static readonly BuildingDef MediumHub = new("Medium Hub", 4, 4, new ResourceAmount[]
+    {
+        new(ResourceType.Stone, 100f),
+        new(ResourceType.Lumber, 65f),
+        new(ResourceType.Steel, 10f)
+    }, Array.Empty<ResourceType>(), 0f)
+    {
+        Tier = 3,
+        Network = NetworkRole.Hub,
+        CoverageRadius = 44f
+    };
+    private static readonly BuildingDef LargeHub = new("Large Hub", 4, 4, new ResourceAmount[]
+    {
+        new(ResourceType.Stone, 150f),
+        new(ResourceType.Lumber, 95f),
+        new(ResourceType.Steel, 30f),
+        new(ResourceType.Copper, 10f)
+    }, Array.Empty<ResourceType>(), 0f)
+    {
+        Tier = 4,
+        Network = NetworkRole.Hub,
+        CoverageRadius = 56f
     };
     private static readonly BuildingDef Relay = new("Relay", 4, 4, new ResourceAmount[]
     {
@@ -354,8 +429,10 @@ public static class BuildingDefs
         new(ResourceType.Iron, 5f)
     }, Array.Empty<ResourceType>(), 0f)
     {
+        Tier = 2,
+        Network = NetworkRole.Relay,
         CoverageRadius = 4.5f,
-        LinkRadius = 135f
+        LinkRadius = 180f
     };
 
     private static readonly BuildingDef WaterWheel = new("Water Wheel", 6, 6, new ResourceAmount[]
@@ -576,7 +653,6 @@ public static class BuildingDefs
         Placement = Placement.OpenGrassCell,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 2f,
             [CapacityType.Water] = 5f
         },
         Plot = (150f, 180f, 30f)
@@ -973,16 +1049,17 @@ public static class BuildingDefs
         [BuildingType.TankFarm] = "Raises the Crude Oil, Kerosene, and other Fluid storage limits.",
         [BuildingType.Warehouse] = "Adds Cargo space for Iron, Steel, parts, and other goods.",
         [BuildingType.Vault] = "Raises the Rare Earths, Uranium Ore, and other Secure storage limits.",
-        [BuildingType.SmallHub] = "Extends the HQ's network to buildings nearby.",
-        [BuildingType.Relay] = "Links far-off hubs back to the HQ's network over a long distance.",
+        [BuildingType.SmallHub] = "Extends the HQ's or an Outpost's network to buildings nearby.",
+        [BuildingType.Relay] = "Links Outposts back to the HQ over a long distance.",
+        [BuildingType.Outpost] = "A remote base for hubs, linked home by Relays; trucks unload at its pad.",
         [BuildingType.WaterWheel] = "Makes Power with no fuel; build it across a straight river.",
         [BuildingType.BurnerGenerator] = "Makes lots of Power by burning Coal, Charcoal, or Wood.",
         [BuildingType.WaterPump] = "Supplies a little Water; build it facing water.",
         [BuildingType.SandPit] = "Digs Sand from a Sand field.",
         [BuildingType.SandCollector] = "Slowly gathers Sand from desert ground; needs Power.",
         [BuildingType.Glassworks] = "Makes Glass from Sand; burns fuel.",
-        [BuildingType.Depot] = "Its trucks haul resources from collectors back to the HQ.",
-        [BuildingType.Forester] = "Plants a Wood field that regrows on open grass; needs Power, Water.",
+        [BuildingType.Depot] = "Its trucks haul resources from collectors back to the HQ or an Outpost.",
+        [BuildingType.Forester] = "Plants a Wood field that regrows on open grass; needs Water.",
         [BuildingType.Quarry] = "Cuts Stone (or Limestone) beside a mountain; needs Power.",
         [BuildingType.Kiln] = "Turns Wood into Charcoal for fuel and steelmaking.",
         [BuildingType.RockCrusher] = "Crushes Stone into Sand; needs Power.",
@@ -1020,7 +1097,9 @@ public static class BuildingDefs
         [(BuildingType.Smelter, 2)] = "Smelts Iron and Copper, and makes Steel; runs on Power.",
         [(BuildingType.Smelter, 3)] = "Adds Aluminum, Silicon, and Titanium; needs lots of Power.",
         [(BuildingType.Kiln, 2)] = "Adds Cement from Limestone; burns fuel.",
-        [(BuildingType.Kiln, 3)] = "Adds Ceramic Tile from Silicon and Aluminum; runs on Power."
+        [(BuildingType.Kiln, 3)] = "Adds Ceramic Tile from Silicon and Aluminum; runs on Power.",
+        [(BuildingType.SmallHub, 2)] = "Extends the network to buildings further around it.",
+        [(BuildingType.SmallHub, 3)] = "Extends the network furthest around it."
     };
 
     /// <summary>A building's one-line description at a level, or "" for one that cannot be built (the HQ).</summary>
@@ -1038,7 +1117,8 @@ public static class BuildingDefs
         [BuildingType.SandCollector] = new[] { SandCollector, SandSifter, SandDredge },
         [BuildingType.OilWell] = new[] { OilWell, OilRig, DeepWell },
         [BuildingType.Smelter] = new[] { Smelter, SteelMill, ElectricSmelter },
-        [BuildingType.Kiln] = new[] { CharcoalKiln, CementKiln, TileKiln }
+        [BuildingType.Kiln] = new[] { CharcoalKiln, CementKiln, TileKiln },
+        [BuildingType.SmallHub] = new[] { SmallHub, MediumHub, LargeHub }
     };
 
     /// <summary>How many levels a type has: 3 for a leveled family, 1 for every other building.</summary>
@@ -1113,6 +1193,7 @@ public static class BuildingDefs
             BuildingType.BatteryBank => BatteryBank,
             BuildingType.FissionReactor => FissionReactor,
             BuildingType.ResearchLab => ResearchLab,
+            BuildingType.Outpost => Outpost,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "no building definition")
         };
     }

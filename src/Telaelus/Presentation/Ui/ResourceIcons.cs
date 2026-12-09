@@ -22,9 +22,16 @@ public partial class ResourceIcons : Node
 
     /// <summary>The icon models that stand for no resource (<c>icons/&lt;name&gt;</c>, see the icons README).</summary>
     public static readonly string[] UiIconNames = Ui.UiIcons.Fixed
-        .Concat(ResearchDefs.All.Where(p => ResearchDefs.For(p).UnlocksLevel is null && ResearchDefs.For(p).Speeds is null).Select(ResearchTree.ResearchIconName))
+        .Concat(ResearchDefs.All.Where(HasOwnIcon).Select(ResearchTree.ResearchIconName))
         .Concat(Ui.UiIcons.Pictures.Keys)
         .ToArray();
+
+    // A project drawn from its own icon model, not a building picture or a shared icon (see ResearchTree.Picture).
+    private static bool HasOwnIcon(ResearchProject project)
+    {
+        ResearchDef def = ResearchDefs.For(project);
+        return def.UnlocksLevel is null && def.Speeds is null && def.UnlocksBuildings.Count == 0 && def.HubSlots == 0;
+    }
 
     /// <summary>The model a UI icon is drawn from: <c>icons/&lt;name&gt;</c>, or another model for a picture icon.</summary>
     public static string IconModel(string name)

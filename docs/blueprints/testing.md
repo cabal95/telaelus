@@ -97,8 +97,7 @@ pausing it and stepping frame by frame.
 - `TruckTests`: a new Depot's one truck and buying up to four; selling trucks for half a bought
   one's cost back (the free one for nothing) down to none, and buying again; selling a parked
   truck first, and a loaded one's load coming back; a truck hauling a Mine's
-  buffer to the HQ and parking (the tests' map lays Relays and Small Hubs over its south-west, so
-  their Mines are online); waiting for 10 units; dispatch taking the fullest, then one no
+  buffer to the HQ and parking (the HQ's coverage takes the tests' Mines); waiting for 10 units; dispatch taking the fullest, then one no
   other truck is on; loading one resource up to 20 (and parking when what is left is under a
   trip); loading only what storage has room for (no job for less than a trip unless the buffer is
   full); room counting the loads other trucks carry; unloading everything when the room was taken
@@ -131,19 +130,30 @@ pausing it and stepping frame by frame.
   burning only that fuel; the Smelter's cycle advancing only while fuel burns, and finishing in
   16 s on Wood, 13.9 s on Charcoal, 12.3 s on Coal; a Burner Generator supplying no more on Coal; a Drill Rig's speed
   2; the Water Wheel only across a Straight river cell, supplying 5 online.
-- `NetworkTests`: hubs linking within the larger link radius, and a Relay linking a far hub 63
-  units out; two Small Hubs at their full 22-unit link range covering the ground between them;
-  coverage reaching a footprint's nearest point; switching off or destroying a hub cutting its branch; an extractor filling its
+- `NetworkTests`: a hub linking to an anchor within its reach and never to another hub; hub slots
+  filling in placing order, a freed slot going to the next; a hub under construction holding its
+  slot; placing a hub with no free slot refused; Network Expansion adding two slots at every
+  anchor; an Outpost coming online only through a Relay, with its hubs; a Relay never linking a
+  hub; destroying an Outpost moving its hubs or taking them offline; the Outposts project
+  unlocking the Outpost and the Relay; a hub switched off in a save coming back on; coverage
+  reaching a footprint's nearest point; network buildings refusing to switch off, and destroying
+  a hub taking offline what only it covers; an upgrading hub covering at its old level; an extractor filling its
   buffer and waiting for pickup; collecting a whole two-type buffer by hand in one 0.5 s hold, leaving what storage has no room for, and stopping on
   full storage; an offline processor doing nothing and offering nothing to load; a processor
   going offline holding its cycle and finishing it once online; cancelling an offline cycle
   returning its inputs to storage; destroying
   returning buffers past the limit; storage counting only online; `WouldBeOnline`.
 - `CollectorNetworkTests`: an offline Mine, Lumber Camp, and Oil Well making nothing and reading
-  "Offline: outside the network"; a hub chain bringing a camp online, and cutting it dropping the
+  "Offline: outside the network"; a hub bringing a camp online, and destroying it dropping the
   unit in hand; an offline buffer still collected by hand; a truck never sent to an offline
-  collector, and one on its way turning home when it goes offline; the HQ's and Small Hub's radii.
-  `SimTestHelpers.Connect` chains Small Hubs from the HQ to a spot (`PlaceOnline` places a building
+  collector, and one on its way turning home when it goes offline; the anchors', hubs', and
+  Relay's radii.
+- `OutpostTruckTests`: a Depot by an Outpost unloading at the Outpost's pad into the network's
+  storage; the HQ's Depot hauling an Outpost's collectors until the Outpost has a Depot; where
+  coverage overlaps, a Depot belonging to the nearest anchor; a truck whose Outpost is destroyed
+  unloading at the HQ; a truck's drop-off surviving a save.
+  `SimTestHelpers.Connect` places a Small Hub within the HQ's reach covering a spot (`Disconnect`
+  destroys it; `FarX` and `FarZ` are a corner off the network) (`PlaceOnline` places a building
   and connects it, for tests about extraction rather than the network), `Burners` places a row of
   Burner Generators (along the empty map's north edge by default), `Gathered` counts the stockpile
   plus every output buffer, and `CollectByHand` empties a building by holding E on it.
@@ -712,7 +722,7 @@ pausing it and stepping frame by frame.
   research are now available" above it; a Water blackout and a ship launch each a lasting toast; a burst of
   discoveries as one toast without detail; a fifth and sixth toast pushing out the oldest brief
   ones; the lasting ones gone after 15 s),
-  `renewables` (a Forester on Water and Power growing its trees, a Lumber Camp idle until they are
+  `renewables` (a Forester on Water growing its trees, a Lumber Camp idle until they are
   grown and then cutting; a Quarry beside a mountain; a Deep Mine on a Laterite producing Iron Ore,
   its panel's Site row and Output picker; a worked-out Crude Oil marker named on hover; a Rock
   Crusher crushing seeded Stone into at least 8 Sand in 90 s),

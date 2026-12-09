@@ -2,7 +2,7 @@ namespace Telaelus.Sim;
 
 /// <summary>
 /// Kinds of building: every one the player can place, and the HQ, which the world places. A leveled
-/// family (the Mine, Lumber Camp, Water Pump, Sand Collector, Oil Well, Smelter, and Kiln) is one
+/// family (the Mine, Lumber Camp, Water Pump, Sand Collector, Oil Well, Smelter, Kiln, and Small Hub) is one
 /// type with several levels (see <see cref="BuildingDefs.For(BuildingType, int)"/>).
 /// </summary>
 public enum BuildingType
@@ -46,5 +46,6 @@ public enum BuildingType
     SolarArray,
     BatteryBank,
     FissionReactor,
-    ResearchLab
+    ResearchLab,
+    Outpost
 }

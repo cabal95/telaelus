@@ -90,6 +90,7 @@ public sealed partial class Simulation
                 Cargo = t.Cargo,
                 Amount = t.Amount,
                 Target = t.Target?.Id,
+                DropOff = t.DropOff?.Id,
                 Timer = t.Timer,
                 Path = t.Path.SelectMany(p => new[] { p.X, p.Z }).ToArray(),
                 PathIndex = t.PathIndex
@@ -177,7 +178,8 @@ public sealed partial class Simulation
         {
             var b = new Building(d.Id, d.Type, d.AnchorX, d.AnchorZ, d.Facing, d.Level)
             {
-                Enabled = d.Enabled,
+                // Network buildings cannot be switched off; one switched off in an older save comes back on.
+                Enabled = d.Enabled || BuildingDefs.For(d.Type, d.Level).IsHub,
                 BuildLeft = d.BuildLeft,
                 UpgradingFrom = d.UpgradingFrom,
                 RecipeIndex = d.RecipeIndex,
@@ -272,6 +274,16 @@ public sealed partial class Simulation
                 Target = d.Target is int target ? buildings[target] : null,
                 Timer = d.Timer
             };
+            if (d.DropOff is int dropOff && buildings.TryGetValue(dropOff, out Building? anchor))
+            {
+                truck.DropOff = anchor;
+            }
+            else if (d.Cargo is not null || d.State is TruckState.ToHq or TruckState.WaitingForPad or TruckState.BackingOnPad
+                or TruckState.Unloading or TruckState.LeavingPad or TruckState.WaitingForRoom)
+            {
+                // From before Outposts: the HQ was every truck's drop-off.
+                truck.DropOff = buildings.Values.FirstOrDefault(b => b.Def.Storage == StorageRole.Hq);
+            }
             var path = new List<Vector3>();
             for (int i = 0; i + 1 < d.Path.Length; i += 2)
             {

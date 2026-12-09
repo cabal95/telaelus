@@ -71,24 +71,29 @@ internal static class SimTestHelpers
         return total;
     }
 
+    /// <summary>The empty map's far corner from the HQ: a spot past the HQ's 80 coverage (about 94 from its center at (89, 10)).</summary>
+    public const int FarX = 6;
+    public const int FarZ = 84;
+
     /// <summary>
-    /// Brings a spot onto the HQ network: places Small Hubs (free, through the debug tools) in a
-    /// chain from the HQ until one stands within 16 units of the point (inside a hub's 16.5
-    /// coverage), so a building there is covered. Each step (a hub's center) stops 12 units short of the point, so a
-    /// hub stays off the building there, and at most 24 past the last, inside a hub's 33 link. Each
-    /// hub goes on the nearest free cell to its step; call it after placing the buildings it serves.
+    /// Brings a spot onto the HQ network: unless the HQ already covers it (within 76 of its center,
+    /// inside its 80), places one Small Hub (free, through the debug tools) on the line from the HQ
+    /// to the point, 12 units short of it so it stays off the building there, and never past 99 from
+    /// the HQ (inside its 100 hub reach); its 32 coverage then reaches the point. It takes one of
+    /// the HQ's slots. Call it after placing the buildings it serves.
     /// </summary>
     public static void Connect(Simulation sim, float x, float z)
     {
-        Building last = System.Linq.Enumerable.First(sim.Buildings, b => b.Type == BuildingType.Hq);
+        Building hq = System.Linq.Enumerable.First(sim.Buildings, b => b.Type == BuildingType.Hq);
         var target = new Vector3(x, 0f, z);
-        while (last.Position.DistanceTo(target) > 16f)
+        float distance = hq.Position.DistanceTo(target);
+        if (distance <= 76f)
         {
-            Vector3 from = last.Position;
-            Vector3 step = from + (target - from).Normalized() * Mathf.Min(24f, from.DistanceTo(target) - 12f);
-            last = PlaceHubNear(sim, step);
-            ConnectHubs.GetOrCreateValue(sim).Add(last.Id);
+            return;
         }
+        Vector3 step = hq.Position + (target - hq.Position).Normalized() * Mathf.Min(distance - 12f, 99f);
+        Building hub = PlaceHubNear(sim, step, hq);
+        ConnectHubs.GetOrCreateValue(sim).Add(hub.Id);
     }
 
     /// <summary>
@@ -117,7 +122,16 @@ internal static class SimTestHelpers
         return building;
     }
 
-    private static Building PlaceHubNear(Simulation sim, Vector3 point)
+    /// <summary>Destroys every Small Hub <see cref="Connect"/> placed (network buildings cannot be switched off), taking what only they covered offline.</summary>
+    public static void Disconnect(Simulation sim)
+    {
+        foreach (Building hub in ConnectedHubs(sim))
+        {
+            Assert.True(sim.TryDestroyBuilding(hub.Id));
+        }
+    }
+
+    private static Building PlaceHubNear(Simulation sim, Vector3 point, Building hq)
     {
         // A Small Hub is 4 x 4, so anchoring it 2 cells back puts its center on the point.
         (int cx, int cz) = Simulation.CellAt(point.X - 2f, point.Z - 2f);
@@ -127,7 +141,8 @@ internal static class SimTestHelpers
             {
                 for (int dz = -ring; dz <= ring; dz++)
                 {
-                    if (sim.CanPlace(BuildingType.SmallHub, cx + dx, cz + dz, Facing.North))
+                    var center = new Vector3(cx + dx + 2f, 0f, cz + dz + 2f);
+                    if (center.DistanceTo(hq.Position) <= 100f && sim.CanPlace(BuildingType.SmallHub, cx + dx, cz + dz, Facing.North))
                     {
                         return sim.Debug.PlaceBuilding(BuildingType.SmallHub, cx + dx, cz + dz, Facing.North);
                     }

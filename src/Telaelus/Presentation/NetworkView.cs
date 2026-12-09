@@ -7,12 +7,15 @@ using Godot;
 namespace Telaelus.Presentation;
 
 /// <summary>
-/// Draws the HQ network on the ground: each hub's coverage as a translucent disc (accent for an
-/// online hub, gray for an offline one) and the links between online hubs as thin lines. It shows
-/// every hub while the overlay is on (N) or while a building is being placed (with the ghost's own
-/// coverage and links when it is a hub), and only the selected hub while the detail panel shows
-/// one. Separately, every switched-on offline building carries a small warning ring above it, so
-/// outposts read as unconnected without the overlay.
+/// Draws the HQ network on the ground: each network building's coverage (the HQ's, an Outpost's, a
+/// hub's, a Relay's) as a translucent disc (accent online, gray offline) and its links as thin
+/// lines: each hub to its anchor, and each Relay or Outpost to the Relay or anchor that links it
+/// toward the HQ. It shows the whole network while the overlay is on (N) or while a building is
+/// being placed, and only the selected network building and its links while the detail panel shows
+/// one. Placing a hub, the anchor it would join has its hub reach drawn as a ring and a line to it
+/// (with no anchor to join, every online anchor's reach rings in the warning color); placing a
+/// Relay or Outpost, lines run to what it would link. Separately, every switched-on offline
+/// building carries a small warning ring above it, so it reads as unconnected without the overlay.
 /// Coverage draws as one flat plane under the hubs whose shader tints each point once: the online
 /// color where any online hub covers it, else gray where an offline one does, so overlapping
 /// discs never darken. The placement ghost's disc draws over it.
@@ -27,6 +30,9 @@ public partial class NetworkView : Node3D
     private static readonly Color OfflineColor = new(0.6f, 0.6f, 0.6f, 0.14f);
     private static readonly Color GhostColor = new(0.3f, 0.9f, 0.4f, 0.2f);
     private static readonly Color LinkColor = new(UiTheme.Accent, 0.7f);
+    private static readonly Color ReachColor = new(UiTheme.Accent, 0.6f);
+    private static readonly Color NoReachColor = new(UiTheme.Warning, 0.6f);
+    private const float RingWidth = 0.3f;
 
     /// <summary>The most hubs the coverage plane draws (the shader's array size).</summary>
     private const int MaxCoverage = 256;
@@ -71,6 +77,8 @@ void fragment() {
     private readonly List<MeshInstance3D> _discs = new();
     private readonly List<MeshInstance3D> _lines = new();
     private readonly List<MeshInstance3D> _markers = new();
+    private readonly List<MeshInstance3D> _rings = new();
+    private int _ringsUsed;
     private readonly Dictionary<Color, StandardMaterial3D> _materials = new();
     private readonly List<Vector4> _coverage = new();
     private MeshInstance3D _coveragePlane = null!;
@@ -116,6 +124,7 @@ void fragment() {
     {
         _discsUsed = 0;
         _linesUsed = 0;
+        _ringsUsed = 0;
         ShownHubs.Clear();
         _coverage.Clear();
 
@@ -125,16 +134,31 @@ void fragment() {
             {
                 DrawHub(hub);
             }
+            foreach ((Building from, Building to) in _sim.NetworkLinks())
+            {
+                Line(from.Position, to.Position);
+            }
             DrawGhost();
         }
         else if (_detail.Building is Building selected && selected.Def.IsHub)
         {
             DrawHub(selected);
+            foreach (Building other in _sim.LinkedHubs(selected))
+            {
+                Line(selected.Position, other.Position);
+            }
+        }
+
+        // Hovering a Depot's drop-off entry outlines the anchor its trucks deliver to.
+        if (_detail.Building is Building depot && _detail.HoveredStripEntry == "dropOff" && Simulation.DropOffOf(depot) is Building dropOff)
+        {
+            Ring(dropOff.Position, 0.5f * Mathf.Sqrt(dropOff.Width * dropOff.Width + dropOff.Depth * dropOff.Depth) + 1f, ReachColor);
         }
 
         DrawCoverage();
         Hide(_discs, _discsUsed);
         Hide(_lines, _linesUsed);
+        Hide(_rings, _ringsUsed);
         DrawMarkers();
     }
 
@@ -162,20 +186,7 @@ void fragment() {
     private void DrawHub(Building hub)
     {
         ShownHubs.Add(hub.Id);
-        bool online = hub.Online && hub.Enabled;
-        _coverage.Add(new Vector4(hub.Position.X, hub.Position.Z, hub.Def.CoverageRadius, online ? 1f : 0f));
-        if (!online)
-        {
-            return;
-        }
-        foreach (Building other in _sim.LinkedHubs(hub))
-        {
-            // Each link once: from the hub with the smaller id, unless only this hub is drawn.
-            if (other.Id > hub.Id || !OverlayShown && _builder.Selected is null)
-            {
-                Line(hub.Position, other.Position);
-            }
-        }
+        _coverage.Add(new Vector4(hub.Position.X, hub.Position.Z, Simulation.CoverageOf(hub), hub.Online ? 1f : 0f));
     }
 
     private void DrawGhost()
@@ -187,13 +198,48 @@ void fragment() {
         }
         BuildingDef def = BuildingDefs.For(type);
         Disc(ghost.Center, def.CoverageRadius, GhostColor);
-        foreach (Building hub in _sim.Buildings.Where(b => b.Def.IsHub && b.Online && b.Enabled))
+        if (def.TakesSlot)
         {
-            if (hub.Position.DistanceTo(ghost.Center) <= Mathf.Max(def.LinkRadius, hub.Def.LinkRadius))
+            if (_sim.WouldJoin(type, ghost.AnchorX, ghost.AnchorZ, ghost.Facing) is Building anchor)
             {
-                Line(ghost.Center, hub.Position);
+                Ring(anchor.Position, anchor.Def.HubReach, ReachColor);
+                Line(ghost.Center, anchor.Position);
+                return;
+            }
+            foreach (Building other in _sim.OnlineAnchors)
+            {
+                Ring(other.Position, other.Def.HubReach, NoReachColor);
+            }
+            return;
+        }
+        if (def.IsAnchor)
+        {
+            Ring(ghost.Center, def.HubReach, ReachColor);
+        }
+        foreach (Building other in _sim.Buildings.Where(b => b.Online && (b.Def.IsRelay || b.Def.IsAnchor)))
+        {
+            bool links = def.IsRelay || other.Def.IsRelay;
+            if (links && other.Position.DistanceTo(ghost.Center) <= Mathf.Max(def.LinkRadius, other.Def.LinkRadius))
+            {
+                Line(ghost.Center, other.Position);
             }
         }
+    }
+
+    /// <summary>A thin flat ring on the ground: an anchor's hub reach.</summary>
+    private void Ring(Vector3 center, float radius, Color color)
+    {
+        MeshInstance3D ring = Take(_rings, ref _ringsUsed, () => new TorusMesh
+        {
+            Rings = 96,
+            RingSegments = 4
+        });
+        var mesh = (TorusMesh)ring.Mesh;
+        mesh.InnerRadius = radius - RingWidth * 0.5f;
+        mesh.OuterRadius = radius + RingWidth * 0.5f;
+        ring.MaterialOverride = Material(color);
+        ring.Position = center + new Vector3(0f, 0.1f, 0f);
+        ring.Scale = new Vector3(1f, 0.1f, 1f);
     }
 
     private void Disc(Vector3 center, float radius, Color color)

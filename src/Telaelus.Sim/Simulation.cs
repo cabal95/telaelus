@@ -307,12 +307,17 @@ public sealed partial class Simulation
 
     /// <summary>
     /// Whether a type can be built at a level: level 1 once its tier is unlocked (a buildable type of the
-    /// unlocked tier or below); a higher level once the research that unlocks it is complete.
+    /// unlocked tier or below) and, for a type a project unlocks (the Outpost, the Relay), that project
+    /// is complete; a higher level once the research that unlocks it is complete.
     /// </summary>
     public bool IsUnlocked(BuildingType type, int level = 1)
     {
         BuildingDef def = BuildingDefs.For(type, level);
         if (!def.Buildable || def.Tier > UnlockedTier)
+        {
+            return false;
+        }
+        if (ResearchDefs.UnlockingBuilding(type) is ResearchProject unlocking && !IsResearched(unlocking))
         {
             return false;
         }
@@ -402,13 +407,14 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Places a building as the player does: the spot must pass <see cref="CanPlace"/>,
-    /// and the building must be unlocked and affordable. Its cost is deducted and it starts
+    /// Places a building as the player does: the spot must pass <see cref="CanPlace"/>, a hub must
+    /// find a free slot (<see cref="NoHubSlotFor"/>), and the building must be unlocked and affordable. Its cost is deducted and it starts
     /// under construction (see <see cref="BuildingDef.BuildSeconds"/>); a refused placement changes nothing.
     /// </summary>
     public bool TryPlaceBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1)
     {
-        if (!CanPlace(type, anchorX, anchorZ, facing) || !IsUnlocked(type, level) || !CanAfford(type, level))
+        if (!CanPlace(type, anchorX, anchorZ, facing) || NoHubSlotFor(type, anchorX, anchorZ, facing)
+            || !IsUnlocked(type, level) || !CanAfford(type, level))
         {
             return false;
         }
@@ -505,7 +511,8 @@ public sealed partial class Simulation
     }
 
     /// <summary>
-    /// Switches a building on or off (never a permanent one, the HQ). Switching off drops the work in hand: progress
+    /// Switches a building on or off (never a permanent one, the HQ, nor a network building: an Outpost,
+    /// a hub, or a Relay). Switching off drops the work in hand: progress
     /// goes back to 0, and a processor's running cycle ends with its inputs returned to
     /// the stockpile (fuel, once buildings burn it, will not be). False when there is
     /// no such building.
@@ -513,7 +520,7 @@ public sealed partial class Simulation
     public bool SetBuildingEnabled(int id, bool enabled)
     {
         Building? building = BuiltById(id);
-        if (building is null || building.Def.Permanent)
+        if (building is null || building.Def.Permanent || building.Def.IsHub)
         {
             return false;
         }

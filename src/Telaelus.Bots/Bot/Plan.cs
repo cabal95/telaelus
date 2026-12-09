@@ -194,6 +194,16 @@ public sealed class Plan
                 atOrAbove++;
             }
         }
+        // A provider step also counts providers of the same capacity the plan does not plan itself
+        // (Rock Crushers in place of a Sand Collector where no Sand is in reach), by their supply.
+        if (key.Def.IsProvider && key.Def.Supplies.Count == 1)
+        {
+            (CapacityType type, float each) = key.Def.Supplies.First();
+            float others = sim.Buildings
+                .Where(b => b.Type != key.Type && b.Def.Supplies.Count == 1 && !_counts.Keys.Any(k => k.Type == b.Type))
+                .Sum(b => b.Def.Supply(type));
+            atOrAbove += (int)MathF.Floor(others / each + 0.001f);
+        }
         int plannedAbove = _counts.Where(pair => pair.Key.Type == key.Type && pair.Key.Level > key.Level).Sum(pair => pair.Value);
         return atOrAbove >= step.Ordinal + plannedAbove;
     }

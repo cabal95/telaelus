@@ -53,7 +53,7 @@ public sealed class KnownWorld
     /// <summary>Explored Sand map cells, nearest the HQ first (in a world with fog).</summary>
     public IReadOnlyList<(float Distance, int X, int Z)> Sand => _sand;
 
-    /// <summary>The known fields of a deposit, nearest the HQ first (ties by id), with worked-out ones dropped; growing ones stay.</summary>
+    /// <summary>The known fields of a deposit, nearest the HQ first (ties by id), with worked-out ones dropped; growing ones stay, and every Forester's plot is known.</summary>
     public IReadOnlyList<(float Distance, ResourceField Field)> Fields(ResourceType type)
     {
         if (!_sim.World.Fog && _syncedCount != _sim.Fields.Count)
@@ -62,6 +62,14 @@ public sealed class KnownWorld
             foreach (ResourceField field in _sim.Fields)
             {
                 Know(field);
+            }
+        }
+        // A Forester plants its plot in a cell the player explored long before, so no reveal brings it in.
+        foreach (Building building in _sim.Buildings)
+        {
+            if (building.Plot is ResourceField plot)
+            {
+                Know(plot);
             }
         }
         if (!_fields.TryGetValue(type, out List<(float Distance, ResourceField Field)>? list))

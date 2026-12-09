@@ -917,6 +917,25 @@ def icon_network(_rnd):
     return m, mat.mats
 
 
+def _hub_mast(m, mat, cu, s):
+    """The network icon's hub mast at u = cu, scaled by s about the icon's center line."""
+    def p(pts):
+        return [(cu + u * s, v * s) for u, v in pts]
+    _slab(m, mat("icon_mono"), mat("icon_mono", 0.75), p([(-0.34, -0.62), (0.34, -0.62), (0.24, -0.48), (-0.24, -0.48)]))
+    _slab(m, mat("icon_mono"), mat("icon_mono", 0.75), p([(-0.09, -0.48), (0.09, -0.48), (0.05, 0.3), (-0.05, 0.3)]))
+    _ring(m, mat, cu, 0.2 * s, 0.34 * s, 0.09 * s, 0.0, 2 * math.pi, 24)
+    _slab(m, mat("icon_mono"), mat("icon_mono", 0.75),
+          p([(0.12 * math.cos(2 * math.pi * k / 12), 0.2 + 0.12 * math.sin(2 * math.pi * k / 12)) for k in range(12)]))
+
+
+def icon_hub_slots(_rnd):
+    """Three hub masts side by side in a light neutral (the UI tints it): the network icon's mast, three times."""
+    m, mat = Mesh(), Materials()
+    for cu in (-0.7, 0.0, 0.7):
+        _hub_mast(m, mat, cu, 0.8)
+    return m, mat.mats
+
+
 def icon_speed(_rnd):
     """A gauge in a light neutral (the UI tints it): a half dial with three ticks, its needle pointing right (fast)."""
     m, mat = Mesh(), Materials()
@@ -962,6 +981,7 @@ ICONS = {
     "icon_check": icon_check,
     "icon_speed": icon_speed,
     "icon_pin": icon_pin,
+    "icon_hub_slots": icon_hub_slots,
 }
 
 

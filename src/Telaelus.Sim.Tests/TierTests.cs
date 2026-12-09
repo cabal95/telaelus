@@ -35,9 +35,11 @@ public class TierTests
         foreach (BuildingType type in Enum.GetValues<BuildingType>())
         {
             BuildingDef def = BuildingDefs.For(type);
-            // A level 1 behind research (the Sand Collector) waits for its project too.
-            bool researched = ResearchDefs.UnlockingLevel(type, 1) is null;
-            Assert.True((def.Buildable && def.Tier <= tier && researched) == sim.IsUnlocked(type), $"{type} at unlocked tier {tier}");
+            // A type its own project unlocks (the Outpost, the Relay), or a level 1 behind research (the
+            // Sand Collector), waits for that project too.
+            bool unlocked = def.Buildable && def.Tier <= tier && ResearchDefs.UnlockingBuilding(type) is null
+                && ResearchDefs.UnlockingLevel(type, 1) is null;
+            Assert.True(unlocked == sim.IsUnlocked(type), $"{type} at unlocked tier {tier}");
         }
     }
 

@@ -28,7 +28,6 @@ public static class BuildingModels
         return type switch
         {
             BuildingType.TankFarm => "tank_farm",
-            BuildingType.SmallHub => "small_hub",
             BuildingType.WaterWheel => "water_wheel",
             BuildingType.BurnerGenerator => "burner_generator",
             BuildingType.RockCrusher => "rock_crusher",

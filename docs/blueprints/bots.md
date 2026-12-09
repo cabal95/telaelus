@@ -26,7 +26,7 @@ the app, tested by `src/Telaelus.Bots.Tests`.
 
   | Text | Goal | Met in a running sim (`IsMet`) | What the bill of materials needs |
   |---|---|---|---|
-  | `launch` | `LaunchGoal` | `ShipsLaunched` at least 1 | `Simulation.LaunchCost` in storage and a Shipyard |
+  | `launch` | `LaunchGoal` | `ShipsLaunched` at least 1 | `Simulation.LaunchCost` in storage and a Shipyard (one switched off, shed for power or to save fuel, is switched back on once the bill is in storage) |
   | `tier:<n>` (2 to 4) | `TierGoal` | `UnlockedTier` at least n | the unlock projects for tiers 2 to n |
   | `item:<resource>:<count>` | `ItemGoal` | storage holds the count | the count in storage |
   | `building:<type>[:<level>]` | `BuildingGoal` | a building of the type at the level or above stands | one building of the type and level |
@@ -220,8 +220,10 @@ bot every `ThinkSeconds` (1 game second) with a budget of `ActionsPerThink` (1) 
 commands (placing, upgrading, demolishing, research, holds and queues, trucks, switching a
 building on or off). Walking and the harvest intent are free. A run ends **Reached** when the goal
 is met, **Stalled** when neither the plan's progress, any milestone, the explored map cell
-count, nor the running research's progress moves for `StallMinutes` (60; a long search for a far
-deposit, or a long research on one lab, is not a stall), **Timeout** at `--max-hours`, or **Crashed** on an exception (with the stack trace); one
+count, nor the running research's progress moves, no building is placed or upgraded, and what is
+wanted in storage (each want counted up to its amount, `IBot.Gathered`) sets no new high since
+the last step or building, for `StallMinutes` (60; a long search for a far deposit, a long
+research on one lab, or a slow hand-harvested chain is not a stall), **Timeout** at `--max-hours`, or **Crashed** on an exception (with the stack trace); one
 run's crash never stops the others. `BotRun.Play` also takes a world factory, so tests hand it a
 world prepared with the debug tools.
 
@@ -251,14 +253,16 @@ is kept while it stays ready; otherwise the Order stream picks among the first t
 Each think it runs its needs in order, each spending from the shared budget:
 
 1. **Upkeep** (`PlannerBot.Upkeep.cs`): an extractor whose fields ran out ("No fields in range"
-   for 60 s) is demolished, its refund and buffer coming back. A fuel-burning provider the load
+   for 60 s) is demolished, its refund and buffer coming back, unless a Forester stands within its
+   work radius (its plot regrows after each cutting). A fuel-burning provider the load
    does not need (removing it would still leave 30% of the remaining supply free) is switched off
    to save fuel, at most one a minute; a rested one is switched back on before any shedding or
-   building for its type. A fuel deposit (Wood, Coal) below its extractor's cost, or below what is
+   building for its type, and counts as supply when checking headroom. A fuel deposit (Wood, Coal) below its extractor's cost, or below what is
    wanted of it (capped at its storage: a Mine waiting on 25 Wood while burners eat every unit),
    while something burns it, with no extractor working or for 180 s, is **saved**: its consumers are switched off
    one at a time and an extractor for it is added; saving ends with that new extractor or once the
-   stock is back above half its storage, and the switched-off buildings come back on.
+   stock is back above half its storage, and the switched-off buildings come back on. A provider
+   switched off to save fuel counts as supply when checking headroom, as a rested one does.
 2. **Capacity** (`PlannerBot.Capacity.cs`): for each type in Blackout, or in Brownout past
    `BrownoutToleranceMinutes` (2): fix a supply that fell first (wake a rested burner; get fuel to
    a burner "Waiting for fuel", collecting a buffer of it by hand; reconnect an offline provider),
@@ -268,19 +272,25 @@ Each think it runs its needs in order, each spending from the shared budget:
    help or has happened `ShedLimit` (3) times in `ShedWindowMinutes` (10). Shed buildings are
    switched back on when needed and their draw fits; a needed one whose draw does not fit builds
    the provider (switched off, its draw is no demand, so no shortfall would). Before placing a consumer, the bot keeps
-   `HeadroomFraction` (10%) of supply free, building a provider first when it would not.
+   `HeadroomFraction` (10%) of supply free, building a provider first when it would not. No new
+   burning provider goes up while one of its type is out of fuel or switched off to save fuel: fuel
+   is what is short, and another burner would starve beside it (a Water Wheel still may).
 3. **Storage** (`Bot/StorageManager.cs`): the largest batch per resource (a cost, a fee, a
    recipe's inputs, the goal bill) over the next `StorageLookahead` (3) steps; when a limit is
    under it, the class store (or a Warehouse for Cargo). A Warehouse also comes when a wanted
-   Cargo item is short and has no room for one more unit (the pool is full of finished parts). A
+   Cargo item is short and has no room for what its maker delivers in one cycle (the pool is full of
+   finished parts; a maker of two Copper Wire a cycle cannot unload into room for one, and holds
+   them, so it cannot start its Circuit recipe either). A
    step waiting on a batch that cannot fit is Blocked. A resource at its limit with nothing waiting on it is **Plenty**: no more makers,
    trucks, or hand trips for it.
 4. **Hauling** (`PlannerBot.Hauling.cs`): collectors holding or working a resource the network
    does not carry (all before Material Transfer), that the plan needs and storage has room for,
    are wanted. Without a Depot the bot collects the fullest wanted buffer by hand once half full
    and builds one. With one, it buys a truck per `CollectorsPerTruck` (3) wanted collectors, and
-   more whenever a wanted buffer sits "Full: waiting for pickup" with no truck on it; with every
-   bay full, another Depot.
+   more whenever a wanted buffer sits "Full: waiting for pickup" with no truck on it, each at the
+   Depot whose anchor has the most wanted collectors per truck; with every bay full, another
+   Depot. An online Outpost with wanted collectors and no Depot of its own gets one in its
+   coverage, nearer it than any other anchor, so its trucks unload at the Outpost.
 5. **Research**: no project running and a planned one startable: start it.
 6. **The next step**: do it if it can be done now; otherwise every missing resource becomes
    **demand** (`PlannerBot.Demand.cs`).
@@ -296,10 +306,19 @@ on an input it can make itself (an Electronics Works holding Circuits that waits
 switches to that input first. A second maker comes only after the item
 has waited `OverbuildMinutes` (5) with every maker busy. Inputs and fuel are demanded in turn
 (fuel choices stay on Best). A raw deposit needs an online extractor working its nearest explored
-field to the HQ; until the first extractor is affordable the player harvests by hand. **What the
+field to the HQ, among the unworked fields the network already reaches (covered by an online anchor
+or hub, or within an anchor's hub reach plus a hub's coverage while it has a free slot) when any
+is known, since a nearer field that waits for an Outpost may wait on Steel this very deposit
+supplies (Wood for Charcoal); while no extractor of it stands built and online (the first is not affordable
+yet, or the network cannot reach the field until an Outpost and its Relays stand) the player
+harvests it by hand. A kept field beyond the network is chosen again every 30 s, for one that has
+come in reach. With every forest beyond the network (those at home cut out), a Forester goes up
+in reach, one at a time: another only once each standing Forester's plot has a Lumber Camp beside
+it, which works it once grown. **What the
 player has seen** (`Bot/KnownWorld.cs`) is kept from the sim's `CellsRevealed` events rather than
 searched for: per deposit, the fields in explored cells sorted by distance from the HQ, and the
-frontier (unexplored cells next to explored ones). A resource not yet found is **explored** for
+frontier (unexplored cells next to explored ones). Every Forester's plot is known too, since it
+is planted in a cell explored long before. A resource not yet found is **explored** for
 (`Bot/Explorer.cs`), and so is Sand while a building that stands on Sand has no spot, and Water while one that
 must face water has none: the player
 heads for a frontier cell in the nearest ring from the HQ (within 10% of it), taking one near
@@ -315,7 +334,16 @@ straight at the cell. The walk goes on in legs while each leg leaves less of the
 
 **Player tasks.** The player does one task per think, the highest priority claimed: collecting a
 buffer by hand (5), bootstrap harvesting for an unaffordable first extractor (4), exploring (3),
-idle harvesting (1). A collect the sim would serve from another building is skipped for 300 s; one
+harvesting a demanded deposit no online extractor works yet (2), idle harvesting (1). A player
+held on a harvest while a deposit a step needs is still unfound takes turns, 300 s harvesting and
+300 s exploring, so the search never stops for good. Idle harvesting takes the wanted deposit
+shortest of its want, keeping to the one it took last while that is still short, so two
+shortfalls that trade places never turn the player round before a far field is reached. A
+harvest that sets out for a field more than 24 units away becomes a trip, held over every other
+claim (collecting included) until it has gathered 30 from the field, storage is full, the field
+gives out or cannot be reached, or 600 s pass. Without it a nearer bootstrap harvest (a Coal loop
+by the HQ) took the player back every minute or so, and a field beyond the home area was never
+reached. A collect the sim would serve from another building is skipped for 300 s; one
 it would serve from a nearer field (the player stopped between the building and a field) walks
 first to just outside the middle of the building's side farthest from that field. Collectors no truck can
 reach (`NoTruckCanReach`: too far for one path search, or across water, as of each truck's last
@@ -351,7 +379,7 @@ was aimed asks for no crossing: that bridge did not reach it, and another beside
 (buildings.md), and the bot counts it as coming, not missing: a provider under construction
 counts toward the supply `CapacityFits` checks (when it will be online once built), and
 `FixSupply` waits for it rather than reaching the network out to it; while a hub builds, no
-other hub is placed (`ExtendNetwork` waits, its reach is on the way); a maker under
+other hub or Relay is placed (`ExtendNetwork` waits, its reach is on the way); a maker under
 construction counts as set to its item (it takes its hold once built) and is not read as starved
 of an input; a Depot under construction is offline, so it is offered no trucks; and the bot never
 switches off a building under construction. It waits through construction as it waits for
@@ -362,19 +390,20 @@ level below when one stands. **Placement** (`Bot/Placement.cs`) searches explore
 from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),
 keeping a one-cell clear ring free of buildings and fields and requiring the spot to be online,
 with near ties picked by the Ties stream. It tries the facings South and East, and all four for a
-building that must face water (the pumps). When the only fit is offline, a Small Hub is placed
-nearest the target that links to an online hub, and again on later thinks until it is covered.
-The search stays within link reach of the online hub nearest the target, on the side toward it,
-and each hub must stand nearer the target than every hub already placed and clear of the
-target's footprint and its one-cell ring, so it never takes the spot it reaches out for. A link takes the larger
-of the two radii, so a Relay (link 135) links as far to a Small Hub as to another Relay: while the
-target is farther than 135 from every online hub (and the bot can pay for a Relay now) the chain
-places Relays first, and otherwise Small Hubs first, which cost no Iron. Either way, when the first kind has no spot (Mud or water wider than a Small Hub's link
-in the way) the other is tried. When neither can step straight toward the target (a lake wider than a Relay's link),
+building that must face water (the pumps). When the only fit is offline, the bot reaches the
+network out to it (`ExtendNetwork`), one step a think. When an online anchor whose hub reach
+(plus a Small Hub's coverage) takes the target has a free slot, a Small Hub is placed within its
+coverage of the target, where it would join an anchor (`WouldBeOnline`), clear of the target's
+footprint and its one-cell ring so it never takes the spot it reaches out for. When every anchor
+in reach is full, the bot researches the next Network Expansion. Past every anchor (or with both
+Expansions done), it researches Outposts, places an Outpost within its coverage of the target
+(it may stand offline while it builds), then Relays from the online Relay or anchor nearest the
+Outpost, each nearer it than every one standing and within link reach, until one links it. When
+no Relay can step straight toward the Outpost (a lake wider than a Relay's link),
 the bot finds the shortest run of explored, buildable map cells from a cell the network reaches to
-the target (`Bot/MapRoute.cs` over buildable cells, breadth-first over 8 neighbours, worked out again whenever a hub
-is added) and steps the chain the same way toward the cell 6 along it (20 while placing Relays), so the chain walks around
-the obstacle. When explored ground joins no route, it is looked for again at most every 30 s while
+the Outpost (`Bot/MapRoute.cs` over buildable cells, breadth-first over 8 neighbours, worked out
+again whenever a Relay or anchor is added) and steps the chain toward the cell 20 along it, so
+the chain walks around the obstacle. When explored ground joins no route, it is looked for again at most every 30 s while
 exploring reveals new ground; until
 then the spot counts as having none, so an extractor moves on to its next field. A field with no buildable spot in reach even off the network (Mud all round) is given up for
 good; one the network could not reach is tried again after 600 s. A building on Sand searches
@@ -382,8 +411,10 @@ beside the nearest seen Sand cells; a Sand cell with no spot is skipped for good
 network could not reach for 600 s.
 
 **Falling back** (`Bot/Fallback.cs`). When a raw resource that is only one option of a choice
-(Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, and another option
-can be sourced, the bot adds that option to its preferences, records a milestone ("Coal to
+(Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, or its extractor has
+found only spots beyond the network for `FallbackSearchMinutes` (20), and another option can be
+sourced (after a wait beyond the network, only an option with a field the network reaches now, so
+two fuels both beyond it never trade places), the bot adds that option to its preferences, records a milestone ("Coal to
 Charcoal"), and re-plans. Failing that, a deposit with a maker is made instead
 (`Fallback.MakeInstead`): when the plan does not make it already, the maker's tier and research
 are open, and every input of its recipe (by the preferences) can be sourced and is not the deposit
