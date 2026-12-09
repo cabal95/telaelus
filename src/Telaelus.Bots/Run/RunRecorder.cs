@@ -13,10 +13,8 @@ namespace Telaelus.Bots.Run;
 /// </summary>
 public sealed class RunRecorder
 {
-    private const double TimelineEvery = 60;
     private const double ExploredEvery = 1800;
 
-    private readonly bool _timeline;
     private readonly List<Milestone> _milestones = new();
     private readonly HashSet<string> _reached = new();
     private readonly Dictionary<CapacityType, double[]> _capacity = new();
@@ -27,20 +25,17 @@ public sealed class RunRecorder
     private readonly SortedDictionary<string, int> _commands = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, int> _refused = new(StringComparer.Ordinal);
     private readonly List<string> _refusedDetails = new();
-    private readonly List<TimelineSample> _samples = new();
     private double _walking;
     private double _harvesting;
     private double _collecting;
     private double _standing;
-    private double _nextSample;
     private double _nextExplored;
     private readonly List<int[]> _cellsOverTime = new();
     private ulong _digest = 14695981039346656037UL;
     private int _commandCount;
 
-    public RunRecorder(bool timeline)
+    public RunRecorder()
     {
-        _timeline = timeline;
         foreach (CapacityType type in Simulation.CapacityTypes)
         {
             // Brownout seconds, blackout seconds, switched-off building-seconds.
@@ -57,6 +52,15 @@ public sealed class RunRecorder
     public double LastMilestone { get; private set; }
 
     public IReadOnlyList<Milestone> Milestones => _milestones;
+
+    /// <summary>The bot's commands so far, by kind.</summary>
+    public IReadOnlyDictionary<string, int> Commands => _commands;
+
+    /// <summary>The commands the sim refused so far, by kind.</summary>
+    public IReadOnlyDictionary<string, int> Refused => _refused;
+
+    /// <summary>Per capacity type: shortfalls (supply fell, demand rose), sheds, providers built (for a shortfall, for headroom) so far.</summary>
+    public IReadOnlyDictionary<CapacityType, int[]> CapacityCounts => _capacityCounts;
 
     /// <summary>Explored map cells every 30 game minutes, as [minutes, cells].</summary>
     public IReadOnlyList<int[]> CellsOverTime => _cellsOverTime;
@@ -155,7 +159,7 @@ public sealed class RunRecorder
     }
 
     /// <summary>Samples the sim after a think: milestones it shows, capacity states, idle reasons, and the player's activity.</summary>
-    public void Sample(Simulation sim, double seconds, int progress)
+    public void Sample(Simulation sim, double seconds)
     {
         foreach (ResourceType type in Enum.GetValues<ResourceType>())
         {
@@ -224,39 +228,6 @@ public sealed class RunRecorder
             });
             _nextExplored += ExploredEvery;
         }
-        if (_timeline && Now >= _nextSample)
-        {
-            _nextSample += TimelineEvery;
-            _samples.Add(TimelineOf(sim, progress));
-        }
-    }
-
-    private TimelineSample TimelineOf(Simulation sim, int progress)
-    {
-        var stock = new SortedDictionary<string, double>(StringComparer.Ordinal);
-        foreach ((ResourceType type, float amount) in sim.Stockpile)
-        {
-            if (amount > 0.01f)
-            {
-                stock[Names.Of(type)] = Math.Round(amount, 1);
-            }
-        }
-        var buildings = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (Building building in sim.Buildings)
-        {
-            buildings[building.Def.Name] = buildings.GetValueOrDefault(building.Def.Name) + 1;
-        }
-        var capacity = new SortedDictionary<string, double[]>(StringComparer.Ordinal);
-        foreach (CapacityType type in Simulation.CapacityTypes)
-        {
-            CapacityReading reading = sim.Capacity(type);
-            capacity[type.ToString()] = new[]
-            {
-                Math.Round(reading.Supply, 1),
-                Math.Round(reading.Demand, 1)
-            };
-        }
-        return new TimelineSample(Math.Round(Now), sim.UnlockedTier, progress, stock, buildings, capacity);
     }
 
     public RunReport Build(RunHeader header, RunOutcome outcome, double wallSeconds, string? blocker, string? crash,
@@ -307,7 +278,6 @@ public sealed class RunRecorder
             _refusedDetails.ToList(),
             _digest.ToString("x16"),
             _commandCount,
-            _timeline ? _samples.ToList() : null,
             preCheck,
             bridges.Count,
             bridges.Sum(b => b.Tiles.Count));

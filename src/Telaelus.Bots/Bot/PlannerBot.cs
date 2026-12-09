@@ -67,6 +67,21 @@ public sealed partial class PlannerBot : IBot
 
     public int PlanSteps => _plan.Steps.Count;
 
+    /// <summary>The fields of a deposit the bot knows (in fog, those it has seen), for the run's snapshots.</summary>
+    public IReadOnlyList<(float Distance, ResourceField Field)> KnownFields(ResourceType type)
+    {
+        return Known.Fields(type);
+    }
+
+    /// <summary>What the player body is doing after the last think, for the run's snapshots.</summary>
+    public string? Task => _task switch
+    {
+        HarvestTask harvest => $"Harvest {Names.Of(harvest.Field.Type)} #{harvest.Field.Id}",
+        CollectTask collect => $"Collect {collect.Building.Def.Name} #{collect.Building.Id}",
+        ExploreTask explore => $"Explore ({explore.To.X:0}, {explore.To.Z:0})",
+        _ => null
+    };
+
     public Plan CurrentPlan => _plan;
 
     private Simulation Sim => _context.Sim;

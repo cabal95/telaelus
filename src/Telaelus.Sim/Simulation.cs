@@ -1011,6 +1011,7 @@ public sealed partial class Simulation
     {
         float take = Mathf.Min(field.Amount, 1f);
         field.Amount -= take;
+        Count(_gathered, field.Type, take);
         if (field.Depleted)
         {
             OnFieldDepleted(field);
@@ -1285,6 +1286,7 @@ public sealed partial class Simulation
         foreach (ResourceAmount output in recipe.Outputs)
         {
             AddToStockpile(output.Type, output.Amount);
+            Count(_made, output.Type, output.Amount);
         }
     }
 

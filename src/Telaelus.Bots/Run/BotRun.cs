@@ -14,7 +14,6 @@ public sealed record RunSpec(
     int BotSeed,
     string Label = "run",
     double MaxHours = 10,
-    bool Timeline = false,
     string Commit = "unknown")
 {
     public BotSettings Settings { get; init; } = new();
@@ -48,7 +47,8 @@ public static class BotRun
         var watch = Stopwatch.StartNew();
         var random = new BotRandom(spec.BotSeed);
         BotSettings settings = spec.Settings.Drawn(random);
-        var recorder = new RunRecorder(spec.Timeline);
+        var recorder = new RunRecorder();
+        var snapshots = new SnapshotTaker();
         var header = new RunHeader(spec.Label, spec.Goal.ToString(), spec.WorldSeed, spec.BotSeed, spec.Commit, settings);
         PlannerBot? bot = null;
         Simulation? sim = null;
@@ -68,6 +68,7 @@ public static class BotRun
             int stepsPerThink = Math.Max(1, (int)Math.Round(settings.ThinkSeconds / StepSeconds));
             double limit = spec.MaxHours * 3600;
             double time = 0;
+            double nextSnapshot = 0;
             int lastProgress = -1;
             int lastExplored = -1;
             float lastResearch = -1f;
@@ -81,7 +82,12 @@ public static class BotRun
                 recorder.Now = time;
                 context.ActionsLeft = settings.ActionsPerThink;
                 bot.Think(context);
-                recorder.Sample(sim, settings.ThinkSeconds, bot.Progress);
+                recorder.Sample(sim, settings.ThinkSeconds);
+                if (time >= nextSnapshot)
+                {
+                    snapshots.Take(sim, bot, recorder, time);
+                    nextSnapshot += SnapshotTaker.EverySeconds;
+                }
                 if (bot.Progress != blockersProgress)
                 {
                     blockersProgress = bot.Progress;
@@ -148,9 +154,23 @@ public static class BotRun
             string? blocker = outcome == RunOutcome.Unwinnable
                 ? check?.Blocker
                 : LongestBlocker() ?? (outcome == RunOutcome.Stalled ? "unknown" : null);
+            if (sim is not null && snapshots.LastTaken != recorder.Now)
+            {
+                try
+                {
+                    snapshots.Take(sim, bot, recorder, recorder.Now);
+                }
+                catch (Exception) when (crash is not null)
+                {
+                    // A crashed sim may not be readable; the snapshots so far still tell what led up to it.
+                }
+            }
             return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, blocker,
                 crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Names() ?? Array.Empty<string>(), exploration, check,
-                sim?.Bridges ?? Array.Empty<Bridge>());
+                sim?.Bridges ?? Array.Empty<Bridge>()) with
+            {
+                Snapshots = snapshots.Snapshots
+            };
         }
 
         string? LongestBlocker()

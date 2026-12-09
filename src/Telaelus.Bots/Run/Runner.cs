@@ -19,7 +19,6 @@ public sealed record RunnerOptions(
     string Label,
     double MaxHours,
     int Threads,
-    bool Timeline,
     string OutDir,
     bool Force = false);
 
@@ -57,13 +56,15 @@ public static class Runner
         }, i =>
         {
             (int world, int bot) = pairs[i];
-            var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, options.Timeline, commit)
+            var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, commit)
             {
                 Force = options.Force
             };
             RunReport report = BotRun.Play(spec);
             reports[i] = report;
             File.WriteAllText(Path.Combine(runsDir, $"{world}-{bot}.json"), JsonSerializer.Serialize(report, Json));
+            File.WriteAllLines(Path.Combine(runsDir, $"{world}-{bot}.snapshots.jsonl"),
+                report.Snapshots.Select(snapshot => JsonSerializer.Serialize(snapshot, SnapshotTaker.Json)));
             int done = Interlocked.Increment(ref finished);
             lock (gate)
             {

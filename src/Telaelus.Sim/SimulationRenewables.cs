@@ -379,6 +379,7 @@ public sealed partial class Simulation
         }
         building.Progress -= unit;
         PutUnit(building, type, 1f);
+        Count(_gathered, type, 1f);
     }
 
     // ---- Reach ---------------------------------------------------------------

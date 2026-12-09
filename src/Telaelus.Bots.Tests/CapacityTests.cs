@@ -32,7 +32,7 @@ public class CapacityTests
 
     private static (PlannerBot Bot, BotContext Context) Bot(Simulation sim, BotSettings? settings = null)
     {
-        var context = new BotContext(sim, new RunRecorder(false) { Log = new List<string>() }, settings ?? new BotSettings(), new BotRandom(1));
+        var context = new BotContext(sim, new RunRecorder() { Log = new List<string>() }, settings ?? new BotSettings(), new BotRandom(1));
         return (new PlannerBot(Goal.Parse("item:Iron:5"), context), context);
     }
 

@@ -190,16 +190,14 @@ need in reach).
 ### Bot runs
 
 `dotnet run --project src/Telaelus.Bots -c Release -- run [--seeds <list>] [--bot-seeds <list>]
-[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--timeline] [--force] [--out
-<dir>]`
+[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--force] [--out <dir>]`
 
 - `--seeds` (default `1-24`) and `--bot-seeds` (default `1`) are lists of ranges and commas
   (`1-24`, `3,7,10-12`; `Run/SeedList.cs`). Every world seed runs once with every bot seed. Each
   world is `WorldSettings.Generated(seed)`, as New Game makes it.
 - `--goal` takes the goal syntax above (default `launch`); `--label` (letters, digits, `-`, `_`;
   default `run`) names the output folder and is recorded in every report; `--max-hours` (default
-  10) ends a run as Timeout; `--threads` defaults to the processor count; `--timeline` adds a
-  sample every 60 game seconds to each report; `--force` plays a world the pre-check finds
+  10) ends a run as Timeout; `--threads` defaults to the processor count; `--force` plays a world the pre-check finds
   unwinnable (its report still carries the verdict); `--out` defaults to
   `test-output/bots/<yyyyMMdd-HHmmss>-<label>/` under the repo root.
 - Runs are handed to the threads one at a time as each thread frees up (`Runner.RunAll`), so a
@@ -435,9 +433,41 @@ idle building-seconds by status reason; player time walking, harvesting, collect
 standing; exploration (explored map cells, the farthest from the HQ, per deposit the fields known
 and the nearest one's distance, explored cells every 30 game minutes, and seconds spent exploring,
 in `Run/Exploration.cs`); bridges and bridge tiles built; commands and refused commands by kind (a refused command is a bot bug), a digest of the
-command sequence; and with `--timeline` the samples.
+command sequence.
 
-**Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json` per run, and
+**Snapshots** (`Run/Snapshots.cs`). Every run takes a snapshot on its first think, every 15
+game minutes after, and when it ends (whatever the outcome), and the runner writes them as JSON
+Lines (one compact object per line) to `runs/<world>-<bot>.snapshots.jsonl`. They let a run that
+went wrong be read back instead of replayed with probes. Fields are counted in regions, where `R`
+is the largest work radius of any extractor level that works the field's type and distances run
+from a building's center to the field's nearest edge:
+
+| Region | A field is in it when |
+|---|---|
+| `hq` | within the HQ's coverage + `R` |
+| `hqHubs` | within the HQ's hub reach + the Large Hub's coverage (56) + `R`: what hubs at the HQ could reach |
+| `outposts` | within a built Outpost's hub reach + 56 + `R` |
+| `inRange` | within the coverage of an online building that covers ground + `R`: an extractor placed in the network now could work it |
+| `worked` | within the work radius of a built extractor of its type, on or off |
+
+Only generated chunks hold fields, so a region past them counts what is generated. A snapshot
+holds `t` (game seconds), `tier`, `progress` and `steps`, `blocker`, `task` (the player's, such as
+`Harvest Wood #812`), `research` (the active project and its seconds of work), `researched` (completed projects), `player` (`[x, z,
+distance from the HQ]`), `explored`, `chunks`; `fields` (per region, per deposit, `[fields,
+amount]`); `known` (per deposit, `[fields, amount]` of the fields the bot knows, which in fog are
+those it has seen); `depleted` (per `hq`, `hqHubs`, `outposts` and `all`, per deposit, the fields seen at
+an earlier snapshot and since worked out, Forester plots aside); `networks` (per anchor, such as
+`HQ #1`, and `offline`, per building name, `{on, off, unbuilt, idle}`, `idle` counting idle
+reasons); `capacity` (per type, `{supply, draw, maxSupply, maxDraw, state}`, the max being every
+built provider's or consumer's full rate, switched off or not); `fuel` (per burner type, `{burning, out, seconds}`: how many fires burn
+each fuel, how many are out, and the seconds left in all of them); `stock`, `cargo` (`[used, pool]`),
+`trucks`; the sim's lifetime `gathered`, `made`, and `burned`; and since the last snapshot
+`commands` and `refused` by kind and `capacityEvents` (per type, the five shortfall, shed, and
+provider counts in the order of the report's capacity metrics). The report keeps the list in
+memory (`RunReport.Snapshots`) but does not serialize it.
+
+**Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json` and
+`runs/<world>-<bot>.snapshots.jsonl` per run, and
 `summary.json` and `summary.md`: outcome counts with each Unwinnable run's blocker, each Stalled
 run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
 reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th

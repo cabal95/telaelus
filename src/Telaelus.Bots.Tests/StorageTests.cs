@@ -27,7 +27,7 @@ public class StorageTests
 
     private static (PlannerBot Bot, BotContext Context) Bot(Simulation sim, string goal)
     {
-        var context = new BotContext(sim, new RunRecorder(false) { Log = new List<string>() }, new BotSettings(), new BotRandom(1));
+        var context = new BotContext(sim, new RunRecorder() { Log = new List<string>() }, new BotSettings(), new BotRandom(1));
         return (new PlannerBot(Goal.Parse(goal), context), context);
     }
 

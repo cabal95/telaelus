@@ -28,7 +28,7 @@ public static class Program
         + "      Whether each world can meet the goal from the fields within the bot's explore radius\n"
         + "      (default 320), without playing it: the verdict and the tightest resource per world.\n"
         + "  run [--seeds <list>] [--bot-seeds <list>] [--goal <goal>] [--label <name>] [--max-hours <h>]\n"
-        + "      [--threads <n>] [--timeline] [--force] [--out <dir>]\n"
+        + "      [--threads <n>] [--force] [--out <dir>]\n"
         + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
         + "      A world the pre-check finds unwinnable ends at once; --force plays it anyway.\n"
         + "      Writes runs/<world>-<bot>.json, summary.json, and summary.md to --out\n"
@@ -142,7 +142,6 @@ public static class Program
         string label = "run";
         double maxHours = 10;
         int threads = Environment.ProcessorCount;
-        bool timeline = false;
         bool force = false;
         string? outDir = null;
         try
@@ -180,9 +179,6 @@ public static class Program
                         threads = int.TryParse(value, out int n) && n > 0 ? n : throw new FormatException($"Bad --threads \"{value}\".");
                         i++;
                         break;
-                    case "--timeline":
-                        timeline = true;
-                        break;
                     case "--force":
                         force = true;
                         break;
@@ -206,7 +202,7 @@ public static class Program
         string dir = outDir is null
             ? Path.Combine(root, "test-output", "bots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{label}")
             : Path.GetFullPath(outDir, root);
-        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, timeline, dir, force);
+        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force);
         IReadOnlyList<RunReport> reports = Runner.RunAll(options, Console.Out);
         return reports.Any(r => r.Outcome == RunOutcome.Crashed) ? 1 : 0;
     }

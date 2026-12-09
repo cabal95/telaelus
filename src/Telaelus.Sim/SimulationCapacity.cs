@@ -242,6 +242,7 @@ public sealed partial class Simulation
             return false;
         }
         AddToStockpile(fuel, -1f);
+        Count(_burned, fuel, 1f);
         building.Burning = fuel;
         building.BurnLeft = ResourceDefs.For(fuel).BurnSeconds!.Value;
         return true;

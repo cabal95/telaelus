@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Telaelus.Bots.Bot;
 
 namespace Telaelus.Bots.Run;
@@ -34,15 +36,6 @@ public sealed record StorageMetrics(string Resource, double BlockedSeconds, doub
 /// <summary>Game seconds the player spent on each kind of activity.</summary>
 public sealed record PlayerTime(double Walking, double Harvesting, double Collecting, double Standing);
 
-/// <summary>One timeline sample (with --timeline), every 60 game seconds.</summary>
-public sealed record TimelineSample(
-    double Seconds,
-    int Tier,
-    int Progress,
-    IReadOnlyDictionary<string, double> Stockpile,
-    IReadOnlyDictionary<string, int> Buildings,
-    IReadOnlyDictionary<string, double[]> Capacity);
-
 /// <summary>One run's full report: what it was, how it ended, and the metrics (see the Bots blueprint).</summary>
 public sealed record RunReport(
     string Label,
@@ -71,7 +64,11 @@ public sealed record RunReport(
     IReadOnlyList<string> RefusedDetails,
     string CommandDigest,
     int CommandCount,
-    IReadOnlyList<TimelineSample>? Timeline,
     PreCheckResult? PreCheck,
     int Bridges,
-    int BridgeTiles);
+    int BridgeTiles)
+{
+    /// <summary>The run's snapshots, every 15 game minutes and at the end; written to their own file, not the report.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Snapshot> Snapshots { get; init; } = Array.Empty<Snapshot>();
+}

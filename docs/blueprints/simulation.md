@@ -123,6 +123,10 @@ and mirrors it onto nodes.
   also discovers the resources it shows (resources.md).
 - **Discovery** (`IsDiscovered`) records which resources the player has found. Like explored
   cells it is world state, never clears during play, and resets with the world (resources.md).
+- **Lifetime totals** (`SimulationTotals.cs`): `Gathered` (units taken from fields, by hand or by
+  an extractor, and from terrain), `Made` (recipe outputs), and `Burned` (fuel units taken into a
+  fire), per resource, since the simulation was created or loaded. They are not saved; the bot runs
+  and tests read them.
 - The walk and build rules (`IsWalkable`, `IsBuildable`) are defined in terrain.md.
 
 ### Architecture posture (single-player now, multiplayer-ready)
