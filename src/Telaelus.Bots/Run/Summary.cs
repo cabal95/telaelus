@@ -37,6 +37,16 @@ public sealed record Stat(string Name, int Runs, double Mean, double StdDev, dou
     }
 }
 
+/// <summary>Wall seconds spent in the bots' thinks, in stepping the sim, and in taking and writing snapshots and task logs.</summary>
+public sealed record WallTimes(double Think, double Sim, double Snapshots)
+{
+    public string Line()
+    {
+        double all = Math.Max(Think + Sim + Snapshots, 0.001);
+        return $"Wall time: think {Think:0.0}s ({Think / all:P0}), sim {Sim:0.0}s ({Sim / all:P0}), snapshots {Snapshots:0.0}s ({Snapshots / all:P0})";
+    }
+}
+
 /// <summary>One group of runs (all of them, or one world seed's) summarized.</summary>
 public sealed record SummaryGroup(
     string Name,
@@ -67,6 +77,9 @@ public sealed record Summary(
     IReadOnlyList<SummaryGroup> Groups)
 {
     private const int TopIdle = 10;
+
+    /// <summary>Wall seconds over every run, in thinks, sim steps, and snapshots.</summary>
+    public WallTimes Wall { get; init; } = new(0, 0, 0);
 
     public static Summary Of(string label, string goal, string commit, IReadOnlyList<RunReport> reports)
     {
@@ -111,7 +124,13 @@ public sealed record Summary(
                 groups.Add(GroupOf($"World {world.Key}", world.ToList()));
             }
         }
-        return new Summary(label, goal, commit, outcomes, unwinnable, stalled, blockers, crashed, fallbacks, refused, groups);
+        return new Summary(label, goal, commit, outcomes, unwinnable, stalled, blockers, crashed, fallbacks, refused, groups)
+        {
+            Wall = new WallTimes(
+                Math.Round(reports.Sum(r => r.WallThinkSeconds), 1),
+                Math.Round(reports.Sum(r => r.WallSimSeconds), 1),
+                Math.Round(reports.Sum(r => r.WallSnapshotSeconds), 1))
+        };
     }
 
     private static SummaryGroup GroupOf(string name, IReadOnlyList<RunReport> reports)
@@ -183,6 +202,8 @@ public sealed record Summary(
         md.AppendLine($"Goal `{Goal}`, commit `{Commit}`.");
         md.AppendLine();
         md.AppendLine("Outcomes: " + string.Join(", ", Outcomes.Select(pair => $"{pair.Value} {pair.Key}")) + ".");
+        md.AppendLine();
+        md.AppendLine(Wall.Line() + ".");
         md.AppendLine();
         if (Unwinnable.Count > 0)
         {

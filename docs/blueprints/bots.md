@@ -448,10 +448,13 @@ idle building-seconds by status reason; player time walking, harvesting, collect
 standing; exploration (explored map cells, the farthest from the HQ, per deposit the fields known
 and the nearest one's distance, explored cells every 30 game minutes, and seconds spent exploring,
 in `Run/Exploration.cs`); bridges and bridge tiles built; commands and refused commands by kind (a refused command is a bot bug), a digest of the
-command sequence.
+command sequence; and `wallThinkSeconds`, `wallSimSeconds`, and `wallSnapshotSeconds` (wall time in
+the bot's thinks, in stepping the sim, and in taking and writing snapshots and the task log, each
+from its own stopwatch: the only numbers in a report that vary from run to run, and outside the
+digest).
 
-**Snapshots** (`Run/Snapshots.cs`). Every run takes a snapshot on its first think, every 15
-game minutes after, and when it ends (whatever the outcome), and the runner writes them as JSON
+**Snapshots** (`Run/Snapshots.cs`). Every run takes a snapshot on its first think, every 5 game
+minutes after (`run --snapshot-minutes <n>` sets another interval), and when it ends (whatever the outcome), and the runner writes them as JSON
 Lines (one compact object per line) to `runs/<world>-<bot>.snapshots.jsonl`. They let a run that
 went wrong be read back instead of replayed with probes. Fields are counted in regions, where `R`
 is the largest work radius of any extractor level that works the field's type and distances run
@@ -476,14 +479,34 @@ an earlier snapshot and since worked out, Forester plots aside); `networks` (per
 reasons); `capacity` (per type, `{supply, draw, maxSupply, maxDraw, state}`, the max being every
 built provider's or consumer's full rate, switched off or not); `fuel` (per burner type, `{burning, out, seconds}`: how many fires burn
 each fuel, how many are out, and the seconds left in all of them); `stock`, `cargo` (`[used, pool]`),
-`trucks`; the sim's lifetime `gathered`, `made`, and `burned`; and since the last snapshot
-`commands` and `refused` by kind and `capacityEvents` (per type, the five shortfall, shed, and
-provider counts in the order of the report's capacity metrics). The report keeps the list in
-memory (`RunReport.Snapshots`) but does not serialize it.
+`trucks`; the sim's lifetime `gathered`, `made`, and `burned`; `plan` (`{preferred, made,
+stopgaps}`: the inputs preferred, the deposits made from a recipe, and those made only until a
+field is in reach); `wants` (the ten first wanted resources in plan order, each `[name, amount,
+stock]`); `waiting` (the plan step being worked, `{step, batch, constructing}`: its batch as
+`[amount, stock]` per resource, and every building under construction as `[count, longest seconds
+left]` per name, or null with no step); `nearest` (per deposit the plan needs, `[distance from the
+HQ, in reach]` of the nearest known workable field, none known writing no entry); and since the last
+snapshot `commands` by kind and building type (`place Forester`, `demolish Outpost`, or the kind
+alone for one with no building, such as `research`), `refused` by kind, `demolished` by reason
+(`fields ran out`, `no room to cut its plot`, `serves nothing`, `links no Outpost`), and
+`capacityEvents` (per type, the five shortfall, shed, and provider counts in the order of the
+report's capacity metrics). The report keeps the list in memory (`RunReport.Snapshots`) but does
+not serialize it.
 
-**Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json` and
-`runs/<world>-<bot>.snapshots.jsonl` per run, and
-`summary.json` and `summary.md`: outcome counts with each Unwinnable run's blocker, each Stalled
+**Task log.** Each run also writes `runs/<world>-<bot>.tasks.jsonl`: a line each time the player's
+task, or what it is for, changes from the last think, `{t, task, for, by, player, explored}`. `task`
+names it as a snapshot does (`Idle` with none), `for` is its purpose (`explore for Crude Oil`,
+`harvest Stone (bootstrap)`, `explore for Sand (stopgap)`, `trip to Wood #261`), `by` the pass
+that claimed it (`Explore`, `HandHarvest`, `DemandDeposit`, `IdlePlayer`, `HoldTrip`,
+`ShareWithExplore`, `ExploreForStopgaps`, `CollectFuelByHand`, `CollectByHand`), `player` its
+`[x, z]`, and `explored` the explored cells then. A player turned round every think writes a line
+every think, and a run of explore lines with `explored` unchanged is exploring that finds nothing.
+The report keeps it in memory (`RunReport.Tasks`).
+
+**Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json`,
+`runs/<world>-<bot>.snapshots.jsonl`, and `runs/<world>-<bot>.tasks.jsonl` per run, and
+`summary.json` and `summary.md`: outcome counts, the wall time over all runs in thinks, sim, and
+snapshots with each one's share (also the batch's last console line, so a slowdown shows at once), with each Unwinnable run's blocker, each Stalled
 run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
 reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th
 percentiles; Brownout and Blackout time per type; the ten largest idle reasons; storage Blocked
@@ -491,6 +514,12 @@ time; and exploration (explored cells, farthest, nearest field per deposit, expl
 bridges built). The statistics leave out Unwinnable runs, which never played.
 `explored --save <name or path>` measures a save's exploration the same way, to compare a bot run
 with a player's game (a save's nearest fields leave out fields already worked out). With several worlds and several bot seeds, it repeats per world seed.
+
+**Compare** (`Run/Compare.cs`). `compare <baseline dir> <run dir>` reads two batch folders' run
+reports and prints markdown: a row per run both hold (outcome and game hours in each, the change,
+and blackout hours), totals over those runs (outcomes, total game time, total blackout, median), and
+per run the milestones that moved more than half an hour or appear in only one. Runs in only one
+batch are listed and left out of the totals. It writes nothing.
 
 ## Related
 

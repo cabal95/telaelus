@@ -68,7 +68,20 @@ public sealed record RunReport(
     int Bridges,
     int BridgeTiles)
 {
-    /// <summary>The run's snapshots, every 15 game minutes and at the end; written to their own file, not the report.</summary>
+    /// <summary>The run's snapshots, every few game minutes and at the end; written to their own file, not the report.</summary>
     [JsonIgnore]
     public IReadOnlyList<Snapshot> Snapshots { get; init; } = Array.Empty<Snapshot>();
+
+    /// <summary>Each change of the player's task; written to its own file, not the report.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<TaskLine> Tasks { get; init; } = Array.Empty<TaskLine>();
+
+    /// <summary>Wall seconds in the bot's thinks (varies run to run, unlike the rest of the report).</summary>
+    public double WallThinkSeconds { get; init; }
+
+    /// <summary>Wall seconds stepping the sim.</summary>
+    public double WallSimSeconds { get; init; }
+
+    /// <summary>Wall seconds taking and writing snapshots and the task log.</summary>
+    public double WallSnapshotSeconds { get; init; }
 }

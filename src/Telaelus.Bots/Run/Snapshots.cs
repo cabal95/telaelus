@@ -34,6 +34,18 @@ public sealed class FuelCounts
 /// <summary>One capacity type at a snapshot: the sim's reading, and every built provider's and consumer's full rate, on or off.</summary>
 public sealed record CapacitySnapshot(double Supply, double Draw, double MaxSupply, double MaxDraw, string State);
 
+/// <summary>The plan's input preferences: the inputs preferred, the deposits made from a recipe, and those made only until a field is in reach.</summary>
+public sealed record PlanSnapshot(IReadOnlyList<string> Preferred, IReadOnlyList<string> Made, IReadOnlyList<string> Stopgaps);
+
+/// <summary>The plan step being worked on: its batch as [amount, stock] per resource, and its buildings still under construction as [count, seconds left].</summary>
+public sealed record WaitingSnapshot(string Step, SortedDictionary<string, double[]> Batch, SortedDictionary<string, double[]> Constructing);
+
+/// <summary>
+/// One change of the player's task: when, the task, what it is for, the pass that claimed it, the
+/// player's cell, and the explored cells then.
+/// </summary>
+public sealed record TaskLine(double T, string Task, string? For, string? By, double[] Player, int Explored);
+
 /// <summary>The run's state at one moment; see "Bot runs" in docs/blueprints/bots.md for each field.</summary>
 public sealed record Snapshot(
     double T,
@@ -61,7 +73,12 @@ public sealed record Snapshot(
     SortedDictionary<string, double> Burned,
     SortedDictionary<string, int> Commands,
     SortedDictionary<string, int> Refused,
-    SortedDictionary<string, int[]> CapacityEvents);
+    SortedDictionary<string, int[]> CapacityEvents,
+    PlanSnapshot? Plan,
+    IReadOnlyList<object[]> Wants,
+    WaitingSnapshot? Waiting,
+    SortedDictionary<string, object[]> Nearest,
+    SortedDictionary<string, int> Demolished);
 
 /// <summary>
 /// Takes a run's snapshots. It remembers every field it has seen, so a field gone at a later
@@ -70,8 +87,6 @@ public sealed record Snapshot(
 /// </summary>
 public sealed class SnapshotTaker
 {
-    public const double EverySeconds = 900;
-
     public static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -95,6 +110,7 @@ public sealed class SnapshotTaker
     private readonly Dictionary<int, ResourceField> _seen = new();
     private readonly List<ResourceField> _depleted = new();
     private Dictionary<string, int> _lastCommands = new();
+    private Dictionary<string, int> _lastDemolished = new();
     private Dictionary<string, int> _lastRefused = new();
     private readonly Dictionary<CapacityType, int[]> _lastCapacity = new();
 
@@ -291,9 +307,84 @@ public sealed class SnapshotTaker
             Amounts(sim.Gathered),
             Amounts(sim.Made),
             Amounts(sim.Burned),
-            Since(recorder.Commands, ref _lastCommands),
+            Since(recorder.CommandsByType, ref _lastCommands),
             Since(recorder.Refused, ref _lastRefused),
-            capacityEvents));
+            capacityEvents,
+            PlanOf(bot),
+            WantsOf(sim, bot),
+            WaitingOf(sim, bot),
+            NearestOf(bot),
+            Since(recorder.Demolished, ref _lastDemolished)));
+    }
+
+    private static PlanSnapshot? PlanOf(PlannerBot? bot)
+    {
+        if (bot is null)
+        {
+            return null;
+        }
+        return new PlanSnapshot(
+            bot.Preferences.Preferred.Select(Names.Of).ToList(),
+            bot.Preferences.Made.Select(Names.Of).ToList(),
+            bot.Stopgaps.OrderBy(type => type).Select(Names.Of).ToList());
+    }
+
+    /// <summary>The ten first wants in plan order, each [name, amount, stock].</summary>
+    private static IReadOnlyList<object[]> WantsOf(Simulation sim, PlannerBot? bot)
+    {
+        if (bot is null)
+        {
+            return Array.Empty<object[]>();
+        }
+        return bot.Wants.Take(10)
+            .Select(want => new object[] { Names.Of(want.Type), Round(want.Amount), Round(sim.Stockpile.GetValueOrDefault(want.Type)) })
+            .ToList();
+    }
+
+    private static WaitingSnapshot? WaitingOf(Simulation sim, PlannerBot? bot)
+    {
+        if (bot?.WorkingStep is not (string name, IReadOnlyList<ResourceAmount> batch))
+        {
+            return null;
+        }
+        var rows = new SortedDictionary<string, double[]>(StringComparer.Ordinal);
+        foreach (ResourceAmount amount in batch)
+        {
+            rows[Names.Of(amount.Type)] = new[] { Round(amount.Amount), Round(sim.Stockpile.GetValueOrDefault(amount.Type)) };
+        }
+        var constructing = new SortedDictionary<string, double[]>(StringComparer.Ordinal);
+        foreach (Building building in sim.Buildings.Where(b => !b.Built))
+        {
+            if (!constructing.TryGetValue(building.Def.Name, out double[]? row))
+            {
+                row = new double[2];
+                constructing[building.Def.Name] = row;
+            }
+            row[0]++;
+            row[1] = Math.Max(row[1], Round(building.BuildLeft));
+        }
+        return new WaitingSnapshot(name, rows, constructing);
+    }
+
+    /// <summary>For each deposit the plan needs, [distance from the HQ, in reach] of the nearest known workable field.</summary>
+    private static SortedDictionary<string, object[]> NearestOf(PlannerBot? bot)
+    {
+        var nearest = new SortedDictionary<string, object[]>(StringComparer.Ordinal);
+        if (bot is null)
+        {
+            return nearest;
+        }
+        foreach (ResourceType type in bot.CurrentPlan.RawNeeded.OrderBy(type => type))
+        {
+            (float Distance, ResourceField Field)[] known = bot.KnownFields(type).Where(f => f.Field.Workable).ToArray();
+            if (known.Length == 0)
+            {
+                continue;
+            }
+            (float distance, _) = known.MinBy(f => f.Distance);
+            nearest[Names.Of(type)] = new object[] { Round(distance), known.Any(f => bot.FieldInReach(f.Field)) };
+        }
+        return nearest;
     }
 
     /// <summary>The potential regions a field lies in: within the HQ's coverage, what hubs at the HQ could reach, and what hubs at an Outpost could reach.</summary>

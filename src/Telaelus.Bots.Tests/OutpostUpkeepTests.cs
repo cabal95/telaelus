@@ -58,6 +58,9 @@ public class OutpostUpkeepTests
         Play(bot, context, 70);
         Assert.Null(sim.BuildingById(outpost.Id));
         Assert.Null(sim.BuildingById(relay.Id));
+        Assert.Equal(1, context.Recorder.Demolished["serves nothing"]);
+        Assert.Equal(1, context.Recorder.Demolished["links no Outpost"]);
+        Assert.Equal(1, context.Recorder.CommandsByType["demolish Outpost"]);
     }
 
     [Fact]

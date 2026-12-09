@@ -56,6 +56,15 @@ public sealed class RunRecorder
     /// <summary>The bot's commands so far, by kind.</summary>
     public IReadOnlyDictionary<string, int> Commands => _commands;
 
+    /// <summary>The bot's commands so far, by kind and building type ("place Forester").</summary>
+    public IReadOnlyDictionary<string, int> CommandsByType => _commandsByType;
+
+    /// <summary>Buildings demolished so far, by reason.</summary>
+    public IReadOnlyDictionary<string, int> Demolished => _demolished;
+
+    private readonly Dictionary<string, int> _commandsByType = new();
+    private readonly Dictionary<string, int> _demolished = new();
+
     /// <summary>The commands the sim refused so far, by kind.</summary>
     public IReadOnlyDictionary<string, int> Refused => _refused;
 
@@ -80,8 +89,14 @@ public sealed class RunRecorder
     /// <summary>Buildings placed or upgraded so far.</summary>
     public int Builds { get; private set; }
 
-    public void Command(string kind, string detail, bool ok)
+    public void Command(string kind, string detail, bool ok, string? building = null, string? reason = null)
     {
+        string typed = building is null ? kind : $"{kind} {building}";
+        _commandsByType[typed] = _commandsByType.GetValueOrDefault(typed) + 1;
+        if (ok && reason is not null)
+        {
+            _demolished[reason] = _demolished.GetValueOrDefault(reason) + 1;
+        }
         _commandCount++;
         if (ok && kind is "place" or "upgrade")
         {

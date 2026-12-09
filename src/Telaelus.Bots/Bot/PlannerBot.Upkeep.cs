@@ -85,7 +85,7 @@ public sealed partial class PlannerBot
                 _saving.Remove(id);
                 continue;
             }
-            if (_context.Act("switch on", $"{building.Def.Name} #{id} (fuel saved)", () => Sim.SetBuildingEnabled(id, true)))
+            if (_context.Act("switch on", $"{building.Def.Name} #{id} (fuel saved)", () => Sim.SetBuildingEnabled(id, true), building.Def.Name))
             {
                 _saving.Remove(id);
             }
@@ -143,7 +143,7 @@ public sealed partial class PlannerBot
         {
             return false;
         }
-        if (_context.Act("switch off", $"{consumer.Def.Name} #{consumer.Id} (saving {Names.Of(fuel)})", () => Sim.SetBuildingEnabled(consumer.Id, false)))
+        if (_context.Act("switch off", $"{consumer.Def.Name} #{consumer.Id} (saving {Names.Of(fuel)})", () => Sim.SetBuildingEnabled(consumer.Id, false), consumer.Def.Name))
         {
             _saving.Add(consumer.Id);
         }
@@ -168,7 +168,7 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            if (_context.Act("switch on", $"rested {Sim.BuildingById(id)!.Def.Name} #{id}", () => Sim.SetBuildingEnabled(id, true)))
+            if (_context.Act("switch on", $"rested {Sim.BuildingById(id)!.Def.Name} #{id}", () => Sim.SetBuildingEnabled(id, true), Sim.BuildingById(id)!.Def.Name))
             {
                 _rested.RemoveAll(entry => entry.Id == id);
                 return true;
@@ -205,7 +205,7 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            if (_context.Act("switch off", $"surplus {burner.Def.Name} #{burner.Id} ({type})", () => Sim.SetBuildingEnabled(burner.Id, false)))
+            if (_context.Act("switch off", $"surplus {burner.Def.Name} #{burner.Id} ({type})", () => Sim.SetBuildingEnabled(burner.Id, false), burner.Def.Name))
             {
                 _rested.Add((burner.Id, type));
                 _lastRest = _context.Time;
@@ -244,7 +244,7 @@ public sealed partial class PlannerBot
                 continue;
             }
             int id = outpost.Id;
-            if (_context.Act("demolish", $"{outpost.Def.Name} #{id} (serves nothing)", () => Sim.TryDestroyBuilding(id)))
+            if (_context.Act("demolish", $"{outpost.Def.Name} #{id} (serves nothing)", () => Sim.TryDestroyBuilding(id), outpost.Def.Name, "serves nothing"))
             {
                 _idleSince.Remove(id);
                 _usedOutposts.Remove(id);
@@ -307,7 +307,7 @@ public sealed partial class PlannerBot
         if (dead is not null)
         {
             int id = dead.Id;
-            _context.Act("demolish", $"{dead.Def.Name} #{id} (links no Outpost)", () => Sim.TryDestroyBuilding(id));
+            _context.Act("demolish", $"{dead.Def.Name} #{id} (links no Outpost)", () => Sim.TryDestroyBuilding(id), dead.Def.Name, "links no Outpost");
         }
     }
 
@@ -326,7 +326,7 @@ public sealed partial class PlannerBot
             int id = forester.Id;
             int plot = forester.Plot!.Id;
             (int X, int Z) spot = (forester.AnchorX, forester.AnchorZ);
-            if (_context.Act("demolish", $"{forester.Def.Name} #{id} (no room to cut its plot)", () => Sim.TryDestroyBuilding(id)))
+            if (_context.Act("demolish", $"{forester.Def.Name} #{id} (no room to cut its plot)", () => Sim.TryDestroyBuilding(id), forester.Def.Name, "no room to cut its plot"))
             {
                 _noSpotUntil.Remove(plot);
                 _uncutForesterSpots.Add(spot);
@@ -359,7 +359,7 @@ public sealed partial class PlannerBot
                 continue;
             }
             int id = building.Id;
-            if (_context.Act("demolish", $"{building.Def.Name} #{id} (fields ran out)", () => Sim.TryDestroyBuilding(id)))
+            if (_context.Act("demolish", $"{building.Def.Name} #{id} (fields ran out)", () => Sim.TryDestroyBuilding(id), building.Def.Name, "fields ran out"))
             {
                 _deadSince.Remove(id);
                 _worked = null;

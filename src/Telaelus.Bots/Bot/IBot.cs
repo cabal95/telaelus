@@ -52,7 +52,9 @@ public sealed class BotContext
     public bool CanAct => ActionsLeft > 0;
 
     /// <summary>Issues a command if the budget allows; it spends one action whether or not the sim accepts it.</summary>
-    public bool Act(string kind, string detail, Func<bool> command)
+    /// <param name="building">The building type the command acts on, counted per type in snapshots.</param>
+    /// <param name="reason">Why a building is demolished, counted per reason in snapshots.</param>
+    public bool Act(string kind, string detail, Func<bool> command, string? building = null, string? reason = null)
     {
         if (ActionsLeft <= 0)
         {
@@ -60,7 +62,7 @@ public sealed class BotContext
         }
         ActionsLeft--;
         bool ok = command();
-        Recorder.Command(kind, detail, ok);
+        Recorder.Command(kind, detail, ok, building, reason);
         return ok;
     }
 }

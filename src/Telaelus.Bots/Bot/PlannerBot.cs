@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Godot;
 using Telaelus.Bots.Planning;
 using Telaelus.Sim;
@@ -82,7 +83,32 @@ public sealed partial class PlannerBot : IBot
         _ => null
     };
 
+    /// <summary>What the player's task is for ("explore for Crude Oil"), for the run's task log.</summary>
+    public string? TaskFor { get; private set; }
+
+    /// <summary>The pass that claimed the player's task (<c>Explore</c>, <c>IdlePlayer</c>, ...), for the run's task log.</summary>
+    public string? TaskBy { get; private set; }
+
     public Plan CurrentPlan => _plan;
+
+    /// <summary>Deposits made only until a field of them is in reach, for the run's snapshots.</summary>
+    public IReadOnlyCollection<ResourceType> Stopgaps => _stopgaps;
+
+    /// <summary>The resources the last think wanted, in plan order, with how much of each.</summary>
+    public IEnumerable<(ResourceType Type, float Amount)> Wants => _lastWants
+        .OrderBy(want => want.Value.Order)
+        .Select(want => (want.Key, want.Value.Amount));
+
+    /// <summary>The plan step being worked on and the batch it needs, or null with none.</summary>
+    public (string Name, IReadOnlyList<ResourceAmount> Batch)? WorkingStep => _current is int index && index < _plan.Steps.Count && !_done[index]
+        ? (_plan.Steps[index].Name, BatchOf(_plan.Steps[index]).ToList())
+        : null;
+
+    /// <summary>Whether a field lies where the network reaches, or a hub could from an anchor with a free slot.</summary>
+    public bool FieldInReach(ResourceField field)
+    {
+        return InNetworkReach(field);
+    }
 
     private Simulation Sim => _context.Sim;
 
@@ -110,6 +136,8 @@ public sealed partial class PlannerBot : IBot
         _visiting.Clear();
         _building.Clear();
         _task = null;
+        TaskFor = null;
+        TaskBy = null;
         _exploreWanted = null;
         _blocker = null;
         _worked = null;
@@ -123,7 +151,7 @@ public sealed partial class PlannerBot : IBot
             && Sim.Buildings.FirstOrDefault(b => b.Type == BuildingType.Shipyard && b.Built && !b.Enabled && b.Online) is Building shipyard)
         {
             // A Shipyard switched off (shed for power or to save fuel) still has to launch the ship.
-            _context.Act("switch on", $"{shipyard.Def.Name} #{shipyard.Id} (to launch)", () => Sim.SetBuildingEnabled(shipyard.Id, true));
+            _context.Act("switch on", $"{shipyard.Def.Name} #{shipyard.Id} (to launch)", () => Sim.SetBuildingEnabled(shipyard.Id, true), shipyard.Def.Name);
         }
         UpkeepNeed();
         if (!SavingFuel)
@@ -564,12 +592,19 @@ public sealed partial class PlannerBot : IBot
     private const int FarHarvestPriority = 2;
     private const int IdleHarvestPriority = 1;
 
-    private void Claim(PlayerTask task)
+    private void Claim(PlayerTask task, string purpose, [CallerMemberName] string by = "")
     {
         if (_task is null || task.Priority > _task.Priority)
         {
-            _task = task;
+            SetTask(task, purpose, by);
         }
+    }
+
+    private void SetTask(PlayerTask task, string purpose, string by)
+    {
+        _task = task;
+        TaskFor = purpose;
+        TaskBy = by;
     }
 
     /// <summary>
@@ -598,7 +633,7 @@ public sealed partial class PlannerBot : IBot
         _idleHarvest = best;
         if (best is ResourceType harvest && FieldFor(harvest, unworked: false) is ResourceField field)
         {
-            Claim(new HarvestTask(field, IdleHarvestPriority));
+            Claim(new HarvestTask(field, IdleHarvestPriority), $"harvest {Names.Of(harvest)} (short, nothing else to do)");
         }
     }
 
@@ -625,7 +660,7 @@ public sealed partial class PlannerBot : IBot
             && Sim.RoomFor(trip.Field.Type) >= 1f && trip.StartAmount - trip.Field.Amount < TripBatch
             && _context.Time - trip.StartedAt < TripSeconds)
         {
-            _task = new HarvestTask(trip.Field, BootstrapHarvestPriority);
+            SetTask(new HarvestTask(trip.Field, BootstrapHarvestPriority), $"trip to {Names.Of(trip.Field.Type)} #{trip.Field.Id}", nameof(HoldTrip));
             return;
         }
         _trip = null;

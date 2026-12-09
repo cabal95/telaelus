@@ -375,6 +375,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612082140-bot-run-snapshots](completed/2612082140-bot-run-snapshots.md): every bot run writes a snapshot every 15 game minutes (fields in reach, what is worked out, networks, capacity, fuel, storage, lifetime totals) to a JSON Lines file beside its report; the sim counts what it gathers, makes, and burns; `--timeline` goes.
 - [2612091131-bot-network-reach](completed/2612091131-bot-network-reach.md): the bots place a Forester only where a Lumber Camp can reach its plot and build the camp at once, demolishing a Forester left with no room; with every hub slot taken they upgrade a hub toward the target, and research a Network Expansion only when its fee is in reach, else go for Outposts; an Outpost whose buildings are all gone comes down with its Relays.
 - [2612091346-tier-1-rock-crusher](completed/2612091346-tier-1-rock-crusher.md): the Rock Crusher moves to tier 1 (30 Iron, 20 Stone, 20 Lumber) and turns 4 Stone into 1 Sand every 30 s, 20 s after Better Crushing research; the bots crush Sand only until a Sand field is in reach, then go back to Sand fields.
+- [2612091447-bot-diagnostics](completed/2612091447-bot-diagnostics.md): each bot run writes a task log (what the player does, what for, and which pass chose it), snapshots every 5 minutes gain the plan, wants, the step's batch, the nearest field per deposit, and commands by building type and demolish reason; `compare` sets two batches side by side; reports time thinks, sim, and snapshots.
 
 ## Adding a changeset
 

@@ -48,7 +48,7 @@ public sealed partial class PlannerBot
             }
             if (ShedsInWindow(type) < Settings.ShedLimit && ShedCandidate(type) is Building idle)
             {
-                if (_context.Act("switch off", $"{idle.Def.Name} #{idle.Id} ({type})", () => Sim.SetBuildingEnabled(idle.Id, false)))
+                if (_context.Act("switch off", $"{idle.Def.Name} #{idle.Id} ({type})", () => Sim.SetBuildingEnabled(idle.Id, false), idle.Def.Name))
                 {
                     _shed.Add((idle.Id, type));
                     ShedTimesOf(type).Add(_context.Time);
@@ -104,7 +104,7 @@ public sealed partial class PlannerBot
             .FirstOrDefault();
         if (holder is not null)
         {
-            Claim(new CollectTask(holder));
+            Claim(new CollectTask(holder), $"collect fuel for {burner.Name}");
         }
     }
 
@@ -195,7 +195,7 @@ public sealed partial class PlannerBot
                 BuildProvider(unfit.Key, forShortfall: false, null);
                 return;
             }
-            if (_context.Act("switch on", $"{building.Def.Name} #{id}", () => Sim.SetBuildingEnabled(id, true)))
+            if (_context.Act("switch on", $"{building.Def.Name} #{id}", () => Sim.SetBuildingEnabled(id, true), building.Def.Name))
             {
                 _shed.RemoveAll(entry => entry.Id == id);
             }

@@ -95,6 +95,9 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   [--label <name>] [--force]` (reports and `summary.md` in
   `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`; a world the pre-check finds unwinnable ends at
   once unless `--force`). See "Bot runs" in [docs/blueprints/bots.md](docs/blueprints/bots.md).
+- Compare two bot batches (a row per run, totals, and milestones that moved): `dotnet run --project
+  src/Telaelus.Bots -- compare <baseline dir> <run dir>`. Each run also writes a task log
+  (`runs/<world>-<bot>.tasks.jsonl`, why the player does what it does) beside its snapshots.
 - Measure a save's exploration the same way a bot run reports it (explored cells, farthest from the
   HQ, fields known per deposit): `dotnet run --project src/Telaelus.Bots -- explored --save "Save 1"`.
 - Headless runtime check: `<godot.editor> --headless --path src/Telaelus --quit-after 20` (stderr

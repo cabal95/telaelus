@@ -69,14 +69,14 @@ public class BotRunTests
     }
 
     [Fact]
-    public void ARunsSnapshots_StepEvery15Minutes_AndTrackTheWoodTakenFromItsFields()
+    public void ARunsSnapshots_StepEvery5Minutes_AndTrackTheWoodTakenFromItsFields()
     {
         RunReport report = BotRun.Play(Spec("item:Iron:20"), () => Prepared());
 
         IReadOnlyList<Snapshot> snapshots = report.Snapshots;
         Assert.Equal(0, snapshots[0].T);
         Assert.Equal(report.GameSeconds, snapshots[^1].T, 0);
-        Assert.All(snapshots.Zip(snapshots.Skip(1)).SkipLast(1), pair => Assert.Equal(900, pair.Second.T - pair.First.T));
+        Assert.All(snapshots.Zip(snapshots.Skip(1)).SkipLast(1), pair => Assert.Equal(300, pair.Second.T - pair.First.T));
         // Both forests lie in the HQ's own coverage, untouched at the start.
         Assert.Equal(new double[] { 2, 10000 }, snapshots[0].Fields["hq"]["Wood"]);
         double woodLeft = snapshots[^1].Fields["hq"]["Wood"][1];

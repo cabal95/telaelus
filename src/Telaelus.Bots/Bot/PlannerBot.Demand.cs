@@ -128,7 +128,7 @@ public sealed partial class PlannerBot
         }
         if (ResourceDefs.For(type).HandHarvestable && !ExtractorsOf(type).Any(b => b.Built && b.Online))
         {
-            Claim(new HarvestTask(field, FarHarvestPriority));
+            Claim(new HarvestTask(field, FarHarvestPriority), $"harvest {Names.Of(type)} (no extractor online)", nameof(DemandDeposit));
         }
     }
 
@@ -281,12 +281,12 @@ public sealed partial class PlannerBot
             {
                 if (building.Hold is not HoldOrder hold || hold.RecipeIndex != index || hold.Target < target)
                 {
-                    _context.Act("hold", $"{building.Def.Name} {Names.Of(type)} {target}", () => Sim.SetHold(building.Id, index, target));
+                    _context.Act("hold", $"{building.Def.Name} {Names.Of(type)} {target}", () => Sim.SetHold(building.Id, index, target), building.Def.Name);
                 }
             }
             else if (building.Recipes.Count > 1 && building.RecipeIndex != index && building.PendingRecipe != index)
             {
-                _context.Act("recipe", $"{building.Def.Name} {Names.Of(type)}", () => Sim.SetRecipe(building.Id, index));
+                _context.Act("recipe", $"{building.Def.Name} {Names.Of(type)}", () => Sim.SetRecipe(building.Id, index), building.Def.Name);
             }
         }
         return any;
@@ -389,7 +389,7 @@ public sealed partial class PlannerBot
         }
         if (FieldFor(type, unworked: false) is ResourceField field)
         {
-            Claim(new HarvestTask(field, BootstrapHarvestPriority));
+            Claim(new HarvestTask(field, BootstrapHarvestPriority), $"harvest {Names.Of(type)} (bootstrap)");
         }
         else
         {
@@ -459,7 +459,7 @@ public sealed partial class PlannerBot
         }
         if (_explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
         {
-            Claim(new ExploreTask(to));
+            Claim(new ExploreTask(to), $"explore for {Names.Of(type)}");
             return;
         }
         SetBlocker($"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
@@ -482,7 +482,7 @@ public sealed partial class PlannerBot
         }
         if (_explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
         {
-            _task = new ExploreTask(to);
+            SetTask(new ExploreTask(to), $"explore for {Names.Of(_exploreWanted.Value)} (turn with harvest)", nameof(ShareWithExplore));
         }
     }
 
@@ -509,7 +509,7 @@ public sealed partial class PlannerBot
             && _stopgaps.Any(deposit => !Known.Fields(deposit).Any(f => f.Field.Workable))
             && _explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
         {
-            Claim(new ExploreTask(to));
+            Claim(new ExploreTask(to), $"explore for {string.Join(", ", _stopgaps.Where(d => !Known.Fields(d).Any(f => f.Field.Workable)).Select(Names.Of))} (stopgap)");
         }
     }
 
@@ -671,7 +671,7 @@ public sealed partial class PlannerBot
             {
                 return BuildResult.Waiting;
             }
-            return _context.Act("upgrade", $"{lower.Def.Name} to {def.Name} ({why})", () => Sim.TryUpgrade(lower.Id))
+            return _context.Act("upgrade", $"{lower.Def.Name} to {def.Name} ({why})", () => Sim.TryUpgrade(lower.Id), def.Name)
                 ? BuildResult.Placed
                 : BuildResult.Waiting;
         }
@@ -686,7 +686,7 @@ public sealed partial class PlannerBot
             return BuildResult.Waiting;
         }
         bool placed = _context.Act("place", $"{def.Name} at {found.X},{found.Z} ({why})",
-            () => Sim.TryPlaceBuilding(key.Type, found.X, found.Z, found.Facing, key.Level));
+            () => Sim.TryPlaceBuilding(key.Type, found.X, found.Z, found.Facing, key.Level), def.Name);
         return placed ? BuildResult.Placed : BuildResult.Waiting;
     }
 

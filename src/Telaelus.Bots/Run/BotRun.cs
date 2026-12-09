@@ -20,6 +20,9 @@ public sealed record RunSpec(
 
     /// <summary>Plays the run even when the pre-check finds the goal cannot be met.</summary>
     public bool Force { get; init; }
+
+    /// <summary>Game minutes between snapshots.</summary>
+    public double SnapshotMinutes { get; init; } = 5;
 }
 
 /// <summary>
@@ -55,6 +58,10 @@ public static class BotRun
         // The reason held longest since plan progress last moved: the last think's reason alone can be a passing dip.
         var blockerSeconds = new Dictionary<string, double>();
         PreCheckResult? check = null;
+        var tasks = new List<TaskLine>();
+        var thinkWatch = new Stopwatch();
+        var simWatch = new Stopwatch();
+        var snapshotWatch = new Stopwatch();
         try
         {
             check = PreCheck.Of(spec.Goal, world, settings.MaxExploreRadius, Planning.InputPreferences.None);
@@ -81,13 +88,18 @@ public static class BotRun
                 context.Time = time;
                 recorder.Now = time;
                 context.ActionsLeft = settings.ActionsPerThink;
+                thinkWatch.Start();
                 bot.Think(context);
+                thinkWatch.Stop();
                 recorder.Sample(sim, settings.ThinkSeconds);
+                snapshotWatch.Start();
+                LogTask(time);
                 if (time >= nextSnapshot)
                 {
                     snapshots.Take(sim, bot, recorder, time);
-                    nextSnapshot += SnapshotTaker.EverySeconds;
+                    nextSnapshot += spec.SnapshotMinutes * 60;
                 }
+                snapshotWatch.Stop();
                 if (bot.Progress != blockersProgress)
                 {
                     blockersProgress = bot.Progress;
@@ -97,10 +109,12 @@ public static class BotRun
                 {
                     blockerSeconds[blocker] = blockerSeconds.GetValueOrDefault(blocker) + settings.ThinkSeconds;
                 }
+                simWatch.Start();
                 for (int i = 0; i < stepsPerThink; i++)
                 {
                     sim.Step(StepSeconds);
                 }
+                simWatch.Stop();
                 time += settings.ThinkSeconds;
                 recorder.Now = time;
                 if (spec.Goal.IsMet(sim))
@@ -154,6 +168,7 @@ public static class BotRun
             string? blocker = outcome == RunOutcome.Unwinnable
                 ? check?.Blocker
                 : LongestBlocker() ?? (outcome == RunOutcome.Stalled ? "unknown" : null);
+            snapshotWatch.Start();
             if (sim is not null && snapshots.LastTaken != recorder.Now)
             {
                 try
@@ -165,12 +180,30 @@ public static class BotRun
                     // A crashed sim may not be readable; the snapshots so far still tell what led up to it.
                 }
             }
+            snapshotWatch.Stop();
             return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, blocker,
                 crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Names() ?? Array.Empty<string>(), exploration, check,
                 sim?.Bridges ?? Array.Empty<Bridge>()) with
             {
-                Snapshots = snapshots.Snapshots
+                Snapshots = snapshots.Snapshots,
+                Tasks = tasks,
+                WallThinkSeconds = Math.Round(thinkWatch.Elapsed.TotalSeconds, 3),
+                WallSimSeconds = Math.Round(simWatch.Elapsed.TotalSeconds, 3),
+                WallSnapshotSeconds = Math.Round(snapshotWatch.Elapsed.TotalSeconds, 3)
             };
+        }
+
+        // A line each time the player's task, or what it is for, changes from the last think.
+        void LogTask(double time)
+        {
+            string task = bot!.Task ?? "Idle";
+            if (tasks.Count > 0 && tasks[^1].Task == task && tasks[^1].For == bot.TaskFor)
+            {
+                return;
+            }
+            Godot.Vector3 player = sim!.Player.Position;
+            tasks.Add(new TaskLine(Math.Round(time), task, bot.TaskFor, bot.TaskBy,
+                new[] { Math.Round((double)player.X, 1), Math.Round((double)player.Z, 1) }, sim.ExploredCount));
         }
 
         string? LongestBlocker()

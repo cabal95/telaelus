@@ -28,11 +28,14 @@ public static class Program
         + "      Whether each world can meet the goal from the fields within the bot's explore radius\n"
         + "      (default 320), without playing it: the verdict and the tightest resource per world.\n"
         + "  run [--seeds <list>] [--bot-seeds <list>] [--goal <goal>] [--label <name>] [--max-hours <h>]\n"
-        + "      [--threads <n>] [--force] [--out <dir>]\n"
+        + "      [--snapshot-minutes <m>] [--threads <n>] [--force] [--out <dir>]\n"
         + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
         + "      A world the pre-check finds unwinnable ends at once; --force plays it anyway.\n"
-        + "      Writes runs/<world>-<bot>.json, summary.json, and summary.md to --out\n"
+        + "      Writes runs/<world>-<bot>.json, .snapshots.jsonl (every --snapshot-minutes, default 5)\n"
+        + "      and .tasks.jsonl, summary.json, and summary.md to --out\n"
         + "      (default test-output/bots/<timestamp>-<label>/).\n"
+        + "  compare <baseline dir> <run dir>\n"
+        + "      Two batches side by side: a row per run, milestones that moved, and totals.\n"
         + "  explored --save <name or path>\n"
         + "      How much of the world a save has explored, measured the same way as a run's report.";
 
@@ -53,9 +56,31 @@ public static class Program
                 return Check(args[1..]);
             case "explored":
                 return Explored(args[1..]);
+            case "compare":
+                return CompareBatches(args[1..]);
             default:
                 Console.Error.WriteLine(Usage);
                 return 2;
+        }
+    }
+
+    private static int CompareBatches(string[] args)
+    {
+        if (args.Length != 2)
+        {
+            Console.Error.WriteLine(Usage);
+            return 2;
+        }
+        string root = Runner.RepoRoot();
+        try
+        {
+            Console.Write(Compare.Markdown(Path.GetFullPath(args[0], root), Path.GetFullPath(args[1], root)));
+            return 0;
+        }
+        catch (DirectoryNotFoundException error)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 2;
         }
     }
 
@@ -141,6 +166,7 @@ public static class Program
         IReadOnlyList<int> botSeeds = SeedList.Parse("1");
         string label = "run";
         double maxHours = 10;
+        double snapshotMinutes = 5;
         int threads = Environment.ProcessorCount;
         bool force = false;
         string? outDir = null;
@@ -175,6 +201,12 @@ public static class Program
                             : throw new FormatException($"Bad --max-hours \"{value}\".");
                         i++;
                         break;
+                    case "--snapshot-minutes":
+                        snapshotMinutes = double.TryParse(value, out double minutes) && minutes > 0
+                            ? minutes
+                            : throw new FormatException($"Bad --snapshot-minutes \"{value}\".");
+                        i++;
+                        break;
                     case "--threads":
                         threads = int.TryParse(value, out int n) && n > 0 ? n : throw new FormatException($"Bad --threads \"{value}\".");
                         i++;
@@ -202,7 +234,7 @@ public static class Program
         string dir = outDir is null
             ? Path.Combine(root, "test-output", "bots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{label}")
             : Path.GetFullPath(outDir, root);
-        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force);
+        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force, snapshotMinutes);
         IReadOnlyList<RunReport> reports = Runner.RunAll(options, Console.Out);
         return reports.Any(r => r.Outcome == RunOutcome.Crashed) ? 1 : 0;
     }

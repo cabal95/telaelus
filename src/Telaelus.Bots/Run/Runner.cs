@@ -20,7 +20,8 @@ public sealed record RunnerOptions(
     double MaxHours,
     int Threads,
     string OutDir,
-    bool Force = false);
+    bool Force = false,
+    double SnapshotMinutes = 5);
 
 /// <summary>
 /// Runs every (world seed, bot seed) pair in parallel, each its own <see cref="BotRun"/>, writes
@@ -58,13 +59,21 @@ public static class Runner
             (int world, int bot) = pairs[i];
             var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, commit)
             {
-                Force = options.Force
+                Force = options.Force,
+                SnapshotMinutes = options.SnapshotMinutes
             };
             RunReport report = BotRun.Play(spec);
-            reports[i] = report;
-            File.WriteAllText(Path.Combine(runsDir, $"{world}-{bot}.json"), JsonSerializer.Serialize(report, Json));
+            var writing = Stopwatch.StartNew();
             File.WriteAllLines(Path.Combine(runsDir, $"{world}-{bot}.snapshots.jsonl"),
                 report.Snapshots.Select(snapshot => JsonSerializer.Serialize(snapshot, SnapshotTaker.Json)));
+            File.WriteAllLines(Path.Combine(runsDir, $"{world}-{bot}.tasks.jsonl"),
+                report.Tasks.Select(line => JsonSerializer.Serialize(line, SnapshotTaker.Json)));
+            report = report with
+            {
+                WallSnapshotSeconds = Math.Round(report.WallSnapshotSeconds + writing.Elapsed.TotalSeconds, 3)
+            };
+            reports[i] = report;
+            File.WriteAllText(Path.Combine(runsDir, $"{world}-{bot}.json"), JsonSerializer.Serialize(report, Json));
             int done = Interlocked.Increment(ref finished);
             lock (gate)
             {
@@ -88,6 +97,7 @@ public static class Runner
         File.WriteAllText(Path.Combine(options.OutDir, "summary.json"), JsonSerializer.Serialize(summary, Json));
         File.WriteAllText(Path.Combine(options.OutDir, "summary.md"), summary.Markdown());
         console.WriteLine(string.Join(", ", summary.Outcomes.Select(pair => $"{pair.Value} {pair.Key}")) + $" in {watch.Elapsed.TotalSeconds:0.0}s");
+        console.WriteLine(summary.Wall.Line());
         console.WriteLine($"Summary: {Path.Combine(options.OutDir, "summary.md")}");
         return reports;
     }
