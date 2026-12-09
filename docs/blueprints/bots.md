@@ -252,7 +252,14 @@ Each think it runs its needs in order, each spending from the shared budget:
 
 1. **Upkeep** (`PlannerBot.Upkeep.cs`): an extractor whose fields ran out ("No fields in range"
    for 60 s) is demolished, its refund and buffer coming back, unless a Forester stands within its
-   work radius (its plot regrows after each cutting). A fuel-burning provider the load
+   work radius (its plot regrows after each cutting). A Forester that has no Lumber Camp beside it
+   and no spot left where one could reach its plot is demolished too. An online Outpost that once
+   had a building on its network and has served nothing for 5 minutes since (no building of its network but Relays, none being built within
+   its hub reach plus a Small Hub's coverage, and no field in that reach of a deposit wanted this
+   think or the last, beyond the network, or being saved as fuel) is demolished, and then each
+   Relay that no online Outpost is reached through, one a think (none while an Outpost waits
+   offline for its Relays). The next deposit beyond the network gets an Outpost beside it instead.
+   Sand Collectors and Quarries need no such rule: Sand and mountainsides never run out. A fuel-burning provider the load
    does not need (removing it would still leave 30% of the remaining supply free) is switched off
    to save fuel, at most one a minute; a rested one is switched back on before any shedding or
    building for its type, and counts as supply when checking headroom. A fuel deposit (Wood, Coal) below its extractor's cost, or below what is
@@ -311,8 +318,9 @@ supplies (Wood for Charcoal); while no extractor of it stands built and online (
 yet, or the network cannot reach the field until an Outpost and its Relays stand) the player
 harvests it by hand. A kept field beyond the network is chosen again every 30 s, for one that has
 come in reach. With every forest beyond the network (those at home cut out), a Forester goes up
-in reach, one at a time: another only once each standing Forester's plot has a Lumber Camp beside
-it, which works it once grown. **What the
+in reach, one at a time, only on a spot where a Lumber Camp could also stand and reach its plot.
+The camp goes up right after the Forester, while the plot is still growing, so later buildings do
+not take its room; another Forester comes only once each standing one has its camp. **What the
 player has seen** (`Bot/KnownWorld.cs`) is kept from the sim's `CellsRevealed` events rather than
 searched for: per deposit, the fields in explored cells sorted by distance from the HQ, and the
 frontier (unexplored cells next to explored ones). Every Forester's plot is known too, since it
@@ -393,8 +401,11 @@ network out to it (`ExtendNetwork`), one step a think. When an online anchor who
 (plus a Small Hub's coverage) takes the target has a free slot, a Small Hub is placed within its
 coverage of the target, where it would join an anchor (`WouldBeOnline`), clear of the target's
 footprint and its one-cell ring so it never takes the spot it reaches out for. When every anchor
-in reach is full, the bot researches the next Network Expansion. Past every anchor (or with both
-Expansions done), it researches Outposts, places an Outpost within its coverage of the target
+in reach is full, the bot first upgrades the hub nearest the target whose next level (unlocked by
+tier) would cover it, a Medium Hub reaching 44 cells and a Large Hub 56. Failing that, it
+researches the next Network Expansion, but only when its fee can come from fields the network
+reaches now: Expansion I takes Electric Motors, whose Rare Earths may lie beyond it, so an Outpost
+goes first. Past every anchor (or with both Expansions done or out of reach), it researches Outposts, places an Outpost within its coverage of the target
 (it may stand offline while it builds), then Relays from the online Relay or anchor nearest the
 Outpost, each nearer it than every one standing and within link reach, until one links it. When
 no Relay can step straight toward the Outpost (a lake wider than a Relay's link),

@@ -22,6 +22,15 @@ public sealed partial class PlannerBot
 
     private readonly List<(int Id, CapacityType Type)> _rested = new();
     private readonly Dictionary<int, double> _deadSince = new();
+
+    /// <summary>Outposts that have had a building on their network: only these can go idle.</summary>
+    private readonly HashSet<int> _usedOutposts = new();
+
+    /// <summary>When each Outpost was first found serving nothing, while it still is.</summary>
+    private readonly Dictionary<int, double> _idleSince = new();
+
+    /// <summary>How long an Outpost serves nothing before it comes down (once its last building is gone).</summary>
+    private const double IdleOutpostSeconds = 300;
     private readonly List<int> _saving = new();
     private readonly Dictionary<ResourceType, double> _starvedSince = new();
     private ResourceType? _savingFuel;
@@ -31,6 +40,8 @@ public sealed partial class PlannerBot
     private void UpkeepNeed()
     {
         DemolishDeadExtractors();
+        DemolishUncutForesters();
+        DemolishIdleOutposts();
         SaveFuel();
         RestSurplusBurner();
     }
@@ -197,6 +208,127 @@ public sealed partial class PlannerBot
             {
                 _rested.Add((burner.Id, type));
                 _lastRest = _context.Time;
+            }
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Demolishes an online Outpost that once had a building on its network and has served nothing
+    /// for <see cref="IdleOutpostSeconds"/> since: no building of its network (Relays aside), none being built in its reach, and no field of a
+    /// wanted deposit in its reach. Its refund comes back, the Relays out to it follow one a think,
+    /// and the next deposit beyond the network gets an Outpost beside it instead.
+    /// </summary>
+    private void DemolishIdleOutposts()
+    {
+        foreach (Building outpost in Sim.Buildings.Where(b => b.Type == BuildingType.Outpost && b.Built && b.Online).OrderBy(b => b.Id).ToList())
+        {
+            if (Sim.Buildings.Any(b => ReferenceEquals(b.Anchor, outpost) && b.Id != outpost.Id && !b.Def.IsRelay))
+            {
+                _usedOutposts.Add(outpost.Id);
+            }
+            // A new Outpost waits for what it was placed for, however long that takes to afford.
+            if (!_usedOutposts.Contains(outpost.Id) || OutpostServes(outpost))
+            {
+                _idleSince.Remove(outpost.Id);
+                continue;
+            }
+            if (!_idleSince.TryGetValue(outpost.Id, out double since))
+            {
+                _idleSince[outpost.Id] = _context.Time;
+                continue;
+            }
+            if (_context.Time - since < IdleOutpostSeconds)
+            {
+                continue;
+            }
+            int id = outpost.Id;
+            if (_context.Act("demolish", $"{outpost.Def.Name} #{id} (serves nothing)", () => Sim.TryDestroyBuilding(id)))
+            {
+                _idleSince.Remove(id);
+                _usedOutposts.Remove(id);
+                _worked = null;
+            }
+            return;
+        }
+        DemolishDeadRelays();
+    }
+
+    private bool OutpostServes(Building outpost)
+    {
+        float reach = outpost.Def.HubReach + new BuildingKey(BuildingType.SmallHub, 1).Def.CoverageRadius;
+        foreach (Building building in Sim.Buildings)
+        {
+            if (building.Id == outpost.Id || building.Def.IsRelay)
+            {
+                continue;
+            }
+            if (ReferenceEquals(building.Anchor, outpost) || (!building.Built && building.Position.DistanceTo(outpost.Position) <= reach))
+            {
+                return true;
+            }
+        }
+        foreach (ResourceType deposit in Enum.GetValues<ResourceType>().Where(Makers.IsDeposit))
+        {
+            bool wanted = WantOf(deposit) > 0f || _beyondSince.ContainsKey(deposit) || _savingFuel == deposit;
+            if (!wanted)
+            {
+                continue;
+            }
+            float work = BuildingDefs.For(Makers.ExtractorFor(deposit).Type).WorkRadius;
+            if (Known.Fields(deposit).Any(f => f.Field.Workable && Simulation.DistanceToField(outpost.Position, f.Field) <= reach + work))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Demolishes a Relay no online Outpost is reached through (its Outpost came down), one a
+    /// think; none while an Outpost still waits offline for its Relays.
+    /// </summary>
+    private void DemolishDeadRelays()
+    {
+        if (Sim.Buildings.Any(b => b.Type == BuildingType.Outpost && !b.Online))
+        {
+            return;
+        }
+        var used = new HashSet<int>();
+        foreach (Building outpost in Sim.Buildings.Where(b => b.Type == BuildingType.Outpost && b.Online))
+        {
+            for (Building? link = outpost.LinkedFrom; link is not null && link.Def.IsRelay; link = link.LinkedFrom)
+            {
+                used.Add(link.Id);
+            }
+        }
+        Building? dead = Sim.Buildings.Where(b => b.Def.IsRelay && b.Built && !used.Contains(b.Id)).OrderBy(b => b.Id).FirstOrDefault();
+        if (dead is not null)
+        {
+            int id = dead.Id;
+            _context.Act("demolish", $"{dead.Def.Name} #{id} (links no Outpost)", () => Sim.TryDestroyBuilding(id));
+        }
+    }
+
+    /// <summary>
+    /// Demolishes a Forester no Lumber Camp can reach (packed in by later buildings, it grows Wood
+    /// nothing cuts); Wood still wanted builds a new one where a camp fits.
+    /// </summary>
+    private void DemolishUncutForesters()
+    {
+        foreach (Building forester in Sim.Buildings.Where(b => b.Type == BuildingType.Forester && b.Built).OrderBy(b => b.Id).ToList())
+        {
+            if (WorkedBeside(forester) || !Uncuttable(forester))
+            {
+                continue;
+            }
+            int id = forester.Id;
+            int plot = forester.Plot!.Id;
+            (int X, int Z) spot = (forester.AnchorX, forester.AnchorZ);
+            if (_context.Act("demolish", $"{forester.Def.Name} #{id} (no room to cut its plot)", () => Sim.TryDestroyBuilding(id)))
+            {
+                _noSpotUntil.Remove(plot);
+                _uncutForesterSpots.Add(spot);
             }
             return;
         }

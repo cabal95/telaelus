@@ -17,7 +17,7 @@ public enum BuildResult
 
 /// <summary>Where a building should go: a fixed spot, or a search around a center with a test.</summary>
 public sealed record PlaceRequest(Vector3 Center, float Radius, Func<Spot, Vector3, bool>? Accept = null, Spot? Fixed = null,
-    ResourceField? Field = null, (int X, int Z)? SandCell = null);
+    ResourceField? Field = null, (int X, int Z)? SandCell = null, Building? Upgrade = null);
 
 public sealed partial class PlannerBot
 {
@@ -144,11 +144,38 @@ public sealed partial class PlannerBot
         {
             return;
         }
-        if (Sim.Buildings.Any(b => b.Type == BuildingType.Forester && (!b.Built || !WorkedBeside(b))))
+        if (Sim.Buildings.Any(b => b.Type == BuildingType.Forester && !b.Built))
         {
             return;
         }
+        // Each Forester gets its Lumber Camp while the plot is still growing, before later buildings
+        // take the room beside it (one left with no room is demolished in upkeep).
+        Building? bare = Sim.Buildings
+            .Where(b => b.Type == BuildingType.Forester && b.Plot is not null && !WorkedBeside(b) && !Uncuttable(b))
+            .OrderBy(b => b.Id)
+            .FirstOrDefault();
+        if (bare is not null)
+        {
+            BuildingKey camp = Makers.ExtractorFor(ResourceType.Wood);
+            ResourceField plot = bare.Plot!;
+            PlaceRequest request = ExtractorRequest(camp, plot) with
+            {
+                // A growing plot is no field in range yet, so only the reach is checked.
+                Accept = (_, center) => Simulation.DistanceToField(center, plot) <= camp.Def.WorkRadius
+            };
+            BuildAt(camp, request, "cuts a Forester's plot");
+            return;
+        }
         Build(key, null, "grows Wood in reach");
+    }
+
+    /// <summary>Where Foresters stood that were demolished for want of room to cut their plots: never again.</summary>
+    private readonly HashSet<(int X, int Z)> _uncutForesterSpots = new();
+
+    /// <summary>Whether no Lumber Camp fits anywhere that reaches a Forester's plot (the search gave it up for good).</summary>
+    private bool Uncuttable(Building forester)
+    {
+        return forester.Plot is ResourceField plot && _noSpotUntil.TryGetValue(plot.Id, out double until) && double.IsPositiveInfinity(until);
     }
 
     /// <summary>Whether an extractor of a Forester's Wood stands close enough to cut its plot.</summary>
@@ -559,7 +586,7 @@ public sealed partial class PlannerBot
         }
 
         Building? lower = key.Level > 1 && !def.IsExtractor
-            ? Sim.Buildings.Where(b => b.Type == key.Type && b.Level == key.Level - 1).OrderBy(b => b.Id).FirstOrDefault()
+            ? request?.Upgrade ?? Sim.Buildings.Where(b => b.Type == key.Type && b.Level == key.Level - 1).OrderBy(b => b.Id).FirstOrDefault()
             : null;
         IReadOnlyList<ResourceAmount> price = lower is not null ? Sim.UpgradePrice(lower) : def.Cost;
         bool short_ = false;
@@ -709,7 +736,45 @@ public sealed partial class PlannerBot
                 160f
             }
             : GeneralRadii;
-        return radii.Select(radius => new PlaceRequest(home, radius));
+        Func<Spot, Vector3, bool>? accept = key.Type == BuildingType.Forester ? RoomToCutPlot : null;
+        return radii.Select(radius => new PlaceRequest(home, radius, accept));
+    }
+
+    /// <summary>
+    /// Whether a Lumber Camp could stand beside a Forester at this spot and reach its plot (the map
+    /// cell the footprint wraps): one packed in among other buildings grows Wood nothing can cut.
+    /// </summary>
+    private bool RoomToCutPlot(Spot spot, Vector3 center)
+    {
+        if (_uncutForesterSpots.Contains((spot.X, spot.Z)))
+        {
+            return false;
+        }
+        BuildingDef forester = BuildingDefs.For(BuildingType.Forester);
+        BuildingDef camp = BuildingDefs.For(BuildingType.LumberCamp);
+        float half = Simulation.FineCellsPerMapCell / 2f;
+        int reach = (int)camp.WorkRadius + camp.Width;
+        for (int x = spot.X - reach; x <= spot.X + forester.Width + reach; x++)
+        {
+            for (int z = spot.Z - reach; z <= spot.Z + forester.Depth + reach; z++)
+            {
+                // The camp keeps the one-cell ring every placement keeps, the Forester's included.
+                bool touches = x <= spot.X + forester.Width && x + camp.Width >= spot.X
+                    && z <= spot.Z + forester.Depth && z + camp.Depth >= spot.Z;
+                if (touches || !Placement.Fits(Sim, BuildingType.LumberCamp, new Spot(x, z, Facing.North), requireOnline: false))
+                {
+                    continue;
+                }
+                Vector3 at = camp.Center(x, z, Facing.North);
+                float dx = Math.Max(Math.Abs(at.X - center.X) - half, 0f);
+                float dz = Math.Max(Math.Abs(at.Z - center.Z) - half, 0f);
+                if (dx * dx + dz * dz <= camp.WorkRadius * camp.WorkRadius)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /// <summary>
@@ -783,13 +848,58 @@ public sealed partial class PlannerBot
             SetBlocker("no spot for a hub toward a building beyond the network");
             return false;
         }
+        if (UpgradeHubToward(target))
+        {
+            return true;
+        }
         List<ResearchProject> expansions = Expansions.Where(p => !Sim.IsResearched(p)).ToList();
-        if (near.Count > 0 && expansions.Count > 0)
+        if (near.Count > 0 && expansions.Count > 0 && FeeInReach(expansions[0]))
         {
             DemandProject(expansions[0]);
             return true;
         }
         return ReachByOutpost(target, keepClear);
+    }
+
+    /// <summary>
+    /// Upgrades the nearest hub whose next level would cover the target (a Medium Hub reaches
+    /// further than a Small one), when every slot is taken.
+    /// </summary>
+    private bool UpgradeHubToward(Vector3 target)
+    {
+        foreach (Building hub in Sim.Buildings.Where(b => b.Built && b.Online && b.Def.TakesSlot).OrderBy(b => b.Position.DistanceTo(target)).ThenBy(b => b.Id))
+        {
+            var next = new BuildingKey(hub.Type, hub.Level + 1);
+            if (next.Level > BuildingDefs.Levels(next.Type) || next.Def.Tier > Sim.UnlockedTier
+                || hub.Position.DistanceTo(target) > next.Def.CoverageRadius - 1f)
+            {
+                continue;
+            }
+            BuildAt(next, new PlaceRequest(target, 0f, Upgrade: hub), "reaches the network out");
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a project's fee can come from fields the network reaches now: an expansion paid in
+    /// Electric Motors waits on Rare Earths that may lie beyond it, so an Outpost goes first.
+    /// </summary>
+    private bool FeeInReach(ResearchProject project)
+    {
+        if (Sim.ResearchFeePaid(project))
+        {
+            return true;
+        }
+        _sourceInReach = true;
+        try
+        {
+            return ResearchDefs.For(project).Fee.All(fee => Stock(fee.Type) >= fee.Amount - 0.01f || CanSource(fee.Type));
+        }
+        finally
+        {
+            _sourceInReach = false;
+        }
     }
 
     /// <summary>

@@ -373,6 +373,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612071348-sand-as-a-resource](completed/2612071348-sand-as-a-resource.md): Sand becomes a stored deposit from desert Sand fields and a Sand Pit; the Glassworks, Concrete Mixer, and Rock Crusher use it in recipes, and the Sand Collector gathers it from desert ground after Sand Collection research.
 - [2612082123-outposts](completed/2612082123-outposts.md): the network becomes a tree of anchors (the HQ and researched Outposts), each holding a few hubs, with Relays linking Outposts home; hubs level up to Medium and Large, the HQ and hubs cover more ground, and the bots reach far deposits by hand, Outposts, and Foresters.
 - [2612082140-bot-run-snapshots](completed/2612082140-bot-run-snapshots.md): every bot run writes a snapshot every 15 game minutes (fields in reach, what is worked out, networks, capacity, fuel, storage, lifetime totals) to a JSON Lines file beside its report; the sim counts what it gathers, makes, and burns; `--timeline` goes.
+- [2612091131-bot-network-reach](completed/2612091131-bot-network-reach.md): the bots place a Forester only where a Lumber Camp can reach its plot and build the camp at once, demolishing a Forester left with no room; with every hub slot taken they upgrade a hub toward the target, and research a Network Expansion only when its fee is in reach, else go for Outposts; an Outpost whose buildings are all gone comes down with its Relays.
 
 ## Adding a changeset
 
