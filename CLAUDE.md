@@ -81,6 +81,10 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   [--radius 2] [--find Quartz]` (or `--seed <n>`); `-- --rivers [--seeds 1-8] [--radius 5]`
   measures river lengths, joins, and ends instead. See
   [docs/blueprints/world-generation.md](docs/blueprints/world-generation.md).
+- Draw a world's map around its spawn as a PNG (terrain, chunk lines, the spawn, and the fields of
+  the deposits listed): `dotnet run --project src/Telaelus.Survey -- --seed <n> --map [--radius 2]
+  [--fields "Crude Oil,Sand"] [--out <file.png>]` (`--radius 0` is the spawn chunk only; default
+  output `test-output/maps/<timestamp>-seed<n>.png`).
 - Work out what a goal costs from the definitions alone (buildings, research, items, and raw
   resources; default goal `launch`): `dotnet run --project src/Telaelus.Bots -- bom [--goal
   tier:2] [--prefer Charcoal] [--json]`. Run its tests with `dotnet test src/Telaelus.Bots.Tests`

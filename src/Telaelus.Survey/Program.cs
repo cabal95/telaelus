@@ -21,7 +21,11 @@ public static class Program
         + "  --find    a resource (\"Quartz\", \"Iron Ore\", \"IronOre\"); lists every field of it in the grid,\n"
         + "            nearest the spawn first, plus motherlodes that yield it. Repeat for more resources.\n"
         + "  --rivers  river measures instead: sizes, share of land, ends, and generation time\n"
-        + "  --seeds   with --rivers, a range of world seeds (\"1-8\", the default)";
+        + "  --seeds   with --rivers, a range of world seeds (\"1-8\", the default)\n"
+        + "  --map     draw the grid as a PNG instead: terrain, chunk lines, and the spawn (the HQ);\n"
+        + "            --radius 0 draws only the spawn chunk\n"
+        + "  --fields  with --map, deposits whose fields are marked, comma-separated (\"Crude Oil,Sand\")\n"
+        + "  --out     with --map, the PNG to write (default test-output/maps/<timestamp>-seed<n>.png)";
 
     public static int Main(string[] args)
     {
@@ -32,6 +36,9 @@ public static class Program
         bool rivers = false;
         IReadOnlyList<int> seeds = Enumerable.Range(1, 8).ToList();
         int? riverRadius = null;
+        bool map = false;
+        var mapFields = new List<ResourceType>();
+        string? mapOut = null;
         for (int i = 0; i < args.Length; i++)
         {
             string value = i + 1 < args.Length ? args[i + 1] : "";
@@ -52,6 +59,26 @@ public static class Program
                     break;
                 case "--rivers":
                     rivers = true;
+                    break;
+                case "--map":
+                    map = true;
+                    break;
+                case "--out":
+                    mapOut = value;
+                    i++;
+                    break;
+                case "--fields":
+                    foreach (string name in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        if (ParseResource(name) is not ResourceType field || !ResourceDefs.For(field).HasFields)
+                        {
+                            Console.Error.WriteLine($"Unknown deposit \"{name}\". Deposits: "
+                                + string.Join(", ", Enum.GetValues<ResourceType>().Where(t => ResourceDefs.For(t).HasFields).Select(ResourceName)));
+                            return 2;
+                        }
+                        mapFields.Add(field);
+                    }
+                    i++;
                     break;
                 case "--seeds":
                     string[] ends = value.Split('-');
@@ -101,6 +128,17 @@ public static class Program
         }
 
         var generator = new WorldGenerator(worldSeed, PlanetDefs.Starter);
+        if (map)
+        {
+            string path = mapOut ?? Path.Combine("test-output", "maps", $"{DateTime.Now:yyyyMMdd-HHmmss}-seed{worldSeed}.png");
+            if (!Path.IsPathRooted(path))
+            {
+                path = Path.Combine(RepoRoot(), path);
+            }
+            WorldMap.Draw(worldSeed, generator, radius, mapFields, path);
+            Console.WriteLine(path);
+            return 0;
+        }
         int spawnChunkX = Chunk.Of(generator.SpawnCell.X);
         int spawnChunkZ = Chunk.Of(generator.SpawnCell.Z);
         int side = 2 * radius + 1;
@@ -200,6 +238,21 @@ public static class Program
             }
         }
         return 0;
+    }
+
+    /// <summary>The repo root: the nearest folder up from here holding Telaelus.slnx, else the current folder.</summary>
+    private static string RepoRoot()
+    {
+        string? dir = Directory.GetCurrentDirectory();
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir, "Telaelus.slnx")))
+            {
+                return dir;
+            }
+            dir = Path.GetDirectoryName(dir);
+        }
+        return Directory.GetCurrentDirectory();
     }
 
     /// <summary>A resource by its enum name or display name, ignoring case and spaces.</summary>

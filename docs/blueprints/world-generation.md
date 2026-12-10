@@ -217,8 +217,8 @@ second hash picks the type by weight, and the field takes the biome's amount for
 
 `src/Telaelus.Survey` is a console tool that reports what generation puts around a world's spawn,
 for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n>
-| --save <name or path>) [--radius <r>] [--find <resource>]...`, or `--rivers [--seeds <a-b>]
-[--radius <r>]`.
+| --save <name or path>) [--radius <r>] [--find <resource>]...`, `--map [--fields <a,b>] [--out
+<file>]`, or `--rivers [--seeds <a-b>] [--radius <r>]`.
 
 - **The world:** `--seed` takes a seed; `--save` reads the seed from a `.save` file, given as a
   path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
@@ -242,7 +242,18 @@ for checking spawn rates without playing: `dotnet run --project src/Telaelus.Sur
   can cross), and milliseconds per chunk. Over seeds 1-8 at radius 5: 167 rivers either way, a
   median of 90 cells (p90 192, longest 405), a median span of 69 (longest 198), 0.54% of land, 76%
   straight, and 1.5 ms a chunk.
-- It only reads: it writes nothing and runs no simulation steps.
+- **Map:** `--map` draws the grid as a PNG instead of printing it (`WorldMap.cs`, written by the
+  encoder in `Png.cs`, with no image library): terrain at 2 pixels a map cell in one color per
+  terrain type, a faint line along each chunk's edge, the spawn (where a new game's HQ stands) as a
+  white circle, and a legend strip under it. `--radius 0` draws only the spawn chunk (128 x 128
+  pixels). `--fields` takes a comma-separated list of deposits (names as `--find` takes them) and
+  marks each field of them, starter set included, with a small square in a color per deposit
+  (magenta, yellow, cyan, orange, white, black, purple, pink, in the order listed); the legend
+  names each with its count in the grid. A name that is not a deposit prints the deposits and
+  exits with code 2. `--out` names the file (relative to the repo root; default
+  `test-output/maps/<yyyyMMdd-HHmmss>-seed<n>.png`), and the tool prints the path. A save draws
+  its world as generated, not its own state.
+- It only reads the world: it runs no simulation steps, and writes nothing but the map.
 
 ## Related
 
