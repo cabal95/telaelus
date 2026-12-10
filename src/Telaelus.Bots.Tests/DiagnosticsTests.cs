@@ -39,8 +39,10 @@ public class DiagnosticsTests
         Assert.Equal(RunOutcome.Reached, report.Outcome);
         Assert.NotEmpty(report.Tasks);
         Assert.Equal(0, report.Tasks[0].T);
-        Assert.All(report.Tasks.Zip(report.Tasks.Skip(1)), pair =>
-            Assert.False(pair.First.Task == pair.Second.Task && pair.First.For == pair.Second.For, $"repeated {pair.Second.Task} at {pair.Second.T}"));
+        List<TaskLine> starts = report.Tasks.Where(line => line.Ended is null).ToList();
+        Assert.All(starts.Zip(starts.Skip(1)), pair =>
+            Assert.False(pair.First.Task == pair.Second.Task && pair.First.For == pair.Second.For && pair.First.T == pair.Second.T,
+                $"repeated {pair.Second.Task} at {pair.Second.T}"));
         Assert.All(report.Tasks.Where(line => line.Task != "Idle"), line =>
         {
             Assert.False(string.IsNullOrEmpty(line.For), $"{line.Task} at {line.T} has no purpose");

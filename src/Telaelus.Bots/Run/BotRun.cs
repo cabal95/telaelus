@@ -193,17 +193,21 @@ public static class BotRun
             };
         }
 
-        // A line each time the player's task, or what it is for, changes from the last think.
+        // A line when a task ends, with why, and a line each time the player's task, or what it is for, changes.
         void LogTask(double time)
         {
-            string task = bot!.Task ?? "Idle";
-            if (tasks.Count > 0 && tasks[^1].Task == task && tasks[^1].For == bot.TaskFor)
+            Godot.Vector3 player = sim!.Player.Position;
+            double[] at = { Math.Round((double)player.X, 1), Math.Round((double)player.Z, 1) };
+            if (bot!.Ended is (string endedTask, var endedFor, var endedBy, string why))
+            {
+                tasks.Add(new TaskLine(Math.Round(time), endedTask, endedFor, endedBy, at, sim.ExploredCount, why));
+            }
+            string task = bot.Task ?? "Idle";
+            if (tasks.Count > 0 && tasks[^1].Ended is null && tasks[^1].Task == task && tasks[^1].For == bot.TaskFor)
             {
                 return;
             }
-            Godot.Vector3 player = sim!.Player.Position;
-            tasks.Add(new TaskLine(Math.Round(time), task, bot.TaskFor, bot.TaskBy,
-                new[] { Math.Round((double)player.X, 1), Math.Round((double)player.Z, 1) }, sim.ExploredCount));
+            tasks.Add(new TaskLine(Math.Round(time), task, bot.TaskFor, bot.TaskBy, at, sim.ExploredCount));
         }
 
         string? LongestBlocker()

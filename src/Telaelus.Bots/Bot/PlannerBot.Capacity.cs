@@ -104,7 +104,7 @@ public sealed partial class PlannerBot
             .FirstOrDefault();
         if (holder is not null)
         {
-            Claim(new CollectTask(holder), $"collect fuel for {burner.Name}");
+            Propose(new CollectTask(holder), $"collect fuel for {burner.Name}");
         }
     }
 

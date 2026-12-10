@@ -41,10 +41,10 @@ public sealed record PlanSnapshot(IReadOnlyList<string> Preferred, IReadOnlyList
 public sealed record WaitingSnapshot(string Step, SortedDictionary<string, double[]> Batch, SortedDictionary<string, double[]> Constructing);
 
 /// <summary>
-/// One change of the player's task: when, the task, what it is for, the pass that claimed it, the
-/// player's cell, and the explored cells then.
+/// One change of the player's task: when, the task, what it is for, the pass that proposed it, the
+/// player's cell, the explored cells then, and for a line that ends a task, why it ended.
 /// </summary>
-public sealed record TaskLine(double T, string Task, string? For, string? By, double[] Player, int Explored);
+public sealed record TaskLine(double T, string Task, string? For, string? By, double[] Player, int Explored, string? Ended = null);
 
 /// <summary>The run's state at one moment; see "Bot runs" in docs/blueprints/bots.md for each field.</summary>
 public sealed record Snapshot(
@@ -78,7 +78,8 @@ public sealed record Snapshot(
     IReadOnlyList<object[]> Wants,
     WaitingSnapshot? Waiting,
     SortedDictionary<string, object[]> Nearest,
-    SortedDictionary<string, int> Demolished);
+    SortedDictionary<string, int> Demolished,
+    SortedDictionary<string, double> Failed);
 
 /// <summary>
 /// Takes a run's snapshots. It remembers every field it has seen, so a field gone at a later
@@ -314,7 +315,19 @@ public sealed class SnapshotTaker
             WantsOf(sim, bot),
             WaitingOf(sim, bot),
             NearestOf(bot),
-            Since(recorder.Demolished, ref _lastDemolished)));
+            Since(recorder.Demolished, ref _lastDemolished),
+            FailedOf(bot)));
+    }
+
+    /// <summary>Each way of meeting a need the bot marked failed, with the game seconds left on its mark.</summary>
+    private static SortedDictionary<string, double> FailedOf(PlannerBot? bot)
+    {
+        var failed = new SortedDictionary<string, double>(StringComparer.Ordinal);
+        foreach ((string key, double left) in bot?.Failed ?? Enumerable.Empty<(string, double)>())
+        {
+            failed[key] = Round(left);
+        }
+        return failed;
     }
 
     private static PlanSnapshot? PlanOf(PlannerBot? bot)

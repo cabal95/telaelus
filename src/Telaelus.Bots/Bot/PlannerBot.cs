@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Godot;
 using Telaelus.Bots.Planning;
 using Telaelus.Sim;
@@ -33,7 +32,6 @@ public sealed partial class PlannerBot : IBot
     private bool[] _done = Array.Empty<bool>();
     private int? _current;
     private BotContext _context = null!;
-    private PlayerTask? _task;
     private Vector3? _walkedTo;
     private readonly HashSet<int> _unreachable = new();
     private readonly Dictionary<int, double> _skipUntil = new();
@@ -74,20 +72,6 @@ public sealed partial class PlannerBot : IBot
         return Known.Fields(type);
     }
 
-    /// <summary>What the player body is doing after the last think, for the run's snapshots.</summary>
-    public string? Task => _task switch
-    {
-        HarvestTask harvest => $"Harvest {Names.Of(harvest.Field.Type)} #{harvest.Field.Id}",
-        CollectTask collect => $"Collect {collect.Building.Def.Name} #{collect.Building.Id}",
-        ExploreTask explore => $"Explore ({explore.To.X:0}, {explore.To.Z:0})",
-        _ => null
-    };
-
-    /// <summary>What the player's task is for ("explore for Crude Oil"), for the run's task log.</summary>
-    public string? TaskFor { get; private set; }
-
-    /// <summary>The pass that claimed the player's task (<c>Explore</c>, <c>IdlePlayer</c>, ...), for the run's task log.</summary>
-    public string? TaskBy { get; private set; }
 
     public Plan CurrentPlan => _plan;
 
@@ -135,10 +119,9 @@ public sealed partial class PlannerBot : IBot
         _wants.Clear();
         _visiting.Clear();
         _building.Clear();
-        _task = null;
-        TaskFor = null;
-        TaskBy = null;
-        _exploreWanted = null;
+        _candidates.Clear();
+        _searchedThisThink.Clear();
+        Ended = null;
         _blocker = null;
         _worked = null;
         UpdateDone();
@@ -164,10 +147,9 @@ public sealed partial class PlannerBot : IBot
         ResearchNeed();
         StepNeed();
         ThroughputNeed();
-        ShareWithExplore();
         IdlePlayer();
         ExploreForStopgaps();
-        HoldTrip();
+        ChooseTask();
         ApplyTask();
         RecordStorage();
         TrackWaits();
@@ -576,97 +558,27 @@ public sealed partial class PlannerBot : IBot
 
     // ---- The player -------------------------------------------------------------------------
 
-    /// <summary>What the player body does this think; a claim of higher priority takes the player from a lower one.</summary>
-    private abstract record PlayerTask(int Priority);
-
-    private sealed record HarvestTask(ResourceField Field, int Priority) : PlayerTask(Priority);
-
-    private sealed record CollectTask(Building Building) : PlayerTask(CollectPriority);
-
-    private sealed record ExploreTask(Vector3 To) : PlayerTask(ExplorePriority);
-
-    private const int CollectPriority = 5;
-    private const int BootstrapHarvestPriority = 4;
-    private const int ExplorePriority = 3;
-    // Harvesting a demanded deposit no online extractor works yet: after exploring for one not yet found.
-    private const int FarHarvestPriority = 2;
-    private const int IdleHarvestPriority = 1;
-
-    private void Claim(PlayerTask task, string purpose, [CallerMemberName] string by = "")
-    {
-        if (_task is null || task.Priority > _task.Priority)
-        {
-            SetTask(task, purpose, by);
-        }
-    }
-
-    private void SetTask(PlayerTask task, string purpose, string by)
-    {
-        _task = task;
-        TaskFor = purpose;
-        TaskBy = by;
-    }
 
     /// <summary>
-    /// With the player unclaimed: hand-harvest the shortest wanted resource, keeping to the one it
-    /// harvested last while that is still short (two shortfalls that trade places would otherwise
-    /// turn the player round on every think, so a far field is never reached).
+    /// Proposes hand-harvesting the shortest wanted resource: filler for a player with nothing that
+    /// matters to do, which never ends a Wander.
     /// </summary>
     private void IdlePlayer()
     {
-        if (_task is not null)
-        {
-            return;
-        }
         ResourceType? best = null;
         float bestShort = 0f;
         foreach ((ResourceType type, (float amount, int _)) in _wants.OrderBy(pair => pair.Value.Order))
         {
             float shortBy = amount - Stock(type);
-            if (shortBy > 0f && ResourceDefs.For(type).HandHarvestable && Makers.IsDeposit(type) && Sim.RoomFor(type) >= 1f
-                && FieldFor(type, unworked: false) is not null && (shortBy > bestShort || type == _idleHarvest))
+            if (shortBy > bestShort && ResourceDefs.For(type).HandHarvestable && Makers.IsDeposit(type) && Sim.RoomFor(type) >= 1f)
             {
-                bestShort = type == _idleHarvest ? float.MaxValue : shortBy;
+                bestShort = shortBy;
                 best = type;
             }
         }
-        _idleHarvest = best;
-        if (best is ResourceType harvest && FieldFor(harvest, unworked: false) is ResourceField field)
+        if (best is ResourceType harvest)
         {
-            Claim(new HarvestTask(field, IdleHarvestPriority), $"harvest {Names.Of(harvest)} (short, nothing else to do)");
-        }
-    }
-
-    private ResourceType? _idleHarvest;
-
-    /// <summary>A far harvest the player has set out on: its field, the field's amount when it started, and when.</summary>
-    private sealed record Trip(ResourceField Field, float StartAmount, double StartedAt);
-
-    private Trip? _trip;
-
-    private const float TripDistance = 24f;
-    private const float TripBatch = 30f;
-    private const double TripSeconds = 600;
-
-    /// <summary>
-    /// A harvest that starts a far walk becomes a trip, kept over every other claim until it has
-    /// gathered a batch, storage is full, the field gives out or cannot be reached, or ten minutes
-    /// pass. Two short deposits whose claims trade places (a Coal loop near the HQ and Sand far out)
-    /// would otherwise turn the player round before it ever reached the far field.
-    /// </summary>
-    private void HoldTrip()
-    {
-        if (_trip is Trip trip && trip.Field.Workable && trip.Field.Amount > 0f && !_unreachable.Contains(trip.Field.Id)
-            && Sim.RoomFor(trip.Field.Type) >= 1f && trip.StartAmount - trip.Field.Amount < TripBatch
-            && _context.Time - trip.StartedAt < TripSeconds)
-        {
-            SetTask(new HarvestTask(trip.Field, BootstrapHarvestPriority), $"trip to {Names.Of(trip.Field.Type)} #{trip.Field.Id}", nameof(HoldTrip));
-            return;
-        }
-        _trip = null;
-        if (_task is HarvestTask harvest && Simulation.DistanceToField(Sim.Player.Position, harvest.Field) > TripDistance)
-        {
-            _trip = new Trip(harvest.Field, harvest.Field.Amount, _context.Time);
+            ProposeHarvest(harvest, IdleHarvestPriority, $"harvest {Names.Of(harvest)} (short, nothing else to do)");
         }
     }
 
@@ -728,12 +640,8 @@ public sealed partial class PlannerBot : IBot
                     }
                 }
                 break;
-            case ExploreTask:
-                Sim.Intent.Harvest = false;
-                if (Sim.Player.Walking)
-                {
-                    _context.Recorder.Exploring(Settings.ThinkSeconds);
-                }
+            case ExploreTask or WanderTask:
+                ApplyFrontier();
                 break;
             default:
                 _explorer.Stop();

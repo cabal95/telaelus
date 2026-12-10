@@ -143,7 +143,7 @@ public sealed partial class PlannerBot
             .FirstOrDefault();
         if (fullest is not null)
         {
-            Claim(new CollectTask(fullest), "collect a full buffer (hauling)");
+            Propose(new CollectTask(fullest), "collect a full buffer (hauling)");
         }
     }
 }

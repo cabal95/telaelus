@@ -128,7 +128,7 @@ public sealed partial class PlannerBot
         }
         if (ResourceDefs.For(type).HandHarvestable && !ExtractorsOf(type).Any(b => b.Built && b.Online))
         {
-            Claim(new HarvestTask(field, FarHarvestPriority), $"harvest {Names.Of(type)} (no extractor online)", nameof(DemandDeposit));
+            ProposeHarvest(type, FarHarvestPriority, $"harvest {Names.Of(type)} (no extractor online)");
         }
     }
 
@@ -387,9 +387,9 @@ public sealed partial class PlannerBot
         {
             return;
         }
-        if (FieldFor(type, unworked: false) is ResourceField field)
+        if (FieldFor(type, unworked: false) is not null)
         {
-            Claim(new HarvestTask(field, BootstrapHarvestPriority), $"harvest {Names.Of(type)} (bootstrap)");
+            ProposeHarvest(type, BootstrapHarvestPriority, $"harvest {Names.Of(type)} (bootstrap)");
         }
         else
         {
@@ -452,41 +452,16 @@ public sealed partial class PlannerBot
         {
             return;
         }
-        if (_task is not null && _task.Priority >= ExplorePriority)
+        // An Explore for it that found no frontier left in reach: the deposit is not to be found.
+        if (_failed.TryGetValue($"explore {Names.Of(type)}", out (double Until, string Why) mark) && _context.Time < mark.Until
+            && mark.Why == "prevented: no frontier")
         {
-            _exploreWanted = type;
+            SetBlocker($"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
+            TryFallback(type, $"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
             return;
         }
-        if (_explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
-        {
-            Claim(new ExploreTask(to), $"explore for {Names.Of(type)}");
-            return;
-        }
-        SetBlocker($"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
-        TryFallback(type, $"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
+        Propose(new ExploreTask(type, ExplorePriority), $"explore for {Names.Of(type)}");
     }
-
-    /// <summary>A deposit not yet found that exploring for was put off this think by a harvest.</summary>
-    private ResourceType? _exploreWanted;
-
-    /// <summary>
-    /// A player kept hand-harvesting while a deposit a step needs is still unfound takes turns,
-    /// <see cref="ShareSeconds"/> of each, so the search never stops for good (a Stone harvest that
-    /// crushers eat as fast as it comes would otherwise hold the player for hours).
-    /// </summary>
-    private void ShareWithExplore()
-    {
-        if (_exploreWanted is null || _task is not HarvestTask || (int)(_context.Time / ShareSeconds) % 2 == 0)
-        {
-            return;
-        }
-        if (_explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
-        {
-            SetTask(new ExploreTask(to), $"explore for {Names.Of(_exploreWanted.Value)} (turn with harvest)", nameof(ShareWithExplore));
-        }
-    }
-
-    private const double ShareSeconds = 300;
 
     private bool StopgapFieldInReach(ResourceType deposit)
     {
@@ -494,28 +469,19 @@ public sealed partial class PlannerBot
     }
 
     /// <summary>
-    /// A player left with nothing at all to do, not even a hand-harvest, explores for a field of a
-    /// made deposit while none is known (reaching a known one is the network's work), until <see cref="StopgapExploreSeconds"/> pass with no new cell explored (the
-    /// explorer can keep naming cells it never reaches, and the walking holds up the player).
+    /// Proposes exploring for a field of each made deposit while none is known (reaching a known one
+    /// is the network's work), below everything else the player could do.
     /// </summary>
     private void ExploreForStopgaps()
     {
-        if (Sim.ExploredCount != _lastExplored)
+        foreach (ResourceType deposit in _stopgaps.OrderBy(type => type))
         {
-            _lastExplored = Sim.ExploredCount;
-            _exploredChangedAt = _context.Time;
-        }
-        if (_task is null && _context.Time - _exploredChangedAt < StopgapExploreSeconds
-            && _stopgaps.Any(deposit => !Known.Fields(deposit).Any(f => f.Field.Workable))
-            && _explorer.Next(Sim, Known, HomeCell, Settings.MaxExploreRadius) is Vector3 to)
-        {
-            Claim(new ExploreTask(to), $"explore for {string.Join(", ", _stopgaps.Where(d => !Known.Fields(d).Any(f => f.Field.Workable)).Select(Names.Of))} (stopgap)");
+            if (!Known.Fields(deposit).Any(f => f.Field.Workable))
+            {
+                Propose(new ExploreTask(deposit, StopgapExplorePriority), $"explore for {Names.Of(deposit)} (stopgap)");
+            }
         }
     }
-
-    private int _lastExplored = -1;
-    private double _exploredChangedAt;
-    private const double StopgapExploreSeconds = 600;
 
     /// <summary>Deposits the bot switched to making (Sand from the Rock Crusher) until a field of them is in reach.</summary>
     private readonly HashSet<ResourceType> _stopgaps = new();
@@ -707,6 +673,13 @@ public sealed partial class PlannerBot
             ExploreForSpot(key);
             return null;
         }
+        // A field searched this think found nothing then, and nothing has changed since.
+        if (request?.Field is ResourceField searched && _searchedThisThink.TryGetValue((key, searched.Id), out bool wasOffline))
+        {
+            _reachingOut |= wasOffline;
+            SetBlocker($"no spot for {key.Name} ({why})");
+            return null;
+        }
         IEnumerable<PlaceRequest> searches = request is not null
             ? new[]
             {
@@ -734,6 +707,10 @@ public sealed partial class PlannerBot
             }
         }
         _reachingOut |= offline is not null;
+        if (request?.Field is ResourceField emptyField)
+        {
+            _searchedThisThink[(key, emptyField.Id)] = offline is not null;
+        }
         if (offline is Spot target && ExtendNetwork(key.Def.Center(target.X, target.Z, target.Facing), Footprint(key.Def, target)))
         {
             return null;
@@ -758,6 +735,9 @@ public sealed partial class PlannerBot
         }
         return null;
     }
+
+    /// <summary>Extractor searches beside a field that found no online spot this think, and whether they found one off the network.</summary>
+    private readonly Dictionary<(BuildingKey Key, int Field), bool> _searchedThisThink = new();
 
     /// <summary>A building that needs Sand under it, or water beside it, and found no spot sends the player looking for more.</summary>
     private void ExploreForSpot(BuildingKey key)

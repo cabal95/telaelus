@@ -338,18 +338,36 @@ limit (and, cut short, may stop on a lake shore without a step taken). With no r
 straight at the cell. The walk goes on in legs while each leg leaves less of the route to go, up to
 40 legs; a frontier cell the player stops short of without seeing is given up for good.
 
-**Player tasks.** The player does one task per think, the highest priority claimed: collecting a
-buffer by hand (5), bootstrap harvesting for an unaffordable first extractor (4), exploring (3),
-harvesting a demanded deposit no online extractor works yet (2), idle harvesting (1). A player
-held on a harvest while a deposit a step needs is still unfound takes turns, 300 s harvesting and
-300 s exploring, so the search never stops for good. Idle harvesting takes the wanted deposit
-shortest of its want, keeping to the one it took last while that is still short, so two
-shortfalls that trade places never turn the player round before a far field is reached. A
-harvest that sets out for a field more than 24 units away becomes a trip, held over every other
-claim (collecting included) until it has gathered 30 from the field, storage is full, the field
-gives out or cannot be reached, or 600 s pass. Without it a nearer bootstrap harvest (a Coal loop
-by the HQ) took the player back every minute or so, and a field beyond the home area was never
-reached. A collect the sim would serve from another building is skipped for 300 s; one
+**Player tasks** (`Bot/PlannerBot.Tasks.cs`). Each think the passes propose what the player could
+do: collecting a buffer by hand (priority 5), bootstrap harvesting for an unaffordable first
+extractor (4), exploring for a deposit a step needs (3), harvesting a demanded deposit no online
+extractor works yet (2), idle harvesting the wanted deposit shortest of its want (1), and exploring
+for a field of a stopgap deposit while none is known (0). A player on a task keeps it; each think
+only checks, in order, whether it ends:
+
+1. **Emergency.** A Collect is proposed (fuel for a burner in a power shortfall, or a full buffer
+   that stopped a building no truck reaches) and the task is not one: `emergency`.
+2. **Work.** Filler (an idle harvest, a stopgap Explore, a Wander) gives way to anything above an
+   idle harvest, and a Wander also to a stopgap Explore: `work`.
+3. **Done.** A Harvest when no step wants its resource any more, or once the stock has covered the
+   want for 30 s; a Collect when the buffer is empty; an Explore when no pass proposes the same
+   Explore (its deposit found, or its step fallen back); a Wander after 1,500 new explored cells.
+4. **Prevented.** `prevented: field gone`, `unreachable`, `storage full`, `building gone`,
+   `cannot collect` (skipped), or `no frontier` (nothing left to explore within the radius).
+5. **No progress.** 120 s for a Harvest (the field giving to the player in range, or the walk to it
+   closing by a unit) and a Collect (the buffer emptying, or the walk closing); 600 s for an
+   Explore or a Wander (new explored cells).
+6. **Time limit.** 1,800 s on any task.
+
+A prevented or no-progress task marks its way failed for 600 s: `harvest <deposit> #<field>`,
+`collect #<building>`, `explore <deposit>`, or `wander`. A free player takes the first proposal by
+priority, in the order proposed, that is not marked; with none it wanders (the explorer's frontier
+from the HQ, as exploring does). A Harvest takes the workable field of its resource nearest the
+player, not marked and not found unreachable, since what the player harvests reaches the stockpile
+wherever it stands; extractors still take fields by distance from the HQ. A harvest consumers eat
+as it lands (Smelters taking the Copper Ore) is still progress; the time limit bounds it. An
+Explore marked `prevented: no frontier` tells its step the deposit is not to be found, which falls
+back or stays the blocker. A collect the sim would serve from another building is skipped for 300 s; one
 it would serve from a nearer field (the player stopped between the building and a field) walks
 first to just outside the middle of the building's side farthest from that field. Collectors no truck can
 reach (`NoTruckCanReach`: too far for one path search, or across water, as of each truck's last
@@ -415,7 +433,9 @@ again whenever a Relay or anchor is added) and steps the chain toward the cell 2
 the chain walks around the obstacle. When explored ground joins no route, it is looked for again at most every 30 s while
 exploring reveals new ground; until
 then the spot counts as having none, so an extractor moves on to its next field. A field with no buildable spot in reach even off the network (Mud all round) is given up for
-good; one the network could not reach is tried again after 600 s. A building on Sand searches
+good; one the network could not reach is tried again after 600 s. A field searched in a think
+that found no online spot is not searched again that think (several passes demand the same
+deposit, and while the network reaches out for it every pass would repeat the search). A building on Sand searches
 beside the nearest seen Sand cells; a Sand cell with no spot is skipped for good, and one the
 network could not reach for 600 s.
 
@@ -430,8 +450,8 @@ are open, and every input of its recipe (by the preferences) can be sourced and 
 itself, the bot adds it to `Made`, records a milestone ("Sand to Rock Crusher"), and re-plans. A
 resource that is neither stays the blocker. Making a deposit is a stopgap (`EndStopgaps`, each
 think): until a field of it lies where the network reaches, or a hub could from an anchor with a
-free slot, a player left with nothing else to do, not even a hand-harvest, explores for one
-(`ExploreForStopgaps`, after the idle player's harvest); once one does, the bot takes it out of `Made`
+free slot, the player explores for one while none is known, below every other task
+(`ExploreForStopgaps`); once one does, the bot takes it out of `Made`
 ("Sand back to fields"), re-plans, and extracts it again, leaving its makers idle.
 
 **Blocker.** The bot keeps a one-line description of what it is stuck on ("Copper Ore not found
@@ -490,17 +510,19 @@ snapshot `commands` by kind and building type (`place Forester`, `demolish Outpo
 alone for one with no building, such as `research`), `refused` by kind, `demolished` by reason
 (`fields ran out`, `no room to cut its plot`, `serves nothing`, `links no Outpost`), and
 `capacityEvents` (per type, the five shortfall, shed, and provider counts in the order of the
-report's capacity metrics). The report keeps the list in memory (`RunReport.Snapshots`) but does
+report's capacity metrics); and `failed` (each way the player's tasks marked failed, with the game
+seconds left on its mark). The report keeps the list in memory (`RunReport.Snapshots`) but does
 not serialize it.
 
 **Task log.** Each run also writes `runs/<world>-<bot>.tasks.jsonl`: a line each time the player's
-task, or what it is for, changes from the last think, `{t, task, for, by, player, explored}`. `task`
-names it as a snapshot does (`Idle` with none), `for` is its purpose (`explore for Crude Oil`,
-`harvest Stone (bootstrap)`, `explore for Sand (stopgap)`, `trip to Wood #261`), `by` the pass
-that claimed it (`Explore`, `HandHarvest`, `DemandDeposit`, `IdlePlayer`, `HoldTrip`,
-`ShareWithExplore`, `ExploreForStopgaps`, `CollectFuelByHand`, `CollectByHand`), `player` its
-`[x, z]`, and `explored` the explored cells then. A player turned round every think writes a line
-every think, and a run of explore lines with `explored` unchanged is exploring that finds nothing.
+task starts, `{t, task, for, by, player, explored}`, and a line when it ends, the same fields for
+the ended task plus `ended`, why (`done`, `prevented: <why>`, `no progress`, `time limit`,
+`emergency`, `work`). `task` names it as a snapshot does (`Harvest Wood #812`, `Explore for Sand`,
+`Wander`, `Idle` with none), `for` is its purpose (`explore for Crude Oil`, `harvest Stone
+(bootstrap)`, `explore for Sand (stopgap)`, `nothing else to do`), `by` the pass that proposed it
+(`Explore`, `HandHarvest`, `PlaceExtractor`, `IdlePlayer`, `ExploreForStopgaps`,
+`CollectFuelByHand`, `CollectByHand`, `ChooseTask` for a Wander), `player` its `[x, z]`, and
+`explored` the explored cells then.
 The report keeps it in memory (`RunReport.Tasks`).
 
 **Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json`,
