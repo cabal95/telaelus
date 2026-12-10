@@ -429,8 +429,14 @@ Outpost, each nearer it than every one standing and within link reach, until one
 no Relay can step straight toward the Outpost (a lake wider than a Relay's link),
 the bot finds the shortest run of explored, buildable map cells from a cell the network reaches to
 the Outpost (`Bot/MapRoute.cs` over buildable cells, breadth-first over 8 neighbours, worked out
-again whenever a Relay or anchor is added) and steps the chain toward the cell 20 along it, so
-the chain walks around the obstacle. When explored ground joins no route, it is looked for again at most every 30 s while
+again whenever a Relay or anchor is added). A cell counts as reached within a Relay's search reach
+(`LinkRadius - 10`, 170 units) of an online Relay or anchor, the margin the straight step keeps.
+The next Relay goes within 10 units of the route's step, its farthest reached cell
+(`RouteStep`, `PlaceOnRoute`), with no nearer-the-Outpost test: a route bending round a lake can
+lead away from the Outpost in a straight line, and each Relay still widens the reached cells, so
+the next route starts about 170 units further along and the chain walks around the obstacle.
+(Seed 2 once aimed past the reached cells toward a cell 20 further on, and so searched along the
+straight line into the same mud the straight step had failed on; its oil stayed stranded for 8 h.) When explored ground joins no route, it is looked for again at most every 30 s while
 exploring reveals new ground; until
 then the spot counts as having none, so an extractor moves on to its next field. A field with no buildable spot in reach even off the network (Mud all round) is given up for
 good; one the network could not reach is tried again after 600 s. A field searched in a think

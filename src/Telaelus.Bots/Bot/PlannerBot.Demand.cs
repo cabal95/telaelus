@@ -841,7 +841,8 @@ public sealed partial class PlannerBot
 
     /// <summary>Sand cells whose search found no spot (for good) or that the network could not reach (for a while).</summary>
     private readonly Dictionary<(int X, int Z), double> _sandUntil = new();
-    private const int RelayRouteLead = 20;
+    /// <summary>How far from a route's step cell a Relay may stand, in world units.</summary>
+    private const float RelayRouteSearch = 10f;
     private const double RouteRetrySeconds = 30;
     private const int RouteBlock = 8;
     private readonly Dictionary<(int X, int Z), (int Links, int Explored, double At, List<(int X, int Z)>? Path)> _routes = new();
@@ -979,7 +980,7 @@ public sealed partial class PlannerBot
             return true;
         }
         // Straight on is blocked (wide water, lava, a dead end): step along a route of explored land instead.
-        if (RouteWaypoint(outpost.Position, link) is Vector3 waypoint && StepRelay(waypoint, keepClear))
+        if (RouteStep(outpost.Position) is Vector3 step && PlaceOnRoute(step, keepClear))
         {
             return true;
         }
@@ -1035,12 +1036,15 @@ public sealed partial class PlannerBot
     }
 
     /// <summary>
-    /// A point <see cref="RelayRouteLead"/> map cells along the land route from the network (every
-    /// cell within <paramref name="link"/> of an online Relay or anchor) to the target, worked out
-    /// again whenever the Relays and anchors change.
+    /// Where the next Relay goes on the land route from the network to the target: the farthest
+    /// route cell within a Relay's search reach of an online Relay or anchor (the route starts on
+    /// those cells, so this is its first cell or one further along). The route is worked out again
+    /// whenever the Relays and anchors change.
     /// </summary>
-    private Vector3? RouteWaypoint(Vector3 target, float link)
+    private Vector3? RouteStep(Vector3 target)
     {
+        // The direct step's margin: a Relay found near the cell still links.
+        float link = new BuildingKey(BuildingType.Relay, 1).Def.LinkRadius - 10f;
         (int X, int Z) cell = (Simulation.MapCellOf((int)MathF.Floor(target.X)), Simulation.MapCellOf((int)MathF.Floor(target.Z)));
         List<Building> linkers = Sim.Buildings.Where(b => b.Online && (b.Def.IsRelay || b.Def.IsAnchor)).ToList();
         // Kept per block of map cells, since the target's spot shifts a little between thinks; a missing
@@ -1074,8 +1078,37 @@ public sealed partial class PlannerBot
         {
             return null;
         }
-        (int wx, int wz) = path[Math.Min(RelayRouteLead, path.Count - 1)];
-        return Simulation.MapCellCenter(wx, wz);
+        Vector3? step = null;
+        foreach ((int x, int z) in path)
+        {
+            Vector3 center = Simulation.MapCellCenter(x, z);
+            if (linkers.Any(b => b.Position.DistanceTo(center) <= link))
+            {
+                step = center;
+            }
+        }
+        return step;
+    }
+
+    /// <summary>
+    /// A Relay that would be online within <see cref="RelayRouteSearch"/> of a route's step, clear of
+    /// the building it reaches out for. No nearer-the-target test: a route bending round a lake can
+    /// lead away from the target in a straight line, and each Relay still widens the covered cells,
+    /// so the next route starts further along.
+    /// </summary>
+    private bool PlaceOnRoute(Vector3 step, (int X, int Z, int Width, int Depth)? keepClear)
+    {
+        var key = new BuildingKey(BuildingType.Relay, 1);
+        bool Fits(Spot spot, Vector3 at)
+        {
+            return Clear(key.Def, spot, keepClear);
+        }
+        if (Placement.Find(Sim, _context.Random, key.Type, step, RelayRouteSearch, requireOnline: true, Fits) is Spot spot)
+        {
+            BuildAt(key, new PlaceRequest(step, 0f, Fixed: spot), "links an Outpost");
+            return true;
+        }
+        return false;
     }
 
     private PlaceRequest ExtractorRequest(BuildingKey key, ResourceField field)
