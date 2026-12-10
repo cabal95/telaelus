@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Telaelus.Bots.Bot;
+using Telaelus.Sim;
 
 namespace Telaelus.Bots.Run;
 
@@ -75,6 +76,10 @@ public sealed record RunReport(
     /// <summary>Each change of the player's task; written to its own file, not the report.</summary>
     [JsonIgnore]
     public IReadOnlyList<TaskLine> Tasks { get; init; } = Array.Empty<TaskLine>();
+
+    /// <summary>The world the run ended with, as a save the game can load; none when no sim was readable. Written to its own file.</summary>
+    [JsonIgnore]
+    public SaveFile? Save { get; init; }
 
     /// <summary>Wall seconds in the bot's thinks (varies run to run, unlike the rest of the report).</summary>
     public double WallThinkSeconds { get; init; }

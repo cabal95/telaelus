@@ -218,7 +218,7 @@ second hash picks the type by weight, and the field takes the biome's amount for
 `src/Telaelus.Survey` is a console tool that reports what generation puts around a world's spawn,
 for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n>
 | --save <name or path>) [--radius <r>] [--find <resource>]...`, `--map [--fields <a,b>] [--out
-<file>]`, or `--rivers [--seeds <a-b>] [--radius <r>]`.
+<file>] [--trail <file>]`, or `--rivers [--seeds <a-b>] [--radius <r>]`.
 
 - **The world:** `--seed` takes a seed; `--save` reads the seed from a `.save` file, given as a
   path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
@@ -251,8 +251,18 @@ for checking spawn rates without playing: `dotnet run --project src/Telaelus.Sur
   (magenta, yellow, cyan, orange, white, black, purple, pink, in the order listed); the legend
   names each with its count in the grid. A name that is not a deposit prints the deposits and
   exits with code 2. `--out` names the file (relative to the repo root; default
-  `test-output/maps/<yyyyMMdd-HHmmss>-seed<n>.png`), and the tool prints the path. A save draws
-  its world as generated, not its own state.
+  `test-output/maps/<yyyyMMdd-HHmmss>-seed<n>.png`), and the tool prints the path.
+- **Map of a save:** with `--save`, the terrain is still drawn from the generator, and the save
+  (loaded with `Simulation.FromSave`) is drawn over it: map cells it has not explored at half
+  brightness, its buildings (a small gray square each; Outposts a larger orange square, red when
+  offline; Relays a blue diamond; the HQ the spawn's circle), and the player as a black cross.
+  `--fields` still marks every generated field, so a field not found is one in a dimmed area; each
+  legend count adds how many lie on explored cells (`Crude Oil (115, 12 explored)`). The caption
+  adds the play time, the building count, the explored cells, and how many of those lie outside the
+  drawn grid. `--trail` takes a bot run's `<world>-<bot>.snapshots.jsonl` and draws the player's
+  position in each snapshot as a line from blue (first) to red (last), reading only `player` as
+  plain JSON (`Trail.cs`), so the survey does not reference the bots. A trail whose run report
+  (beside it) names another world, or `--trail` without `--save`, is an error.
 - It only reads the world: it runs no simulation steps, and writes nothing but the map.
 
 ## Related

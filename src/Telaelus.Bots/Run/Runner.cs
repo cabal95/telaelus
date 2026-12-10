@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Telaelus.Sim;
 
 namespace Telaelus.Bots.Run;
 
@@ -68,6 +69,10 @@ public static class Runner
                 report.Snapshots.Select(snapshot => JsonSerializer.Serialize(snapshot, SnapshotTaker.Json)));
             File.WriteAllLines(Path.Combine(runsDir, $"{world}-{bot}.tasks.jsonl"),
                 report.Tasks.Select(line => JsonSerializer.Serialize(line, SnapshotTaker.Json)));
+            if (report.Save is SaveFile save)
+            {
+                File.WriteAllBytes(Path.Combine(runsDir, $"{world}-{bot}.save"), SaveFormat.Write(save));
+            }
             report = report with
             {
                 WallSnapshotSeconds = Math.Round(report.WallSnapshotSeconds + writing.Elapsed.TotalSeconds, 3)

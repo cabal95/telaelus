@@ -24,8 +24,10 @@ public static class Program
         + "  --seeds   with --rivers, a range of world seeds (\"1-8\", the default)\n"
         + "  --map     draw the grid as a PNG instead: terrain, chunk lines, and the spawn (the HQ);\n"
         + "            --radius 0 draws only the spawn chunk\n"
+        + "            with --map and --save, the save's fog, buildings, and player are drawn too\n"
         + "  --fields  with --map, deposits whose fields are marked, comma-separated (\"Crude Oil,Sand\")\n"
-        + "  --out     with --map, the PNG to write (default test-output/maps/<timestamp>-seed<n>.png)";
+        + "  --out     with --map, the PNG to write (default test-output/maps/<timestamp>-seed<n>.png)\n"
+        + "  --trail   with --map and --save, a bot run's <world>-<bot>.snapshots.jsonl: the player's path";
 
     public static int Main(string[] args)
     {
@@ -39,6 +41,8 @@ public static class Program
         bool map = false;
         var mapFields = new List<ResourceType>();
         string? mapOut = null;
+        string? trail = null;
+        SaveFile? loaded = null;
         for (int i = 0; i < args.Length; i++)
         {
             string value = i + 1 < args.Length ? args[i + 1] : "";
@@ -62,6 +66,10 @@ public static class Program
                     break;
                 case "--map":
                     map = true;
+                    break;
+                case "--trail":
+                    trail = value;
+                    i++;
                     break;
                 case "--out":
                     mapOut = value;
@@ -119,6 +127,7 @@ public static class Program
                 return 1;
             }
             seed = file.Sim.World.Seed;
+            loaded = file;
             Console.WriteLine($"Save: {path}");
         }
         if (seed is not int worldSeed)
@@ -135,7 +144,27 @@ public static class Program
             {
                 path = Path.Combine(RepoRoot(), path);
             }
-            WorldMap.Draw(worldSeed, generator, radius, mapFields, path);
+            SaveView? view = null;
+            if (loaded is not null)
+            {
+                IReadOnlyList<(double X, double Z)>? points = null;
+                if (trail is not null)
+                {
+                    if (Trail.Read(trail, worldSeed, out string? problem) is not { } read)
+                    {
+                        Console.Error.WriteLine(problem);
+                        return 1;
+                    }
+                    points = read;
+                }
+                view = new SaveView(Simulation.FromSave(loaded.Sim), loaded.Header.PlayTimeSeconds, points);
+            }
+            else if (trail is not null)
+            {
+                Console.Error.WriteLine("--trail needs --save: the save of the run the trail is from.");
+                return 2;
+            }
+            WorldMap.Draw(worldSeed, generator, radius, mapFields, path, view);
             Console.WriteLine(path);
             return 0;
         }

@@ -84,7 +84,9 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
 - Draw a world's map around its spawn as a PNG (terrain, chunk lines, the spawn, and the fields of
   the deposits listed): `dotnet run --project src/Telaelus.Survey -- --seed <n> --map [--radius 2]
   [--fields "Crude Oil,Sand"] [--out <file.png>]` (`--radius 0` is the spawn chunk only; default
-  output `test-output/maps/<timestamp>-seed<n>.png`).
+  output `test-output/maps/<timestamp>-seed<n>.png`). With `--save <name or path>` instead of
+  `--seed`, the save's fog, buildings, and player are drawn too; add `--trail
+  <run dir>/runs/<world>-<bot>.snapshots.jsonl` for a bot run's path.
 - Work out what a goal costs from the definitions alone (buildings, research, items, and raw
   resources; default goal `launch`): `dotnet run --project src/Telaelus.Bots -- bom [--goal
   tier:2] [--prefer Charcoal] [--json]`. Run its tests with `dotnet test src/Telaelus.Bots.Tests`
@@ -96,7 +98,7 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Play generated worlds headless with the planner bot and measure the playthroughs: `dotnet run
   --project src/Telaelus.Bots -c Release -- run [--seeds 1-24] [--bot-seeds 1] [--goal launch]
-  [--label <name>] [--force]` (reports and `summary.md` in
+  [--label <name>] [--force]` (reports, each run's end state as a `.save`, and `summary.md` in
   `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`; a world the pre-check finds unwinnable ends at
   once unless `--force`). See "Bot runs" in [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Compare two bot batches (a row per run, totals, and milestones that moved): `dotnet run --project

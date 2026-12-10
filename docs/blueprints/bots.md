@@ -525,8 +525,18 @@ the ended task plus `ended`, why (`done`, `prevented: <why>`, `no progress`, `ti
 `explored` the explored cells then.
 The report keeps it in memory (`RunReport.Tasks`).
 
+**Save.** Each run whose sim is readable (all but an Unwinnable world, which never starts, and a
+crash whose sim will not save) ends by writing `runs/<world>-<bot>.save`: an ordinary save
+(`BotRun.SaveOf`), its header filled as the game fills it but with the run's commit as the game
+version and the run's game seconds as the play time, and no presentation part. The report keeps it
+in memory (`RunReport.Save`). It lets a finished run be drawn (`--map --save` in the survey, with
+`--trail` on its snapshots; see world-generation.md), measured (`explored --save`), or opened in
+the game: copy it into the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`),
+where the load list shows it under its file name, with the default zoom and no pins. Seed 2's
+30-hour run left a 224 KB save, against 1.5 MB of snapshots.
+
 **Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json`,
-`runs/<world>-<bot>.snapshots.jsonl`, and `runs/<world>-<bot>.tasks.jsonl` per run, and
+`runs/<world>-<bot>.snapshots.jsonl`, `runs/<world>-<bot>.tasks.jsonl`, and `runs/<world>-<bot>.save` per run, and
 `summary.json` and `summary.md`: outcome counts, the wall time over all runs in thinks, sim, and
 snapshots with each one's share (also the batch's last console line, so a slowdown shows at once), with each Unwinnable run's blocker, each Stalled
 run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that

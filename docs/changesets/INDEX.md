@@ -378,6 +378,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612091447-bot-diagnostics](completed/2612091447-bot-diagnostics.md): each bot run writes a task log (what the player does, what for, and which pass chose it), snapshots every 5 minutes gain the plan, wants, the step's batch, the nearest field per deposit, and commands by building type and demolish reason; `compare` sets two batches side by side; reports time thinks, sim, and snapshots.
 - [2612091716-committed-player-tasks](completed/2612091716-committed-player-tasks.md): the bots' player commits to a task (harvest, collect, explore, or wander when there is nothing to do) until its goal is met, something prevents it, it stops making progress, or an emergency takes over, instead of choosing again every second; failed ways are marked for 10 minutes, a harvest takes the field nearest the player, and the task log records why each task ended.
 - [2612091733-map-command](completed/2612091733-map-command.md): the survey's `--map` draws a world around its spawn as a PNG (terrain, chunk lines, the spawn, and the fields of the deposits listed with `--fields`), `--radius 0` being the spawn chunk alone.
+- [2612091746-save-replay](completed/2612091746-save-replay.md): every bot run writes its end state as a `.save` beside its report, and the survey's `--map --save` draws a save's fog, buildings, and player, with `--trail` for a bot run's path.
 
 ## Adding a changeset
 

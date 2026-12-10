@@ -50,6 +50,26 @@ public class BotRunTests
     }
 
     [Fact]
+    public void ARun_EndsInASave_ThatLoadsAsItsFinalWorld()
+    {
+        Simulation? played = null;
+        RunReport report = BotRun.Play(Spec("item:Iron:20") with { Commit = "abc1234" }, () => played = new Simulation(WorldSettings.Generated(World)));
+
+        Assert.Equal(RunOutcome.Reached, report.Outcome);
+        Assert.NotNull(report.Save);
+        SaveFile read = SaveFormat.Read(SaveFormat.Write(report.Save));
+        Simulation loaded = Simulation.FromSave(read.Sim);
+        Assert.Equal(played!.Buildings.Count, loaded.Buildings.Count);
+        Assert.Equal(played.ExploredCount, loaded.ExploredCount);
+        Assert.Equal(played.Player.Position, loaded.Player.Position);
+        Assert.Equal(report.GameSeconds, read.Header.PlayTimeSeconds);
+        Assert.Equal(World, read.Header.Seed);
+        Assert.Equal(played.Buildings.Count, read.Header.Buildings);
+        Assert.Equal("abc1234", read.Header.GameVersion);
+        Assert.Null(read.Presentation);
+    }
+
+    [Fact]
     public void TierTwoIsReached()
     {
         RunReport report = BotRun.Play(Spec("tier:2"));

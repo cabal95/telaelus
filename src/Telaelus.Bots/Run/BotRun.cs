@@ -38,6 +38,25 @@ public static class BotRun
     /// <summary>How much more of what is wanted must be gathered than ever before to count as progress.</summary>
     private const float GatheredStep = 1f;
 
+    /// <summary>The sim as a save, its header filled as the game fills it, with the run's commit for the game version and no presentation part.</summary>
+    public static SaveFile SaveOf(Simulation sim, RunSpec spec, double gameSeconds)
+    {
+        return new SaveFile
+        {
+            Header = new SaveHeader
+            {
+                SaveVersion = SaveFormat.Version,
+                GameVersion = spec.Commit,
+                SavedAt = DateTime.Now.ToString("s", System.Globalization.CultureInfo.InvariantCulture),
+                PlayTimeSeconds = gameSeconds,
+                Seed = sim.World.Seed,
+                ShipsLaunched = sim.ShipsLaunched,
+                Buildings = sim.Buildings.Count
+            },
+            Sim = sim.Save()
+        };
+    }
+
     /// <summary>A run on the Starter planet generated from the world seed, as New Game makes it.</summary>
     public static RunReport Play(RunSpec spec)
     {
@@ -180,6 +199,18 @@ public static class BotRun
                     // A crashed sim may not be readable; the snapshots so far still tell what led up to it.
                 }
             }
+            SaveFile? save = null;
+            if (sim is not null)
+            {
+                try
+                {
+                    save = SaveOf(sim, spec, recorder.Now);
+                }
+                catch (Exception) when (crash is not null)
+                {
+                    // A crashed sim may not save; the report still says how it crashed.
+                }
+            }
             snapshotWatch.Stop();
             return recorder.Build(header, outcome, watch.Elapsed.TotalSeconds, blocker,
                 crash, bot?.Progress ?? 0, bot?.PlanSteps ?? 0, bot?.Preferences.Names() ?? Array.Empty<string>(), exploration, check,
@@ -187,6 +218,7 @@ public static class BotRun
             {
                 Snapshots = snapshots.Snapshots,
                 Tasks = tasks,
+                Save = save,
                 WallThinkSeconds = Math.Round(thinkWatch.Elapsed.TotalSeconds, 3),
                 WallSimSeconds = Math.Round(simWatch.Elapsed.TotalSeconds, 3),
                 WallSnapshotSeconds = Math.Round(snapshotWatch.Elapsed.TotalSeconds, 3)
