@@ -40,6 +40,17 @@ public sealed record Stat(string Name, int Runs, double Mean, double StdDev, dou
 /// <summary>Wall seconds spent in the bots' thinks, in stepping the sim, and in taking and writing snapshots and task logs.</summary>
 public sealed record WallTimes(double Think, double Sim, double Snapshots)
 {
+    /// <summary>Wall seconds in each think pass over every run, by pass name.</summary>
+    public SortedDictionary<string, double> Passes { get; init; } = new();
+
+    /// <summary>The five passes that took the most think time, with their shares.</summary>
+    public string PassLine()
+    {
+        double all = Math.Max(Passes.Values.Sum(), 0.001);
+        return "Think by pass: " + string.Join(", ", Passes.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).Take(5)
+            .Select(pair => $"{pair.Key} {pair.Value:0.0}s ({pair.Value / all:P0})"));
+    }
+
     public string Line()
     {
         double all = Math.Max(Think + Sim + Snapshots, 0.001);
@@ -130,6 +141,11 @@ public sealed record Summary(
                 Math.Round(reports.Sum(r => r.WallThinkSeconds), 1),
                 Math.Round(reports.Sum(r => r.WallSimSeconds), 1),
                 Math.Round(reports.Sum(r => r.WallSnapshotSeconds), 1))
+            {
+                Passes = new SortedDictionary<string, double>(reports.SelectMany(r => r.WallPassSeconds)
+                    .GroupBy(pair => pair.Key)
+                    .ToDictionary(group => group.Key, group => Math.Round(group.Sum(pair => pair.Value), 1)))
+            }
         };
     }
 
@@ -204,6 +220,8 @@ public sealed record Summary(
         md.AppendLine("Outcomes: " + string.Join(", ", Outcomes.Select(pair => $"{pair.Value} {pair.Key}")) + ".");
         md.AppendLine();
         md.AppendLine(Wall.Line() + ".");
+        md.AppendLine();
+        md.AppendLine(Wall.PassLine() + ".");
         md.AppendLine();
         if (Unwinnable.Count > 0)
         {

@@ -380,6 +380,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612091733-map-command](completed/2612091733-map-command.md): the survey's `--map` draws a world around its spawn as a PNG (terrain, chunk lines, the spawn, and the fields of the deposits listed with `--fields`), `--radius 0` being the spawn chunk alone.
 - [2612091746-save-replay](completed/2612091746-save-replay.md): every bot run writes its end state as a `.save` beside its report, and the survey's `--map --save` draws a save's fog, buildings, and player, with `--trail` for a bot run's path.
 - [2612091809-relay-route-step](completed/2612091809-relay-route-step.md): when no Relay can step straight toward an Outpost, the next one goes on the land route at its farthest reached cell, not toward a point past it; seed 2's stranded oil is linked and the run reaches launch.
+- [2612091901-think-cadence](completed/2612091901-think-cadence.md): an extractor search that found only an offline spot is remembered while the network reaches out, cutting think time by more than half; think time per pass in every report; `--think-seconds` measured 5 s and 15 s cadences as worse, so the cadence stays 1 s.
 
 ## Adding a changeset
 

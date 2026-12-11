@@ -220,6 +220,7 @@ public static class BotRun
                 Tasks = tasks,
                 Save = save,
                 WallThinkSeconds = Math.Round(thinkWatch.Elapsed.TotalSeconds, 3),
+                WallPassSeconds = new SortedDictionary<string, double>((bot?.PassSeconds ?? new SortedDictionary<string, double>()).ToDictionary(pair => pair.Key, pair => Math.Round(pair.Value, 3))),
                 WallSimSeconds = Math.Round(simWatch.Elapsed.TotalSeconds, 3),
                 WallSnapshotSeconds = Math.Round(snapshotWatch.Elapsed.TotalSeconds, 3)
             };

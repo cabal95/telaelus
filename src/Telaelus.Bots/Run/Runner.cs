@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Telaelus.Bots.Bot;
 using Telaelus.Sim;
 
 namespace Telaelus.Bots.Run;
@@ -22,7 +23,8 @@ public sealed record RunnerOptions(
     int Threads,
     string OutDir,
     bool Force = false,
-    double SnapshotMinutes = 5);
+    double SnapshotMinutes = 5,
+    double ThinkSeconds = 1);
 
 /// <summary>
 /// Runs every (world seed, bot seed) pair in parallel, each its own <see cref="BotRun"/>, writes
@@ -61,7 +63,8 @@ public static class Runner
             var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, commit)
             {
                 Force = options.Force,
-                SnapshotMinutes = options.SnapshotMinutes
+                SnapshotMinutes = options.SnapshotMinutes,
+                Settings = BotSettings.AtCadence(options.ThinkSeconds)
             };
             RunReport report = BotRun.Play(spec);
             var writing = Stopwatch.StartNew();

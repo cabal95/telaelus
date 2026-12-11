@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Godot;
 using Telaelus.Bots.Planning;
@@ -113,6 +114,17 @@ public sealed partial class PlannerBot : IBot
         }
     }
 
+    /// <summary>Wall seconds spent in each pass of the think so far (they vary run to run).</summary>
+    public SortedDictionary<string, double> PassSeconds { get; } = new();
+
+    /// <summary>Adds the time since <paramref name="lap"/> to a pass, and starts the next lap.</summary>
+    private void Lap(string pass, ref long lap)
+    {
+        long now = Stopwatch.GetTimestamp();
+        PassSeconds[pass] = PassSeconds.GetValueOrDefault(pass) + (now - lap) / (double)Stopwatch.Frequency;
+        lap = now;
+    }
+
     public void Think(BotContext context)
     {
         _context = context;
@@ -121,10 +133,13 @@ public sealed partial class PlannerBot : IBot
         _building.Clear();
         _candidates.Clear();
         _searchedThisThink.Clear();
+        _network = MeasureNetwork();
         Ended = null;
         _blocker = null;
         _worked = null;
+        long lap = Stopwatch.GetTimestamp();
         UpdateDone();
+        Lap("UpdateDone", ref lap);
 
         if (_goal is LaunchGoal && Sim.CanLaunchShip())
         {
@@ -137,22 +152,36 @@ public sealed partial class PlannerBot : IBot
             _context.Act("switch on", $"{shipyard.Def.Name} #{shipyard.Id} (to launch)", () => Sim.SetBuildingEnabled(shipyard.Id, true), shipyard.Def.Name);
         }
         UpkeepNeed();
+        Lap("UpkeepNeed", ref lap);
         if (!SavingFuel)
         {
             CapacityNeed();
+            Lap("CapacityNeed", ref lap);
         }
         StorageNeed();
+        Lap("StorageNeed", ref lap);
         CrossingNeed();
+        Lap("CrossingNeed", ref lap);
         HaulingNeed();
+        Lap("HaulingNeed", ref lap);
         ResearchNeed();
+        Lap("ResearchNeed", ref lap);
         StepNeed();
+        Lap("StepNeed", ref lap);
         ThroughputNeed();
+        Lap("ThroughputNeed", ref lap);
         IdlePlayer();
+        Lap("IdlePlayer", ref lap);
         ExploreForStopgaps();
+        Lap("ExploreForStopgaps", ref lap);
         ChooseTask();
+        Lap("ChooseTask", ref lap);
         ApplyTask();
+        Lap("ApplyTask", ref lap);
         RecordStorage();
+        Lap("RecordStorage", ref lap);
         TrackWaits();
+        Lap("TrackWaits", ref lap);
         _lastWants = new Dictionary<ResourceType, (float, int)>(_wants);
         Blocker = _blocker ?? WaitingDescription();
     }

@@ -81,6 +81,9 @@ public sealed record RunReport(
     [JsonIgnore]
     public SaveFile? Save { get; init; }
 
+    /// <summary>Wall seconds in each pass of the bot's thinks, by pass name (varies run to run).</summary>
+    public SortedDictionary<string, double> WallPassSeconds { get; init; } = new();
+
     /// <summary>Wall seconds in the bot's thinks (varies run to run, unlike the rest of the report).</summary>
     public double WallThinkSeconds { get; init; }
 

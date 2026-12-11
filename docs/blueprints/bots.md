@@ -216,7 +216,12 @@ an unwinnable goal ends it at once as **Unwinnable**, at game time 0 with the pr
 Otherwise it makes the world, then steps it at 1/30 s, calling the
 bot every `ThinkSeconds` (1 game second) with a budget of `ActionsPerThink` (1) world-changing
 commands (placing, upgrading, demolishing, research, holds and queues, trucks, switching a
-building on or off). Walking and the harvest intent are free. A run ends **Reached** when the goal
+building on or off). Walking and the harvest intent are free. `run --think-seconds <s>` sets
+another cadence for experiments, with `ActionsPerThink` scaled to `max(1, round(s))`
+(`BotSettings.AtCadence`) so the bot acts as often per game hour. Slower cadences were measured
+and lost: on seeds 1, 2, 6, and 24, 5 s turned seed 2 into a Timeout and made seed 24 3.6 h
+slower, and 15 s timed out three of the four, while saving only 14% and 30% of the batch's wall
+time over 1 s. A run ends **Reached** when the goal
 is met, **Stalled** when neither the plan's progress, any milestone, the explored map cell
 count, nor the running research's progress moves, no building is placed or upgraded, and what is
 wanted in storage (each want counted up to its amount, `IBot.Gathered`) sets no new high since
@@ -441,7 +446,15 @@ exploring reveals new ground; until
 then the spot counts as having none, so an extractor moves on to its next field. A field with no buildable spot in reach even off the network (Mud all round) is given up for
 good; one the network could not reach is tried again after 600 s. A field searched in a think
 that found no online spot is not searched again that think (several passes demand the same
-deposit, and while the network reaches out for it every pass would repeat the search). A building on Sand searches
+deposit, and while the network reaches out for it every pass would repeat the search). Across
+thinks, an extractor search beside a field that found only an offline spot, while the network took
+a step out toward it, is remembered with that spot (`_reachOuts`). While the network stands as it
+did (the same count of online anchors, hubs, and Relays, and of hubs and Relays under
+construction), the spot can still be placed, and less than 120 s have passed
+(`ReachOutRetrySeconds`), the next think hands the spot straight to the network's next step
+without searching. Reaching out often waits on a hub's cost or a research project, and the
+repeated search took most think time: removing it cut think time on seeds 1, 2, 6, and 24 from
+450 s to 159 s. `SpotSearches` counts the searches that do run. A building on Sand searches
 beside the nearest seen Sand cells; a Sand cell with no spot is skipped for good, and one the
 network could not reach for 600 s.
 
@@ -476,8 +489,9 @@ and the nearest one's distance, explored cells every 30 game minutes, and second
 in `Run/Exploration.cs`); bridges and bridge tiles built; commands and refused commands by kind (a refused command is a bot bug), a digest of the
 command sequence; and `wallThinkSeconds`, `wallSimSeconds`, and `wallSnapshotSeconds` (wall time in
 the bot's thinks, in stepping the sim, and in taking and writing snapshots and the task log, each
-from its own stopwatch: the only numbers in a report that vary from run to run, and outside the
-digest).
+from its own stopwatch), with `wallPassSeconds`, the think time per pass by name
+(`PlannerBot.PassSeconds`, timed around each of the 15 passes). These are the only numbers in a
+report that vary from run to run, and are outside the digest.
 
 **Snapshots** (`Run/Snapshots.cs`). Every run takes a snapshot on its first think, every 5 game
 minutes after (`run --snapshot-minutes <n>` sets another interval), and when it ends (whatever the outcome), and the runner writes them as JSON
@@ -544,7 +558,8 @@ where the load list shows it under its file name, with the default zoom and no p
 **Output** (`Run/Runner.cs`, `Run/Summary.cs`). `runs/<world>-<bot>.json`,
 `runs/<world>-<bot>.snapshots.jsonl`, `runs/<world>-<bot>.tasks.jsonl`, and `runs/<world>-<bot>.save` per run, and
 `summary.json` and `summary.md`: outcome counts, the wall time over all runs in thinks, sim, and
-snapshots with each one's share (also the batch's last console line, so a slowdown shows at once), with each Unwinnable run's blocker, each Stalled
+snapshots with each one's share (also the batch's last console line, so a slowdown shows at once),
+then the five passes that took the most think time with their shares, with each Unwinnable run's blocker, each Stalled
 run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
 reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th
 percentiles; Brownout and Blackout time per type; the ten largest idle reasons; storage Blocked

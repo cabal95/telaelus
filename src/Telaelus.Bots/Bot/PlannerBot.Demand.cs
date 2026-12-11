@@ -680,6 +680,24 @@ public sealed partial class PlannerBot
             SetBlocker($"no spot for {key.Name} ({why})");
             return null;
         }
+        // An earlier think found only this offline spot beside the field and the network is reaching
+        // out to it: while the network stands as it did, a search would find the same, so step on.
+        if (request?.Field is ResourceField reaching && _reachOuts.TryGetValue((key, reaching.Id), out ReachOut remembered))
+        {
+            Spot spot = remembered.Spot;
+            if (remembered.Network == _network && _context.Time < remembered.At + ReachOutRetrySeconds
+                && Sim.CanPlace(key.Type, spot.X, spot.Z, spot.Facing))
+            {
+                _reachingOut = true;
+                _searchedThisThink[(key, reaching.Id)] = true;
+                if (ExtendNetwork(key.Def.Center(spot.X, spot.Z, spot.Facing), Footprint(key.Def, spot)))
+                {
+                    return null;
+                }
+            }
+            _reachOuts.Remove((key, reaching.Id));
+        }
+        SpotSearches++;
         IEnumerable<PlaceRequest> searches = request is not null
             ? new[]
             {
@@ -713,6 +731,10 @@ public sealed partial class PlannerBot
         }
         if (offline is Spot target && ExtendNetwork(key.Def.Center(target.X, target.Z, target.Facing), Footprint(key.Def, target)))
         {
+            if (request?.Field is ResourceField reachedFor)
+            {
+                _reachOuts[(key, reachedFor.Id)] = new ReachOut(target, _network, _context.Time);
+            }
             return null;
         }
         if (offlineSearch?.SandCell is (int sx, int sz))
@@ -738,6 +760,46 @@ public sealed partial class PlannerBot
 
     /// <summary>Extractor searches beside a field that found no online spot this think, and whether they found one off the network.</summary>
     private readonly Dictionary<(BuildingKey Key, int Field), bool> _searchedThisThink = new();
+
+    /// <summary>
+    /// The offline spot an extractor search beside a field found while the network reached out to
+    /// it, kept across thinks while the network stands as it did then (at most
+    /// <see cref="ReachOutRetrySeconds"/>): reaching out often waits on a hub's cost or a research
+    /// project, and searching again every think found the same spot.
+    /// </summary>
+    private readonly Dictionary<(BuildingKey Key, int Field), ReachOut> _reachOuts = new();
+
+    /// <summary>Spot searches run so far (not counting fixed spots, waits, and remembered results).</summary>
+    public int SpotSearches { get; private set; }
+
+    private const double ReachOutRetrySeconds = 120;
+
+    private readonly record struct ReachOut(Spot Spot, NetworkState Network, double At);
+
+    /// <summary>What decides where an online spot can be: the online anchors, hubs, and Relays, and the hubs and Relays under construction.</summary>
+    private readonly record struct NetworkState(int Online, int Building);
+
+    /// <summary>The network as this think found it.</summary>
+    private NetworkState _network;
+
+    private NetworkState MeasureNetwork()
+    {
+        int online = 0;
+        int building = 0;
+        foreach (Building b in Sim.Buildings)
+        {
+            bool linker = b.Def.TakesSlot || b.Def.IsRelay || b.Def.IsAnchor;
+            if (linker && b.Online)
+            {
+                online++;
+            }
+            if ((b.Def.TakesSlot || b.Def.IsRelay) && !b.Built)
+            {
+                building++;
+            }
+        }
+        return new NetworkState(online, building);
+    }
 
     /// <summary>A building that needs Sand under it, or water beside it, and found no spot sends the player looking for more.</summary>
     private void ExploreForSpot(BuildingKey key)

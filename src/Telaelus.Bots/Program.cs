@@ -28,9 +28,10 @@ public static class Program
         + "      Whether each world can meet the goal from the fields within the bot's explore radius\n"
         + "      (default 320), without playing it: the verdict and the tightest resource per world.\n"
         + "  run [--seeds <list>] [--bot-seeds <list>] [--goal <goal>] [--label <name>] [--max-hours <h>]\n"
-        + "      [--snapshot-minutes <m>] [--threads <n>] [--force] [--out <dir>]\n"
+        + "      [--snapshot-minutes <m>] [--think-seconds <s>] [--threads <n>] [--force] [--out <dir>]\n"
         + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
         + "      A world the pre-check finds unwinnable ends at once; --force plays it anyway.\n"
+        + "      --think-seconds sets how often the bot thinks (default 1); its actions per think scale with it.\n"
         + "      Writes runs/<world>-<bot>.json, .snapshots.jsonl (every --snapshot-minutes, default 5)\n"
         + "      and .tasks.jsonl, summary.json, and summary.md to --out\n"
         + "      (default test-output/bots/<timestamp>-<label>/).\n"
@@ -167,6 +168,7 @@ public static class Program
         string label = "run";
         double maxHours = 10;
         double snapshotMinutes = 5;
+        double thinkSeconds = 1;
         int threads = Environment.ProcessorCount;
         bool force = false;
         string? outDir = null;
@@ -207,6 +209,12 @@ public static class Program
                             : throw new FormatException($"Bad --snapshot-minutes \"{value}\".");
                         i++;
                         break;
+                    case "--think-seconds":
+                        thinkSeconds = double.TryParse(value, out double think) && think > 0
+                            ? think
+                            : throw new FormatException($"Bad --think-seconds \"{value}\".");
+                        i++;
+                        break;
                     case "--threads":
                         threads = int.TryParse(value, out int n) && n > 0 ? n : throw new FormatException($"Bad --threads \"{value}\".");
                         i++;
@@ -234,7 +242,7 @@ public static class Program
         string dir = outDir is null
             ? Path.Combine(root, "test-output", "bots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{label}")
             : Path.GetFullPath(outDir, root);
-        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force, snapshotMinutes);
+        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force, snapshotMinutes, thinkSeconds);
         IReadOnlyList<RunReport> reports = Runner.RunAll(options, Console.Out);
         return reports.Any(r => r.Outcome == RunOutcome.Crashed) ? 1 : 0;
     }

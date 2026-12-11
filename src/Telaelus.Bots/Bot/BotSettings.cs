@@ -45,6 +45,16 @@ public sealed record BotSettings
     public IReadOnlyDictionary<string, double> Factors { get; init; } =
         new Dictionary<string, double>();
 
+    /// <summary>The base settings thinking every <paramref name="thinkSeconds"/>, acting as often per game hour as at one second.</summary>
+    public static BotSettings AtCadence(double thinkSeconds)
+    {
+        return new BotSettings
+        {
+            ThinkSeconds = thinkSeconds,
+            ActionsPerThink = Math.Max(1, (int)Math.Round(thinkSeconds))
+        };
+    }
+
     /// <summary>These settings with each threshold scaled by a factor drawn from the bot seed, in a fixed order.</summary>
     public BotSettings Drawn(BotRandom random)
     {
