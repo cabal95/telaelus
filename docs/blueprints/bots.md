@@ -206,6 +206,12 @@ need in reach).
   take a little over 2 minutes each). Twelve runs at once slow each other down: a world takes three
   to four times as long in the full run as alone (world 2: 131 s against 35 s), so compare
   speed-ups on single worlds run alone.
+- The runner uses server garbage collection (`ServerGarbageCollection` in
+  `Telaelus.Bots.csproj`): a heap per core, collected in parallel, so the runs do not all stop
+  for one shared heap. Seeds 1 to 16 at once run 17% faster with it (82 s against 99 s), using
+  about 1 GB against 600 MB, with a 2.5 GB spike at the start. Time batches from a foreground
+  terminal: one started from a windowless background process ran about twice as slow, most likely
+  throttled by Windows onto the efficiency cores.
 - The console prints one line per run (seeds, outcome, game time, wall time, and the blocker for a
   Stalled or Unwinnable run), or past 100 runs a
   progress line every 5%, then the outcome counts and the summary's path. Exit code 0 when every
