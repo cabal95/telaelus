@@ -29,8 +29,6 @@
 
 # Bots
 
-* Bot think time, after the spot search changes (2612112129-spot-search-cost). Check the `Think by pass` and `Costliest searches` lines in the next batch's `summary.md` before picking one of these:
-  * Memo the explorer's path search (`ApplyTask`, through `Explorer.Next` and `Simulation.FindPath`): keep a frontier path until the player strays from it. Seed 2's profile had it at 18%, and `Crossing.Find` at 9%.
 * Power blackouts from fuel saving (worlds 2, 13, 18, 19): saving Wood switches every Wood burner off, generators first, until a new Lumber Camp stands or Wood is back to half its storage. Three softer rules were tried in 2612112224-power-provider-fallback and all stalled more runs than they saved blackout. In 2612112246-explorer-skips-lakes, world 2 bot seed 2 reached Tier 4 at 20.7 h and then waited 7.7 h for 40 Steel Beam for the Shipyard (Steel near 0, Wood burned), timing out at 30 h. The real fix is likely more Wood sooner (more Lumber Camps or Foresters before the burners outgrow them), not gentler saving. Seed 13 also switches buildings off and on about 1,100 times each in 9.6 h.
 * Judge a bot change on several bot seeds per world (`--bot-seeds 1-3`): one bot seed per world swings by hours on unchanged code.
 * A slower think cadence only pays if each think gives the player enough work to last until the next. Today the player finishes one short walk and stands idle, so at 5 s and 15 s exploring slowed and launches were lost. Either queue a chain of walk targets into the fog per think, replanning when blocked, or think early whenever the player goes idle. Worth doing only if bot speed matters again.
