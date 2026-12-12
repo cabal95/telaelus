@@ -307,7 +307,11 @@ Each think it runs its needs in order, each spending from the shared budget:
    help or has happened `ShedLimit` (3) times in `ShedWindowMinutes` (10). Shed buildings are
    switched back on when needed and their draw fits; a needed one whose draw does not fit builds
    the provider (switched off, its draw is no demand, so no shortfall would). Before placing a consumer, the bot keeps
-   `HeadroomFraction` (10%) of supply free, building a provider first when it would not. No new
+   `HeadroomFraction` (10%) of supply free, building a provider first when it would not. Water
+   with no online spot for another pump (checked at most once a minute, over the pump's searches)
+   raises a pump already standing instead: one level more on the oldest of the lowest level (a
+   Pumping Station, then an Advanced Pumping Station), researching that level first when it is
+   locked; only with every pump at its top level does a new pump's search reach the network out. No new
    burning provider goes up while one of its type is out of fuel or switched off to save fuel: fuel
    is what is short, and another burner would starve beside it (a Water Wheel still may). Power
    comes from a Water Wheel first when an explored bank takes one (the river check); when the
@@ -499,9 +503,12 @@ out, a Relay linking an Outpost or on the land route) hold their spots the same 
 purpose, and center (`FindNetworkSpot`). `SpotSearches` counts the searches that do run. A building
 on Sand searches beside the nearest seen Sand cells, and a building that must face water beside
 the nearest seen water cells within 160 of the HQ (the pumps' widest radius; with none known
-there, it searches the radii), up to 12 cells at least 3 map cells apart (`BesideSearches`). Beside
-water, it looks for an online spot by every cell before reaching out to the nearest. A cell with
-no spot is skipped for good, and one the network could not reach for 600 s. The Water Wheel
+there and none covered farther out, it searches the radii), up to 12 cells at least 3 map cells
+apart (`BesideSearches`), then beside up to 12 more seen water cells farther out that touch land
+and lie where an online anchor or hub covers (`CoveredShores`: an Outpost's lake shore), online
+spots only. Beside water, it looks for an online spot by every cell before reaching out to the
+nearest within 160. A cell with no spot is skipped for good (a covered shore for 600 s, as its
+network may grow), and one the network could not reach for 600 s. The Water Wheel
 (facing a river) searches beside the seen river cells within 80 of the HQ, and only there
 (`RiverSearches`; the radius in a world without fog); the power check that prefers it (a river
 bank in reach takes one, checked at most once a minute) asks the same searches. The reach-out

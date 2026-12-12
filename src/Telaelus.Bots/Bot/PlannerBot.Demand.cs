@@ -17,7 +17,7 @@ public enum BuildResult
 
 /// <summary>Where a building should go: a fixed spot, or a search around a center with a test.</summary>
 public sealed record PlaceRequest(Vector3 Center, float Radius, Func<Spot, Vector3, bool>? Accept = null, Spot? Fixed = null,
-    ResourceField? Field = null, (int X, int Z)? BesideCell = null, Building? Upgrade = null);
+    ResourceField? Field = null, (int X, int Z)? BesideCell = null, Building? Upgrade = null, bool OnlineOnly = false);
 
 public sealed partial class PlannerBot
 {
@@ -882,8 +882,11 @@ public sealed partial class PlannerBot
             {
                 return online;
             }
-            offline ??= Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: false, search.Accept,
-                inner, Searches, why);
+            if (!search.OnlineOnly)
+            {
+                offline ??= Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: false, search.Accept,
+                    inner, Searches, why);
+            }
             if (offline is not null)
             {
                 offlineSearch = search;
@@ -891,8 +894,9 @@ public sealed partial class PlannerBot
             }
             if (search.BesideCell is (int x, int z))
             {
-                // Nothing fits beside this Sand or water at all: the next search looks beside another cell.
-                _besideUntil[(x, z)] = double.PositiveInfinity;
+                // Nothing fits beside this Sand or water at all: the next search looks beside another
+                // cell. Beside water searched online only, a spot may come online later.
+                _besideUntil[(x, z)] = search.OnlineOnly ? _context.Time + NoSpotSeconds : double.PositiveInfinity;
             }
         }
         _reachingOut |= offline is not null;
@@ -1055,13 +1059,15 @@ public sealed partial class PlannerBot
             return BesideSearches(Known.Sand);
         }
         // A pump looks beside the water the player has seen within the widest radius, not across
-        // whole circles of land.
+        // whole circles of land, then beside shores farther out that the network covers already.
         if (key.Def.Placement == Telaelus.Sim.Placement.FacingWater && Sim.World.Fog)
         {
-            List<(float Distance, int X, int Z)> water = Known.Water.TakeWhile(cell => cell.Distance <= SpecialRadii[^1]).ToList();
-            if (water.Count > 0)
+            float near = SpecialRadii[^1];
+            List<PlaceRequest> searches = BesideSearches(Known.Water.TakeWhile(cell => cell.Distance <= near)).ToList();
+            searches.AddRange(BesideSearches(CoveredShores(near), onlineOnly: true));
+            if (searches.Count > 0)
             {
-                return BesideSearches(water);
+                return searches;
             }
         }
         if (key.Def.Placement == Telaelus.Sim.Placement.FacingRiver)
@@ -1133,7 +1139,40 @@ public sealed partial class PlannerBot
     /// nearest the HQ first: small searches around up to <see cref="BesideSearchCount"/> of those
     /// map cells at least 3 map cells apart.
     /// </summary>
-    private IEnumerable<PlaceRequest> BesideSearches(IReadOnlyList<(float Distance, int X, int Z)> cells)
+    /// <summary>
+    /// Explored water cells beyond a distance from the HQ that touch land and lie where an online
+    /// anchor or hub covers: a pump there comes online without the network reaching out.
+    /// </summary>
+    private IEnumerable<(float Distance, int X, int Z)> CoveredShores(float beyond)
+    {
+        List<(Vector3 Position, float Radius)> coverers = Sim.Buildings
+            .Where(b => b.Online && b.Def.CoverageRadius > 0f)
+            .Select(b => (b.Position, b.Def.CoverageRadius))
+            .ToList();
+        foreach ((float distance, int x, int z) in Known.Water)
+        {
+            if (distance <= beyond)
+            {
+                continue;
+            }
+            Vector3 center = Simulation.MapCellCenter(x, z);
+            if (!coverers.Any(c => c.Position.DistanceTo(center) <= c.Radius))
+            {
+                continue;
+            }
+            if (IsLand(x + 1, z) || IsLand(x - 1, z) || IsLand(x, z + 1) || IsLand(x, z - 1))
+            {
+                yield return (distance, x, z);
+            }
+        }
+    }
+
+    private bool IsLand(int x, int z)
+    {
+        return !TerrainDefs.IsWater(Sim.MapTerrainAt(x, z)) && Sim.RiverFlowAt(x, z) is null;
+    }
+
+    private IEnumerable<PlaceRequest> BesideSearches(IEnumerable<(float Distance, int X, int Z)> cells, bool onlineOnly = false)
     {
         var centers = new List<(int X, int Z)>();
         foreach ((float _, int x, int z) in cells)
@@ -1147,7 +1186,7 @@ public sealed partial class PlannerBot
                 continue;
             }
             centers.Add((x, z));
-            yield return new PlaceRequest(Simulation.MapCellCenter(x, z), 2f * Simulation.FineCellsPerMapCell, BesideCell: (x, z));
+            yield return new PlaceRequest(Simulation.MapCellCenter(x, z), 2f * Simulation.FineCellsPerMapCell, BesideCell: (x, z), OnlineOnly: onlineOnly);
             if (centers.Count >= BesideSearchCount)
             {
                 yield break;

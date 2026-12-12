@@ -258,6 +258,30 @@ public sealed partial class PlannerBot
         return _riverSpot;
     }
 
+    private double _pumpCheckedAt = double.NegativeInfinity;
+    private bool _pumpSpot;
+
+    /// <summary>Whether a new Water Pump would come online somewhere it may look, checked at most once a minute.</summary>
+    private bool OnlinePumpSpot()
+    {
+        if (_context.Time - _pumpCheckedAt >= RiverCheckSeconds)
+        {
+            _pumpCheckedAt = _context.Time;
+            BuildingKey pump = Makers.ProviderOf(CapacityType.Water);
+            _pumpSpot = SearchesFor(pump).Any(search => Placement.Find(Sim, _context.Random, pump.Type, search.Center,
+                search.Radius, requireOnline: true, search.Accept, log: Searches, purpose: "pump check") is not null);
+        }
+        return _pumpSpot;
+    }
+
+    /// <summary>One level more of the lowest-level Water Pump standing, or null with none or every one at its top level.</summary>
+    private BuildingKey? PumpUpgrade()
+    {
+        BuildingType pump = Makers.ProviderOf(CapacityType.Water).Type;
+        int lowest = Sim.Buildings.Where(b => b.Type == pump && b.Built).Select(b => b.Level).DefaultIfEmpty(0).Min();
+        return lowest >= 1 && lowest < BuildingDefs.Levels(pump) ? new BuildingKey(pump, lowest + 1) : null;
+    }
+
     /// <summary>
     /// Builds a provider of a type (fueling or reconnecting an existing one comes first): for Power a
     /// Water Wheel when an explored river takes one, else the Burner Generator; the Water Pump facing water.
@@ -288,6 +312,20 @@ public sealed partial class PlannerBot
             // No bank takes a wheel now, and the network is not reaching out to one: a generator
             // instead, rather than wait on a wheel that cannot be placed.
             _riverSpot = false;
+        }
+        // Water with no online spot for another pump: a level more on a pump already standing comes
+        // before the network reaches out (researching that level first when it is locked).
+        if (key is null && type == CapacityType.Water && PumpUpgrade() is BuildingKey upgrade && !OnlinePumpSpot())
+        {
+            BuildResult raised = Build(upgrade, null, $"supplies {type}");
+            if (raised == BuildResult.Placed)
+            {
+                _context.Recorder.ProviderBuilt(type, forShortfall);
+            }
+            if (raised != BuildResult.Blocked)
+            {
+                return;
+            }
         }
         if (provider.Def.BurnsFuel && StarvedBurner(type) is not null)
         {
