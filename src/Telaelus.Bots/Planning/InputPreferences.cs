@@ -72,6 +72,12 @@ public sealed class InputPreferences
         return new InputPreferences(Preferred.Append(resource), Made);
     }
 
+    /// <summary>These preferences without one resource preferred (no change if it is not).</summary>
+    public InputPreferences Without(ResourceType resource)
+    {
+        return new InputPreferences(Preferred.Where(type => type != resource), Made);
+    }
+
     /// <summary>These preferences with a deposit made from its recipe instead of extracted.</summary>
     public InputPreferences Making(ResourceType deposit)
     {

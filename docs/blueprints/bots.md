@@ -521,6 +521,15 @@ think): until a field of it lies where the network reaches, or a hub could from 
 free slot, the player explores for one while none is known, below every other task
 (`ExploreForStopgaps`); once one does, the bot takes it out of `Made`
 ("Sand back to fields"), re-plans, and extracts it again, leaving its makers idle.
+A fallback from a deposit lasts the same way (`EndFallbacks`, each think): once an unworked field
+of the blocked deposit lies where the network reaches, or a hub could from an anchor with a free
+slot, the bot takes the option out of its preferences (`InputPreferences.Without`), records a
+milestone ("Charcoal back to Coal"), and re-plans; the 20 minutes beyond the network start again,
+so it may fall back once more if those fields run out. Makers of the dropped option that make
+nothing the plan uses (the Charcoal Kilns) are switched off, one per think, once the deposit keeps
+up (an extractor of it working, not waited on for a minute), so a hold they keep cannot eat Wood
+(`RestDroppedMakers`); one whose output the plan uses again (a second fallback to
+Charcoal) is switched back on first.
 
 **Deep sites** (`Bot/PlannerBot.Deep.cs`). From Tier 3 the bot works deposits with no live field
 through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yields the deposit

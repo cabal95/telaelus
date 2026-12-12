@@ -536,11 +536,97 @@ public sealed partial class PlannerBot
         }
     }
 
+    /// <summary>The fallbacks from a deposit the bot took (Coal to Charcoal), in order, undone once a field of it is in reach.</summary>
+    private readonly List<(ResourceType Blocked, ResourceType Instead)> _fallbacks = new();
+
+    /// <summary>Options a fallback was undone from (Charcoal), by the deposit preferred again (Coal); their makers the plan no longer uses are switched off.</summary>
+    private readonly Dictionary<ResourceType, ResourceType> _dropped = new();
+
+    /// <summary>Makers the bot switched off because the plan dropped what they make.</summary>
+    private readonly HashSet<int> _droppedMakers = new();
+
+    /// <summary>
+    /// A fallback from a deposit lasts while no field of it is in reach: once an unworked one lies
+    /// where the network reaches, or a hub could from an anchor with a free slot (as for a
+    /// stopgap), the bot prefers the deposit again ("Charcoal back to Coal") and re-plans.
+    /// </summary>
+    private void EndFallbacks()
+    {
+        foreach ((ResourceType blocked, ResourceType instead) in _fallbacks.ToList())
+        {
+            if (!StopgapFieldInReach(blocked))
+            {
+                continue;
+            }
+            _fallbacks.Remove((blocked, instead));
+            Preferences = Preferences.Without(instead);
+            _dropped[instead] = blocked;
+            _beyondSince.Remove(blocked);
+            _context.Recorder.Milestone($"{Names.Of(instead)} back to {Names.Of(blocked)}", "a field is in reach");
+            Replan();
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Makers of a dropped option that make nothing the plan uses are switched off, one per think,
+    /// once the deposit preferred again keeps up (an extractor of it working, and not waited on for a
+    /// minute), so a hold they keep cannot eat inputs; until then what they make still serves. One
+    /// whose output the plan uses again comes back on first.
+    /// </summary>
+    private void RestDroppedMakers()
+    {
+        _droppedMakers.RemoveWhere(id => Sim.BuildingById(id) is not Building b || b.Enabled);
+        if (_droppedMakers.Count == 0 && _dropped.Count == 0)
+        {
+            return;
+        }
+        var used = _plan.Bom.Items.Select(item => item.Resource).ToHashSet();
+        bool Used(Building building) => building.Recipes.Any(recipe => recipe.Outputs.Any(output => used.Contains(output.Type)));
+        foreach (int id in _droppedMakers.OrderBy(id => id).ToList())
+        {
+            Building building = Sim.BuildingById(id)!;
+            if (Used(building))
+            {
+                if (_context.Act("switch on", $"{building.Def.Name} #{id} (made again)", () => Sim.SetBuildingEnabled(id, true), building.Def.Name))
+                {
+                    _droppedMakers.Remove(id);
+                }
+                return;
+            }
+        }
+        foreach ((ResourceType option, ResourceType deposit) in _dropped.OrderBy(pair => pair.Key))
+        {
+            if (_waited.GetValueOrDefault(deposit) > 60 || !ExtractorsOf(deposit).Any(b => Sim.BuildingStatusOf(b).State == BuildingState.Working))
+            {
+                continue;
+            }
+            Building? idle = MakersOf(option)
+                .Where(b => b.Built && b.Enabled && !Used(b) && !_saving.Contains(b.Id) && !_shed.Any(entry => entry.Id == b.Id))
+                .OrderBy(b => b.Id)
+                .FirstOrDefault();
+            if (idle is not null)
+            {
+                int id = idle.Id;
+                if (_context.Act("switch off", $"{idle.Def.Name} #{id} ({Names.Of(option)} no longer made)", () => Sim.SetBuildingEnabled(id, false), idle.Def.Name))
+                {
+                    _droppedMakers.Add(id);
+                }
+                return;
+            }
+        }
+    }
+
     private bool TryFallback(ResourceType type, string reason)
     {
         if (Fallback.Instead(type, Preferences, Sim, CanSource) is ResourceType instead)
         {
             Preferences = Preferences.With(instead);
+            _dropped.Remove(instead);
+            if (Makers.IsDeposit(type))
+            {
+                _fallbacks.Add((type, instead));
+            }
             _context.Recorder.Milestone($"{Names.Of(type)} to {Names.Of(instead)}", reason);
             Replan();
             return true;

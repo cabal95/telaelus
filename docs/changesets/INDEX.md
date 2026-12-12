@@ -390,6 +390,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612112258-compare-paired](completed/2612112258-compare-paired.md): `compare` reports the paired change with its standard error, a table by world over bot seeds, and the runs whose outcome changed; bot changes are judged on 3 bot seeds per world.
 - [2612112318-think-when-idle](completed/2612112318-think-when-idle.md): the bot thinks every 5 s and as soon as the player's walk ends; plays as well as 1 s for 27% less think time. The chain of walk targets was not built.
 - [2612121306-bot-deep-sites](completed/2612121306-bot-deep-sites.md): the bot builds a Deep Mine or Deep Well beside a motherlode or worked-out cell when it must or when it pays, picks a motherlode's most needed yield at most once an hour, and the pre-check counts that supply as unlimited.
+- [2612121338-bot-back-to-coal](completed/2612121338-bot-back-to-coal.md): a fallback from a deposit (Coal to Charcoal) is undone once a field of it is in reach, and the dropped option's makers rest once the deposit keeps up; blackout 61.5 h to 49.2 h, paired change -0.22 h per run.
 
 ## Adding a changeset
 
