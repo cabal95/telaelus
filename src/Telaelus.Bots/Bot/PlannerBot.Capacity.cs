@@ -272,9 +272,24 @@ public sealed partial class PlannerBot
         // Power that burns nothing comes first, as players build it: a Water Wheel wherever an explored river allows one.
         if (key is null && type == CapacityType.Power && RiverSpotKnown())
         {
-            provider = new BuildingKey(BuildingType.WaterWheel, 1);
+            bool wasReaching = _reachingOut;
+            _reachingOut = false;
+            BuildResult wheel = Build(new BuildingKey(BuildingType.WaterWheel, 1), null, $"supplies {type}");
+            bool reaching = _reachingOut;
+            _reachingOut |= wasReaching;
+            if (wheel == BuildResult.Placed)
+            {
+                _context.Recorder.ProviderBuilt(type, forShortfall);
+            }
+            if (wheel != BuildResult.Blocked || reaching)
+            {
+                return;
+            }
+            // No bank takes a wheel now, and the network is not reaching out to one: a generator
+            // instead, rather than wait on a wheel that cannot be placed.
+            _riverSpot = false;
         }
-        else if (provider.Def.BurnsFuel && StarvedBurner(type) is not null)
+        if (provider.Def.BurnsFuel && StarvedBurner(type) is not null)
         {
             // Another burner would starve beside it: fuel, not fires, is what is short.
             return;

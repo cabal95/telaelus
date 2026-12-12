@@ -598,6 +598,14 @@ public sealed partial class PlannerBot
         }
     }
 
+    /// <summary>The building a higher level is reached by upgrading (the request's, else the oldest one level below), or null when it is placed new.</summary>
+    private Building? UpgradeFrom(BuildingKey key, PlaceRequest? request)
+    {
+        return key.Level > 1 && !key.Def.IsExtractor
+            ? request?.Upgrade ?? Sim.Buildings.Where(b => b.Type == key.Type && b.Level == key.Level - 1).OrderBy(b => b.Id).FirstOrDefault()
+            : null;
+    }
+
     private BuildResult BuildNow(BuildingKey key, PlaceRequest? request, string why)
     {
         BuildingDef def = key.Def;
@@ -614,9 +622,7 @@ public sealed partial class PlannerBot
             return BuildResult.Waiting;
         }
 
-        Building? lower = key.Level > 1 && !def.IsExtractor
-            ? request?.Upgrade ?? Sim.Buildings.Where(b => b.Type == key.Type && b.Level == key.Level - 1).OrderBy(b => b.Id).FirstOrDefault()
-            : null;
+        Building? lower = UpgradeFrom(key, request);
         IReadOnlyList<ResourceAmount> price = lower is not null ? Sim.UpgradePrice(lower) : def.Cost;
         bool short_ = false;
         foreach (ResourceAmount cost in price)

@@ -384,6 +384,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612111510-server-gc](completed/2612111510-server-gc.md): the bot runner uses server garbage collection, so parallel runs stop sharing one heap; seeds 1 to 16 run 17% faster, with about twice the memory.
 - [2612112129-spot-search-cost](completed/2612112129-spot-search-cost.md): the bot's placement search tests each candidate once and sorts only the rings it reaches; a spot found with no action left, and the network's own spots, are held for the next think; pumps search beside known water; every run reports its searches by building, purpose, and outcome. Think time fell about 5× over 72 runs, with game time unchanged.
 - [2612112159-water-wheel-side-wheel](completed/2612112159-water-wheel-side-wheel.md): the Water Wheel is a mill house on the bank with a side wheel, placed facing river channel like a pump faces water; wheels from older saves that stood across a river are removed on load with their cost refunded; the bot searches beside seen rivers and remembers a reach-out for any search.
+- [2612112224-power-provider-fallback](completed/2612112224-power-provider-fallback.md): the bot builds a Burner Generator when no Water Wheel can be placed instead of waiting on the river; an upgrade step waits for its upgrade price; three fuel-saving changes tried for the blackouts were all worse and left out.
 
 ## Adding a changeset
 

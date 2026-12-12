@@ -290,7 +290,10 @@ Each think it runs its needs in order, each spending from the shared budget:
    the provider (switched off, its draw is no demand, so no shortfall would). Before placing a consumer, the bot keeps
    `HeadroomFraction` (10%) of supply free, building a provider first when it would not. No new
    burning provider goes up while one of its type is out of fuel or switched off to save fuel: fuel
-   is what is short, and another burner would starve beside it (a Water Wheel still may).
+   is what is short, and another burner would starve beside it (a Water Wheel still may). Power
+   comes from a Water Wheel first when an explored bank takes one (the river check); when the
+   wheel then finds no spot it can place and the network is not reaching out to one, the bot
+   forgets the river until the next check and builds the Burner Generator in the same think.
 3. **Storage** (`Bot/StorageManager.cs`): the largest batch per resource (a cost, a fee, a
    recipe's inputs, the goal bill) over the next `StorageLookahead` (3) steps; when a limit is
    under it, the class store (or a Warehouse for Cargo). A Warehouse also comes when a wanted
@@ -500,7 +503,8 @@ free slot, the player explores for one while none is known, below every other ta
 ("Sand back to fields"), re-plans, and extracts it again, leaving its makers idle.
 
 **Blocker.** The bot keeps a one-line description of what it is stuck on ("Copper Ore not found
-within 8 map cells", "waiting for 40 Steel for Vault"). A run that ends without reaching its goal
+within 8 map cells", "waiting for 40 Steel for Vault"). A step reached by upgrading waits for its
+upgrade price, not the whole building's cost; storage plans for the same batch. A run that ends without reaching its goal
 reports the description held for the most thinks since plan progress last moved, not the last
 think's, which can be a passing dip in a stock.
 

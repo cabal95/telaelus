@@ -268,7 +268,8 @@ public sealed partial class PlannerBot : IBot
             return Sim.ResearchFeePaid(project) ? Array.Empty<ResourceAmount>() : ResearchDefs.For(project).Fee;
         }
         BuildingKey key = step.Building!.Value;
-        return key.Def.Cost;
+        // A level reached by upgrading costs its upgrade price, not the whole building's.
+        return UpgradeFrom(key, null) is Building lower ? Sim.UpgradePrice(lower) : key.Def.Cost;
     }
 
     // ---- Needs ------------------------------------------------------------------------------
