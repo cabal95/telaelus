@@ -8,13 +8,19 @@ using System.Text.Json;
 
 namespace Telaelus.Bots.Run;
 
-/// <summary>One run read back from its report: its outcome, game hours, blackout hours, and milestone hours by name.</summary>
-public sealed record ComparedRun(string Outcome, double Hours, double BlackoutHours, IReadOnlyDictionary<string, double> Milestones);
+/// <summary>
+/// One run read back from its report: its outcome, game hours, blackout hours, milestone hours by
+/// name, think seconds, and command digest (the last two null in a report from before they were kept).
+/// </summary>
+public sealed record ComparedRun(string Outcome, double Hours, double BlackoutHours, IReadOnlyDictionary<string, double> Milestones,
+    double? ThinkSeconds = null, string? Digest = null);
 
 /// <summary>
-/// Sets two batch folders side by side from their run reports: a row per run, the milestones that
-/// moved more than <see cref="MovedHours"/> or appear in only one, and totals over the runs both
-/// hold. It only reads the folders.
+/// Sets two batch folders side by side from their run reports: a row per run, totals over the runs
+/// both hold, the paired change in game time (one bot seed of a world swings by hours on unchanged
+/// code, so a change is judged on the mean over many runs, not on one), the change per world over
+/// its bot seeds, the runs whose outcome changed, and the milestones that moved more than
+/// <see cref="MovedHours"/> or appear in only one. It only reads the folders.
 /// </summary>
 public static class Compare
 {
@@ -38,6 +44,9 @@ public static class Compare
         }
         md.AppendLine();
         AppendTotals(md, both.Select(key => baseline[key]).ToList(), both.Select(key => run[key]).ToList());
+        AppendPaired(md, both, baseline, run);
+        AppendWorlds(md, both, baseline, run);
+        AppendOutcomesChanged(md, both, baseline, run);
         AppendMoved(md, both, baseline, run);
         List<string> only = baseline.Keys.Except(run.Keys).Select(key => $"{key} (baseline only)")
             .Concat(run.Keys.Except(baseline.Keys).Select(key => $"{key} (run only)"))
@@ -78,8 +87,10 @@ public static class Compare
                 milestones[milestone.GetProperty("Name").GetString()!] = milestone.GetProperty("Seconds").GetDouble() / 3600;
             }
             string key = $"{root.GetProperty("WorldSeed").GetInt32()}-{root.GetProperty("BotSeed").GetInt32()}";
+            double? think = root.TryGetProperty("WallThinkSeconds", out JsonElement thinkElement) ? thinkElement.GetDouble() : null;
+            string? digest = root.TryGetProperty("CommandDigest", out JsonElement digestElement) ? digestElement.GetString() : null;
             loaded[key] = new ComparedRun(root.GetProperty("Outcome").GetString()!, root.GetProperty("GameSeconds").GetDouble() / 3600,
-                blackout / 3600, milestones);
+                blackout / 3600, milestones, think, digest);
         }
         return loaded;
     }
@@ -94,6 +105,78 @@ public static class Compare
         md.AppendLine($"| Total game time | {Hours(a.Sum(r => r.Hours))} | {Hours(b.Sum(r => r.Hours))} |");
         md.AppendLine($"| Total blackout | {Hours(a.Sum(r => r.BlackoutHours))} | {Hours(b.Sum(r => r.BlackoutHours))} |");
         md.AppendLine($"| Median | {Hours(Median(a))} | {Hours(Median(b))} |");
+        if (a.All(r => r.ThinkSeconds is not null) && b.All(r => r.ThinkSeconds is not null))
+        {
+            md.AppendLine($"| Think time | {Seconds(a.Sum(r => r.ThinkSeconds!.Value))} | {Seconds(b.Sum(r => r.ThinkSeconds!.Value))} |");
+        }
+        md.AppendLine();
+    }
+
+    /// <summary>
+    /// The mean change in game time over the runs that reached the goal in both, with its standard
+    /// error, how many got faster or slower, and how many played exactly as before.
+    /// </summary>
+    private static void AppendPaired(StringBuilder md, List<string> keys, SortedDictionary<string, ComparedRun> baseline, SortedDictionary<string, ComparedRun> run)
+    {
+        double[] changes = keys.Where(key => baseline[key].Outcome == "Reached" && run[key].Outcome == "Reached")
+            .Select(key => run[key].Hours - baseline[key].Hours)
+            .ToArray();
+        if (changes.Length == 0)
+        {
+            return;
+        }
+        double mean = changes.Average();
+        string error = changes.Length > 1
+            ? $" ± {Math.Sqrt(changes.Sum(c => (c - mean) * (c - mean)) / (changes.Length - 1) / changes.Length).ToString("0.00", CultureInfo.InvariantCulture)} h"
+            : "";
+        int identical = keys.Count(key => baseline[key].Digest is string digest && digest == run[key].Digest);
+        md.AppendLine("## Paired change");
+        md.AppendLine();
+        md.AppendLine($"Over the {changes.Length} runs that reached the goal in both: {(mean >= 0 ? "+" : "")}{mean.ToString("0.00", CultureInfo.InvariantCulture)} h per run{error} (standard error), "
+            + $"{changes.Count(c => c < -SameHours)} faster, {changes.Count(c => c > SameHours)} slower. {identical} of {keys.Count} runs played exactly as before (same commands).");
+        md.AppendLine();
+    }
+
+    /// <summary>Changes under this many hours count as neither faster nor slower.</summary>
+    private const double SameHours = 0.005;
+
+    /// <summary>Each world's mean over its bot seeds, when any world was played with more than one.</summary>
+    private static void AppendWorlds(StringBuilder md, List<string> keys, SortedDictionary<string, ComparedRun> baseline, SortedDictionary<string, ComparedRun> run)
+    {
+        List<IGrouping<int, string>> worlds = keys.GroupBy(key => SeedOrder(key).Item1).OrderBy(g => g.Key).ToList();
+        if (worlds.All(world => world.Count() < 2))
+        {
+            return;
+        }
+        md.AppendLine("## By world");
+        md.AppendLine();
+        md.AppendLine("| World | Runs | Baseline mean | Run mean | Change | Not reached |");
+        md.AppendLine("|---|---|---|---|---|---|");
+        foreach (IGrouping<int, string> world in worlds)
+        {
+            double a = world.Average(key => baseline[key].Hours);
+            double b = world.Average(key => run[key].Hours);
+            int missedA = world.Count(key => baseline[key].Outcome != "Reached");
+            int missedB = world.Count(key => run[key].Outcome != "Reached");
+            string missed = missedA + missedB == 0 ? "" : $"{missedA} to {missedB}";
+            md.AppendLine($"| {world.Key} | {world.Count()} | {Hours(a)} | {Hours(b)} | {Change(b - a)} | {missed} |");
+        }
+        md.AppendLine();
+    }
+
+    private static void AppendOutcomesChanged(StringBuilder md, List<string> keys, SortedDictionary<string, ComparedRun> baseline, SortedDictionary<string, ComparedRun> run)
+    {
+        List<string> changed = keys.Where(key => baseline[key].Outcome != run[key].Outcome).ToList();
+        if (changed.Count == 0)
+        {
+            return;
+        }
+        md.AppendLine("## Outcomes changed");
+        md.AppendLine();
+        foreach (string key in changed)
+        {
+            md.AppendLine($"- {key}: {baseline[key].Outcome} {Hours(baseline[key].Hours)} to {run[key].Outcome} {Hours(run[key].Hours)}");
+        }
         md.AppendLine();
     }
 
@@ -161,6 +244,11 @@ public static class Compare
     private static string Hours(double hours)
     {
         return hours.ToString("0.0", CultureInfo.InvariantCulture) + " h";
+    }
+
+    private static string Seconds(double seconds)
+    {
+        return seconds.ToString("#,0", CultureInfo.InvariantCulture) + " s";
     }
 
     private static string Change(double hours)

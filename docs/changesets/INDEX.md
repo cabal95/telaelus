@@ -387,6 +387,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612112224-power-provider-fallback](completed/2612112224-power-provider-fallback.md): the bot builds a Burner Generator when no Water Wheel can be placed instead of waiting on the river; an upgrade step waits for its upgrade price; three fuel-saving changes tried for the blackouts were all worse and left out.
 - [2612112239-stall-per-resource](completed/2612112239-stall-per-resource.md): a bot run is Stalled only when no wanted resource sets a new high of its own, so one input rising slowly is progress while Wood falls.
 - [2612112246-explorer-skips-lakes](completed/2612112246-explorer-skips-lakes.md): the explorer takes only frontier cells beside walkable explored ground, leaving fog seen across a lake; about an hour faster per run.
+- [2612112258-compare-paired](completed/2612112258-compare-paired.md): `compare` reports the paired change with its standard error, a table by world over bot seeds, and the runs whose outcome changed; bot changes are judged on 3 bot seeds per world.
 
 ## Adding a changeset
 

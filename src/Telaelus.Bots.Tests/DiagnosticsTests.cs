@@ -123,6 +123,42 @@ public class DiagnosticsTests
         }
     }
 
+    [Fact]
+    public void Compare_JudgesAChangeOnTheMeanOverBotSeeds_PerWorldAndPaired()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"compare-{Guid.NewGuid():N}");
+        try
+        {
+            string baseline = Batch(root, "a", new[]
+            {
+                (1, 1, "Reached", 10.0, "x"),
+                (1, 2, "Reached", 14.0, "y"),
+                (2, 1, "Reached", 8.0, "z"),
+                (2, 2, "Reached", 8.0, "w")
+            });
+            string run = Batch(root, "b", new[]
+            {
+                (1, 1, "Reached", 11.0, "x2"),
+                (1, 2, "Reached", 9.0, "y2"),
+                (2, 1, "Reached", 8.0, "z"),
+                (2, 2, "Timeout", 30.0, "w2")
+            });
+
+            string md = Compare.Markdown(baseline, run);
+
+            // Reached in both: +1, -5 and 0, a mean of -1.33 h with a standard error of 1.86 h.
+            Assert.Contains("Over the 3 runs that reached the goal in both: -1.33 h per run ± 1.86 h (standard error), 1 faster, 1 slower. 1 of 4 runs played exactly as before (same commands).", md);
+            Assert.Contains("| 1 | 2 | 12.0 h | 10.0 h | -2.0 h |  |", md);
+            Assert.Contains("| 2 | 2 | 8.0 h | 19.0 h | +11.0 h | 0 to 1 |", md);
+            Assert.Contains("- 2-2: Reached 8.0 h to Timeout 30.0 h", md);
+            Assert.Contains("| Think time | 40 s | 40 s |", md);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     private static string Batch(string root, string name, params (int World, string Outcome, double Hours, double Blackout, double Tier2)[] runs)
     {
         string dir = Path.Combine(root, name);
@@ -137,6 +173,29 @@ public class DiagnosticsTests
                   "GameSeconds": {{hours * 3600}},
                   "Capacity": [ { "Type": "Power", "BlackoutSeconds": {{blackout * 3600}} } ],
                   "Milestones": [ { "Name": "Tier 2", "Seconds": {{tier2 * 3600}} } ]
+                }
+                """);
+        }
+        return dir;
+    }
+
+    /// <summary>A batch of runs with bot seeds, each with 10 s of think time and a command digest.</summary>
+    private static string Batch(string root, string name, (int World, int Bot, string Outcome, double Hours, string Digest)[] runs)
+    {
+        string dir = Path.Combine(root, name);
+        Directory.CreateDirectory(Path.Combine(dir, "runs"));
+        foreach ((int world, int bot, string outcome, double hours, string digest) in runs)
+        {
+            File.WriteAllText(Path.Combine(dir, "runs", $"{world}-{bot}.json"), $$"""
+                {
+                  "WorldSeed": {{world}},
+                  "BotSeed": {{bot}},
+                  "Outcome": "{{outcome}}",
+                  "GameSeconds": {{hours * 3600}},
+                  "WallThinkSeconds": 10,
+                  "CommandDigest": "{{digest}}",
+                  "Capacity": [ { "Type": "Power", "BlackoutSeconds": 0 } ],
+                  "Milestones": []
                 }
                 """);
         }

@@ -252,7 +252,10 @@ threshold setting scaled once per run by 0.75 to 1.25; `ShedLimit` and `StorageL
 at least 1), **Explore** (near ties among frontier cells), and
 **Research** (support projects). A world seed, bot seed, and commit always give the same run, and
 runs share nothing, so parallel runs equal serial ones. Two comparisons follow: many bot seeds
-compared by distribution, or the same pairs compared one to one.
+compared by distribution, or the same pairs compared one to one. One bot seed of a world swings by
+hours on unchanged code, so a bot change is judged on 24 worlds with 3 bot seeds each
+(`--seeds 1-24 --bot-seeds 1-3`) by the paired mean and its standard error from `compare`, not by
+any one run.
 
 **The bot** (`Bot/PlannerBot*.cs`). `PlannerBot` plays to a goal from its **plan** (`Bot/Plan.cs`):
 the goal's bill of materials with the bot's input preferences, as ordered steps (each needed
@@ -608,8 +611,13 @@ with a player's game (a save's nearest fields leave out fields already worked ou
 
 **Compare** (`Run/Compare.cs`). `compare <baseline dir> <run dir>` reads two batch folders' run
 reports and prints markdown: a row per run both hold (outcome and game hours in each, the change,
-and blackout hours), totals over those runs (outcomes, total game time, total blackout, median), and
-per run the milestones that moved more than half an hour or appear in only one. Runs in only one
+and blackout hours); totals over those runs (outcomes, total game time, total blackout, median, and
+think time when every report has it); the **paired change**, the mean change in game time over the
+runs that reached the goal in both with its standard error, how many got faster or slower (by more
+than 0.005 h), and how many played exactly as before (the same command digest); **by world**, when
+any world was played with more than one bot seed, each world's mean game time in each batch, the
+change, and how many runs missed the goal; the runs whose **outcome changed**; and per run the
+milestones that moved more than half an hour or appear in only one. Runs in only one
 batch are listed and left out of the totals. It writes nothing.
 
 ## Related
