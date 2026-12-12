@@ -393,6 +393,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612121338-bot-back-to-coal](completed/2612121338-bot-back-to-coal.md): a fallback from a deposit (Coal to Charcoal) is undone once a field of it is in reach, and the dropped option's makers rest once the deposit keeps up; blackout 61.5 h to 49.2 h, paired change -0.22 h per run.
 - [2612121429-bot-reach-wood](completed/2612121429-bot-reach-wood.md): while saving Wood the bot seeks a Lumber Camp every think, not only once every consumer is off; blackout 49.2 h to 38.7 h with no measurable change in speed, single runs swinging more (18-2 +4.9 h, 18-1 -3.8 h).
 - [2612121550-bot-pumps-across-the-network](completed/2612121550-bot-pumps-across-the-network.md): a Water Pump also looks beside shores an Outpost or hub already covers, and with no spot left the bot upgrades a pump; all 8 world 48 runs reach launch (5 stalled), in 7.7 to 9.0 h, with no measurable change elsewhere.
+- [2612121627-bot-store-what-is-wanted](completed/2612121627-bot-store-what-is-wanted.md): the Storage need also counts what is wanted of a standing recipe's input, so Crude Oil gets a Tank Farm; 27-7 reaches launch in 10.5 h (stalled), and the 72-run batch plays exactly as before.
 
 ## Adding a changeset
 

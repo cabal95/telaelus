@@ -318,8 +318,9 @@ Each think it runs its needs in order, each spending from the shared budget:
    wheel then finds no spot it can place and the network is not reaching out to one, the bot
    forgets the river until the next check and builds the Burner Generator in the same think.
 3. **Storage** (`Bot/StorageManager.cs`): the largest batch per resource (a cost, a fee, a
-   recipe's inputs, the goal bill) over the next `StorageLookahead` (3) steps; when a limit is
-   under it, the class store (or a Warehouse for Cargo). A Warehouse also comes when a wanted
+   recipe's inputs, the goal bill) over the next `StorageLookahead` (3) steps, and for a per-type
+   resource a standing building's recipe takes, no less than what is wanted of it now (a Chemical
+   Plant's Crude Oil, in no step's batch; not the launch's Rocket Fuel, wanted long before); when a limit is under it, the class store (or a Warehouse for Cargo). A Warehouse also comes when a wanted
    Cargo item is short and has no room for what its maker delivers in one cycle (the pool is full of
    finished parts; a maker of two Copper Wire a cycle cannot unload into room for one, and holds
    them, so it cannot start its Circuit recipe either). A

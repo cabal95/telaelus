@@ -278,6 +278,19 @@ public sealed partial class PlannerBot : IBot
     private void StorageNeed()
     {
         (Dictionary<ResourceType, float> perType, float cargo) = StorageManager.UpcomingBatches(UpcomingBatches());
+        // What a standing maker's recipe takes counts too, as much as is wanted of it now: a Chemical
+        // Plant's Crude Oil is in no batch. The launch's Rocket Fuel, wanted long before, is not.
+        HashSet<ResourceType> taken = Sim.Buildings
+            .Where(b => b.Built && b.Recipe is not null)
+            .SelectMany(b => b.Recipe!.Inputs.Select(input => input.Type))
+            .ToHashSet();
+        foreach ((ResourceType type, (float amount, int _)) in _lastWants)
+        {
+            if (ResourceDefs.For(type).Storage.IsPerType && taken.Contains(type))
+            {
+                perType[type] = Math.Max(perType.GetValueOrDefault(type), amount);
+            }
+        }
         (BuildingKey Store, ResourceType? For)? needed = StorageManager.StoreNeeded(Sim, perType, cargo);
         // The pool can be big enough for every batch yet full of finished parts, leaving no room for an input still short.
         if (needed is null && _lastWants.Any(w => Stock(w.Key) < w.Value.Amount && StorageManager.CargoFull(Sim, w.Key)))
