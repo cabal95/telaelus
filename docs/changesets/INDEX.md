@@ -389,6 +389,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612112246-explorer-skips-lakes](completed/2612112246-explorer-skips-lakes.md): the explorer takes only frontier cells beside walkable explored ground, leaving fog seen across a lake; about an hour faster per run.
 - [2612112258-compare-paired](completed/2612112258-compare-paired.md): `compare` reports the paired change with its standard error, a table by world over bot seeds, and the runs whose outcome changed; bot changes are judged on 3 bot seeds per world.
 - [2612112318-think-when-idle](completed/2612112318-think-when-idle.md): the bot thinks every 5 s and as soon as the player's walk ends; plays as well as 1 s for 27% less think time. The chain of walk targets was not built.
+- [2612121306-bot-deep-sites](completed/2612121306-bot-deep-sites.md): the bot builds a Deep Mine or Deep Well beside a motherlode or worked-out cell when it must or when it pays, picks a motherlode's most needed yield at most once an hour, and the pre-check counts that supply as unlimited.
 
 ## Adding a changeset
 

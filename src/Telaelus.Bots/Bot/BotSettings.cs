@@ -51,6 +51,15 @@ public sealed record BotSettings
     /// <summary>Game minutes spent exploring for a resource that another option can replace before falling back to that option.</summary>
     public double FallbackSearchMinutes { get; init; } = 20;
 
+    /// <summary>
+    /// Game hours an Outpost is taken to cost before its first field gives anything (research,
+    /// building it, and its Relays), when a deep site the network reaches is weighed against it.
+    /// </summary>
+    public double OutpostSetupHours { get; init; } = 0.5;
+
+    /// <summary>Game minutes a deep building on a motherlode keeps its yield before it may switch to a more needed one.</summary>
+    public double DeepSwitchMinutes { get; init; } = 60;
+
     /// <summary>The factor each threshold was scaled by (1 for the base settings), by name.</summary>
     public IReadOnlyDictionary<string, double> Factors { get; init; } =
         new Dictionary<string, double>();

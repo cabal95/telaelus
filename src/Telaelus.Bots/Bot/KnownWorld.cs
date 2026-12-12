@@ -8,7 +8,7 @@ namespace Telaelus.Bots.Bot;
 /// <summary>
 /// What the player has seen, kept up to date from the sim's reveal events rather than searched
 /// for: per deposit, the fields in an explored map cell sorted by distance from the HQ, the
-/// explored Sand map cells and water map cells the same way, and the frontier (unexplored in-bounds map cells next to
+/// explored Sand map cells and water map cells the same way, the motherlodes seen, and the frontier (unexplored in-bounds map cells next to
 /// an explored one). A world without fog has no
 /// reveal events and no frontier, so its fields are re-read whenever the field count changes.
 /// </summary>
@@ -17,6 +17,7 @@ public sealed class KnownWorld
     private readonly Simulation _sim;
     private readonly Vector3 _home;
     private readonly Dictionary<ResourceType, List<(float Distance, ResourceField Field)>> _fields = new();
+    private readonly List<(float Distance, ResourceField Field)> _motherlodes = new();
     private readonly HashSet<int> _known = new();
     private readonly HashSet<(int X, int Z)> _frontier = new();
     private readonly List<(float Distance, int X, int Z)> _sand = new();
@@ -88,6 +89,35 @@ public sealed class KnownWorld
         return list;
     }
 
+    /// <summary>The motherlodes seen, nearest the HQ first (ties by id).</summary>
+    public IReadOnlyList<(float Distance, ResourceField Field)> Motherlodes
+    {
+        get
+        {
+            // Fields(...) brings in what a world without fog holds.
+            Fields(ResourceType.Wood);
+            return _motherlodes;
+        }
+    }
+
+    /// <summary>
+    /// The worked-out map cells of a deposit the player has seen (the world marks each), nearest the
+    /// HQ first (ties by cell).
+    /// </summary>
+    public List<(float Distance, int X, int Z)> WorkedOut(ResourceType deposit)
+    {
+        var cells = new List<(float Distance, int X, int Z)>();
+        foreach (((int x, int z), ResourceType held) in _sim.WorkedOut)
+        {
+            if (held == deposit && (!_sim.World.Fog || _sim.IsExplored(x, z)))
+            {
+                cells.Add((Simulation.MapCellCenter(x, z).DistanceTo(_home), x, z));
+            }
+        }
+        cells.Sort();
+        return cells;
+    }
+
     private void Revealed(IReadOnlyList<(int MapX, int MapZ)> cells)
     {
         foreach ((int x, int z) in cells)
@@ -135,11 +165,16 @@ public sealed class KnownWorld
 
     private void Know(ResourceField field)
     {
-        if (field.IsMotherlode || field.Depleted || !_known.Add(field.Id))
+        if (field.Depleted || !_known.Add(field.Id))
         {
             return;
         }
-        if (!_fields.TryGetValue(field.Type, out List<(float Distance, ResourceField Field)>? list))
+        List<(float Distance, ResourceField Field)>? list;
+        if (field.IsMotherlode)
+        {
+            list = _motherlodes;
+        }
+        else if (!_fields.TryGetValue(field.Type, out list))
         {
             list = new List<(float, ResourceField)>();
             _fields[field.Type] = list;

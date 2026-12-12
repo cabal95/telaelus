@@ -51,6 +51,11 @@ public static class PreCheckReport
 
     private static string Ratio(double ratio)
     {
+        // A deep level's endless supply (PreCheckLine.Unlimited).
+        if (ratio == double.MaxValue)
+        {
+            return "unlimited";
+        }
         return ratio.ToString("0.0", CultureInfo.InvariantCulture) + "x";
     }
 }

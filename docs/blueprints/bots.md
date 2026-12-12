@@ -154,9 +154,14 @@ fields the bot could ever reach, and the run ends at once as **Unwinnable** when
   straight line as the explorer measures it, since the explorer sees that far past the last
   frontier cell it walks to. Water and mountains are not checked, so a counted field may be out of
   reach in fact.
-- **What counts.** Only fields the bot can work (`Workable`): not motherlodes, which the bot skips,
-  and nothing from Deep Mines or Deep Wells, which it does not build. Each adds its amount, and the
-  HQ's starting stock adds too.
+- **What counts.** Only fields the bot can work (`Workable`), each adding its amount, and the HQ's
+  starting stock. Motherlodes add no amount.
+- **Unlimited.** When the goal's bill reaches a deep level's tier and that level's own bill
+  (`building:Mine:3`, `building:Oil Well:3`) is covered by what is in reach, what the level works
+  without end counts as unlimited (`PreCheckLine.Unlimited`, ratio `unlimited` in `check`): each
+  yield of a motherlode it works in reach, and each of its `DeepSites` deposits with a field in
+  reach (whose worked-out cells it works). An unlimited resource is never short, and can always be
+  switched to.
 - **What is needed.** Each raw resource's total in the bill of materials for the goal and the
   starting preferences (none for a run). The bill leaves out generator fuel, hubs, roads, Depots,
   and speed research, so it is a floor: the check bails only runs that cannot win, and a run that
@@ -516,6 +521,40 @@ think): until a field of it lies where the network reaches, or a hub could from 
 free slot, the player explores for one while none is known, below every other task
 (`ExploreForStopgaps`); once one does, the bot takes it out of `Made`
 ("Sand back to fields"), re-plans, and extracts it again, leaving its makers idle.
+
+**Deep sites** (`Bot/PlannerBot.Deep.cs`). From Tier 3 the bot works deposits with no live field
+through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yields the deposit
+(`KnownWorld.Motherlodes`), or a seen worked-out cell of it (`KnownWorld.WorkedOut`). A site is a
+`DeepSite`: its deep level, the deposit, its fine cells, and the seconds one unit takes there
+(`MotherlodeDef.UnitSeconds`, or the deep level's `ProduceSeconds`).
+
+- **A live field first.** Where an extractor or more throughput is wanted (`PlaceExtractor`,
+  `ThroughputNeed`), an unworked live field the network reaches always wins. With none known, the
+  player explores as before.
+- **When a deep site pays.** When the nearest live field lies beyond the network, a site the
+  network reaches is weighed against it by game hours to bring in what the plan still needs of the
+  deposit (`RemainingNeed`: the deposit's share of the bill for the steps not done, plus the goal
+  bill, less storage; never less than what is wanted now and not in storage). A deep site takes
+  the deep level's research still to do, then one unit at a time (`DeepEstimate.DeepHours`). The
+  field takes `OutpostSetupHours` (0.5), then the known fields within an Outpost's coverage of it,
+  up to 4, each worked by one extractor of the best level unlocked (`DeepEstimate.FieldHours`). The
+  site wins when it is no slower ("pays"). So a little Iron Ore comes from a motherlode at hand,
+  and 2,000 from an Outpost that reaches four fields (1.1 h against 2.8 h).
+- **When a deep site must.** With no live field of a deposit known for `FallbackSearchMinutes` of
+  exploring, or no frontier left, the bot builds beside a known site of it (one the network
+  reaches first, then the nearest) before any input switch ("must").
+- **Placing.** The deep level goes where its footprint touches or borders the site, online, with no
+  live field of its family in its work radius (it would work that field instead). A site that has
+  no such spot is left alone for `NoSpotSeconds`. The first deep building per deposit records a
+  milestone ("Iron Ore from the Laterite motherlode", detail "pays" or "must").
+- **In place.** An extractor whose fields ran out (idle "No fields in range" for 60 s), bordering a
+  worked-out cell of a deposit the plan still needs, with no unworked live field of it the network
+  reaches, is upgraded a level toward its deep level instead of demolished (`UpgradeTowardDeep`,
+  from Tier 3).
+- **Its yield.** A deep building on a motherlode yields the deposit it was placed for. After that,
+  each `DeepSwitchMinutes` (60) of game time at most, it switches to the yield the plan still needs
+  most and is not Plenty (`ManageDeepOutputs`, `SetOutputChoice`). `WorkedDeposits` counts it for
+  that yield.
 
 **Blocker.** The bot keeps a one-line description of what it is stuck on ("Copper Ore not found
 within 8 map cells", "waiting for 40 Steel for Vault"). A step reached by upgrading waits for its

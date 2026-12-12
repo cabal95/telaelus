@@ -40,6 +40,7 @@ public sealed partial class PlannerBot
     private void UpkeepNeed()
     {
         EndStopgaps();
+        ManageDeepOutputs();
         DemolishDeadExtractors();
         DemolishUncutForesters();
         DemolishIdleOutposts();
@@ -357,6 +358,11 @@ public sealed partial class PlannerBot
             if (_context.Time - since < DeadExtractorSeconds)
             {
                 continue;
+            }
+            // Beside its own worked-out field, at a tier that reaches its deep level, it is upgraded instead.
+            if (UpgradeTowardDeep(building))
+            {
+                return;
             }
             int id = building.Id;
             if (_context.Act("demolish", $"{building.Def.Name} #{id} (fields ran out)", () => Sim.TryDestroyBuilding(id), building.Def.Name, "fields ran out"))

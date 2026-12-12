@@ -695,8 +695,9 @@ And seven buildings, all processors:
   largest share, longer in proportion for a smaller one). Its **reach** (`ReachOf`, where trucks
   stop and the player collects with E) is the whole motherlode, since nobody walks on the ring
   around it; any other building's reach is its footprint.
-- A placed Deep Well or Deep Mine records its site (`SiteMotherlode` or `SiteDeposit`). Only one
-  building fits on a motherlode's center, so a motherlode yields one resource at a time.
+- A placed Deep Well or Deep Mine records its site (`SiteMotherlode` or `SiteDeposit`). Each deep
+  building beside a motherlode picks its own yield, so one with four borders yields up to four
+  resources at once.
 - **The Rock Crusher** is a processor with one recipe, 4 Stone to 1 Sand in 30 s, run from its
   crafting queue like any other; it makes Sand anywhere, and stops when Sand's limit is full. It is
   tier 1 so that a world with no Sand nearby can still make the Glass that Steel Works takes, but

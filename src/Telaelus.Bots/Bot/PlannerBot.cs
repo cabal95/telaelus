@@ -421,11 +421,21 @@ public sealed partial class PlannerBot : IBot
         {
             return;
         }
-        BuildResult result = deposit
-            ? FieldFor(type2, unworked: true) is ResourceField field
-                ? BuildAt(source, ExtractorRequest(source, field), $"more {Names.Of(type2)}")
-                : BuildResult.Blocked
-            : Build(source, null, $"more {Names.Of(type2)}");
+        BuildResult result;
+        if (!deposit)
+        {
+            result = Build(source, null, $"more {Names.Of(type2)}");
+        }
+        else
+        {
+            ResourceField? field = FieldFor(type2, unworked: true);
+            // A live field the network reaches first; one beyond it is weighed against a deep site the network reaches.
+            result = (field is null || !InNetworkReach(field)) && PaysDeep(type2, field) is DeepSite site
+                ? BuildDeep(site, "pays")
+                : field is not null
+                    ? BuildAt(source, ExtractorRequest(source, field), $"more {Names.Of(type2)}")
+                    : BuildResult.Blocked;
+        }
         if (result == BuildResult.Placed)
         {
             _busySince.Remove(type2);

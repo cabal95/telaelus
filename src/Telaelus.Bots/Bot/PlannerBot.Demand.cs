@@ -100,7 +100,16 @@ public sealed partial class PlannerBot
     /// </summary>
     private void PlaceExtractor(BuildingKey key, ResourceType type, string why)
     {
-        if (FieldFor(type, unworked: true) is not ResourceField field)
+        ResourceField? found = FieldFor(type, unworked: true);
+        NoteFieldKnown(type, found is not null);
+        // A live field the network reaches comes first; one beyond it is weighed against a deep site the network reaches.
+        if ((found is null || !InNetworkReach(found)) && PaysDeep(type, found) is DeepSite site)
+        {
+            BuildDeep(site, "pays");
+            ProposeHarvestUntilOnline(type);
+            return;
+        }
+        if (found is not ResourceField field)
         {
             Explore(type);
             return;
@@ -135,6 +144,11 @@ public sealed partial class PlannerBot
                 }
             }
         }
+        ProposeHarvestUntilOnline(type);
+    }
+
+    private void ProposeHarvestUntilOnline(ResourceType type)
+    {
         if (ResourceDefs.For(type).HandHarvestable && !ExtractorsOf(type).Any(b => b.Built && b.Online))
         {
             ProposeHarvest(type, FarHarvestPriority, $"harvest {Names.Of(type)} (no extractor online)");
@@ -455,6 +469,13 @@ public sealed partial class PlannerBot
             since = _context.Time;
             _searchingSince[type] = since;
         }
+        bool noFrontier = _failed.TryGetValue($"explore {Names.Of(type)}", out (double Until, string Why) mark) && _context.Time < mark.Until
+            && mark.Why == "prevented: no frontier";
+        // With no live field left to it, a deep site of the same deposit keeps the plan as it is: before any switch.
+        if (MustDeep(type, noFrontier))
+        {
+            return;
+        }
         // A player who has searched a while for something another option can replace switches to it.
         if (_context.Time - since >= Settings.FallbackSearchMinutes * 60
             && TryFallback(type, $"{Names.Of(type)} not found after {Settings.FallbackSearchMinutes:0} minutes of exploring"))
@@ -462,8 +483,7 @@ public sealed partial class PlannerBot
             return;
         }
         // An Explore for it that found no frontier left in reach: the deposit is not to be found.
-        if (_failed.TryGetValue($"explore {Names.Of(type)}", out (double Until, string Why) mark) && _context.Time < mark.Until
-            && mark.Why == "prevented: no frontier")
+        if (noFrontier)
         {
             SetBlocker($"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
             TryFallback(type, $"{Names.Of(type)} not found within {Settings.MaxExploreRadius} map cells");
@@ -601,9 +621,14 @@ public sealed partial class PlannerBot
     /// <summary>The building a higher level is reached by upgrading (the request's, else the oldest one level below), or null when it is placed new.</summary>
     private Building? UpgradeFrom(BuildingKey key, PlaceRequest? request)
     {
-        return key.Level > 1 && !key.Def.IsExtractor
-            ? request?.Upgrade ?? Sim.Buildings.Where(b => b.Type == key.Type && b.Level == key.Level - 1).OrderBy(b => b.Id).FirstOrDefault()
-            : null;
+        if (key.Level <= 1)
+        {
+            return null;
+        }
+        // An extractor is upgraded only when asked (one toward its deep level): otherwise each stands on its own field.
+        return request?.Upgrade ?? (key.Def.IsExtractor
+            ? null
+            : Sim.Buildings.Where(b => b.Type == key.Type && b.Level == key.Level - 1).OrderBy(b => b.Id).FirstOrDefault());
     }
 
     private BuildResult BuildNow(BuildingKey key, PlaceRequest? request, string why)
@@ -1382,6 +1407,11 @@ public sealed partial class PlannerBot
             {
                 worked.Add((building, nearest.Type));
             }
+            else if (Sim.DeepSiteAround(building) is not null && Sim.OutputOf(building) is ResourceType mined)
+            {
+                // A deep level with no live field works its site.
+                worked.Add((building, mined));
+            }
         }
         return worked;
     }
@@ -1454,7 +1484,12 @@ public sealed partial class PlannerBot
 
     private bool InNetworkReach(ResourceField field)
     {
-        Vector3 center = field.Center;
+        return InNetworkReach(field.Center);
+    }
+
+    /// <summary>Whether a point lies where an online anchor or hub covers, or a hub could from an anchor with a free slot.</summary>
+    private bool InNetworkReach(Vector3 center)
+    {
         if (Sim.Buildings.Any(b => b.Online && b.Def.CoverageRadius > 0f && b.Position.DistanceTo(center) <= b.Def.CoverageRadius))
         {
             return true;

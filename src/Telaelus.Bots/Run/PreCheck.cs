@@ -7,13 +7,17 @@ using Telaelus.Sim;
 
 namespace Telaelus.Bots.Run;
 
-/// <summary>One raw resource in a pre-check: what the goal needs, what is in reach, and from how many fields.</summary>
-public sealed record PreCheckLine(string Resource, double Needed, double InReach, int Fields, double? Nearest)
+/// <summary>
+/// One raw resource in a pre-check: what the goal needs, what is in reach, and from how many fields;
+/// <see cref="Unlimited"/> when a deep level the goal reaches works it without end (a motherlode in
+/// reach, or the worked-out cells its fields leave).
+/// </summary>
+public sealed record PreCheckLine(string Resource, double Needed, double InReach, int Fields, double? Nearest, bool Unlimited = false)
 {
-    public bool Short => Needed > InReach + 1e-6;
+    public bool Short => !Unlimited && Needed > InReach + 1e-6;
 
-    /// <summary>In reach divided by needed (1 or more is enough).</summary>
-    public double Ratio => Needed <= 0 ? double.PositiveInfinity : InReach / Needed;
+    /// <summary>In reach divided by needed (1 or more is enough; the largest double when unlimited).</summary>
+    public double Ratio => Unlimited ? double.MaxValue : Needed <= 0 ? double.PositiveInfinity : InReach / Needed;
 }
 
 /// <summary>A pre-check's verdict: whether the goal can be met, the reason if not, the inputs it judged, and every needed resource.</summary>
@@ -27,8 +31,9 @@ public sealed record PreCheckResult(bool Winnable, string? Blocker, IReadOnlyLis
 /// Whether a goal can be met from the fields the bot could ever reach: for every raw resource the
 /// bill of materials needs, the fields within the explore radius (plus the sight margin) of the HQ
 /// must hold enough. A short resource the bot's fallback can switch away from is judged with the
-/// switch. Reads its own copy of the world, so the run it guards plays as if unchecked. See the
-/// Bots blueprint.
+/// switch. Once the goal reaches Tier 3 and a deep level's research can be paid from fields alone,
+/// what that deep level works without end counts as unlimited. Reads its own copy of the world, so
+/// the run it guards plays as if unchecked. See the Bots blueprint.
 /// </summary>
 public static class PreCheck
 {
@@ -69,13 +74,14 @@ public static class PreCheck
         }
 
         BillOfMaterials bom = BillOfMaterials.For(goal, preferences);
+        HashSet<ResourceType> unlimited = Unlimited(sim, bom, preferences, available, fields, hx, hz, reach);
         var order = bom.Raw.Select(r => r.Resource).ToList();
         Dictionary<ResourceType, double> need = Needs(bom);
         string? blocker = null;
         while (true)
         {
             ResourceType? shortOf = order.Cast<ResourceType?>()
-                .FirstOrDefault(r => need.GetValueOrDefault(r!.Value) > available.GetValueOrDefault(r.Value) + 1e-6);
+                .FirstOrDefault(r => !unlimited.Contains(r!.Value) && need.GetValueOrDefault(r.Value) > available.GetValueOrDefault(r.Value) + 1e-6);
             if (shortOf is not ResourceType blocked)
             {
                 break;
@@ -108,13 +114,13 @@ public static class PreCheck
             }
             order.AddRange(next.Raw.Select(r => r.Resource).Where(r => !order.Contains(r)));
 
-            bool CanSource(ResourceType type) => Sourceable(type, current, available);
+            bool CanSource(ResourceType type) => Sourceable(type, current, available, unlimited);
         }
 
         var lines = order
             .Where(r => need.GetValueOrDefault(r) > 1e-6)
             .Select(r => new PreCheckLine(Names.Of(r), Math.Ceiling(Math.Round(need[r], 3)), Math.Floor(available.GetValueOrDefault(r)),
-                fields.GetValueOrDefault(r), nearest.TryGetValue(r, out double d) ? Math.Round(d, 1) : null))
+                fields.GetValueOrDefault(r), nearest.TryGetValue(r, out double d) ? Math.Round(d, 1) : null, unlimited.Contains(r)))
             .ToList();
         return new PreCheckResult(blocker is null, blocker, preferences.Names().ToList(), reach, lines);
 
@@ -138,18 +144,52 @@ public static class PreCheck
         return bom.Raw.ToDictionary(r => r.Resource, r => r.Total);
     }
 
-    /// <summary>Whether an option can be sourced from what is in reach: a deposit with any, or a made item whose chosen raw inputs can.</summary>
-    private static bool Sourceable(ResourceType type, InputPreferences preferences, IReadOnlyDictionary<ResourceType, double> available)
+    /// <summary>
+    /// The deposits a deep level works without end, once the goal reaches its tier and its research
+    /// (with that tier) can be paid from what is in reach: each yield of a motherlode in reach, and
+    /// each deposit with a field in reach whose worked-out cells it works.
+    /// </summary>
+    private static HashSet<ResourceType> Unlimited(Simulation sim, BillOfMaterials bom, InputPreferences preferences,
+        IReadOnlyDictionary<ResourceType, double> available, IReadOnlyDictionary<ResourceType, int> fields, int hx, int hz, int reach)
+    {
+        var unlimited = new HashSet<ResourceType>();
+        foreach ((BuildingType type, int level) in BuildingDefs.AllLevels())
+        {
+            BuildingDef def = BuildingDefs.For(type, level);
+            if (!def.IsDeep || !bom.Buildings.Any(b => b.Tier >= def.Tier) && !bom.Projects.Any(p => p.Tier >= def.Tier))
+            {
+                continue;
+            }
+            BillOfMaterials reaching = BillOfMaterials.For(Goal.Parse($"building:{type}:{level}"), preferences);
+            if (reaching.Raw.Any(r => r.Total > available.GetValueOrDefault(r.Resource) + 1e-6))
+            {
+                continue;
+            }
+            foreach (ResourceField field in sim.Fields)
+            {
+                if (field.Motherlode is MotherlodeType kind && MotherlodeDefs.For(kind).WorkedBy == type && Distance(field, hx, hz) <= reach)
+                {
+                    unlimited.UnionWith(MotherlodeDefs.For(kind).Yields.Select(y => y.Type));
+                }
+            }
+            unlimited.UnionWith(def.DeepSites.Where(deposit => fields.GetValueOrDefault(deposit) > 0));
+        }
+        return unlimited;
+    }
+
+    /// <summary>Whether an option can be sourced from what is in reach: a deposit with any (or unlimited), or a made item whose chosen raw inputs can.</summary>
+    private static bool Sourceable(ResourceType type, InputPreferences preferences, IReadOnlyDictionary<ResourceType, double> available,
+        IReadOnlySet<ResourceType> unlimited)
     {
         if (preferences.Extracts(type))
         {
-            return available.GetValueOrDefault(type) > 0;
+            return unlimited.Contains(type) || available.GetValueOrDefault(type) > 0;
         }
         Maker maker = Makers.MakerOf(type);
         for (int i = 0; i < maker.Recipe.Inputs.Count; i++)
         {
             ResourceType input = preferences.Choose(maker.Recipe.OptionsFor(i));
-            if (input == type || !Sourceable(input, preferences, available))
+            if (input == type || !Sourceable(input, preferences, available, unlimited))
             {
                 return false;
             }
