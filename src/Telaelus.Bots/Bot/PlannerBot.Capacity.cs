@@ -27,7 +27,7 @@ public sealed partial class PlannerBot
             int off = _shed.Count(s => s.Type == type);
             if (off > 0)
             {
-                _context.Recorder.SwitchedOff(type, off * Settings.ThinkSeconds);
+                _context.Recorder.SwitchedOff(type, off * _context.Elapsed);
             }
             CapacityReading reading = Sim.Capacity(type);
             int t = (int)type;

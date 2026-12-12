@@ -388,6 +388,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612112239-stall-per-resource](completed/2612112239-stall-per-resource.md): a bot run is Stalled only when no wanted resource sets a new high of its own, so one input rising slowly is progress while Wood falls.
 - [2612112246-explorer-skips-lakes](completed/2612112246-explorer-skips-lakes.md): the explorer takes only frontier cells beside walkable explored ground, leaving fog seen across a lake; about an hour faster per run.
 - [2612112258-compare-paired](completed/2612112258-compare-paired.md): `compare` reports the paired change with its standard error, a table by world over bot seeds, and the runs whose outcome changed; bot changes are judged on 3 bot seeds per world.
+- [2612112318-think-when-idle](completed/2612112318-think-when-idle.md): the bot thinks every 5 s and as soon as the player's walk ends; plays as well as 1 s for 27% less think time. The chain of walk targets was not built.
 
 ## Adding a changeset
 

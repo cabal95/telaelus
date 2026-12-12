@@ -94,15 +94,20 @@ public static class BotRun
             double nextSnapshot = 0;
             var stall = new StallWatch(settings.StallMinutes * 60);
             int blockersProgress = -1;
+            double elapsed = settings.ThinkSeconds;
             while (true)
             {
                 context.Time = time;
+                context.Elapsed = elapsed;
                 recorder.Now = time;
-                context.ActionsLeft = settings.ActionsPerThink;
+                // Acting as often per game second however long the last interval ran.
+                context.ActionsLeft = elapsed == settings.ThinkSeconds
+                    ? settings.ActionsPerThink
+                    : Math.Max(1, (int)Math.Round(settings.ActionsPerThink * elapsed / settings.ThinkSeconds));
                 thinkWatch.Start();
                 bot.Think(context);
                 thinkWatch.Stop();
-                recorder.Sample(sim, settings.ThinkSeconds);
+                recorder.Sample(sim, elapsed);
                 snapshotWatch.Start();
                 LogTask(time);
                 if (time >= nextSnapshot)
@@ -118,15 +123,33 @@ public static class BotRun
                 }
                 if (bot.Blocker is string blocker)
                 {
-                    blockerSeconds[blocker] = blockerSeconds.GetValueOrDefault(blocker) + settings.ThinkSeconds;
+                    blockerSeconds[blocker] = blockerSeconds.GetValueOrDefault(blocker) + elapsed;
                 }
                 simWatch.Start();
+                bool walking = sim.Player.Walking;
+                elapsed = settings.ThinkSeconds;
                 for (int i = 0; i < stepsPerThink; i++)
                 {
                     sim.Step(StepSeconds);
+                    if (i + 1 < stepsPerThink && time + (i + 1) * StepSeconds >= nextSnapshot - StepSeconds / 2)
+                    {
+                        // A snapshot falls inside the interval: taken on its own mark, with no think.
+                        simWatch.Stop();
+                        snapshotWatch.Start();
+                        snapshots.Take(sim, bot, recorder, nextSnapshot);
+                        nextSnapshot += spec.SnapshotMinutes * 60;
+                        snapshotWatch.Stop();
+                        simWatch.Start();
+                    }
+                    if (settings.ThinkWhenIdle && walking && !sim.Player.Walking && i + 1 < stepsPerThink)
+                    {
+                        // The walk ended: think now rather than stand idle to the end of the interval.
+                        elapsed = (i + 1) * StepSeconds;
+                        break;
+                    }
                 }
                 simWatch.Stop();
-                time += settings.ThinkSeconds;
+                time += elapsed;
                 recorder.Now = time;
                 if (spec.Goal.IsMet(sim))
                 {

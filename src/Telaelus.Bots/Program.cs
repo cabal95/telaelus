@@ -31,7 +31,8 @@ public static class Program
         + "      [--snapshot-minutes <m>] [--think-seconds <s>] [--threads <n>] [--force] [--out <dir>]\n"
         + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
         + "      A world the pre-check finds unwinnable ends at once; --force plays it anyway.\n"
-        + "      --think-seconds sets how often the bot thinks (default 1); its actions per think scale with it.\n"
+        + "      --think-seconds sets how often the bot thinks (default 5), and sooner when the player's walk ends;\n"
+        + "      its actions per think scale with it.\n"
         + "      Writes runs/<world>-<bot>.json, .snapshots.jsonl (every --snapshot-minutes, default 5)\n"
         + "      and .tasks.jsonl, summary.json, and summary.md to --out\n"
         + "      (default test-output/bots/<timestamp>-<label>/).\n"
@@ -168,7 +169,7 @@ public static class Program
         string label = "run";
         double maxHours = 10;
         double snapshotMinutes = 5;
-        double thinkSeconds = 1;
+        double thinkSeconds = 5;
         int threads = Environment.ProcessorCount;
         bool force = false;
         string? outDir = null;

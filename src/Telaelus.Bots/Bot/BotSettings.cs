@@ -9,9 +9,19 @@ namespace Telaelus.Bots.Bot;
 /// </summary>
 public sealed record BotSettings
 {
-    public double ThinkSeconds { get; init; } = 1;
+    /// <summary>
+    /// Game seconds between thinks: 5, with <see cref="ThinkWhenIdle"/>, plays as well as thinking
+    /// every second (2612112318-think-when-idle) for about a quarter less think time.
+    /// </summary>
+    public double ThinkSeconds { get; init; } = 5;
 
-    public int ActionsPerThink { get; init; } = 1;
+    public int ActionsPerThink { get; init; } = 5;
+
+    /// <summary>
+    /// Whether the bot thinks as soon as the player's walk ends, instead of standing idle to the end
+    /// of the interval; such a think acts in proportion to the time it ran (at least once).
+    /// </summary>
+    public bool ThinkWhenIdle { get; init; } = true;
 
     public double StallMinutes { get; init; } = 60;
 

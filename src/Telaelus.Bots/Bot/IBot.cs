@@ -49,6 +49,12 @@ public sealed class BotContext
     /// <summary>Game seconds since the run began.</summary>
     public double Time { get; set; }
 
+    /// <summary>
+    /// Game seconds since the previous think (one full think interval before the first): what a
+    /// think charges to time-weighted counts, such as seconds waited or exploring.
+    /// </summary>
+    public double Elapsed { get; set; }
+
     public int ActionsLeft { get; set; }
 
     public bool CanAct => ActionsLeft > 0;

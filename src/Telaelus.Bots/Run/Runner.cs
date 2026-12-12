@@ -24,7 +24,7 @@ public sealed record RunnerOptions(
     string OutDir,
     bool Force = false,
     double SnapshotMinutes = 5,
-    double ThinkSeconds = 1);
+    double ThinkSeconds = 5);
 
 /// <summary>
 /// Runs every (world seed, bot seed) pair in parallel, each its own <see cref="BotRun"/>, writes

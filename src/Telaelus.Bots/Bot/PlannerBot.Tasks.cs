@@ -367,7 +367,7 @@ public sealed partial class PlannerBot
         }
         if (Sim.Player.Walking)
         {
-            _context.Recorder.Exploring(Settings.ThinkSeconds);
+            _context.Recorder.Exploring(_context.Elapsed);
         }
     }
 }

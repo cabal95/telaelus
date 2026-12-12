@@ -19,6 +19,7 @@ public sealed partial class PlannerBot : IBot
 {
     private const float FuelBatch = 5f;
     private const int MaxBatchCycles = 10;
+    /// <summary>How much of the time waited on a resource is kept per game second.</summary>
     private const double WaitDecay = 0.999;
 
     private readonly Goal _goal;
@@ -532,13 +533,13 @@ public sealed partial class PlannerBot : IBot
     {
         foreach (ResourceType type in _waited.Keys.ToList())
         {
-            _waited[type] *= WaitDecay;
+            _waited[type] *= Math.Pow(WaitDecay, _context.Elapsed);
         }
         foreach ((ResourceType type, (float amount, int _)) in _wants)
         {
             if (Stock(type) < amount - 0.01f)
             {
-                _waited[type] = _waited.GetValueOrDefault(type) + Settings.ThinkSeconds;
+                _waited[type] = _waited.GetValueOrDefault(type) + _context.Elapsed;
             }
         }
     }
@@ -551,7 +552,7 @@ public sealed partial class PlannerBot : IBot
             {
                 if (!StorageManager.Fits(Sim, amount))
                 {
-                    _context.Recorder.Blocked(amount.Type, Settings.ThinkSeconds);
+                    _context.Recorder.Blocked(amount.Type, _context.Elapsed);
                 }
             }
         }
@@ -559,7 +560,7 @@ public sealed partial class PlannerBot : IBot
         {
             if (amount > 0f && ResourceDefs.For(type).Storage.IsPerType && IsPlenty(type))
             {
-                _context.Recorder.Plenty(type, Settings.ThinkSeconds);
+                _context.Recorder.Plenty(type, _context.Elapsed);
             }
         }
     }

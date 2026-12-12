@@ -220,14 +220,22 @@ need in reach).
 **The run loop** (`Run/BotRun.cs`). A run first runs the pre-check; unless `RunSpec.Force` is set,
 an unwinnable goal ends it at once as **Unwinnable**, at game time 0 with the pre-check's blocker.
 Otherwise it makes the world, then steps it at 1/30 s, calling the
-bot every `ThinkSeconds` (1 game second) with a budget of `ActionsPerThink` (1) world-changing
+bot every `ThinkSeconds` (5 game seconds) with a budget of `ActionsPerThink` (5) world-changing
 commands (placing, upgrading, demolishing, research, holds and queues, trucks, switching a
-building on or off). Walking and the harvest intent are free. `run --think-seconds <s>` sets
-another cadence for experiments, with `ActionsPerThink` scaled to `max(1, round(s))`
-(`BotSettings.AtCadence`) so the bot acts as often per game hour. Slower cadences were measured
-and lost: on seeds 1, 2, 6, and 24, 5 s turned seed 2 into a Timeout and made seed 24 3.6 h
-slower, and 15 s timed out three of the four, while saving only 14% and 30% of the batch's wall
-time over 1 s. A run ends **Reached** when the goal
+building on or off), and sooner when the player's walk ends (`ThinkWhenIdle`): the interval stops
+at the step the walk ends on, so the player never stands idle waiting for the next think. A think
+that comes early acts in proportion to the time since the last (`max(1, round(ActionsPerThink ×
+elapsed / ThinkSeconds))`), so the bot acts no more often per game hour than at 1 s. Each think
+charges the game seconds since the previous one (`BotContext.Elapsed`, a full interval before the
+first) to its time-weighted counts: seconds waited on a resource (kept at 0.999 per second),
+exploring, blocked storage, Plenty, switched-off load, building idle reasons, and the blocker's
+seconds. A snapshot that falls inside an interval is taken on its own mark, with no think. Walking
+and the harvest intent are free. `run --think-seconds <s>` sets another cadence for experiments,
+with `ActionsPerThink` scaled to `max(1, round(s))` (`BotSettings.AtCadence`). Measured on 24 worlds
+with 3 bot seeds each (2612112318-think-when-idle): 5 s with the early think played as well as
+1 s (game time -0.16 h ± 0.20 per run, all 72 reaching launch) for 27% less think time; 5 s
+without it was 0.39 h ± 0.14 per run slower, and 10 s with it saved no more think time and
+blacked out 0.27 h more per run. A run ends **Reached** when the goal
 is met, **Stalled** when neither the plan's progress, any milestone, the explored map cell
 count, nor the running research's progress moves, no building is placed or upgraded, and no
 wanted resource in storage (each counted up to its amount, `IBot.Gathered`) sets a new high of

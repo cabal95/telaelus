@@ -62,7 +62,8 @@ public class BotRunTests
         Assert.Equal(played!.Buildings.Count, loaded.Buildings.Count);
         Assert.Equal(played.ExploredCount, loaded.ExploredCount);
         Assert.Equal(played.Player.Position, loaded.Player.Position);
-        Assert.Equal(report.GameSeconds, read.Header.PlayTimeSeconds);
+        // The save's play time sums the sim's steps of 1/30 s, so it matches to rounding.
+        Assert.Equal(report.GameSeconds, read.Header.PlayTimeSeconds, 6);
         Assert.Equal(World, read.Header.Seed);
         Assert.Equal(played.Buildings.Count, read.Header.Buildings);
         Assert.Equal("abc1234", read.Header.GameVersion);
