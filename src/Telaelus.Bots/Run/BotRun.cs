@@ -35,9 +35,6 @@ public static class BotRun
 {
     public const double StepSeconds = 1.0 / 30.0;
 
-    /// <summary>How much more of what is wanted must be gathered than ever before to count as progress.</summary>
-    private const float GatheredStep = 1f;
-
     /// <summary>The sim as a save, its header filled as the game fills it, with the run's commit for the game version and no presentation part.</summary>
     public static SaveFile SaveOf(Simulation sim, RunSpec spec, double gameSeconds)
     {
@@ -95,12 +92,7 @@ public static class BotRun
             double limit = spec.MaxHours * 3600;
             double time = 0;
             double nextSnapshot = 0;
-            int lastProgress = -1;
-            int lastExplored = -1;
-            float lastResearch = -1f;
-            float mostGathered = 0f;
-            int lastBuilds = 0;
-            double progressAt = 0;
+            var stall = new StallWatch(settings.StallMinutes * 60);
             int blockersProgress = -1;
             while (true)
             {
@@ -141,30 +133,9 @@ public static class BotRun
                     recorder.Milestone("Goal met", spec.Goal.ToString());
                     return Finish(RunOutcome.Reached, null);
                 }
-                // Exploring new ground, running research, placing a building, and gathering more of
-                // what is wanted than ever since the last step or building count as progress: a
-                // search for a far deposit, a long research on one lab, or a slow hand-harvested
-                // chain is not a stall.
                 float research = sim.ActiveResearch is ResearchProject project ? sim.ResearchProgress(project) : 0f;
-                bool built = recorder.Builds != lastBuilds;
-                lastBuilds = recorder.Builds;
-                if (bot.Progress != lastProgress || built)
-                {
-                    mostGathered = 0f;
-                }
-                bool gathered = bot.Gathered > mostGathered + GatheredStep;
-                if (gathered)
-                {
-                    mostGathered = bot.Gathered;
-                }
-                if (bot.Progress != lastProgress || sim.ExploredCount != lastExplored || research != lastResearch || gathered || built)
-                {
-                    lastProgress = bot.Progress;
-                    lastExplored = sim.ExploredCount;
-                    lastResearch = research;
-                    progressAt = time;
-                }
-                if (time - Math.Max(progressAt, recorder.LastMilestone) >= settings.StallMinutes * 60)
+                var signals = new RunSignals(bot.Progress, sim.ExploredCount, research, recorder.Builds, bot.Gathered, recorder.LastMilestone);
+                if (stall.Stalled(time, signals))
                 {
                     return Finish(RunOutcome.Stalled, null);
                 }

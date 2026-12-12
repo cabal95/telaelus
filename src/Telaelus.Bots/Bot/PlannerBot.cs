@@ -63,7 +63,7 @@ public sealed partial class PlannerBot : IBot
 
     public int Progress { get; private set; }
 
-    public float Gathered => _lastWants.Sum(want => Math.Min(Stock(want.Key), want.Value.Amount));
+    public IEnumerable<(ResourceType Type, float Amount)> Gathered => _lastWants.Select(want => (want.Key, Math.Min(Stock(want.Key), want.Value.Amount)));
 
     public int PlanSteps => _plan.Steps.Count;
 

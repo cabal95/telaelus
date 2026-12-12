@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Telaelus.Bots.Run;
 using Telaelus.Sim;
 
@@ -16,10 +17,11 @@ public interface IBot
     int Progress { get; }
 
     /// <summary>
-    /// How much of what the bot wants is in storage (each want counted up to its amount). A new
-    /// high counts as progress too: a slow hand-harvested chain is not a stall.
+    /// How much of each resource the bot wants is in storage, counted up to the amount wanted. A
+    /// new high of any one counts as progress too: a slow hand-harvested chain is not a stall, even
+    /// while another want (Wood burned as it comes in) falls from its own high.
     /// </summary>
-    float Gathered { get; }
+    IEnumerable<(ResourceType Type, float Amount)> Gathered { get; }
 }
 
 /// <summary>

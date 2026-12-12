@@ -229,10 +229,12 @@ and lost: on seeds 1, 2, 6, and 24, 5 s turned seed 2 into a Timeout and made se
 slower, and 15 s timed out three of the four, while saving only 14% and 30% of the batch's wall
 time over 1 s. A run ends **Reached** when the goal
 is met, **Stalled** when neither the plan's progress, any milestone, the explored map cell
-count, nor the running research's progress moves, no building is placed or upgraded, and what is
-wanted in storage (each want counted up to its amount, `IBot.Gathered`) sets no new high since
-the last step or building, for `StallMinutes` (60; a long search for a far deposit, a long
-research on one lab, or a slow hand-harvested chain is not a stall), **Timeout** at `--max-hours`, or **Crashed** on an exception (with the stack trace); one
+count, nor the running research's progress moves, no building is placed or upgraded, and no
+wanted resource in storage (each counted up to its amount, `IBot.Gathered`) sets a new high of
+its own since the last step or building (one input rising slowly is progress while Wood burned as
+it comes in falls), for `StallMinutes` (60; a long search for a far deposit, a long
+research on one lab, or a slow hand-harvested chain is not a stall; `Run/StallWatch.cs` decides
+this from each think's `RunSignals`), **Timeout** at `--max-hours`, or **Crashed** on an exception (with the stack trace); one
 run's crash never stops the others. `BotRun.Play` also takes a world factory, so tests hand it a
 world prepared with the debug tools.
 
