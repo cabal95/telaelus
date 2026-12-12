@@ -71,7 +71,7 @@ def build():
         ("Glassworks", "glassworks", 34, 10, 180),
         ("BurnerGenerator", "burner_generator", 32, 26, 180),
         ("Depot", "depot", 22, 27, 180),
-        ("WaterWheel", "water_wheel", 46, 18, 0),
+        ("WaterWheel", "water_wheel", 50, 18, 90),
         ("LumberCamp", "lumber_camp_1", 57, 27, 180),
         ("Silo", "silo", 66, 27, 180),
         ("ResearchLab", "research_lab", 57, 45, 0),

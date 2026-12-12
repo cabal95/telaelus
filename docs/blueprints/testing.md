@@ -130,7 +130,9 @@ pausing it and stepping frame by frame.
   on, Best fuel first, stopping when switched off, its burning unit not refunded; a fuel choice
   burning only that fuel; the Smelter's cycle advancing only while fuel burns, and finishing in
   16 s on Wood, 13.9 s on Charcoal, 12.3 s on Coal; a Burner Generator supplying no more on Coal; a Drill Rig's speed
-  2; the Water Wheel only across a Straight river cell, supplying 5 online.
+  2; the Water Wheel only on a bank facing river channel (not still water, not across the river),
+  supplying 5 online; a wheel across the river in an older save removed on load with its whole
+  cost back and one `BuildingsRemoved` event.
 - `NetworkTests`: a hub linking to an anchor within its reach and never to another hub; hub slots
   filling in placing order, a freed slot going to the next; a hub under construction holding its
   slot; placing a hub with no free slot refused; Network Expansion adding two slots at every
@@ -780,7 +782,8 @@ pausing it and stepping frame by frame.
   `build-rotate` (R rotates the Refinery ghost 2 x 3 to 3 x 2 and back), `pump-facing` (a Water Pump's ghost
   turns to face the water at a spot, R steps only among the facings that face water there and
   leaves a single one alone, away from water R turns as usual, and a click places it facing
-  the water), `place-at-mouse` (aim and
+  the water; a Water Wheel's ghost cannot be placed beside the pond, turns East on a river's west
+  bank, and a click places it facing East), `place-at-mouse` (aim and
   click places a Mine at the expected anchor; the ghost counts an Iron Ore field in range),
   `walk` (a right click walks there with the destination ring, and Ctrl + left the same; a left
   click on ground does not walk; a right click with a building's panel open walks and keeps it

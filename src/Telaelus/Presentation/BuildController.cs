@@ -889,7 +889,7 @@ public partial class BuildController : Node3D
         {
             return false;
         }
-        if (BuildingDefs.For(type).Placement == Telaelus.Sim.Placement.FacingWater && WaterFacings(type).Take(1).ToList() is [Facing water])
+        if (MustFaceWater(type) && WaterFacings(type).Take(1).ToList() is [Facing water])
         {
             facing = water;
             TryGetMouseAnchor(type, water, out anchorX, out anchorZ);
@@ -897,13 +897,22 @@ public partial class BuildController : Node3D
         return true;
     }
 
-    /// <summary>The facings, clockwise from the player's, in which a FacingWater ghost at the pointer faces water.</summary>
+    private static bool MustFaceWater(BuildingType type)
+    {
+        return BuildingDefs.For(type).Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver;
+    }
+
+    /// <summary>
+    /// The facings, clockwise from the player's, in which a ghost that must face water faces its
+    /// water (only river channel for a FacingRiver building) at the pointer.
+    /// </summary>
     private IEnumerable<Facing> WaterFacings(BuildingType type)
     {
+        bool riverOnly = BuildingDefs.For(type).Placement == Telaelus.Sim.Placement.FacingRiver;
         for (int step = 0; step < 4; step++)
         {
             Facing candidate = Facings[((int)Facing + step) % 4];
-            if (TryGetMouseAnchor(type, candidate, out int x, out int z) && _sim.FacesWater(type, x, z, candidate))
+            if (TryGetMouseAnchor(type, candidate, out int x, out int z) && _sim.FacesWater(type, x, z, candidate, riverOnly))
             {
                 yield return candidate;
             }
@@ -917,7 +926,7 @@ public partial class BuildController : Node3D
     private Facing NextFacing()
     {
         Facing next = Facings[((int)Facing + 1) % 4];
-        if (Selected is not BuildingType type || BuildingDefs.For(type).Placement != Telaelus.Sim.Placement.FacingWater)
+        if (Selected is not BuildingType type || !MustFaceWater(type))
         {
             return next;
         }

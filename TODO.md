@@ -26,13 +26,11 @@
 * Not sure I love the smelter building tiers instead of being distinct buildings.
 * Wondering if we should have a dedicated building to set "hold" levels across all buildings including order. Having this building on network would unlock the Hold feature in all buildings. Individual buildings would just have a Hold mode that runs off of the central hold list. A building (smelter) that can build multiple items crafts the highest priority item on the hold list that is craftable and below threshold. The current method of crafting requires spending all your time trying to figure out what buildings need to be managed, what buildings are crafting what, etc.
 * Life Support Unit has a recipe (Assembly Plant) but nothing uses it yet. (Heat Shield and Sensor Array go into the Fission Reactor.)
-* Water Wheel should probably be a side wheel style at 6x6, which makes placement follow the same rules as water pump.
 
 # Bots
 
 * Bot think time, after the spot search changes (2612112129-spot-search-cost). Check the `Think by pass` and `Costliest searches` lines in the next batch's `summary.md` before picking one of these:
   * Memo the explorer's path search (`ApplyTask`, through `Explorer.Next` and `Simulation.FindPath`): keep a frontier path until the player strays from it. Seed 2's profile had it at 18%, and `Crossing.Find` at 9%.
-  * The Water Wheel's river check is the costliest search left. It goes away if the Water Wheel becomes a side wheel that faces water (see Ponderings).
 * Burner Generators run out of fuel and power goes to blackout for hours; that, not placement, is what moves game time between runs of the same world (worlds 2, 13, 18, 19). Seed 13 also switches buildings off and on about 1,100 times each in 9.6 h.
 * The explorer can get stuck behind a ring of Mud and water (seed 11, bot seed 1, stalled at 4.9 h in one build of 2612112129-spot-search-cost).
 * Judge a bot change on several bot seeds per world (`--bot-seeds 1-3`): one bot seed per world swings by hours on unchanged code.

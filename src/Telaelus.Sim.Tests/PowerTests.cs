@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Telaelus.Sim.Tests;
 
 public class PowerTests
@@ -201,31 +204,80 @@ public class PowerTests
         Assert.Equal(3f, rig.Output[ResourceType.IronOre]);
     }
 
-    [Fact]
-    public void AWaterWheel_GoesOnlyAcrossAStraightRiverCell()
+    /// <summary>
+    /// A river flowing South through map cells (4, 4) to (4, 6): fine cells x 16..19, z 16..27,
+    /// its channel the middle two (x 17..18) and a bank cell either side.
+    /// </summary>
+    private static Simulation RiverMap()
     {
         Simulation sim = EmptyMap();
-        // A river flowing South through map cells (4, 4) to (4, 6): (4, 5) is Straight North-South.
         for (int z = 4; z <= 6; z++)
         {
             sim.Debug.SetFeature(4, z, MapFeature.River, Facing.South);
         }
-        Assert.Equal(RiverShape.Straight, sim.RiverShapeAt(4, 5));
+        return sim;
+    }
 
-        // Map cell (4, 5) is fine cells x 16..19, z 20..23. Anchored at (15, 19) the wheel wraps it
-        // with a one-cell ring, its center strip (x 17..18) on the channel, facing across the flow.
-        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.North));
-        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.South));
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.East));
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 16, 19, Facing.North));
-        // Map cell (4, 6), where the river ends, is not Straight; nor is dry land.
-        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 15, 23, Facing.North));
+    [Fact]
+    public void AWaterWheel_StandsOnTheBank_FacingTheRiver()
+    {
+        Simulation sim = RiverMap();
+
+        // East bank, front edge at x 19 facing West onto the channel at x 18; west bank facing East.
+        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 19, 18, Facing.West));
+        Assert.True(sim.CanPlace(BuildingType.WaterWheel, 11, 18, Facing.East));
+        // Facing away from the river, along it, or across it as the old wheel stood.
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 19, 18, Facing.East));
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 19, 18, Facing.North));
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 15, 19, Facing.North));
         Assert.False(sim.CanPlace(BuildingType.WaterWheel, 39, 39, Facing.North));
 
-        Building wheel = sim.Debug.PlaceBuilding(BuildingType.WaterWheel, 15, 19, Facing.North);
-        SimTestHelpers.Connect(sim, 18f, 21f);
+        Building wheel = sim.Debug.PlaceBuilding(BuildingType.WaterWheel, 19, 18, Facing.West);
+        SimTestHelpers.Connect(sim, 22f, 21f);
         SimTestHelpers.Ticks(sim, 1);
         Assert.True(wheel.Online);
         Assert.Equal(5f, sim.Capacity(CapacityType.Power).Supply);
+    }
+
+    [Fact]
+    public void AWaterWheel_DoesNotFaceStillWater_AsAPumpDoes()
+    {
+        Simulation sim = EmptyMap();
+        sim.Debug.SetTerrain(5, 5, TerrainType.ShallowWater);
+
+        // Map cell (5, 5) is fine cells 20..23; a footprint at x 24..29 faces it West.
+        Assert.True(sim.CanPlace(BuildingType.WaterPump, 24, 20, Facing.West));
+        Assert.False(sim.CanPlace(BuildingType.WaterWheel, 24, 20, Facing.West));
+    }
+
+    [Fact]
+    public void AWheelAcrossTheRiver_InAnOlderSave_IsRemovedOnLoad_WithItsCostBack()
+    {
+        Simulation sim = RiverMap();
+        Building kept = sim.Debug.PlaceBuilding(BuildingType.WaterWheel, 19, 18, Facing.West);
+        Building stranded = sim.Debug.PlaceBuilding(BuildingType.WaterWheel, 11, 18, Facing.East);
+        SaveData save = sim.Save();
+        // Where the old wheel stood: across map cell (4, 5), its middle strip on the channel.
+        BuildingData old = save.Buildings.Single(b => b.Id == stranded.Id);
+        old.AnchorX = 15;
+        old.AnchorZ = 19;
+        old.Facing = Facing.North;
+        float wood = sim.Stockpile.GetValueOrDefault(ResourceType.Wood);
+        float stone = sim.Stockpile.GetValueOrDefault(ResourceType.Stone);
+
+        Simulation loaded = Simulation.FromSave(save);
+        var heard = new List<SimEvent>();
+        loaded.Happened += heard.Add;
+        SimTestHelpers.Ticks(loaded, 1);
+
+        Assert.NotNull(loaded.BuildingById(kept.Id));
+        Assert.Null(loaded.BuildingById(stranded.Id));
+        Assert.Equal(wood + 40f, loaded.Stockpile.GetValueOrDefault(ResourceType.Wood));
+        Assert.Equal(stone + 20f, loaded.Stockpile.GetValueOrDefault(ResourceType.Stone));
+        SimEvent removed = Assert.Single(heard, e => e.Kind == SimEventKind.BuildingsRemoved);
+        Assert.Equal(BuildingType.WaterWheel, removed.Building);
+        Assert.Equal(1, removed.Count);
+        // The cells it stood on are free again.
+        Assert.True(loaded.CanPlace(BuildingType.WaterWheel, 11, 18, Facing.East));
     }
 }

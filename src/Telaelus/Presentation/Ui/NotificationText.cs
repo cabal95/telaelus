@@ -9,8 +9,8 @@ namespace Telaelus.Presentation.Ui;
 public sealed record Toastable(ToastStyle Style, Texture2D? Icon, string Title, string? Detail);
 
 /// <summary>
-/// Turns one frame's sim events into toasts. Discoveries merge into one toast; research, blackouts, and launches get
-/// one each, in order, and a project that unlocks a tier adds "Tier 2 buildings and research are now available" after
+/// Turns one frame's sim events into toasts. Discoveries merge into one toast; research, blackouts, launches, and
+/// buildings a load removed get one each, in order, and a project that unlocks a tier adds "Tier 2 buildings and research are now available" after
 /// its own.
 /// </summary>
 public static class NotificationText
@@ -43,6 +43,11 @@ public static class NotificationText
                     CapacityReading reading = sim.Capacity(e.Capacity);
                     toasts.Add(new Toastable(ToastStyle.Lasting, CapacityIcon(e.Capacity, icons), "Blackout: " + e.Capacity,
                         $"Demand {Mathf.CeilToInt(reading.Demand)} over supply {Mathf.FloorToInt(reading.Supply)}"));
+                    break;
+                case SimEventKind.BuildingsRemoved:
+                    string name = BuildingDefs.For(e.Building).Name;
+                    toasts.Add(new Toastable(ToastStyle.Lasting, pictures.Color(e.Building), $"{name}s removed: {e.Count}",
+                        "They now stand beside a river, facing it. Their cost was refunded."));
                     break;
                 case SimEventKind.ShipLaunched:
                     toasts.Add(new Toastable(ToastStyle.Lasting, pictures.Color(BuildingType.Shipyard), "Ship launched",

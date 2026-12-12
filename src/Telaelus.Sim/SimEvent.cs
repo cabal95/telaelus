@@ -13,7 +13,13 @@ public enum SimEventKind
     Blackout,
 
     /// <summary>A ship launched.</summary>
-    ShipLaunched
+    ShipLaunched,
+
+    /// <summary>
+    /// A load removed buildings of a type that no longer fit their placement rule, refunding them
+    /// in full (Water Wheels from before they faced rivers); <see cref="SimEvent.Count"/> says how many.
+    /// </summary>
+    BuildingsRemoved
 }
 
 /// <summary>
@@ -26,4 +32,5 @@ public sealed record SimEvent(SimEventKind Kind)
     public ResourceType Resource { get; init; }
     public ResearchProject Project { get; init; }
     public CapacityType Capacity { get; init; }
+    public int Count { get; init; }
 }

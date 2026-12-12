@@ -706,22 +706,27 @@ public sealed partial class PlannerBot
             SetBlocker($"no spot for {key.Name} ({why})");
             return null;
         }
-        // An earlier think found only this offline spot beside the field and the network is reaching
-        // out to it: while the network stands as it did, a search would find the same, so step on.
-        if (request?.Field is ResourceField reaching && _reachOuts.TryGetValue((key, reaching.Id), out ReachOut remembered))
+        // An earlier think found only this offline spot (beside the field, or for a search with none)
+        // and the network is reaching out to it: while the network stands as it did, a search would
+        // find the same, so step on.
+        int? reachFor = request is null ? -1 : request.Field?.Id;
+        if (reachFor is int reaching && _reachOuts.TryGetValue((key, reaching), out ReachOut remembered))
         {
             Spot spot = remembered.Spot;
             if (remembered.Network == _network && _context.Time < remembered.At + ReachOutRetrySeconds
                 && Sim.CanPlace(key.Type, spot.X, spot.Z, spot.Facing))
             {
                 _reachingOut = true;
-                _searchedThisThink[(key, reaching.Id)] = true;
+                if (request?.Field is not null)
+                {
+                    _searchedThisThink[(key, reaching)] = true;
+                }
                 if (ExtendNetwork(key.Def.Center(spot.X, spot.Z, spot.Facing), Footprint(key.Def, spot)))
                 {
                     return null;
                 }
             }
-            _reachOuts.Remove((key, reaching.Id));
+            _reachOuts.Remove((key, reaching));
         }
         SpotSearches++;
         List<PlaceRequest> searches = request is not null
@@ -732,7 +737,7 @@ public sealed partial class PlannerBot
             : SearchesFor(key).ToList();
         // Beside water, an online spot by any of the cells comes before reaching out to the nearest,
         // as the circles around the HQ find an online spot anywhere in them first.
-        bool onlineFirst = key.Def.Placement == Telaelus.Sim.Placement.FacingWater && searches.Count > 1
+        bool onlineFirst = key.Def.Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver && searches.Count > 1
             && searches.All(search => search.BesideCell is not null);
         if (onlineFirst)
         {
@@ -780,9 +785,9 @@ public sealed partial class PlannerBot
         }
         if (offline is Spot target && ExtendNetwork(key.Def.Center(target.X, target.Z, target.Facing), Footprint(key.Def, target)))
         {
-            if (request?.Field is ResourceField reachedFor)
+            if (reachFor is int reachedFor)
             {
-                _reachOuts[(key, reachedFor.Id)] = new ReachOut(target, _network, _context.Time);
+                _reachOuts[(key, reachedFor)] = new ReachOut(target, _network, _context.Time);
             }
             return null;
         }
@@ -811,8 +816,8 @@ public sealed partial class PlannerBot
     private readonly Dictionary<(BuildingKey Key, int Field), bool> _searchedThisThink = new();
 
     /// <summary>
-    /// The offline spot an extractor search beside a field found while the network reached out to
-    /// it, kept across thinks while the network stands as it did then (at most
+    /// The offline spot a search found while the network reached out to it, by building and field
+    /// (-1 for a search with no field, such as a Water Wheel's beside a river), kept across thinks while the network stands as it did then (at most
     /// <see cref="ReachOutRetrySeconds"/>): reaching out often waits on a hub's cost or a research
     /// project, and searching again every think found the same spot.
     /// </summary>
@@ -942,10 +947,31 @@ public sealed partial class PlannerBot
                 return BesideSearches(water);
             }
         }
+        if (key.Def.Placement == Telaelus.Sim.Placement.FacingRiver)
+        {
+            return RiverSearches();
+        }
         bool special = key.Def.Placement != Telaelus.Sim.Placement.Standard;
         IEnumerable<float> radii = special ? SpecialRadii : GeneralRadii;
         Func<Spot, Vector3, bool>? accept = AcceptFor(key);
         return radii.Select(radius => new PlaceRequest(home, radius, accept));
+    }
+
+    /// <summary>
+    /// Where a Water Wheel may go: beside the river cells the player has seen within
+    /// <see cref="RiverSearchRadius"/> of the HQ (none when none are known), or the circle of that
+    /// radius in a world without fog.
+    /// </summary>
+    private IEnumerable<PlaceRequest> RiverSearches()
+    {
+        if (!Sim.World.Fog)
+        {
+            return new[]
+            {
+                new PlaceRequest(Hq.Position, RiverSearchRadius)
+            };
+        }
+        return BesideSearches(Known.Rivers.TakeWhile(cell => cell.Distance <= RiverSearchRadius).ToList());
     }
 
     /// <summary>
@@ -986,7 +1012,7 @@ public sealed partial class PlannerBot
     }
 
     /// <summary>
-    /// A building on Sand, or facing water, looks beside the Sand or water the player has seen,
+    /// A building on Sand, or facing water or a river, looks beside the Sand, water, or river the player has seen,
     /// nearest the HQ first: small searches around up to <see cref="BesideSearchCount"/> of those
     /// map cells at least 3 map cells apart.
     /// </summary>

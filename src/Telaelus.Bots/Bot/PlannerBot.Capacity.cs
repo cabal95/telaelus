@@ -246,14 +246,14 @@ public sealed partial class PlannerBot
     private double _riverCheckedAt = double.NegativeInfinity;
     private bool _riverSpot;
 
-    /// <summary>Whether an explored spot across a straight river would take a Water Wheel, checked at most once a minute.</summary>
+    /// <summary>Whether an explored river bank near the HQ would take a Water Wheel, checked at most once a minute.</summary>
     private bool RiverSpotKnown()
     {
         if (_context.Time - _riverCheckedAt >= RiverCheckSeconds)
         {
             _riverCheckedAt = _context.Time;
-            _riverSpot = Placement.Find(Sim, _context.Random, BuildingType.WaterWheel, Hq.Position, RiverSearchRadius, requireOnline: false,
-                log: Searches, purpose: "river check") is not null;
+            _riverSpot = RiverSearches().Any(search => Placement.Find(Sim, _context.Random, BuildingType.WaterWheel, search.Center,
+                search.Radius, requireOnline: false, search.Accept, log: Searches, purpose: "river check") is not null);
         }
         return _riverSpot;
     }

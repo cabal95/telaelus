@@ -34,7 +34,7 @@ ship from a Shipyard, which closes the on-planet loop.
   has a `Tier` (1 to 4, see Tiers below), the capacity it `Draws` and `Supplies`
   (maps from `CapacityType` to amount; `Draw(type)` and `Supply(type)` read 0 for a type not
   listed, and `IsProvider` when it supplies any), `BurnsFuel` (it burns fuel from storage), and
-  its `Placement` rule (Standard, AcrossStraightRiver, FacingWater, OnSand,
+  its `Placement` rule (Standard, FacingWater, FacingRiver, OnSand,
   OnSaltFlat, or the renewables' two).
 
   | Type        | Footprint | Cost                       | Works                             | Work radius |
@@ -180,11 +180,12 @@ Recipes marked "(capacity only)" use only the Water they draw.
   channel, so a pump's intake (modeled off its front) reaches the water, and a pump in a lake's
   inside corner may face either water side; OnSand adds that every footprint cell is Sand terrain;
   OnSaltFlat (the Brine Well's) adds that every cell is SaltFlat terrain (terrain.md); and
-  AcrossStraightRiver is the Water Wheel's own rule (Capacity, below). The renewables add three
+  FacingRiver (the Water Wheel's) is FacingWater with only river channel counting, so its wheel
+  turns in flowing water: lakes and other still water do not. The renewables add three
   (Renewables, below): BesideMountain (the standard rule, with a cell edge-adjacent to a mountain)
   and OpenGrassCell (the 6 x 6 footprint wraps one map cell with a one-cell ring: the map cell is
-  all Grass and the ring is buildable ground). The Forester and the Water Wheel are **wrapped**:
-  their anchor sits one cell before a map cell's corner on both axes (`WrappedCell`), and
+  all Grass and the ring is buildable ground). The Forester is **wrapped**:
+  its anchor sits one cell before a map cell's corner on both axes (`WrappedCell`), and
   `SnapAnchor` gives the ghost that anchor for the map cell under the pointer. The deep levels place by the standard rule
   and work what is beside them (Levels, above).
 - An extractor may be placed with no matching field in its work area; it idles until one is in
@@ -381,7 +382,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
 | Provider | Footprint | Cost | Supplies | Draws | Placement |
 |---|---|---|---|---|---|
-| Water Wheel | 6 x 6 | 40 Wood, 20 Stone | 5 Power |  | Across a Straight river map cell (below); runs whenever it stands |
+| Water Wheel | 6 x 6 | 40 Wood, 20 Stone | 5 Power |  | On the bank facing a river (below); runs whenever it stands |
 | Burner Generator | 6 x 6 | 60 Stone, 40 Iron | 35 Power |  | Standard; burns fuel whenever switched on |
 | Water Pump (level 1) | 6 x 6 | 20 Wood, 10 Stone | 4 Water |  | FacingWater |
 | Pumping Station (level 2) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 10 Water | 5 Power | FacingWater |
@@ -403,13 +404,12 @@ Recipes marked "(capacity only)" use only the Water they draw.
   Sand") without it. Its Glass goes to the Cargo pool. It queues (its fuel and the Cargo pool are
   worth guarding).
 
-- **The Water Wheel's placement** (`CanPlaceAcrossRiver`): its 6 x 6 footprint is wrapped (Placement,
-  above) around one map cell whose river is Straight, facing along the flow (North or South on a
-  North-South river, East or West on an East-West one). The river's 2-cell channel runs through
-  the footprint's center strip along the flow (the third and fourth cells across), and those
-  cells must be river channel; the map cells up and downstream carry the river too, so the
-  strip's end rows are channel. The two cells on each side of the strip are buildable bank. Every
-  cell is also explored, free, and not the player's.
+- **The Water Wheel's placement** (FacingRiver, Placement above): it stands on the bank by the
+  standard rule, in any facing, with river channel just past its front edge, where its side wheel
+  turns. Lakes, ShallowWater, and DeepWater do not count. A Water Wheel from an older save that
+  stood across a river (the earlier rule) is removed when the save loads, and its whole cost
+  (`Paid`, not the half a destroy returns) goes to the stockpile; the load then tells the player
+  once (`SimEventKind.BuildingsRemoved`, with the count; presentation.md).
 
 ### Trucks
 
@@ -822,7 +822,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Small Hub | Extends the HQ's or an Outpost's network to buildings nearby. |
   | Relay | Links Outposts back to the HQ over a long distance. |
   | Outpost | A remote base for hubs, linked home by Relays; trucks unload at its pad. |
-  | Water Wheel | Makes Power with no fuel; build it across a straight river. |
+  | Water Wheel | Makes Power with no fuel; build it facing a river. |
   | Burner Generator | Makes lots of Power by burning Coal, Charcoal, or Wood. |
   | Water Pump | Supplies a little Water; build it facing water. |
   | Pumping Station (Water Pump level 2) | Supplies more Water facing water; needs Power. |
@@ -921,8 +921,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   the teal band, a round landing pad at the front, crates, and a short comms tower with a dish),
   Small Hub (a short mast on a square base with a glowing hub-green ring; the Medium and Large Hub
   levels are taller, with two and three rings on a wider base), Relay (a tall lattice tower with a dish
-  and the same glowing ring), Water Wheel (a paddle wheel on an axle between two stone piers on the
-  banks, a generator housing on one, blue), Burner Generator (a banded boiler with a chimney, a
+  and the same glowing ring), Water Wheel (a stone mill house on the bank edge with a
+  side wheel on a short axle out of its front wall, hanging past the front edge into the river, a
+  gear box and a power pole beside it, blue roof and paddles), Burner Generator (a banded boiler with a chimney, a
   coal hopper at the front, and a yellow junction box, orange-red), Lumber Mill (a saw hall with a
   yellow powered stripe, logs feeding in at the front, and a plank stack), Drill Rig (a steel
   derrick over a drill head, an orange motor house at the front with a yellow band, an ore pile),

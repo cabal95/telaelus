@@ -21,6 +21,7 @@ public sealed class KnownWorld
     private readonly HashSet<(int X, int Z)> _frontier = new();
     private readonly List<(float Distance, int X, int Z)> _sand = new();
     private readonly List<(float Distance, int X, int Z)> _water = new();
+    private readonly List<(float Distance, int X, int Z)> _rivers = new();
     private int _syncedCount = -1;
 
     public KnownWorld(Simulation sim, Vector3 home)
@@ -56,6 +57,9 @@ public sealed class KnownWorld
 
     /// <summary>Explored map cells that hold water (shallow or deep, or a river), nearest the HQ first (in a world with fog).</summary>
     public IReadOnlyList<(float Distance, int X, int Z)> Water => _water;
+
+    /// <summary>Explored map cells a river runs through, nearest the HQ first (in a world with fog).</summary>
+    public IReadOnlyList<(float Distance, int X, int Z)> Rivers => _rivers;
 
     /// <summary>The known fields of a deposit, nearest the HQ first (ties by id), with worked-out ones dropped; growing ones stay, and every Forester's plot is known.</summary>
     public IReadOnlyList<(float Distance, ResourceField Field)> Fields(ResourceType type)
@@ -105,6 +109,10 @@ public sealed class KnownWorld
             else if (TerrainDefs.IsWater(terrain) || _sim.RiverFlowAt(x, z) is not null)
             {
                 Insert(_water, x, z);
+            }
+            if (_sim.RiverFlowAt(x, z) is not null)
+            {
+                Insert(_rivers, x, z);
             }
         }
     }

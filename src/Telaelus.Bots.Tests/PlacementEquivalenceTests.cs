@@ -188,7 +188,7 @@ public class PlacementEquivalenceTests
             int reach = (int)MathF.Ceiling(radius) + Math.Max(def.Width, def.Depth);
             int cx = (int)MathF.Floor(center.X);
             int cz = (int)MathF.Floor(center.Z);
-            foreach (Facing facing in def.Placement == Telaelus.Sim.Placement.FacingWater ? AllFacings : Facings)
+            foreach (Facing facing in def.Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver ? AllFacings : Facings)
             {
                 (int width, int depth) = def.Footprint(facing);
                 for (int x = cx - reach; x <= cx + reach; x++)

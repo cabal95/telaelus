@@ -45,7 +45,7 @@ planned multiplayer feasible.
     game opens the game menu (ui-style.md), whose Main Menu (`AppRoot.ReturnToMenu`) frees the game
     and shows the menu again.
 - **The town scene** (`scenes/Town.tscn`, script `TownLife`): ground cells, a straight river with a
-  Water Wheel, a road across it on a bridge, a handful of buildings, trees and ore, the character, a
+  Water Wheel on its east bank facing it, a road across it on a bridge, a handful of buildings, trees and ore, the character, a
   truck on a road loop (`TruckRoute`, a `Path3D`, with a `PathFollow3D`), a camera at the game's angle
   (orthographic, size 58), the sun, and an environment as the game's. Its starting layout was
   written by `src/asset-factory/tools/town_layout.py`; it is meant to be arranged by hand in the
@@ -161,7 +161,9 @@ ui-style.md. There is no text HUD; the screen holds:
   and for a tier's unlock project a second lasting toast after it (its icon, "Tier 2 buildings and
   research are now available", "[B] to build"); a
   capacity in blackout (lasting, its icon, "Blackout: Water", "Demand 2 over supply 0"); a ship
-  launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"). A frame's
+  launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"); buildings a
+  load removed (lasting, their picture, "Water Wheels removed: 2", "They now stand beside a river,
+  facing it. Their cost was refunded.", raised on the first step after the load). A frame's
   discoveries merge into one toast ("Discovered: Coal, Sulfur", the first one's icon, no detail). A new
   world and a load notify nothing. `GameRoot` sets `Notifications.Covered` while a modal is open,
   hiding the stack and holding its timers (ui-style.md).
@@ -487,9 +489,10 @@ ui-style.md. There is no text HUD; the screen holds:
   no truck there, an empty worked-out cell under the pointer ("Worked-out Crude Oil"). The ghost of
   a Forester snaps (`SnapAnchor`) to map cells. Field outlines and the hover outline fit a
   motherlode's 8 x 8. The ghost itself shows the facing (the model is
-  turned). A pump's ghost (FacingWater) turns itself at each spot to the first facing, clockwise
-  from the player's, whose front faces water (`FacesWater`), keeping the player's where none does;
-  R steps to the next facing that faces water there (no change where only one does), or turns as
+  turned). A pump's ghost (FacingWater) or a Water Wheel's (FacingRiver) turns itself at each spot
+  to the first facing, clockwise from the player's, whose front faces its water (`FacesWater`, river
+  channel only for the wheel), keeping the player's where none does; R steps to the next facing
+  that faces its water there (no change where only one does), or turns as
   usual where none does (`GhostInfo.Facing`; `BuildController.Facing` stays the player's) and whether the spot is open and affordable (green or red).
 
 ### Asset and model pipeline

@@ -112,7 +112,7 @@ public sealed partial class Simulation
     public (int X, int Z)? SnapAnchor(BuildingType type, float worldX, float worldZ)
     {
         BuildingDef def = BuildingDefs.For(type);
-        if (def.Placement is not (Placement.OpenGrassCell or Placement.AcrossStraightRiver))
+        if (def.Placement != Placement.OpenGrassCell)
         {
             return null;
         }

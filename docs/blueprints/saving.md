@@ -61,7 +61,9 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   Such a save is listed but cannot be loaded.
 - **No migrations:** a change to the saved state that older saves cannot be read into raises
   `SaveFormat.Version`, and the older saves become `Older`; a change that only adds a field with a
-  safe default (absent in older saves) keeps the version.
+  safe default (absent in older saves) keeps the version. A building whose placement rule changed
+  is checked on load instead: a Water Wheel that no longer stands facing a river is removed with
+  its whole cost refunded (buildings.md), and every other building loads as it was.
 - **Outdated saves:** opening the load list (`SaveList.Open`, on the main menu's Load Game and the
   Load Game dialog) with any `Older` saves (`SaveEntry.Outdated`) asks in the list's confirmation
   row, "2 saves are from an older version and cannot be loaded. Delete them?": Delete removes them

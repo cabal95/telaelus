@@ -5470,7 +5470,8 @@ position = Vector3(22, 0, 27)
 rotation = Vector3(0, 3.141593, 0)
 
 [node name="WaterWheel" parent="Buildings" instance=ExtResource("m10")]
-position = Vector3(46, 0, 18)
+position = Vector3(50, 0, 18)
+rotation = Vector3(0, 1.570796, 0)
 
 [node name="LumberCamp" parent="Buildings" instance=ExtResource("m11")]
 position = Vector3(57, 0, 27)

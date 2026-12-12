@@ -362,12 +362,54 @@ public sealed partial class Simulation
             _capacity[(int)type] = new CapacityReading(c.Supply, c.Demand, c.Speed, c.State, c.Stored, c.StoreCapacity, c.StoreFlow);
         }
 
+        RemoveStrandedWheels();
         RecountExplored();
         RecomputeNetwork();
         // An older save may hold what buffers no longer keep: processor output, transferred resources.
         SettleBuffers();
         RoadVersion++;
         MapChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Removes the Water Wheels of an older save that stood across a river: a wheel now stands on
+    /// buildable ground facing river channel. Each one's whole cost goes back to the stockpile (the
+    /// player did not choose to remove it), and the player hears once after the load.
+    /// </summary>
+    private void RemoveStrandedWheels()
+    {
+        var stranded = _buildings.Where(b => b.Type == BuildingType.WaterWheel && !StandsBesideRiver(b)).ToList();
+        foreach (Building wheel in stranded)
+        {
+            foreach (ResourceAmount paid in wheel.Paid)
+            {
+                AddToStockpile(paid.Type, paid.Amount);
+            }
+            RemoveBuilding(wheel);
+        }
+        if (stranded.Count > 0)
+        {
+            _afterLoad.Add(new SimEvent(SimEventKind.BuildingsRemoved)
+            {
+                Building = BuildingType.WaterWheel,
+                Count = stranded.Count
+            });
+        }
+    }
+
+    private bool StandsBesideRiver(Building wheel)
+    {
+        for (int x = wheel.AnchorX; x < wheel.AnchorX + wheel.Width; x++)
+        {
+            for (int z = wheel.AnchorZ; z < wheel.AnchorZ + wheel.Depth; z++)
+            {
+                if (!InBounds(x, z) || !IsBuildable(x, z))
+                {
+                    return false;
+                }
+            }
+        }
+        return FacesWater(wheel.Type, wheel.AnchorX, wheel.AnchorZ, wheel.Facing, riverOnly: true);
     }
 
     private void Occupy(int anchorX, int anchorZ, int width, int depth)

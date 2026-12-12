@@ -334,8 +334,8 @@ The camp goes up right after the Forester, while the plot is still growing, so l
 not take its room; another Forester comes only once each standing one has its camp. **What the
 player has seen** (`Bot/KnownWorld.cs`) is kept from the sim's `CellsRevealed` events rather than
 searched for: per deposit, the fields in explored cells sorted by distance from the HQ, the
-explored Sand cells and water cells (ShallowWater, DeepWater, or a river channel) nearest the HQ
-first, and the frontier (unexplored cells next to explored ones). Every Forester's plot is known too, since it
+explored Sand cells, water cells (ShallowWater, DeepWater, or a river channel), and river cells
+nearest the HQ first, and the frontier (unexplored cells next to explored ones). Every Forester's plot is known too, since it
 is planted in a cell explored long before. A resource not yet found is **explored** for
 (`Bot/Explorer.cs`), and so is Sand while a building that stands on Sand has no spot, and Water while one that
 must face water has none: the player
@@ -478,7 +478,11 @@ the nearest seen water cells within 160 of the HQ (the pumps' widest radius; wit
 there, it searches the radii), up to 12 cells at least 3 map cells apart (`BesideSearches`). Beside
 water, it looks for an online spot by every cell before reaching out to the nearest. A cell with
 no spot is skipped for good, and one the network could not reach for 600 s. The Water Wheel
-(across a river) still searches the radii.
+(facing a river) searches beside the seen river cells within 80 of the HQ, and only there
+(`RiverSearches`; the radius in a world without fog); the power check that prefers it (a river
+bank in reach takes one, checked at most once a minute) asks the same searches. The reach-out
+memo covers a search with no field too (keyed -1), so a wheel whose bank the network is reaching
+out to is not searched for again each think.
 
 **Falling back** (`Bot/Fallback.cs`). When a raw resource that is only one option of a choice
 (Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, or its extractor has

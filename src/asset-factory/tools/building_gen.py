@@ -351,50 +351,46 @@ def power_pole(m, mat, x, z, height=1.6):
 
 
 def water_wheel():
-    """The 6 x 6 Water Wheel: a paddle wheel on an axle between two stone piers over the channel
-    (the center two cells, along Z), with support structures on the banks: a gear house and a power
-    pole on the east bank, a store shed on the west bank, and a plank footbridge across the channel
-    downstream of the wheel."""
+    """The 6 x 6 Water Wheel: a stone mill house on the bank edge with a side wheel turning in the
+    river in front of it. A short axle runs out of the house's front wall over a bearing pier to the
+    wheel, whose lower half hangs past the front edge into the channel; a gear box against the
+    house's side, a power pole, and crates in the yard behind."""
     m, mat = Mesh(), Materials()
-    radius, half_width = 0.85, 0.55
-    centre_y = 0.55
     hb = half(6)
-    # low stone banks either side of the channel
-    for x0, x1 in ((-hb, -1.0), (1.0, hb)):
-        box(m, mat("stone_dark"), x0, 0, -hb, x1, 0.06, hb, mat_top=mat("stone"))
-    # piers on the banks, the axle across the channel
-    for x in (-1.35, 1.35):
-        box(m, mat("stone_dark"), x - 0.32, 0.06, -0.45, x + 0.32, 0.75, 0.45, mat_top=mat("stone"))
-    cylinder(m, mat("metal_dark"), (-1.4, centre_y, 0), (2.0, centre_y, 0), 0.07, segs=6)
-    # two rims of segments, spokes, and paddles between them
-    segs = 10
-    for side in (-half_width, half_width):
-        points = [(side, centre_y + radius * math.cos(2 * math.pi * k / segs), radius * math.sin(2 * math.pi * k / segs))
+    box(m, mat("stone_dark"), -hb, 0, -hb, hb, 0.06, hb, mat_top=mat("stone"))
+    # the mill house at the front, its roof in the wheel's accent color
+    x0, x1, z0, z1 = -2.1, 0.9, -2.05, 0.55
+    box(m, mat("stone"), x0, 0.06, z0, x1, 1.15, z1, mat_top=mat("stone", 1.1))
+    prism_roof(m, mat("water_wheel_accent"), x0 - 0.15, x1 + 0.15, z0 - 0.15, z1 + 0.15, 1.15, 1.85,
+               mat_gable=mat("stone_dark"))
+    box(m, mat("shadow"), -1.0, 0.06, z1, -0.4, 0.8, z1 + 0.01)
+    box(m, mat("shadow"), x1, 0.55, -1.2, x1 + 0.01, 0.85, -0.8)
+    # the wheel: two rims in the XY plane, spokes to the hub, and paddles between the rims
+    wx, cy, cz = -0.6, 0.75, -hb - 0.2
+    radius, width = 1.3, 0.26
+    segs = 12
+    for side in (cz - width, cz + width):
+        points = [(wx + radius * math.sin(2 * math.pi * k / segs), cy + radius * math.cos(2 * math.pi * k / segs), side)
                   for k in range(segs)]
         for k in range(segs):
-            cylinder(m, mat("wood_dark"), points[k], points[(k + 1) % segs], 0.04, segs=4)
-            cylinder(m, mat("wood"), (side, centre_y, 0), points[k], 0.025, segs=4)
+            cylinder(m, mat("wood_dark"), points[k], points[(k + 1) % segs], 0.05, segs=4)
+            cylinder(m, mat("wood"), (wx, cy, side), points[k], 0.035, segs=4)
     for k in range(segs):
         a = 2 * math.pi * (k + 0.5) / segs
-        y, z = centre_y + radius * math.cos(a), radius * math.sin(a)
-        cylinder(m, mat("water_wheel_accent"), (-half_width, y, z), (half_width, y, z), 0.09, segs=4)
-    # gear house on the east bank, where the axle ends, with a roof in the accent color
-    box(m, mat("wood"), 1.75, 0.06, -0.75, 2.75, 1.1, 0.75, mat_top=mat("wood", 1.1))
-    prism_roof(m, mat("water_wheel_accent"), 1.65, 2.85, -0.85, 0.85, 1.1, 1.55, mat_gable=mat("wood_dark"))
-    box(m, mat("metal"), 1.9, 0.06, 0.85, 2.5, 0.55, 1.35, mat_top=mat("metal_dark"))
-    cylinder(m, mat("power_accent"), (2.2, 0.55, 1.1), (2.2, 0.65, 1.1), 0.08, segs=6)
-    power_pole(m, mat, 2.4, 2.2)
-    # store shed and crates on the west bank
-    box(m, mat("wood_dark"), -2.75, 0.06, -2.4, -1.85, 0.8, -1.4, mat_top=mat("wood"))
-    prism_roof(m, mat("wood_dark"), -2.85, -1.75, -2.5, -1.3, 0.8, 1.1, mat_gable=mat("wood"))
-    box(m, mat("wood"), -2.6, 0.06, 1.2, -2.2, 0.36, 1.6, mat_top=mat("wood", 1.1))
-    box(m, mat("wood_dark"), -2.1, 0.06, 1.3, -1.8, 0.28, 1.6, mat_top=mat("wood"))
-    # plank footbridge across the channel, downstream of the wheel, with rails
-    box(m, mat("wood"), -1.2, 0.3, 1.9, 1.2, 0.38, 2.5, mat_top=mat("wood", 1.1))
-    for z in (1.92, 2.48):
-        cylinder(m, mat("wood_dark"), (-1.2, 0.62, z), (1.2, 0.62, z), 0.03, segs=4)
-        for x in (-1.1, 0.0, 1.1):
-            cylinder(m, mat("wood_dark"), (x, 0.38, z), (x, 0.62, z), 0.03, segs=4)
+        x, y = wx + radius * math.sin(a), cy + radius * math.cos(a)
+        cylinder(m, mat("water_wheel_accent"), (x, y, cz - width - 0.05), (x, y, cz + width + 0.05), 0.11, segs=4)
+    # the axle from the front wall over a bearing pier on the bank edge to the hub
+    cylinder(m, mat("metal_dark"), (wx, cy, z0), (wx, cy, cz), 0.09, segs=6)
+    cylinder(m, mat("metal"), (wx, cy, cz - width - 0.1), (wx, cy, cz + width + 0.1), 0.15, segs=8)
+    box(m, mat("stone_dark"), wx - 0.3, 0.06, -hb + 0.02, wx + 0.3, cy - 0.06, z0, mat_top=mat("stone"))
+    # the gear box against the house's side, and the power pole beside it
+    box(m, mat("metal"), x1, 0.06, -1.9, x1 + 0.6, 0.6, -1.2, mat_top=mat("metal_dark"))
+    cylinder(m, mat("power_accent"), (x1 + 0.3, 0.6, -1.55), (x1 + 0.3, 0.7, -1.55), 0.09, segs=6)
+    power_pole(m, mat, 2.2, -1.9)
+    # crates and a sack pile in the yard behind
+    box(m, mat("wood"), 0.9, 0.06, 1.4, 1.3, 0.42, 1.8, mat_top=mat("wood", 1.1))
+    box(m, mat("wood_dark"), 1.45, 0.06, 1.5, 1.75, 0.3, 1.8, mat_top=mat("wood"))
+    box(m, mat("wood"), -1.8, 0.06, 1.6, -1.5, 0.28, 1.9, mat_top=mat("wood", 1.1))
     return m, mat.mats
 
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "pump-facing",
-  "description": "A Water Pump's ghost turns to face the water at the pointer, and R steps only among the facings that face water there. The player's own facing stays as R left it.",
+  "description": "A Water Pump's ghost turns to face the water at the pointer, and R steps only among the facings that face water there. The player's own facing stays as R left it. A Water Wheel's ghost turns the same way, but only to a river: beside a pond it cannot be placed.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -54,6 +54,35 @@
     { "click": {} },
     { "wait": 2 },
     { "expect": "buildings[1].type", "equals": "WaterPump" },
-    { "expect": "buildings[1].facing", "equals": "West" }
+    { "expect": "buildings[1].facing", "equals": "West" },
+
+    { "comment": "A straight river down map column 6 (rows 2 to 7); its channel is fine cells x 25 and 26.", "changeTiles": { "feature": "River", "flow": "South", "from": [6, 2], "to": [6, 7] } },
+    { "teleportPlayer": { "x": 36, "z": 26 } },
+    { "wait": 10 },
+    { "press": "Escape" },
+    { "wait": 1 },
+    { "press": "B" },
+    { "wait": 1 },
+    { "clickUi": { "id": "buildMenu/WaterWheel" } },
+    { "wait": 1 },
+    { "comment": "Beside the pond, where a pump fits, the wheel does not: only a river turns it.", "aimAt": { "world": [49, 19] } },
+    { "wait": 2 },
+    { "expect": "build.ghost.placeable", "equals": false },
+    { "comment": "On the west bank (anchor 19, 16) only East faces the river: the ghost turns to it.", "aimAt": { "world": [22, 19] } },
+    { "wait": 2 },
+    { "screenshot": "wheel-west-bank" },
+    { "expect": "build.ghost.anchor", "equals": [19, 16] },
+    { "expect": "build.ghost.facing", "equals": "East" },
+    { "expect": "build.ghost.placeable", "equals": true },
+    { "press": "R" },
+    { "wait": 2 },
+    { "expect": "build.ghost.facing", "equals": "East" },
+    { "click": {} },
+    { "wait": 2 },
+    { "press": "Escape" },
+    { "wait": 2 },
+    { "screenshot": "wheel-placed" },
+    { "expect": "buildings[2].type", "equals": "WaterWheel" },
+    { "expect": "buildings[2].facing", "equals": "East" }
   ]
 }

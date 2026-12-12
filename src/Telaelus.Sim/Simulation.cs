@@ -186,10 +186,6 @@ public sealed partial class Simulation
                 }
             }
         }
-        if (def.Placement == Placement.AcrossStraightRiver)
-        {
-            return CanPlaceAcrossRiver(type, anchorX, anchorZ, facing);
-        }
         if (CanPlaceRenewable(type, def, anchorX, anchorZ, facing) is bool special)
         {
             return special;
@@ -218,19 +214,25 @@ public sealed partial class Simulation
                 }
             }
         }
-        return def.Placement != Placement.FacingWater || FacesWater(type, anchorX, anchorZ, facing);
+        return def.Placement switch
+        {
+            Placement.FacingWater => FacesWater(type, anchorX, anchorZ, facing),
+            Placement.FacingRiver => FacesWater(type, anchorX, anchorZ, facing, riverOnly: true),
+            _ => true
+        };
     }
 
     /// <summary>
     /// Whether any of the fine cells just past a footprint's front edge (North is -Z, South +Z,
-    /// East +X, West -X) is ShallowWater, DeepWater, or river channel.
+    /// East +X, West -X) is ShallowWater, DeepWater, or river channel (only river channel when
+    /// <paramref name="riverOnly"/>).
     /// </summary>
-    public bool FacesWater(BuildingType type, int anchorX, int anchorZ, Facing facing)
+    public bool FacesWater(BuildingType type, int anchorX, int anchorZ, Facing facing, bool riverOnly = false)
     {
         (int width, int depth) = BuildingDefs.For(type).Footprint(facing);
         foreach ((int x, int z) in FrontRow(anchorX, anchorZ, width, depth, facing))
         {
-            if (InBounds(x, z) && (TerrainDefs.IsWater(TerrainAt(x, z)) || IsRiverChannel(x, z)))
+            if (InBounds(x, z) && (IsRiverChannel(x, z) || (!riverOnly && TerrainDefs.IsWater(TerrainAt(x, z)))))
             {
                 return true;
             }
@@ -267,42 +269,6 @@ public sealed partial class Simulation
                 }
                 break;
         }
-    }
-
-    /// <summary>
-    /// The Water Wheel's rule: its footprint wraps one map cell whose river is Straight with a
-    /// one-cell ring, facing across the flow (North or South on a North-South river, East or West
-    /// on an East-West one). The center strip, two cells wide along the flow, is river channel end
-    /// to end (so the river runs on through the map cells up and down stream); the rest is
-    /// buildable bank. Every cell is explored, free, and not a unit's.
-    /// </summary>
-    private bool CanPlaceAcrossRiver(BuildingType type, int anchorX, int anchorZ, Facing facing)
-    {
-        if (WrappedCell(anchorX, anchorZ) is not (int mapX, int mapZ) || RiverShapeAt(mapX, mapZ) != RiverShape.Straight)
-        {
-            return false;
-        }
-        bool northSouth = RiverConnects(mapX, mapZ, Facing.North);
-        bool facingAcross = northSouth ? facing is Facing.North or Facing.South : facing is Facing.East or Facing.West;
-        if (!facingAcross)
-        {
-            return false;
-        }
-        (int width, int depth) = BuildingDefs.For(type).Footprint(facing);
-        for (int x = anchorX; x < anchorX + width; x++)
-        {
-            for (int z = anchorZ; z < anchorZ + depth; z++)
-            {
-                int across = northSouth ? x - anchorX : z - anchorZ;
-                bool strip = across is 2 or 3;
-                if (!InBounds(x, z) || !IsExplored(MapCellOf(x), MapCellOf(z)) || _occupied.Contains((x, z)) || UnitOn(x, z)
-                    || (strip ? !IsRiverChannel(x, z) : !IsBuildable(x, z)))
-                {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
     /// <summary>

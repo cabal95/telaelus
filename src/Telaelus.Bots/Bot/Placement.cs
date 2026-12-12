@@ -189,7 +189,7 @@ public static class Placement
         int reach = (int)MathF.Ceiling(radius) + Math.Max(def.Width, def.Depth);
         int cx = (int)MathF.Floor(center.X);
         int cz = (int)MathF.Floor(center.Z);
-        Facing[] facings = def.Placement == Telaelus.Sim.Placement.FacingWater ? AllFacings : Facings;
+        Facing[] facings = def.Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver ? AllFacings : Facings;
         int most = facings.Length * (2 * reach + 1) * (2 * reach + 1);
         if (_gathered is null || _gathered.Length < most)
         {

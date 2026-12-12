@@ -445,7 +445,7 @@ public static class BuildingDefs
         {
             [CapacityType.Power] = 5f
         },
-        Placement = Placement.AcrossStraightRiver
+        Placement = Placement.FacingRiver
     };
     private static readonly BuildingDef BurnerGenerator = new("Burner Generator", 6, 6, new ResourceAmount[]
     {
@@ -1052,7 +1052,7 @@ public static class BuildingDefs
         [BuildingType.SmallHub] = "Extends the HQ's or an Outpost's network to buildings nearby.",
         [BuildingType.Relay] = "Links Outposts back to the HQ over a long distance.",
         [BuildingType.Outpost] = "A remote base for hubs, linked home by Relays; trucks unload at its pad.",
-        [BuildingType.WaterWheel] = "Makes Power with no fuel; build it across a straight river.",
+        [BuildingType.WaterWheel] = "Makes Power with no fuel; build it facing a river.",
         [BuildingType.BurnerGenerator] = "Makes lots of Power by burning Coal, Charcoal, or Wood.",
         [BuildingType.WaterPump] = "Supplies a little Water; build it facing water.",
         [BuildingType.SandPit] = "Digs Sand from a Sand field.",

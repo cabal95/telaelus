@@ -55,14 +55,17 @@ public enum Placement
     /// <summary>Every cell buildable, free, explored, and clear of fields.</summary>
     Standard,
 
-    /// <summary>Across a Straight river map cell (the Water Wheel).</summary>
-    AcrossStraightRiver,
-
     /// <summary>
     /// The standard rule, with at least one of the cells just past the front edge ShallowWater,
     /// DeepWater, or river channel (the pumps: their intake is on the front).
     /// </summary>
     FacingWater,
+
+    /// <summary>
+    /// The standard rule, with at least one of the cells just past the front edge river channel
+    /// (the Water Wheel: its wheel turns in the flow in front of it; still water does not count).
+    /// </summary>
+    FacingRiver,
 
     /// <summary>The standard rule, with every cell on Sand terrain.</summary>
     OnSand,
