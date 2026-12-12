@@ -12,7 +12,9 @@ namespace Telaelus.Bots.Bot;
 /// (from where its sight shows the strip beyond). Of the
 /// frontier cells within 10% of the nearest ring it takes one near where the player stands, so it
 /// follows the edge around rather than crossing the explored area; the Explore stream picks among
-/// the four nearest the player. A cell the player cannot get to is given up.
+/// the four nearest the player. Only a cell beside explored ground the player can walk is taken:
+/// one seen only across a lake or lava stays in the fog, as a player would leave it. A cell the
+/// player cannot get to is given up.
 /// </summary>
 public sealed class Explorer
 {
@@ -65,7 +67,7 @@ public sealed class Explorer
             int dx = x - home.X;
             int dz = z - home.Z;
             double distance = Math.Sqrt(dx * dx + dz * dz);
-            if (distance > radius || _givenUp.Contains((x, z)))
+            if (distance > radius || _givenUp.Contains((x, z)) || !BesideWalkable(sim, x, z))
             {
                 continue;
             }
@@ -119,6 +121,22 @@ public sealed class Explorer
         (int X, int Z) to = MapRoute.Waypoint(route, frontier);
         Vector3 center = Simulation.MapCellCenter(to.X, to.Z);
         return sim.WalkTo(center.X, center.Z);
+    }
+
+    /// <summary>Whether any of a map cell's eight neighbours is explored ground the player can walk.</summary>
+    private static bool BesideWalkable(Simulation sim, int x, int z)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if ((dx != 0 || dz != 0) && sim.MapInBounds(x + dx, z + dz) && sim.IsExplored(x + dx, z + dz) && MapRoute.Walkable(sim, x + dx, z + dz))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public void Stop()

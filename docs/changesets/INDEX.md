@@ -386,6 +386,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612112159-water-wheel-side-wheel](completed/2612112159-water-wheel-side-wheel.md): the Water Wheel is a mill house on the bank with a side wheel, placed facing river channel like a pump faces water; wheels from older saves that stood across a river are removed on load with their cost refunded; the bot searches beside seen rivers and remembers a reach-out for any search.
 - [2612112224-power-provider-fallback](completed/2612112224-power-provider-fallback.md): the bot builds a Burner Generator when no Water Wheel can be placed instead of waiting on the river; an upgrade step waits for its upgrade price; three fuel-saving changes tried for the blackouts were all worse and left out.
 - [2612112239-stall-per-resource](completed/2612112239-stall-per-resource.md): a bot run is Stalled only when no wanted resource sets a new high of its own, so one input rising slowly is progress while Wood falls.
+- [2612112246-explorer-skips-lakes](completed/2612112246-explorer-skips-lakes.md): the explorer takes only frontier cells beside walkable explored ground, leaving fog seen across a lake; about an hour faster per run.
 
 ## Adding a changeset
 

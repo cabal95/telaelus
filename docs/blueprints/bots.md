@@ -345,7 +345,9 @@ is planted in a cell explored long before. A resource not yet found is **explore
 (`Bot/Explorer.cs`), and so is Sand while a building that stands on Sand has no spot, and Water while one that
 must face water has none: the player
 heads for a frontier cell in the nearest ring from the HQ (within 10% of it), taking one near
-where it stands so it follows the edge around; up to `MaxExploreRadius` (320 map cells), which
+where it stands so it follows the edge around, and only one beside explored ground it can walk
+(one of its eight neighbours): fog seen only across a lake or lava is left alone, as a player
+leaves it, while a shore cell touching dry ground is still taken; up to `MaxExploreRadius` (320 map cells), which
 also covers a deposit whose known fields the network could not reach, since the way round to them
 may lie farther out. The walk follows the route over explored map cells the
 player can walk (tested at each cell's center, so rocks and trees count as well as terrain) to the frontier cell (`Bot/MapRoute.cs`): to a waypoint 40 map cells along it while the route
