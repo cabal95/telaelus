@@ -81,6 +81,9 @@ public sealed record RunReport(
     [JsonIgnore]
     public SaveFile? Save { get; init; }
 
+    /// <summary>The bot's placement searches by building, purpose, and outcome, costliest first (the seconds vary run to run).</summary>
+    public IReadOnlyList<SearchRow> SpotSearches { get; init; } = Array.Empty<SearchRow>();
+
     /// <summary>Wall seconds in each pass of the bot's thinks, by pass name (varies run to run).</summary>
     public SortedDictionary<string, double> WallPassSeconds { get; init; } = new();
 

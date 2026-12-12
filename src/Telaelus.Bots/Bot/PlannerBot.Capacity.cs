@@ -252,7 +252,8 @@ public sealed partial class PlannerBot
         if (_context.Time - _riverCheckedAt >= RiverCheckSeconds)
         {
             _riverCheckedAt = _context.Time;
-            _riverSpot = Placement.Find(Sim, _context.Random, BuildingType.WaterWheel, Hq.Position, RiverSearchRadius, requireOnline: false) is not null;
+            _riverSpot = Placement.Find(Sim, _context.Random, BuildingType.WaterWheel, Hq.Position, RiverSearchRadius, requireOnline: false,
+                log: Searches, purpose: "river check") is not null;
         }
         return _riverSpot;
     }

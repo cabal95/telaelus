@@ -8,7 +8,7 @@ namespace Telaelus.Bots.Bot;
 /// <summary>
 /// What the player has seen, kept up to date from the sim's reveal events rather than searched
 /// for: per deposit, the fields in an explored map cell sorted by distance from the HQ, the
-/// explored Sand map cells the same way, and the frontier (unexplored in-bounds map cells next to
+/// explored Sand map cells and water map cells the same way, and the frontier (unexplored in-bounds map cells next to
 /// an explored one). A world without fog has no
 /// reveal events and no frontier, so its fields are re-read whenever the field count changes.
 /// </summary>
@@ -20,6 +20,7 @@ public sealed class KnownWorld
     private readonly HashSet<int> _known = new();
     private readonly HashSet<(int X, int Z)> _frontier = new();
     private readonly List<(float Distance, int X, int Z)> _sand = new();
+    private readonly List<(float Distance, int X, int Z)> _water = new();
     private int _syncedCount = -1;
 
     public KnownWorld(Simulation sim, Vector3 home)
@@ -52,6 +53,9 @@ public sealed class KnownWorld
 
     /// <summary>Explored Sand map cells, nearest the HQ first (in a world with fog).</summary>
     public IReadOnlyList<(float Distance, int X, int Z)> Sand => _sand;
+
+    /// <summary>Explored map cells that hold water (shallow or deep, or a river), nearest the HQ first (in a world with fog).</summary>
+    public IReadOnlyList<(float Distance, int X, int Z)> Water => _water;
 
     /// <summary>The known fields of a deposit, nearest the HQ first (ties by id), with worked-out ones dropped; growing ones stay, and every Forester's plot is known.</summary>
     public IReadOnlyList<(float Distance, ResourceField Field)> Fields(ResourceType type)
@@ -93,14 +97,24 @@ public sealed class KnownWorld
             {
                 Know(field);
             }
-            if (_sim.MapTerrainAt(x, z) == TerrainType.Sand)
+            TerrainType terrain = _sim.MapTerrainAt(x, z);
+            if (terrain == TerrainType.Sand)
             {
-                Vector3 center = Simulation.MapCellCenter(x, z);
-                var entry = (center.DistanceTo(_home), x, z);
-                int index = _sand.BinarySearch(entry);
-                _sand.Insert(index < 0 ? ~index : index, entry);
+                Insert(_sand, x, z);
+            }
+            else if (TerrainDefs.IsWater(terrain) || _sim.RiverFlowAt(x, z) is not null)
+            {
+                Insert(_water, x, z);
             }
         }
+    }
+
+    /// <summary>Adds a map cell to a list kept nearest the HQ first.</summary>
+    private void Insert(List<(float Distance, int X, int Z)> cells, int x, int z)
+    {
+        var entry = (Simulation.MapCellCenter(x, z).DistanceTo(_home), x, z);
+        int index = cells.BinarySearch(entry);
+        cells.Insert(index < 0 ? ~index : index, entry);
     }
 
     private void AddFrontier(int x, int z)

@@ -26,11 +26,15 @@
 * Not sure I love the smelter building tiers instead of being distinct buildings.
 * Wondering if we should have a dedicated building to set "hold" levels across all buildings including order. Having this building on network would unlock the Hold feature in all buildings. Individual buildings would just have a Hold mode that runs off of the central hold list. A building (smelter) that can build multiple items crafts the highest priority item on the hold list that is craftable and below threshold. The current method of crafting requires spending all your time trying to figure out what buildings need to be managed, what buildings are crafting what, etc.
 * Life Support Unit has a recipe (Assembly Plant) but nothing uses it yet. (Heat Shield and Sensor Array go into the Fission Reactor.)
+* Water Wheel should probably be a side wheel style at 6x6, which makes placement follow the same rules as water pump.
 
 # Bots
 
-* Bot think time, after the reach-out memo (2612091901-think-cadence). Think is still 61% of a batch's wall time: StepNeed 49%, ApplyTask 19%, UpkeepNeed 15%. Check the `Think by pass` line in the next batch's `summary.md` before picking one of these:
-  * Memo the explorer's path search (`ApplyTask`, through `Explorer.Next` and `Simulation.FindPath`): keep a frontier path until the player strays from it.
-  * Make the spot search itself cheaper (`Simulation.CanPlace` and the ring checks per candidate in `Placement.Search`). The repeated reach-out searches are gone, so what remains is the useful searches.
+* Bot think time, after the spot search changes (2612112129-spot-search-cost). Check the `Think by pass` and `Costliest searches` lines in the next batch's `summary.md` before picking one of these:
+  * Memo the explorer's path search (`ApplyTask`, through `Explorer.Next` and `Simulation.FindPath`): keep a frontier path until the player strays from it. Seed 2's profile had it at 18%, and `Crossing.Find` at 9%.
+  * The Water Wheel's river check is the costliest search left. It goes away if the Water Wheel becomes a side wheel that faces water (see Ponderings).
+* Burner Generators run out of fuel and power goes to blackout for hours; that, not placement, is what moves game time between runs of the same world (worlds 2, 13, 18, 19). Seed 13 also switches buildings off and on about 1,100 times each in 9.6 h.
+* The explorer can get stuck behind a ring of Mud and water (seed 11, bot seed 1, stalled at 4.9 h in one build of 2612112129-spot-search-cost).
+* Judge a bot change on several bot seeds per world (`--bot-seeds 1-3`): one bot seed per world swings by hours on unchanged code.
 * A slower think cadence only pays if each think gives the player enough work to last until the next. Today the player finishes one short walk and stands idle, so at 5 s and 15 s exploring slowed and launches were lost. Either queue a chain of walk targets into the fog per think, replanning when blocked, or think early whenever the player goes idle. Worth doing only if bot speed matters again.
 * Teach the planner bot to work motherlodes and build Deep Mines and Deep Wells. Today it skips motherlodes and never builds either, so worked-out fields and motherlodes are no supply to it, and the run pre-check counts only plain fields. When the bot learns these, the pre-check should count them too, as unlimited supply of their yields.

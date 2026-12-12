@@ -382,6 +382,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612091809-relay-route-step](completed/2612091809-relay-route-step.md): when no Relay can step straight toward an Outpost, the next one goes on the land route at its farthest reached cell, not toward a point past it; seed 2's stranded oil is linked and the run reaches launch.
 - [2612091901-think-cadence](completed/2612091901-think-cadence.md): an extractor search that found only an offline spot is remembered while the network reaches out, cutting think time by more than half; think time per pass in every report; `--think-seconds` measured 5 s and 15 s cadences as worse, so the cadence stays 1 s.
 - [2612111510-server-gc](completed/2612111510-server-gc.md): the bot runner uses server garbage collection, so parallel runs stop sharing one heap; seeds 1 to 16 run 17% faster, with about twice the memory.
+- [2612112129-spot-search-cost](completed/2612112129-spot-search-cost.md): the bot's placement search tests each candidate once and sorts only the rings it reaches; a spot found with no action left, and the network's own spots, are held for the next think; pumps search beside known water; every run reports its searches by building, purpose, and outcome. Think time fell about 5× over 72 runs, with game time unchanged.
 
 ## Adding a changeset
 

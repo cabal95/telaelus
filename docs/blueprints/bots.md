@@ -333,8 +333,9 @@ in reach, one at a time, only on a spot where a Lumber Camp could also stand and
 The camp goes up right after the Forester, while the plot is still growing, so later buildings do
 not take its room; another Forester comes only once each standing one has its camp. **What the
 player has seen** (`Bot/KnownWorld.cs`) is kept from the sim's `CellsRevealed` events rather than
-searched for: per deposit, the fields in explored cells sorted by distance from the HQ, and the
-frontier (unexplored cells next to explored ones). Every Forester's plot is known too, since it
+searched for: per deposit, the fields in explored cells sorted by distance from the HQ, the
+explored Sand cells and water cells (ShallowWater, DeepWater, or a river channel) nearest the HQ
+first, and the frontier (unexplored cells next to explored ones). Every Forester's plot is known too, since it
 is planted in a cell explored long before. A resource not yet found is **explored** for
 (`Bot/Explorer.cs`), and so is Sand while a building that stands on Sand has no spot, and Water while one that
 must face water has none: the player
@@ -425,7 +426,13 @@ level below when one stands. **Placement** (`Bot/Placement.cs`) searches explore
 from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),
 keeping a one-cell clear ring free of buildings and fields and requiring the spot to be online,
 with near ties picked by the Ties stream. It tries the facings South and East, and all four for a
-building that must face water (the pumps). When the only fit is offline, the bot reaches the
+building that must face water (the pumps). One pass tests each candidate once and keeps two
+results, the nearest spots off Sand and the nearest on any ground, each with its own 10% window
+and at most 8 ties, and returns the off-Sand pick if there is one. Candidates are bucketed by whole
+distance and each ring is sorted (distance, then x, z, facing) only when the search reaches it, so
+a search that finds its spot near the center never sorts the rest. Widening around the same
+center, the search skips the disc the smaller radius already tested (0 to 40, then 40 to 80, and
+so on). When the only fit is offline, the bot reaches the
 network out to it (`ExtendNetwork`), one step a think. When an online anchor whose hub reach
 (plus a Small Hub's coverage) takes the target has a free slot, a Small Hub is placed within its
 coverage of the target, where it would join an anchor (`WouldBeOnline`), clear of the target's
@@ -460,9 +467,18 @@ construction), the spot can still be placed, and less than 120 s have passed
 (`ReachOutRetrySeconds`), the next think hands the spot straight to the network's next step
 without searching. Reaching out often waits on a hub's cost or a research project, and the
 repeated search took most think time: removing it cut think time on seeds 1, 2, 6, and 24 from
-450 s to 159 s. `SpotSearches` counts the searches that do run. A building on Sand searches
-beside the nearest seen Sand cells; a Sand cell with no spot is skipped for good, and one the
-network could not reach for 600 s.
+450 s to 159 s. A spot found in a think with no action left is **held** (`_heldSpots`, by building
+key, field, and the request's center): the next search for the same key and field checks it with
+`Placement.Fits` and returns it while it fits, for at most 60 s (`HeldSpotSeconds`), and placing
+it drops the hold. The network's own searches (a Small Hub reaching out, an Outpost anchoring far
+out, a Relay linking an Outpost or on the land route) hold their spots the same way, by type,
+purpose, and center (`FindNetworkSpot`). `SpotSearches` counts the searches that do run. A building
+on Sand searches beside the nearest seen Sand cells, and a building that must face water beside
+the nearest seen water cells within 160 of the HQ (the pumps' widest radius; with none known
+there, it searches the radii), up to 12 cells at least 3 map cells apart (`BesideSearches`). Beside
+water, it looks for an online spot by every cell before reaching out to the nearest. A cell with
+no spot is skipped for good, and one the network could not reach for 600 s. The Water Wheel
+(across a river) still searches the radii.
 
 **Falling back** (`Bot/Fallback.cs`). When a raw resource that is only one option of a choice
 (Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, or its extractor has
@@ -496,7 +512,10 @@ in `Run/Exploration.cs`); bridges and bridge tiles built; commands and refused c
 command sequence; and `wallThinkSeconds`, `wallSimSeconds`, and `wallSnapshotSeconds` (wall time in
 the bot's thinks, in stepping the sim, and in taking and writing snapshots and the task log, each
 from its own stopwatch), with `wallPassSeconds`, the think time per pass by name
-(`PlannerBot.PassSeconds`, timed around each of the 15 passes). These are the only numbers in a
+(`PlannerBot.PassSeconds`, timed around each of the 15 passes), and `spotSearches`, every
+placement search by building, purpose (such as "supplies Water" or "reaches the network out"), and
+outcome (found online, found offline, none), with its count and wall seconds, costliest first
+(`Bot/SearchLog.cs`, counted in `Placement.Find` for every caller). These are the only numbers in a
 report that vary from run to run, and are outside the digest.
 
 **Snapshots** (`Run/Snapshots.cs`). Every run takes a snapshot on its first think, every 5 game
@@ -565,7 +584,8 @@ where the load list shows it under its file name, with the default zoom and no p
 `runs/<world>-<bot>.snapshots.jsonl`, `runs/<world>-<bot>.tasks.jsonl`, and `runs/<world>-<bot>.save` per run, and
 `summary.json` and `summary.md`: outcome counts, the wall time over all runs in thinks, sim, and
 snapshots with each one's share (also the batch's last console line, so a slowdown shows at once),
-then the five passes that took the most think time with their shares, with each Unwinnable run's blocker, each Stalled
+then the five passes that took the most think time with their shares and the three costliest
+spot searches over all runs, with each Unwinnable run's blocker, each Stalled
 run's blocker (grouped when many) and each crash's first line, fallbacks, refused commands, and per milestone the runs that
 reached it with mean, standard deviation, 95% confidence interval, median, 10th and 90th
 percentiles; Brownout and Blackout time per type; the ten largest idle reasons; storage Blocked

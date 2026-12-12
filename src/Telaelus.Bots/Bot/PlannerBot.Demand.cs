@@ -17,12 +17,21 @@ public enum BuildResult
 
 /// <summary>Where a building should go: a fixed spot, or a search around a center with a test.</summary>
 public sealed record PlaceRequest(Vector3 Center, float Radius, Func<Spot, Vector3, bool>? Accept = null, Spot? Fixed = null,
-    ResourceField? Field = null, (int X, int Z)? SandCell = null, Building? Upgrade = null);
+    ResourceField? Field = null, (int X, int Z)? BesideCell = null, Building? Upgrade = null);
 
 public sealed partial class PlannerBot
 {
     private readonly Dictionary<(ResourceType, bool), ResourceField> _fieldChoice = new();
     private List<(Building Building, ResourceType Type)>? _worked;
+    /// <summary>The radii searched around the HQ for a building with a placement rule of its own (facing water, across a river).</summary>
+    private static readonly float[] SpecialRadii =
+    {
+        40f,
+        80f,
+        120f,
+        160f
+    };
+
     private static readonly float[] GeneralRadii =
     {
         30f,
@@ -649,8 +658,14 @@ public sealed partial class PlannerBot
         }
         if (!_context.CanAct)
         {
+            // No action is left this think: keep the spot rather than search for it again next think.
+            if (request?.Fixed is null)
+            {
+                _heldSpots[HoldFor(key, request)] = new HeldSpot(found, _context.Time);
+            }
             return BuildResult.Waiting;
         }
+        _heldSpots.Remove(HoldFor(key, request));
         bool placed = _context.Act("place", $"{def.Name} at {found.X},{found.Z} ({why})",
             () => Sim.TryPlaceBuilding(key.Type, found.X, found.Z, found.Facing, key.Level), def.Name);
         return placed ? BuildResult.Placed : BuildResult.Waiting;
@@ -665,6 +680,17 @@ public sealed partial class PlannerBot
         if (request?.Fixed is Spot fixedSpot)
         {
             return fixedSpot;
+        }
+        // A spot found when no action was left: still placeable, it is the one a search would find again.
+        (BuildingKey, int, int, int) hold = HoldFor(key, request);
+        if (_heldSpots.TryGetValue(hold, out HeldSpot held))
+        {
+            Func<Spot, Vector3, bool>? accept = request is not null ? request.Accept : AcceptFor(key);
+            if (_context.Time < held.At + HeldSpotSeconds && Placement.Fits(Sim, key.Type, held.Spot, requireOnline: true, accept))
+            {
+                return held.Spot;
+            }
+            _heldSpots.Remove(hold);
         }
         // A search that found nothing waits a while before the next (searches are wide and costly).
         if (request?.Field is null && _noSpotKeyUntil.TryGetValue(key, out double retry) && _context.Time < retry)
@@ -698,30 +724,53 @@ public sealed partial class PlannerBot
             _reachOuts.Remove((key, reaching.Id));
         }
         SpotSearches++;
-        IEnumerable<PlaceRequest> searches = request is not null
-            ? new[]
+        List<PlaceRequest> searches = request is not null
+            ? new List<PlaceRequest>
             {
                 request
             }
-            : SearchesFor(key);
+            : SearchesFor(key).ToList();
+        // Beside water, an online spot by any of the cells comes before reaching out to the nearest,
+        // as the circles around the HQ find an online spot anywhere in them first.
+        bool onlineFirst = key.Def.Placement == Telaelus.Sim.Placement.FacingWater && searches.Count > 1
+            && searches.All(search => search.BesideCell is not null);
+        if (onlineFirst)
+        {
+            foreach (PlaceRequest search in searches)
+            {
+                if (Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: true, search.Accept,
+                    log: Searches, purpose: why) is Spot online)
+                {
+                    return online;
+                }
+            }
+        }
         Spot? offline = null;
         PlaceRequest? offlineSearch = null;
+        PlaceRequest? previous = null;
         foreach (PlaceRequest search in searches)
         {
-            if (Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: true, search.Accept) is Spot online)
+            // Widening around the same center: the circle searched before has no spot, online or off.
+            float inner = previous is not null && previous.Center == search.Center && previous.Accept == search.Accept
+                ? previous.Radius
+                : 0f;
+            previous = search;
+            if (!onlineFirst && Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: true, search.Accept,
+                inner, Searches, why) is Spot online)
             {
                 return online;
             }
-            offline ??= Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: false, search.Accept);
+            offline ??= Placement.Find(Sim, _context.Random, key.Type, search.Center, search.Radius, requireOnline: false, search.Accept,
+                inner, Searches, why);
             if (offline is not null)
             {
                 offlineSearch = search;
                 break;
             }
-            if (search.SandCell is (int x, int z))
+            if (search.BesideCell is (int x, int z))
             {
-                // Nothing fits beside this Sand at all: the next search looks beside other Sand.
-                _sandUntil[(x, z)] = double.PositiveInfinity;
+                // Nothing fits beside this Sand or water at all: the next search looks beside another cell.
+                _besideUntil[(x, z)] = double.PositiveInfinity;
             }
         }
         _reachingOut |= offline is not null;
@@ -737,10 +786,10 @@ public sealed partial class PlannerBot
             }
             return null;
         }
-        if (offlineSearch?.SandCell is (int sx, int sz))
+        if (offlineSearch?.BesideCell is (int sx, int sz))
         {
-            // The network could not reach it: other Sand first, this again after a while.
-            _sandUntil[(sx, sz)] = _context.Time + NoSpotSeconds;
+            // The network could not reach it: other cells first, this again after a while.
+            _besideUntil[(sx, sz)] = _context.Time + NoSpotSeconds;
         }
         SetBlocker($"no spot for {key.Name} ({why})");
         if (request?.Field is ResourceField field)
@@ -769,8 +818,69 @@ public sealed partial class PlannerBot
     /// </summary>
     private readonly Dictionary<(BuildingKey Key, int Field), ReachOut> _reachOuts = new();
 
+    /// <summary>The caller's test for a building searched around the HQ (a Forester needs room for its plot's Lumber Camp).</summary>
+    private Func<Spot, Vector3, bool>? AcceptFor(BuildingKey key)
+    {
+        return key.Type == BuildingType.Forester ? RoomToCutPlot : null;
+    }
+
+    /// <summary>
+    /// Spots found when the think had no action left to place them, by building and what was asked
+    /// (the field, or the request's center; none for a search around the HQ), kept at most
+    /// <see cref="HeldSpotSeconds"/> while they still fit.
+    /// </summary>
+    private readonly Dictionary<(BuildingKey Key, int Field, int X, int Z), HeldSpot> _heldSpots = new();
+
+    private const double HeldSpotSeconds = 60;
+
+    private readonly record struct HeldSpot(Spot Spot, double At);
+
+    /// <summary>
+    /// Spots the network found for its own hubs, Outposts, and Relays, by type, purpose, and the
+    /// search's center: the build often waits on its cost for many thinks, and each think searched
+    /// again for the same spot.
+    /// </summary>
+    private readonly Dictionary<(BuildingType Type, string Purpose, int X, int Z), HeldSpot> _networkSpots = new();
+
+    /// <summary>
+    /// A spot for one of the network's own buildings: the one found before for the same purpose
+    /// and center while it still fits (at most <see cref="HeldSpotSeconds"/>), else a new search.
+    /// </summary>
+    private Spot? FindNetworkSpot(BuildingType type, Vector3 center, float radius, bool requireOnline,
+        Func<Spot, Vector3, bool> accept, string purpose)
+    {
+        var hold = (type, purpose, (int)MathF.Floor(center.X), (int)MathF.Floor(center.Z));
+        if (_networkSpots.TryGetValue(hold, out HeldSpot held) && _context.Time < held.At + HeldSpotSeconds
+            && Placement.Fits(Sim, type, held.Spot, requireOnline, accept))
+        {
+            return held.Spot;
+        }
+        Spot? spot = Placement.Find(Sim, _context.Random, type, center, radius, requireOnline, accept, log: Searches, purpose: purpose);
+        if (spot is Spot found)
+        {
+            _networkSpots[hold] = new HeldSpot(found, _context.Time);
+        }
+        else
+        {
+            _networkSpots.Remove(hold);
+        }
+        return spot;
+    }
+
+    private static (BuildingKey Key, int Field, int X, int Z) HoldFor(BuildingKey key, PlaceRequest? request)
+    {
+        if (request is null)
+        {
+            return (key, -1, int.MinValue, int.MinValue);
+        }
+        return (key, request.Field?.Id ?? -1, (int)MathF.Floor(request.Center.X), (int)MathF.Floor(request.Center.Z));
+    }
+
     /// <summary>Spot searches run so far (not counting fixed spots, waits, and remembered results).</summary>
     public int SpotSearches { get; private set; }
+
+    /// <summary>Every placement search the bot ran, by building, purpose, and outcome, with its wall time.</summary>
+    public SearchLog Searches { get; } = new();
 
     private const double ReachOutRetrySeconds = 120;
 
@@ -820,19 +930,21 @@ public sealed partial class PlannerBot
         Vector3 home = Hq.Position;
         if (key.Def.Placement == Telaelus.Sim.Placement.OnSand && Sim.World.Fog)
         {
-            return SandSearches();
+            return BesideSearches(Known.Sand);
+        }
+        // A pump looks beside the water the player has seen within the widest radius, not across
+        // whole circles of land.
+        if (key.Def.Placement == Telaelus.Sim.Placement.FacingWater && Sim.World.Fog)
+        {
+            List<(float Distance, int X, int Z)> water = Known.Water.TakeWhile(cell => cell.Distance <= SpecialRadii[^1]).ToList();
+            if (water.Count > 0)
+            {
+                return BesideSearches(water);
+            }
         }
         bool special = key.Def.Placement != Telaelus.Sim.Placement.Standard;
-        IEnumerable<float> radii = special
-            ? new[]
-            {
-                40f,
-                80f,
-                120f,
-                160f
-            }
-            : GeneralRadii;
-        Func<Spot, Vector3, bool>? accept = key.Type == BuildingType.Forester ? RoomToCutPlot : null;
+        IEnumerable<float> radii = special ? SpecialRadii : GeneralRadii;
+        Func<Spot, Vector3, bool>? accept = AcceptFor(key);
         return radii.Select(radius => new PlaceRequest(home, radius, accept));
     }
 
@@ -874,15 +986,16 @@ public sealed partial class PlannerBot
     }
 
     /// <summary>
-    /// A building on Sand looks beside the Sand the player has seen, nearest the HQ first: small
-    /// searches around up to <see cref="SandSearchCount"/> Sand cells at least 3 map cells apart.
+    /// A building on Sand, or facing water, looks beside the Sand or water the player has seen,
+    /// nearest the HQ first: small searches around up to <see cref="BesideSearchCount"/> of those
+    /// map cells at least 3 map cells apart.
     /// </summary>
-    private IEnumerable<PlaceRequest> SandSearches()
+    private IEnumerable<PlaceRequest> BesideSearches(IReadOnlyList<(float Distance, int X, int Z)> cells)
     {
         var centers = new List<(int X, int Z)>();
-        foreach ((float _, int x, int z) in Known.Sand)
+        foreach ((float _, int x, int z) in cells)
         {
-            if (_sandUntil.TryGetValue((x, z), out double until) && _context.Time < until)
+            if (_besideUntil.TryGetValue((x, z), out double until) && _context.Time < until)
             {
                 continue;
             }
@@ -891,18 +1004,18 @@ public sealed partial class PlannerBot
                 continue;
             }
             centers.Add((x, z));
-            yield return new PlaceRequest(Simulation.MapCellCenter(x, z), 2f * Simulation.FineCellsPerMapCell, SandCell: (x, z));
-            if (centers.Count >= SandSearchCount)
+            yield return new PlaceRequest(Simulation.MapCellCenter(x, z), 2f * Simulation.FineCellsPerMapCell, BesideCell: (x, z));
+            if (centers.Count >= BesideSearchCount)
             {
                 yield break;
             }
         }
     }
 
-    private const int SandSearchCount = 12;
+    private const int BesideSearchCount = 12;
 
-    /// <summary>Sand cells whose search found no spot (for good) or that the network could not reach (for a while).</summary>
-    private readonly Dictionary<(int X, int Z), double> _sandUntil = new();
+    /// <summary>Sand or water cells whose search found no spot (for good) or that the network could not reach (for a while).</summary>
+    private readonly Dictionary<(int X, int Z), double> _besideUntil = new();
     /// <summary>How far from a route's step cell a Relay may stand, in world units.</summary>
     private const float RelayRouteSearch = 10f;
     private const double RouteRetrySeconds = 30;
@@ -937,7 +1050,7 @@ public sealed partial class PlannerBot
             {
                 return center.DistanceTo(target) <= covers && Clear(key.Def, spot, keepClear);
             }
-            if (Placement.Find(Sim, _context.Random, key.Type, target, covers, requireOnline: true, Covers) is Spot spot)
+            if (FindNetworkSpot(key.Type, target, covers, requireOnline: true, Covers, "reaches the network out") is Spot spot)
             {
                 BuildAt(key, new PlaceRequest(target, 0f, Fixed: spot), "reaches the network out");
                 return true;
@@ -1023,7 +1136,7 @@ public sealed partial class PlannerBot
             {
                 return center.DistanceTo(target) <= covers && Clear(key.Def, spot, keepClear);
             }
-            if (Placement.Find(Sim, _context.Random, key.Type, target, covers, requireOnline: false, Beside) is Spot spot)
+            if (FindNetworkSpot(key.Type, target, covers, requireOnline: false, Beside, "anchors the network far out") is Spot spot)
             {
                 BuildAt(key, new PlaceRequest(target, 0f, Fixed: spot), "anchors the network far out");
                 return true;
@@ -1071,7 +1184,7 @@ public sealed partial class PlannerBot
         {
             return at.DistanceTo(toward) < reached - 1f && Clear(key.Def, spot, keepClear);
         }
-        if (Placement.Find(Sim, _context.Random, key.Type, center, RelaySearch, requireOnline: true, Nearer) is Spot spot)
+        if (FindNetworkSpot(key.Type, center, RelaySearch, requireOnline: true, Nearer, "links an Outpost") is Spot spot)
         {
             BuildAt(key, new PlaceRequest(toward, 0f, Fixed: spot), "links an Outpost");
             return true;
@@ -1165,7 +1278,7 @@ public sealed partial class PlannerBot
         {
             return Clear(key.Def, spot, keepClear);
         }
-        if (Placement.Find(Sim, _context.Random, key.Type, step, RelayRouteSearch, requireOnline: true, Fits) is Spot spot)
+        if (FindNetworkSpot(key.Type, step, RelayRouteSearch, requireOnline: true, Fits, "links an Outpost on the route") is Spot spot)
         {
             BuildAt(key, new PlaceRequest(step, 0f, Fixed: spot), "links an Outpost");
             return true;
@@ -1253,10 +1366,10 @@ public sealed partial class PlannerBot
     /// </summary>
     private ResourceField? FieldFor(ResourceType type, bool unworked)
     {
+        // A kept field beyond the network is chosen again now and then, for one that came in reach (a Forester's plot).
         if (_fieldChoice.TryGetValue((type, unworked), out ResourceField? kept) && kept.Workable && !_unreachable.Contains(kept.Id)
             && (!unworked || !_noSpotUntil.TryGetValue(kept.Id, out double until) || _context.Time >= until)
             && (!unworked || Sim.ExtractorsWorking(kept).Count == 0)
-            // A kept field beyond the network is chosen again now and then, for one that came in reach (a Forester's plot).
             && (!unworked || (int)_context.Time % RechooseSeconds != 0 || InNetworkReach(kept)))
         {
             return kept;

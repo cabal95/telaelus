@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Telaelus.Bots.Bot;
 using Telaelus.Bots.Planning;
 
 namespace Telaelus.Bots.Run;
@@ -49,6 +50,16 @@ public sealed record WallTimes(double Think, double Sim, double Snapshots)
         double all = Math.Max(Passes.Values.Sum(), 0.001);
         return "Think by pass: " + string.Join(", ", Passes.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).Take(5)
             .Select(pair => $"{pair.Key} {pair.Value:0.0}s ({pair.Value / all:P0})"));
+    }
+
+    /// <summary>The placement searches over every run, by building, purpose, and outcome, costliest first.</summary>
+    public IReadOnlyList<SearchRow> Searches { get; init; } = Array.Empty<SearchRow>();
+
+    /// <summary>The three kinds of placement search that took the most time, with their counts.</summary>
+    public string SearchLine()
+    {
+        return "Costliest searches: " + string.Join("; ", Searches.Take(3)
+            .Select(row => $"{row.Building} ({row.Purpose}), {row.Outcome}: {row.Count} in {row.Seconds:0.0}s"));
     }
 
     public string Line()
@@ -144,7 +155,16 @@ public sealed record Summary(
             {
                 Passes = new SortedDictionary<string, double>(reports.SelectMany(r => r.WallPassSeconds)
                     .GroupBy(pair => pair.Key)
-                    .ToDictionary(group => group.Key, group => Math.Round(group.Sum(pair => pair.Value), 1)))
+                    .ToDictionary(group => group.Key, group => Math.Round(group.Sum(pair => pair.Value), 1))),
+                Searches = reports.SelectMany(r => r.SpotSearches)
+                    .GroupBy(row => (row.Building, row.Purpose, row.Outcome))
+                    .Select(group => new SearchRow(group.Key.Building, group.Key.Purpose, group.Key.Outcome,
+                        group.Sum(row => row.Count), Math.Round(group.Sum(row => row.Seconds), 1)))
+                    .OrderByDescending(row => row.Seconds)
+                    .ThenBy(row => row.Building, StringComparer.Ordinal)
+                    .ThenBy(row => row.Purpose, StringComparer.Ordinal)
+                    .ThenBy(row => row.Outcome, StringComparer.Ordinal)
+                    .ToList()
             }
         };
     }
@@ -223,6 +243,11 @@ public sealed record Summary(
         md.AppendLine();
         md.AppendLine(Wall.PassLine() + ".");
         md.AppendLine();
+        if (Wall.Searches.Count > 0)
+        {
+            md.AppendLine(Wall.SearchLine() + ".");
+            md.AppendLine();
+        }
         if (Unwinnable.Count > 0)
         {
             md.AppendLine("## Unwinnable");

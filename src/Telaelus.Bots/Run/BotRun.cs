@@ -219,6 +219,7 @@ public static class BotRun
                 Snapshots = snapshots.Snapshots,
                 Tasks = tasks,
                 Save = save,
+                SpotSearches = bot?.Searches.Rows() ?? Array.Empty<SearchRow>(),
                 WallThinkSeconds = Math.Round(thinkWatch.Elapsed.TotalSeconds, 3),
                 WallPassSeconds = new SortedDictionary<string, double>((bot?.PassSeconds ?? new SortedDictionary<string, double>()).ToDictionary(pair => pair.Key, pair => Math.Round(pair.Value, 3))),
                 WallSimSeconds = Math.Round(simWatch.Elapsed.TotalSeconds, 3),
