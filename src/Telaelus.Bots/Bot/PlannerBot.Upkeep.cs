@@ -55,7 +55,8 @@ public sealed partial class PlannerBot
     /// has stayed under that cost, or under what is wanted of it (a Mine waiting on Wood while
     /// burners eat every unit), for <see cref="StarvedSeconds"/> (at once with no extractor of it
     /// working), everything that burns or consumes the fuel is switched off, one per think, so what
-    /// comes in pays for another extractor and the wanted build; once one more extractor stands, or
+    /// comes in pays for another extractor and the wanted build, and every think one more extractor
+    /// is sought (reaching the network out to a field beyond it); once one more extractor stands, or
     /// the stock is back above half its storage, they come back on.
     /// </summary>
     private void SaveFuel()
@@ -66,10 +67,9 @@ public sealed partial class PlannerBot
             // Saving ends with a new extractor, or once the stock is back above half its storage.
             if (ExtractorsOf(saving).Count() <= _savingExtractors && Stock(saving) < Sim.StorageLimit(saving) * RecoveredFraction)
             {
-                if (!SwitchOffConsumerOf(saving))
-                {
-                    AddExtractorFor(saving);
-                }
+                // More of it is sought every think while saving, not only once every consumer is off.
+                SwitchOffConsumerOf(saving);
+                AddExtractorFor(saving);
                 return;
             }
             _savingFuel = null;
@@ -79,6 +79,7 @@ public sealed partial class PlannerBot
             _savingFuel = fuel;
             _savingExtractors = ExtractorsOf(fuel).Count();
             SwitchOffConsumerOf(fuel);
+            AddExtractorFor(fuel);
             return;
         }
         foreach (int id in _saving.ToList())

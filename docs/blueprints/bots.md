@@ -293,8 +293,9 @@ Each think it runs its needs in order, each spending from the shared budget:
    to save fuel, at most one a minute; a rested one is switched back on before any shedding or
    building for its type, and counts as supply when checking headroom. A fuel deposit (Wood, Coal) below its extractor's cost, or below what is
    wanted of it (capped at its storage: a Mine waiting on 25 Wood while burners eat every unit),
-   while something burns it, with no extractor working or for 180 s, is **saved**: its consumers are switched off
-   one at a time and an extractor for it is added; saving ends with that new extractor or once the
+   while something burns it, with no extractor working or for 180 s, is **saved**: each think one
+   more of its consumers is switched off and one more extractor for it is sought (through
+   `PlaceExtractor`, so a field beyond the network has the network reach out to it); saving ends with that new extractor or once the
    stock is back above half its storage, and the switched-off buildings come back on. A provider
    switched off to save fuel counts as supply when checking headroom, as a rested one does.
 2. **Capacity** (`PlannerBot.Capacity.cs`): for each type in Blackout, or in Brownout past
