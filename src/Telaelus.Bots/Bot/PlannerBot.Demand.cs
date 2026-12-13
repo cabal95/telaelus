@@ -116,7 +116,9 @@ public sealed partial class PlannerBot
         }
         _reachingOut = false;
         BuildAt(key, ExtractorRequest(key, field), why);
-        bool beyond = _reachingOut && !ExtractorsOf(type).Any(b => b.Online);
+        // Beyond the network whether or not this think searched (a Mine short of the Wood it costs
+        // waits without searching), so the wait toward a fallback is not cut short.
+        bool beyond = (_reachingOut || !InNetworkReach(field)) && !ExtractorsOf(type).Any(b => b.Online);
         if (!beyond)
         {
             _beyondSince.Remove(type);
@@ -1064,7 +1066,14 @@ public sealed partial class PlannerBot
         {
             float near = SpecialRadii[^1];
             List<PlaceRequest> searches = BesideSearches(Known.Water.TakeWhile(cell => cell.Distance <= near)).ToList();
+            bool nearWater = searches.Count > 0;
             searches.AddRange(BesideSearches(CoveredShores(near), onlineOnly: true));
+            if (!nearWater)
+            {
+                // No water left to try near the HQ (a spawn far from any lake): the nearest seen
+                // shores beyond, offline too, so the network reaches out to one (an Outpost).
+                searches.AddRange(BesideSearches(Shores(near)));
+            }
             if (searches.Count > 0)
             {
                 return searches;
@@ -1165,6 +1174,13 @@ public sealed partial class PlannerBot
                 yield return (distance, x, z);
             }
         }
+    }
+
+    /// <summary>Seen water cells farther than a distance from the HQ that touch land, nearest first.</summary>
+    private IEnumerable<(float Distance, int X, int Z)> Shores(float beyond)
+    {
+        return Known.Water.Where(cell => cell.Distance > beyond
+            && (IsLand(cell.X + 1, cell.Z) || IsLand(cell.X - 1, cell.Z) || IsLand(cell.X, cell.Z + 1) || IsLand(cell.X, cell.Z - 1)));
     }
 
     private bool IsLand(int x, int z)

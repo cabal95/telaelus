@@ -183,16 +183,19 @@ second hash picks the type by weight, and the field takes the biome's amount for
   (0, 0), map cell (32, 32); later candidates are cells within `SpawnSearchRadius` (96) map cells of
   it, picked by a hash of the seed and the attempt number, so the same seed always gets the same
   spawn.
-- A candidate is accepted when it appears to have an exit: with the spawn placed there, a walk over
-  open map cells (walkable terrain, no mountain, river, or field) reaches a cell at least
-  `SpawnExitDistance` (40) cells away on either axis. The chunks around the candidate are generated
+- A candidate is accepted when the region whose site is nearest it has a base terrain that can be
+  built on (not Ocean, nor Swamp's Mud) and it appears to have an exit: with the spawn placed there,
+  a walk over open map cells (walkable terrain, no mountain, river, or field) reaches a cell at
+  least `SpawnExitDistance` (40) cells away on either axis. The chunks around the candidate are generated
   for the check; the chosen candidate's chunks are handed to the world instead of being generated
   again. After `SpawnAttempts` (100) candidates without an exit, the last one is used.
-  `SpawnAttemptsUsed` reports how many were tried (1 for nearly every seed: one seed in 200 needed
-  a second candidate, none more). The search runs once, at world creation.
-- The region whose site is nearest the spawn is Grassland, and every cell within
-  `SpawnClearRadius` (10) map cells of it is Grassland grass with no mountain, river, or water. No
-  field lies within `SpawnFieldGap` (2) cells of it.
+  `SpawnAttemptsUsed` reports how many were tried (1 for most seeds: of seeds 1 to 48, 10 needed 2
+  to 4, nearly all for a center in the sea or a swamp). The search runs once, at world creation.
+- The spawn region keeps the biome its climate gives it: of seeds 1 to 48, 19 start in Forest, 14
+  in Grassland, 9 in Highlands, 3 in Tundra, and 3 in Desert. Every cell within
+  `SpawnClearRadius` (10) map cells of the spawn is its own region's base terrain, with no patch,
+  mountain, or river, so the edge of the clearing can be another region's (a coast's water, a
+  swamp's Mud). No field lies within `SpawnFieldGap` (2) cells of it.
 - The HQ stands just north of the spawn (`HqAnchor`, see buildings.md): no field is placed on a
   map cell under its footprint, the same way none is placed near the spawn.
 - **The starter set** (`StarterSet`: Wood, Wood, Stone; `StarterFields` lists where they went) is

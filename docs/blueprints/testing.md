@@ -64,8 +64,9 @@ pausing it and stepping frame by frame.
   or feature on a flat; the test map's flat at x 14 to 15, z 5 to 6.
 - `WorldGenTests`: the same seed gives identical chunks and generation order changes nothing; chunk
   biomes match the generator; rivers flow into rivers or water across chunk borders; the spawn is
-  open Grassland at the center of chunk (0, 0) for seed 1; the spawn moves when the center has no
-  exit (seed 8); the spawn search takes the first candidate with an exit or settles for the last;
+  open ground of its region's own base terrain at the center of chunk (0, 0) for seed 1 (Grassland)
+  and seed 3 (Forest); the spawn moves when the center has no exit (seed 8) or lies in a region
+  nothing is built on (seed 2's Ocean, seed 7's Swamp); the spawn search takes the first candidate with an exit or settles for the last;
   deposits sit on free walkable cells, apart, from their biome, at its amount (the starter fields at their own); the biome mix follows the
   planet's weights on average; chunks generate around the player and on demand; a generated world
   has no edge while bounded worlds keep theirs; resets switch the world kind.
@@ -808,7 +809,7 @@ pausing it and stepping frame by frame.
   starts the player on open Grassland in chunk (0, 0) with the 3 x 3 chunks around them generated
   and tiles drawn; crossing into chunk (1, 0) generates the chunks around it and the tiles
   follow), `field-batches` (every built terrain tile has a field batch, and batches follow the
-  tiles into another chunk), `perf-walk` (the standing performance benchmark: seed 2 at the widest
+  tiles into another chunk), `perf-walk` (the standing performance benchmark: seed 4 at the widest
   zoom, nine clicks of walking for about 30 seconds; in the suite it is a smoke test of a long walk
   across chunks that checks the walk ended where it should), `showcase` (the README's screenshot:
   a town of 57 buildings of 36 types on the demo save's world, placed providers first so the

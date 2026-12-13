@@ -228,12 +228,12 @@ public class WorldGenTests
     }
 
     [Fact]
-    public void Spawn_IsOpenGrassland()
+    public void Spawn_IsOpenGround()
     {
         var generator = new WorldGenerator(1, PlanetDefs.Starter);
         (int sx, int sz) = generator.SpawnCell;
         Assert.Equal((Chunk.Size / 2, Chunk.Size / 2), (sx, sz));
-        AssertOpenGrassland(generator, sx, sz);
+        AssertOpenClearing(generator, sx, sz);
 
         Simulation sim = Generated(1);
         (int px, int pz) = Simulation.CellAt(sim.Player.Position.X, sim.Player.Position.Z);
@@ -248,7 +248,28 @@ public class WorldGenTests
         var generator = new WorldGenerator(8, PlanetDefs.Starter);
         Assert.Equal(2, generator.SpawnAttemptsUsed);
         Assert.NotEqual((Chunk.Size / 2, Chunk.Size / 2), generator.SpawnCell);
-        AssertOpenGrassland(generator, generator.SpawnCell.X, generator.SpawnCell.Z);
+        AssertOpenClearing(generator, generator.SpawnCell.X, generator.SpawnCell.Z);
+    }
+
+    [Fact]
+    public void Spawn_StandsOnItsRegionsOwnBiome()
+    {
+        // Seed 3's spawn region is Forest, and the HQ is built on its grass.
+        var forest = new WorldGenerator(3, PlanetDefs.Starter);
+        Assert.Equal(1, forest.SpawnAttemptsUsed);
+        Assert.Equal(BiomeType.Forest, forest.Generate(0, 0).Chunk.BiomeAt(Chunk.Size / 2, Chunk.Size / 2));
+        AssertOpenClearing(forest, forest.SpawnCell.X, forest.SpawnCell.Z);
+    }
+
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(7, 2)]
+    public void Spawn_MovesOffARegionNothingIsBuiltOn(int seed, int attempts)
+    {
+        // Seed 2's chunk (0, 0) center is Ocean and seed 7's is Swamp Mud: the next candidate stands on buildable ground.
+        var generator = new WorldGenerator(seed, PlanetDefs.Starter);
+        Assert.Equal(attempts, generator.SpawnAttemptsUsed);
+        AssertOpenClearing(generator, generator.SpawnCell.X, generator.SpawnCell.Z);
     }
 
     [Fact]
@@ -281,7 +302,7 @@ public class WorldGenTests
             }
         }
         Assert.NotEmpty(fieldCells);
-        // The starter fields hold their own amount whatever the biome.
+        // The starter fields hold their own kind and amount whatever the biome.
         var starters = new HashSet<(int, int)>(new WorldGenerator(seed, PlanetDefs.Starter).StarterFields.Select(f => (f.MapX, f.MapZ)));
         Assert.NotEmpty(starters);
         foreach (ResourceField field in sim.Fields)
@@ -297,11 +318,14 @@ public class WorldGenTests
                     {
                         Assert.Contains(biome, MotherlodeDefs.For(kind).Biomes);
                     }
+                    else if (starters.Contains((field.MapX, field.MapZ)))
+                    {
+                        Assert.Equal(WorldGenerator.StarterFieldAmount, field.InitialAmount);
+                    }
                     else
                     {
                         Assert.True(BiomeDefs.For(biome).FieldWeights.ContainsKey(field.Type), $"{field.Type} in {biome}");
-                        float amount = starters.Contains((field.MapX, field.MapZ)) ? WorldGenerator.StarterFieldAmount : BiomeDefs.For(biome).FieldAmount(field.Type);
-                        Assert.Equal(amount, field.InitialAmount);
+                        Assert.Equal(BiomeDefs.For(biome).FieldAmount(field.Type), field.InitialAmount);
                     }
                 }
             }
@@ -492,7 +516,7 @@ public class WorldGenTests
         Assert.Equal(new Vector3(32f, 0f, 32f), sim.Player.Position);
     }
 
-    private static void AssertOpenGrassland(WorldGenerator generator, int sx, int sz)
+    private static void AssertOpenClearing(WorldGenerator generator, int sx, int sz)
     {
         var chunks = new Dictionary<(int, int), GeneratedChunk>();
         GeneratedChunk ChunkFor(int x, int z)
@@ -518,8 +542,13 @@ public class WorldGenTests
                 Chunk chunk = ChunkFor(x, z).Chunk;
                 int lx = x - Chunk.Origin(chunk.ChunkX);
                 int lz = z - Chunk.Origin(chunk.ChunkZ);
-                Assert.Equal(BiomeType.Grassland, chunk.BiomeAt(lx, lz));
-                Assert.Equal(TerrainType.Grass, chunk.TerrainAt(lx, lz));
+                // The ground of its own region (the spawn's buildable), with no patches.
+                BiomeType biome = chunk.BiomeAt(lx, lz);
+                if (x == sx && z == sz)
+                {
+                    Assert.True(TerrainDefs.For(BiomeDefs.For(biome).BaseTerrain).Buildable, $"spawn on {biome}");
+                }
+                Assert.Equal(BiomeDefs.For(biome).BaseTerrain, chunk.TerrainAt(lx, lz));
                 Assert.Equal(MapFeature.None, chunk.FeatureAt(lx, lz));
             }
         }

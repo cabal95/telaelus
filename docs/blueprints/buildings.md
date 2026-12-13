@@ -752,7 +752,7 @@ And seven buildings, all processors:
 
 - **The HQ** is placed when the world is made (`ResetWorld`), facing South, so its front faces a
   player south of it: on a generated world at the generator's `HqAnchor`, centered on the spawn
-  point's X and ending 3 fine cells north of it, inside the spawn's clear Grassland with no field
+  point's X and ending 3 fine cells north of it, inside the spawn's clearing with no field
   under it (see world-generation.md); on the test map at `TestMapHqAnchor` (22, 20), clear of the
   tests' clear spot; on the empty map at `EmptyMapHqAnchor` (84, 2), its north-east corner, clear
   of the area where tests and scenarios build. It cannot be switched off or destroyed, is never

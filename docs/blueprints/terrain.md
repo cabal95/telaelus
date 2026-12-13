@@ -163,7 +163,7 @@ generator described in world-generation.md.
 | Ocean | x 0 to 9, z 14 to 15 | Ocean / DeepWater |
 | Volcanic | x 12 to 15, z 13 to 15 | Volcanic / Rock, Lava at (13, 14), (14, 14) |
 
-The center map cells around the spawn are clear Grassland grass.
+The map cells around the spawn are their regions' base terrain, with no patches (see world-generation.md).
 
 ### Rendering
 

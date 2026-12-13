@@ -89,15 +89,15 @@ The current model (terrain types, biomes, mountain and river features) is in
   probabilities, so a frozen planet is mostly tundra and becomes the long-term uranium source.
   Procedural generation picks biomes from the planet's weights (see
   [blueprints/world-generation.md](blueprints/world-generation.md)): the world is generated in
-  chunks as the player explores, and the player starts on open Grassland with no resources placed
-  for them.
+  chunks as the player explores, and the player starts in whatever biome the spawn's region has
+  (any but Ocean and Swamp), with only a few building-material fields placed for them.
 - **Signature resources** give each biome a reason to explore and expand. Wood, stone, iron,
   copper, coal, and oil exist now as deposits (see [blueprints/terrain.md](blueprints/terrain.md));
   the rest arrive with later ships and planets:
 
   | Biome | Signature resources |
   |---|---|
-  | Grassland | wood, stone, iron, limestone (starting biome) |
+  | Grassland | wood, stone, iron, limestone |
   | Forest | wood in quantity |
   | Highlands | iron, copper, coal, bauxite, limestone, quartz |
   | Desert | oil, sand, copper, bauxite, lithium (the fuel chain) |

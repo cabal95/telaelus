@@ -404,6 +404,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612131100-smaller-fields](completed/2612131100-smaller-fields.md): deposit fields hold about a third of what they did (Wood 250 in Forest, 150 elsewhere; starters 350), so a base works through several fields of each common resource; +3.3 h per run in the big run, 380 of 384 reach, the four stalls bot "no spot for" failures.
 - [2612131241-spare-wanted-fuel](completed/2612131241-spare-wanted-fuel.md): burners move off a wanted fuel deposit no extractor works (Coal for Steel) onto another fuel in stock, so hand-harvested Coal goes to Steel; the four "no spot for" stalls reach, 383 of 384 in the big run, +0.16 h per run.
 - [2612131304-deep-no-spot-reach-flag](completed/2612131304-deep-no-spot-reach-flag.md): a deep site with no spot is set aside unless its own search reaches out, not another build's earlier in the think; ends the Deep Well stall in world 32, 384 of 384 in the big run.
+- [2612131554-natural-spawn-biome](completed/2612131554-natural-spawn-biome.md): the HQ stands on its spawn region's own biome (any but Ocean and Swamp), with no Grassland safe zone; the bot pumps from far shores through an Outpost and falls back to Charcoal when Coal stays beyond the network; 384 of 384 in the big run, median 13.2 h to 12.8 h.
 
 ## Adding a changeset
 

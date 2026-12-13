@@ -517,11 +517,13 @@ it drops the hold. The network's own searches (a Small Hub reaching out, an Outp
 out, a Relay linking an Outpost or on the land route) hold their spots the same way, by type,
 purpose, and center (`FindNetworkSpot`). `SpotSearches` counts the searches that do run. A building
 on Sand searches beside the nearest seen Sand cells, and a building that must face water beside
-the nearest seen water cells within 160 of the HQ (the pumps' widest radius; with none known
-there and none covered farther out, it searches the radii), up to 12 cells at least 3 map cells
-apart (`BesideSearches`), then beside up to 12 more seen water cells farther out that touch land
-and lie where an online anchor or hub covers (`CoveredShores`: an Outpost's lake shore), online
-spots only. Beside water, it looks for an online spot by every cell before reaching out to the
+the nearest seen water cells within 160 of the HQ (the pumps' widest radius), up to 12 cells at
+least 3 map cells apart (`BesideSearches`), then beside up to 12 more seen water cells farther out
+that touch land and lie where an online anchor or hub covers (`CoveredShores`: an Outpost's lake
+shore), online spots only. With no water left to try within 160 (a spawn far from any lake), it
+also searches beside the nearest seen shores farther out (`Shores`), offline spots too, so the
+network reaches out to one (an Outpost and its Relays); with no water seen at all, it searches the
+radii. Beside water, it looks for an online spot by every cell before reaching out to the
 nearest within 160. A cell with no spot is skipped for good (a covered shore for 600 s, as its
 network may grow), and one the network could not reach for 600 s. The Water Wheel
 (facing a river) searches beside the seen river cells within 80 of the HQ, and only there
@@ -532,7 +534,8 @@ out to is not searched for again each think.
 
 **Falling back** (`Bot/Fallback.cs`). When a raw resource that is only one option of a choice
 (Coal for Steel's carbon and for fires) is not found within `MaxExploreRadius`, or its extractor has
-found only spots beyond the network for `FallbackSearchMinutes` (20), and another option can be
+had only fields beyond the network for `FallbackSearchMinutes` (20) (counting the thinks it waits
+for its own cost without searching, as a Mine short of Wood does), and another option can be
 sourced (after a wait beyond the network, only an option with a field the network reaches now, so
 two fuels both beyond it never trade places), the bot adds that option to its preferences, records a milestone ("Coal to
 Charcoal"), and re-plans. Failing that, a deposit with a maker is made instead

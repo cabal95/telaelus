@@ -29,15 +29,16 @@ public sealed record GeneratedChunk(Chunk Chunk, IReadOnlyList<(ResourceType Typ
 /// Tundra (broken into segments) with rare single peaks elsewhere; rivers are
 /// traced downhill from upland sources (WorldGeneratorRivers.cs); deposits are
 /// placed by a hash per cell. The spawn is the center
-/// of chunk (0, 0) if the player can walk out from there, otherwise the first of a
-/// seeded series of nearby cells that has an exit; the area around it is clear
-/// Grassland.
+/// of chunk (0, 0) if the player can walk out from there and its region's ground
+/// can be built on, otherwise the first of a seeded series of nearby cells that
+/// can; the area around it keeps its regions' biomes, clear of patches, mountains,
+/// and rivers.
 /// </summary>
 public sealed partial class WorldGenerator
 {
     public const int RegionSpacing = 24;
 
-    /// <summary>Map cells within this distance of the spawn are clear Grassland grass.</summary>
+    /// <summary>Map cells within this distance of the spawn are their region's base terrain, with no patch, mountain, or river.</summary>
     public const int SpawnClearRadius = 10;
 
     /// <summary>No field is placed within this many map cells of the spawn.</summary>
@@ -136,7 +137,7 @@ public sealed partial class WorldGenerator
 
     /// <summary>
     /// The HQ's anchor fine cell: facing South, its footprint is centered on the spawn point's X and
-    /// ends 3 fine cells north of it, inside the spawn's clear Grassland.
+    /// ends 3 fine cells north of it, inside the spawn's clearing.
     /// </summary>
     public (int X, int Z) HqAnchor
     {
@@ -265,10 +266,6 @@ public sealed partial class WorldGenerator
     /// </summary>
     private BiomeType BiomeAt(int x, int z, SiteGrid? sites)
     {
-        if (InSpawnClearing(x, z))
-        {
-            return BiomeType.Grassland;
-        }
         float wx = x + WarpReach * Noise.Fbm(Seed, SaltWarpX, x, z, 18f, 2);
         float wz = z + WarpReach * Noise.Fbm(Seed, SaltWarpZ, x, z, 18f, 2);
         (int i, int j) = NearestSite(wx, wz, sites);
@@ -337,10 +334,6 @@ public sealed partial class WorldGenerator
 
     private BiomeType SiteBiome(int i, int j)
     {
-        if ((i, j) == _spawnSite)
-        {
-            return BiomeType.Grassland;
-        }
         if (_siteBiomes.TryGetValue((i, j), out BiomeType cached))
         {
             return cached;
@@ -462,7 +455,7 @@ public sealed partial class WorldGenerator
         return (center + dx, center + dz);
     }
 
-    /// <summary>Moves the spawn (and so the clear Grassland around it) to a cell.</summary>
+    /// <summary>Moves the spawn (and so the clearing around it) to a cell.</summary>
     private void SetSpawn((int X, int Z) cell)
     {
         SpawnCell = cell;
@@ -472,14 +465,21 @@ public sealed partial class WorldGenerator
     }
 
     /// <summary>
-    /// Whether a candidate spawn appears to have an exit: with the spawn placed there,
-    /// a walk over open map cells (walkable terrain, no mountain, river, or field)
+    /// Whether a candidate spawn stands on ground that can be built on (not the sea, nor
+    /// Swamp Mud) and appears to have an exit: with the spawn placed there, a walk over
+    /// open map cells (walkable terrain, no mountain, river, or field)
     /// reaches a cell at least <see cref="SpawnExitDistance"/> cells away on either axis.
     /// The chunks around the candidate are generated for the check and discarded.
     /// </summary>
     private bool HasExit((int X, int Z) cell)
     {
         SetSpawn(cell);
+        // The HQ stands on the spawn region's own ground: not in the sea, nor on Mud nothing is built on.
+        if (!TerrainDefs.For(BiomeDefs.For(SiteBiome(_spawnSite.I, _spawnSite.J)).BaseTerrain).Buildable)
+        {
+            _lastChecked = new Dictionary<(int, int), GeneratedChunk>();
+            return false;
+        }
         int reach = SpawnExitDistance;
         var chunks = new Dictionary<(int, int), GeneratedChunk>();
         var fields = new HashSet<(int, int)>();
