@@ -5,14 +5,20 @@ public class ResearchTests
     private const ResearchProject Basic = ResearchProject.MaterialTransfer;
     private const ResearchProject Advanced = ResearchProject.AdvancedMaterialTransfer;
 
-    /// <summary>The empty map with a Burner Generator on Coal (100 Power) beside the HQ.</summary>
+    /// <summary>The empty map with a Burner Generator on Coal beside the HQ, and tier 2 unlocked (Material Transfer is tier 2).</summary>
     private static Simulation Powered()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 0, Facing.North);
+        Complete(sim, ResearchProject.SteelWorks);
         return sim;
+    }
+
+    private static void Complete(Simulation sim, ResearchProject project)
+    {
+        sim.Debug.SetResearchProgress(project, ResearchDefs.For(project).Work);
     }
 
     private static void SeedFee(Simulation sim, ResearchProject project)
@@ -27,7 +33,7 @@ public class ResearchTests
     public void Starting_TakesTheFeeOnce_AndRefusesWithTheFeeShort()
     {
         Simulation sim = Powered();
-        sim.Debug.SeedStockpile(ResourceType.Iron, 40f);
+        sim.Debug.SeedStockpile(ResourceType.Steel, 40f);
         Assert.Equal(ResearchState.Available, sim.StateOf(Basic));
         Assert.False(sim.StartResearch(Basic));
 
@@ -35,7 +41,7 @@ public class ResearchTests
         Assert.True(sim.StartResearch(Basic));
         Assert.Equal(Basic, sim.ActiveResearch);
         Assert.Equal(ResearchState.Running, sim.StateOf(Basic));
-        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Iron));
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Steel));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Copper));
         Assert.True(sim.ResearchFeePaid(Basic));
     }
@@ -48,10 +54,10 @@ public class ResearchTests
         Assert.Equal(ResearchState.Locked, sim.StateOf(Advanced));
         Assert.False(sim.StartResearch(Advanced));
 
-        sim.Debug.SetResearchProgress(Basic, ResearchDefs.For(Basic).Work);
-        // Advanced Material Transfer is tier 2, so Steel Works must be done too.
+        Complete(sim, Basic);
+        // Advanced Material Transfer is tier 3, so Electronics must be done too.
         Assert.Equal(ResearchState.Locked, sim.StateOf(Advanced));
-        sim.Debug.SetResearchProgress(ResearchProject.SteelWorks, ResearchDefs.For(ResearchProject.SteelWorks).Work);
+        Complete(sim, ResearchProject.Electronics);
 
         Assert.Equal(ResearchState.Complete, sim.StateOf(Basic));
         Assert.Equal(ResearchState.Available, sim.StateOf(Advanced));

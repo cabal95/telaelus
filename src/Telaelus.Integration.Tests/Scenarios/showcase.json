@@ -153,8 +153,7 @@
     {"queueCraft": {"anchor": [102, 132], "recipe": 0, "count": 99}},
     {"queueCraft": {"anchor": [110, 154], "recipe": 0, "count": 99}},
 
-    {"comment": "Material Transfer done (so the collectors deliver straight to the stockpile), and Steel Works running in the Research Lab.", "startResearch": "MaterialTransfer"},
-    {"setResearchProgress": {"project": "MaterialTransfer", "seconds": 1200}},
+    {"comment": "Material Transfer done (so the collectors deliver straight to the stockpile), and Steel Works running in the Research Lab.", "setResearchProgress": {"project": "MaterialTransfer", "seconds": 1200}},
     {"startResearch": "SteelWorks"},
 
     {"comment": "Late morning, the player beside the HQ at the frame's center, and twenty seconds to get the whole town running.", "setTimeOfDay": 0.42},

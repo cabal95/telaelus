@@ -29,6 +29,9 @@ public class SaveTests
         Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 40, 12, Facing.North);
         bank.Charge = 1234f;
         sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 12, Facing.North);
+        // Material Transfer is tier 2: Steel Works done first, and its Steel fee.
+        sim.Debug.SetResearchProgress(ResearchProject.SteelWorks, ResearchDefs.For(ResearchProject.SteelWorks).Work);
+        sim.Debug.SeedStockpile(ResourceType.Steel, 40f);
         Assert.True(sim.StartResearch(ResearchProject.MaterialTransfer));
         for (int z = 0; z < sim.MapHeight; z++)
         {

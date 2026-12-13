@@ -104,19 +104,24 @@ public class TierTests
         sim.Debug.SeedStockpile(ResourceType.Plastic, 100f);
         sim.Debug.SeedStockpile(ResourceType.Aluminum, 100f);
         sim.Debug.SeedStockpile(ResourceType.Wood, 200f);
-        Complete(sim, ResearchProject.MaterialTransfer);
+        sim.Debug.SeedStockpile(ResourceType.Copper, 100f);
 
-        // Advanced Material Transfer's prerequisite is done, but it is tier 2.
-        Assert.Equal(ResearchState.Locked, sim.StateOf(ResearchProject.AdvancedMaterialTransfer));
+        // Material Transfer and Electronics are tier 2.
+        Assert.Equal(ResearchState.Locked, sim.StateOf(ResearchProject.MaterialTransfer));
         Assert.Equal(ResearchState.Locked, sim.StateOf(ResearchProject.Electronics));
         Assert.False(sim.StartResearch(ResearchProject.Electronics));
 
         Complete(sim, ResearchProject.SteelWorks);
+        Complete(sim, ResearchProject.MaterialTransfer);
 
-        Assert.Equal(ResearchState.Available, sim.StateOf(ResearchProject.AdvancedMaterialTransfer));
+        // Advanced Material Transfer's prerequisite is done, but it is tier 3.
+        Assert.Equal(ResearchState.Locked, sim.StateOf(ResearchProject.AdvancedMaterialTransfer));
         Assert.Equal(ResearchState.Available, sim.StateOf(ResearchProject.Electronics));
         Assert.Equal(ResearchState.Locked, sim.StateOf(ResearchProject.Computers));
         Assert.True(sim.StartResearch(ResearchProject.Electronics));
+
+        Complete(sim, ResearchProject.Electronics);
+        Assert.Equal(ResearchState.Available, sim.StateOf(ResearchProject.AdvancedMaterialTransfer));
     }
 
     [Fact]

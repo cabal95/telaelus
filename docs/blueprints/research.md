@@ -4,8 +4,9 @@
 
 Research is global to the base: one project runs at a time, every working Research Lab speeds it
 up, and a complete project's effect lasts for the rest of the game. Progress is counted in
-game-world time and never lost. Today there are two projects, both about moving raw resources:
-Material Transfer and Advanced Material Transfer, the step after hand collection and trucks. Neither
+game-world time and never lost. Two projects are about moving raw resources: Material Transfer
+(tier 2) and Advanced Material Transfer (tier 3), the step after hand collection and trucks, so
+tier 1 hauls every raw resource by hand or by truck. Neither
 carries the rare raw resources (Titanium Ore, Rare Earths, Uranium Ore, Crystals): those reach
 storage only by hand or by truck.
 
@@ -26,8 +27,8 @@ storage only by hand or by truck.
 
 | Project | Tier | Work | Fee | Prerequisites | Place | Unlocks or transfers |
 |---|---|---|---|---|---|---|
-| Material Transfer | 1 | 1200 s (two game days at one lab) | 40 Iron, 20 Copper | none | column 0, row 0 | transfers Wood, Stone, Iron Ore, Copper Ore, Coal |
-| Advanced Material Transfer | 2 | 1800 s (three game days) | 60 Steel, 20 Glass | Material Transfer | column 0, row 0 | transfers Crude Oil, Bauxite, Limestone, Quartz, Sulfur |
+| Material Transfer | 2 | 1200 s (two game days at one lab) | 40 Steel, 20 Copper | none | column 0, row 0 | transfers Wood, Stone, Iron Ore, Copper Ore, Coal |
+| Advanced Material Transfer | 3 | 1800 s (three game days) | 60 Steel, 20 Plastic, 20 Aluminum | Material Transfer | column 0, row 0 | transfers Crude Oil, Bauxite, Limestone, Quartz, Sulfur |
 | Steel Works | 1 | 1200 s (two game days) | 60 Iron, 60 Copper, 40 Glass, 80 Wood | none | column 0, row 1 | unlocks Tier 2 |
 | Electronics | 2 | 1800 s (three game days) | 60 Steel, 60 Plastic, 40 Aluminum, 120 Wood | Steel Works | column 0, row 1 | unlocks Tier 3 |
 | Computers | 3 | 2700 s (four and a half game days) | 60 Circuit, 20 Electric Motor, 40 Steel, 200 Wood | Electronics | column 0, row 1 | unlocks Tier 4 |

@@ -37,17 +37,17 @@ public class EventTests
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 0, Facing.North);
         sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 52, 6, Facing.North);
-        foreach (ResourceAmount cost in ResearchDefs.For(ResearchProject.MaterialTransfer).Fee)
+        foreach (ResourceAmount cost in ResearchDefs.For(ResearchProject.SteelWorks).Fee)
         {
             sim.Debug.SeedStockpile(cost.Type, cost.Amount);
         }
-        Assert.True(sim.StartResearch(ResearchProject.MaterialTransfer));
+        Assert.True(sim.StartResearch(ResearchProject.SteelWorks));
 
         SimTestHelpers.Seconds(sim, 2 * Simulation.DayLength - 1.0);
         Assert.Empty(Of(events, SimEventKind.ResearchComplete, e => e.Project));
         SimTestHelpers.Seconds(sim, 10.0);
 
-        Assert.Equal(new[] { ResearchProject.MaterialTransfer }, Of(events, SimEventKind.ResearchComplete, e => e.Project));
+        Assert.Equal(new[] { ResearchProject.SteelWorks }, Of(events, SimEventKind.ResearchComplete, e => e.Project));
     }
 
     [Fact]

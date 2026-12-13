@@ -212,8 +212,8 @@ pausing it and stepping frame by frame.
   putting two wires in storage, and an end-to-end run from seeded tier-1 materials through five
   Fabricators, two Electronics Works, a Tile Kiln, three Assembly Plants, and two Shipyards (on
   Burner Generators, with Warehouses for the parts) to a launch.
-- `ResearchTests`: the fee taken once and refused short; Advanced Material Transfer locked until
-  Material Transfer is complete, and never carrying Titanium Ore, Rare Earths, Uranium Ore, or
+- `ResearchTests` (with tier 2 unlocked, since Material Transfer is tier 2): the fee taken once and
+  refused short; Advanced Material Transfer locked until Material Transfer and Electronics are complete, and never carrying Titanium Ore, Rare Earths, Uranium Ore, or
   Crystals; pausing keeping progress and the fee, resuming charging nothing;
   research speed at 0, 1, 2, 3, and 5 labs; one lab finishing Material Transfer in two game days;
   two labs at 1.5x; no lab working leaving research waiting; completing Material Transfer moving
@@ -701,11 +701,12 @@ pausing it and stepping frame by frame.
   `roads` (Bridge first and Road among the menu's Tier 1 cells; the menu's Road tool laying an L of tiles by drag and taking their Stone, a Shift drag
   removing three for half back, a right drag panning instead, Escape leaving build mode; a Mine across a strip of ShallowWater out
   of a truck's reach until the Bridge tool spans it, then the truck hauling its ore home over it),
-  `research` (a Research Lab; T opening the tree on Material Transfer, the tree in Tier 1 to 3
-  sections, Tiers 2 and 3 headed with the research that unlocks them; selecting Steel Works showing
-  it in the drawer; starting Material Transfer from the drawer taking its fee; pausing keeping
-  progress; resuming without a second fee; the project completing, Advanced Material Transfer
-  staying locked until Steel Works unlocks tier 2; a running card outlined `running` and a complete one `complete`; then Tier 1's heading checked and Advanced
+  `research` (a Research Lab and every Tier 1 project complete; T opening the tree on Material
+  Transfer, the tree in Tier 1 to 4 sections, Tier 1's heading checked and Tiers 3 and 4 headed with
+  the research that unlocks them; selecting Powered Mining showing it in the drawer; starting
+  Material Transfer from the drawer taking its fee; pausing keeping progress; resuming without a
+  second fee; the project completing, Advanced Material Transfer staying locked until Electronics
+  unlocks tier 3; a running card outlined `running` and a complete one `complete`; then Advanced
   Material Transfer's card selected, available; and an online Mine's Iron Ore reaching storage),
   `power-consumers` (at midday a Solar Array's 50 Power charging a Battery Bank at 50, with the
   clock, power, and store readouts; at night the bank carrying a Drill Rig at Normal; a Fission
@@ -725,7 +726,7 @@ pausing it and stepping frame by frame.
   `notifications` (no toasts in a new world; seeding Wood showing only "Discovered: Wood"; the
   build menu hiding the stack and holding its time, a discovery
   under it joining the hidden stack, all showing again once it closes and gone after 5 s; a finished project's lasting toast held while
-  hovered and closed by its X; Steel Works showing its research toast and "Tier 2 buildings and
+  hovered and closed by its X (Better Mining I's); Steel Works showing its research toast and "Tier 2 buildings and
   research are now available" above it; a Water blackout and a ship launch each a lasting toast; a burst of
   discoveries as one toast without detail; a fifth and sixth toast pushing out the oldest brief
   ones; the lasting ones gone after 15 s),

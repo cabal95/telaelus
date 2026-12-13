@@ -65,7 +65,7 @@ down, that feeds the space game.
   local buffer and unloading into storage. They serve every collector, online or offline.
 - **By hand**: the player can empty any building's buffer into storage, quickly but not
   instantly.
-- **Material Transfer** (later research) lets the network carry raw resources from online
+- **Material Transfer** (tier 2 research, and Advanced Material Transfer in tier 3) lets the network carry raw resources from online
   collectors too, so trucks are then needed only for offline outposts and motherlodes.
 - There are no belts: the network links buildings that sit close together.
 

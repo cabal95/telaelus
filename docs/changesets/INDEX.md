@@ -400,6 +400,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612121927-balance-extractors-wheel-roads](completed/2612121927-balance-extractors-wheel-roads.md): every Mine and Lumber Camp level takes twice the gather time per unit, the Water Wheel supplies 10 Power, a road tile costs 2 Stone (3 on soft ground), and Water no longer waits on a pump level whose research needs the building it is for; all 384 big-run runs reach, +0.93 h per run.
 - [2612122135-balance-power-water-draws](completed/2612122135-balance-power-water-draws.md): most Power draws cut (the Electric Smelter 60 to 30, the Electrolyzer 50 to 25), the Solar Array at 50 and the Battery Bank at 9,000 so one carries the other through the night, Water moved toward siting (Fission Reactor 30, Enrichment Plant 10, Electrolyzer 6), and the bot working toward the next pump level when no pump fits; all 384 big-run runs reach, -0.47 h per run.
 - [2612122204-flat-brownout-speed](completed/2612122204-flat-brownout-speed.md): a brownout runs at a flat 0.75 speed however far over supply, in place of 1 less twice the overload; neutral in the big run (+0.01 h per run, all 384 reach).
+- [2612130928-transfer-tiers-2-and-3](completed/2612130928-transfer-tiers-2-and-3.md): Material Transfer moves to tier 2 (40 Steel, 20 Copper) and Advanced Material Transfer to tier 3 (60 Steel, 20 Plastic, 20 Aluminum), so tier 1 hauls every raw resource by hand or truck; 0.19 h per run faster in the big run, all 384 reach.
 
 ## Adding a changeset
 

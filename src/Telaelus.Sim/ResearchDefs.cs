@@ -112,13 +112,14 @@ public static class ResearchDefs
             1200f,
             new ResourceAmount[]
             {
-                new(ResourceType.Iron, 40f),
+                new(ResourceType.Steel, 40f),
                 new(ResourceType.Copper, 20f)
             },
             Array.Empty<ResearchProject>(),
             0,
             0)
         {
+            Tier = 2,
             Transfers = new[]
             {
                 ResourceType.Wood,
@@ -135,7 +136,8 @@ public static class ResearchDefs
             new ResourceAmount[]
             {
                 new(ResourceType.Steel, 60f),
-                new(ResourceType.Glass, 20f)
+                new(ResourceType.Plastic, 20f),
+                new(ResourceType.Aluminum, 20f)
             },
             new[]
             {
@@ -144,7 +146,7 @@ public static class ResearchDefs
             0,
             0)
         {
-            Tier = 2,
+            Tier = 3,
             Transfers = new[]
             {
                 ResourceType.CrudeOil,
