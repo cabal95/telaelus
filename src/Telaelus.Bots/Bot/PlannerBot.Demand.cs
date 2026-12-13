@@ -21,7 +21,7 @@ public sealed record PlaceRequest(Vector3 Center, float Radius, Func<Spot, Vecto
 
 public sealed partial class PlannerBot
 {
-    private readonly Dictionary<(ResourceType, bool), ResourceField> _fieldChoice = new();
+    private readonly Dictionary<(ResourceType, bool), (ResourceField Field, double At)> _fieldChoice = new();
     private List<(Building Building, ResourceType Type)>? _worked;
     /// <summary>The radii searched around the HQ for a building with a placement rule of its own (facing water, across a river).</summary>
     private static readonly float[] SpecialRadii =
@@ -1554,17 +1554,18 @@ public sealed partial class PlannerBot
     private ResourceField? FieldFor(ResourceType type, bool unworked)
     {
         // A kept field beyond the network is chosen again now and then, for one that came in reach (a Forester's plot).
-        if (_fieldChoice.TryGetValue((type, unworked), out ResourceField? kept) && kept.Workable && !_unreachable.Contains(kept.Id)
+        if (_fieldChoice.TryGetValue((type, unworked), out (ResourceField Field, double At) choice) && choice.Field is var kept
+            && kept.Workable && !_unreachable.Contains(kept.Id)
             && (!unworked || !_noSpotUntil.TryGetValue(kept.Id, out double until) || _context.Time >= until)
             && (!unworked || Sim.ExtractorsWorking(kept).Count == 0)
-            && (!unworked || (int)_context.Time % RechooseSeconds != 0 || InNetworkReach(kept)))
+            && (!unworked || _context.Time - choice.At < RechooseSeconds || InNetworkReach(kept)))
         {
             return kept;
         }
         ResourceField? chosen = ChooseField(type, unworked);
         if (chosen is not null)
         {
-            _fieldChoice[(type, unworked)] = chosen;
+            _fieldChoice[(type, unworked)] = (chosen, _context.Time);
         }
         return chosen;
     }

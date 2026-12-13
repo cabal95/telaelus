@@ -355,8 +355,8 @@ or hub, or within an anchor's hub reach plus a hub's coverage while it has a fre
 is known, since a nearer field that waits for an Outpost may wait on Steel this very deposit
 supplies (Wood for Charcoal); while no extractor of it stands built and online (the first is not affordable
 yet, or the network cannot reach the field until an Outpost and its Relays stand) the player
-harvests it by hand. A kept field beyond the network is chosen again every 30 s, for one that has
-come in reach. With every forest beyond the network (those at home cut out), a Forester goes up
+harvests it by hand. A kept field beyond the network is chosen again 30 s after it was chosen
+(`RechooseSeconds`), so one in reach, or come in reach, is found. With every forest beyond the network (those at home cut out), a Forester goes up
 in reach, one at a time, only on a spot where a Lumber Camp could also stand and reach its plot.
 The camp goes up right after the Forester, while the plot is still growing, so later buildings do
 not take its room; another Forester comes only once each standing one has its camp. **What the

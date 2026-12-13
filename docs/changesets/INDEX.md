@@ -395,6 +395,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612121550-bot-pumps-across-the-network](completed/2612121550-bot-pumps-across-the-network.md): a Water Pump also looks beside shores an Outpost or hub already covers, and with no spot left the bot upgrades a pump; all 8 world 48 runs reach launch (5 stalled), in 7.7 to 9.0 h, with no measurable change elsewhere.
 - [2612121627-bot-store-what-is-wanted](completed/2612121627-bot-store-what-is-wanted.md): the Storage need also counts what is wanted of a standing recipe's input, so Crude Oil gets a Tank Farm; 27-7 reaches launch in 10.5 h (stalled), and the 72-run batch plays exactly as before.
 - [2612121755-bot-switch-back-without-headroom](completed/2612121755-bot-switch-back-without-headroom.md): a needed building switched off for capacity comes back when its draw fits what is free, without the headroom; 26-2 reaches launch in 15.7 h (stalled), and the 72 runs are neutral.
+- [2612121756-bot-repick-fields-on-time](completed/2612121756-bot-repick-fields-on-time.md): a kept field beyond the network is chosen again 30 s after it was chosen, not on whole-second multiples of 30 a drifting clock can miss; 40-3 reaches launch in 12.9 h (stalled), the 72 runs are neutral, and all 384 big-run runs reach.
 
 ## Adding a changeset
 
