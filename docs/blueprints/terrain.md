@@ -93,8 +93,9 @@ it (None out of bounds). A feature adds its own blocking on top of the terrain's
   `RoadTiles`, `Bridges` (each a `Bridge`: its tiles in order and whether it runs along X),
   `IsRoad`, `IsBridge`, and `IsPaved` (either) read them; `RoadVersion` counts every change.
 - **A road tile** paves four cells that are each explored walkable land, with no building, field,
-  or paving (`CanLayRoadTile`). It costs 1 Stone a cell, 2 on Sand, Snow, and Mud
-  (`RoadTileCost`: 4 Stone on Grass, 8 on Mud).
+  or paving (`CanLayRoadTile`). It costs 0.5 Stone a cell, 0.75 on Sand, Snow, and Mud, rounded
+  with halves up (`RoadTileCost`, `RoadTileCostWith`): 2 Stone on Grass, 3 on Mud. Terrain is set
+  per map cell and a tile lies inside one, so a tile is all firm or all soft today.
 - **A bridge** is a straight span of up to `MaxBridgeTiles` (6) tiles along X or Z. Every cell of
   every tile is explored, unbuilt, with no field or paving, and either walkable land, ShallowWater,
   or the channel of a Straight river running across the span (a North-South river takes a bridge

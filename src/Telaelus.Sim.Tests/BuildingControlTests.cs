@@ -19,9 +19,9 @@ public class BuildingControlTests
         Assert.Equal(0f, mine.Progress);
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
 
-        // The 6 s done before switching off are lost: a whole 8 s unit is needed again.
+        // The 6 s done before switching off are lost: a whole 16 s unit is needed again.
         sim.SetBuildingEnabled(mine.Id, true);
-        SimTestHelpers.Seconds(sim, 7.9);
+        SimTestHelpers.Seconds(sim, 15.9);
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
         SimTestHelpers.Seconds(sim, 0.2);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));

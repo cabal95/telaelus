@@ -141,15 +141,21 @@ public sealed partial class Simulation
         return true;
     }
 
-    /// <summary>A road tile's cost: 1 Stone a cell, 2 on Sand, Snow, and Mud.</summary>
+    /// <summary>A road tile's cost from the terrain under its four cells (<see cref="RoadTileCostWith"/>).</summary>
     public IReadOnlyList<ResourceAmount> RoadTileCost((int X, int Z) tile)
     {
-        float stone = 0f;
-        foreach ((int x, int z) in CellsOf(tile))
-        {
-            stone += TerrainAt(x, z) is TerrainType.Sand or TerrainType.Snow or TerrainType.Mud ? 2f : 1f;
-        }
-        return new[] { new ResourceAmount(ResourceType.Stone, stone) };
+        int soft = CellsOf(tile).Count(cell => TerrainAt(cell.X, cell.Z) is TerrainType.Sand or TerrainType.Snow or TerrainType.Mud);
+        return RoadTileCostWith(soft);
+    }
+
+    /// <summary>
+    /// A road tile's cost with this many of its four cells on Sand, Snow, or Mud: 0.5 Stone a cell,
+    /// 0.75 on soft ground, rounded with halves up, so 2 Stone on firm ground and 3 on soft.
+    /// </summary>
+    public static IReadOnlyList<ResourceAmount> RoadTileCostWith(int softCells)
+    {
+        float stone = 0.5f * (4 - softCells) + 0.75f * softCells;
+        return new[] { new ResourceAmount(ResourceType.Stone, MathF.Round(stone, MidpointRounding.AwayFromZero)) };
     }
 
     /// <summary>

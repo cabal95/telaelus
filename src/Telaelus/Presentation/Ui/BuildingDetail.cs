@@ -750,9 +750,9 @@ public partial class BuildingDetail : Dialog
             _rows.Set("Working on", def.Works.Count > 1
                 ? field is null ? "nothing" : $"{ResourceDefs.For(field.Type).Name} ({Mathf.CeilToInt(field.Amount)} left)"
                 : null);
-            if (field is not null && ResourceDefs.For(field.Type).GatherSeconds is float seconds)
+            if (field is not null)
             {
-                progress = building.Progress / seconds;
+                progress = building.Progress / def.UnitSeconds(field.Type);
             }
             _rows.Set("Recipe", null);
         }

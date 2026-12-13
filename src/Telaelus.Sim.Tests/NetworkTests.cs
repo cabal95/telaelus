@@ -260,8 +260,8 @@ public class NetworkTests
         ResourceField ore = sim.Debug.PlaceField(ResourceType.IronOre, 3, 3, 100f);
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 12, 6);
 
-        // 8 s a unit at base speed; 20 units fill the buffer at 160 s.
-        SimTestHelpers.Seconds(sim, 200.0);
+        // 16 s a unit at base speed; 20 units fill the buffer at 320 s.
+        SimTestHelpers.Seconds(sim, 360.0);
 
         Assert.Equal(20f, mine.Output[ResourceType.IronOre]);
         Assert.Equal(80f, ore.Amount);
@@ -321,7 +321,7 @@ public class NetworkTests
         sim.Debug.SeedStockpile(ResourceType.IronOre, 60f);
         sim.Debug.PlaceField(ResourceType.IronOre, 3, 3, 100f);
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 12, 6);
-        SimTestHelpers.Seconds(sim, 20.0);
+        SimTestHelpers.Seconds(sim, 40.0);
 
         SimTestHelpers.CollectByHand(sim, mine);
 
@@ -407,7 +407,7 @@ public class NetworkTests
         sim.Debug.SeedStockpile(ResourceType.IronOre, 60f);
         sim.Debug.PlaceField(ResourceType.IronOre, 3, 3, 100f);
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 12, 6);
-        SimTestHelpers.Seconds(sim, 40.5);
+        SimTestHelpers.Seconds(sim, 80.5);
 
         sim.TryDestroyBuilding(mine.Id);
 

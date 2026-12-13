@@ -9,12 +9,8 @@
 # Balancing
 
 * Need to find a way to move the material transfer research up to tiers 2 and 3.
-* Lumber Camp speed should be reduced by 50%.
-* Mine speed should be reduced by 50%.
 * During brownout, lets just subtract 25% from speed instead of multiply by scale.
 * Electric smelter, maybe drop to power draw of 40 from 60.
-* Road should cost 2 stone total per placement instead of 4. Cost 3 stone on sand/snow/mud.
-* Water Wheel should supply 10 power.
 * Battery Banks drain too fast: one stores 6,000 power-seconds and gives out at most 50, so it empties in 120 seconds at full drain. Raise the capacity or lower the rate.
 * Control Module fabrication should be moved from Assembly Plant to Shipyard.
 * Shipyard should have a single recipe to construct a ship, 5 minute construction time.

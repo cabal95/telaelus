@@ -303,7 +303,7 @@ public partial class BuildMenu : Dialog
     public static IReadOnlyList<ResourceAmount> TileCost(LineTool tool)
     {
         return tool == LineTool.Road
-            ? new[] { new ResourceAmount(ResourceType.Stone, 4f) }
+            ? Simulation.RoadTileCostWith(0)
             : Simulation.BridgeTileCost;
     }
 
@@ -385,7 +385,7 @@ public partial class BuildMenu : Dialog
                 ? new List<TipLine>
                 {
                     new("Road: 2 cells wide, faster for trucks and you"),
-                    new("1 Stone a cell, 2 on Sand, Snow, and Mud", UiTheme.TextDim)
+                    new("2 Stone a tile, 3 on Sand, Snow, and Mud", UiTheme.TextDim)
                 }
                 : new List<TipLine>
                 {

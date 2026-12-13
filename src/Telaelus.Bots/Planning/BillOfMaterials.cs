@@ -578,7 +578,7 @@ public sealed record BillOfMaterials(
                 if (_preferences.Extracts(item))
                 {
                     key = Makers.ExtractorFor(item);
-                    work = run.Needed.GetValueOrDefault(item) * (ResourceDefs.For(item).GatherSeconds ?? 0f) / key.Def.Speed;
+                    work = run.Needed.GetValueOrDefault(item) * key.Def.UnitSeconds(item) / key.Def.Speed;
                     Add(works, key, Names.Of(item));
                 }
                 else

@@ -69,7 +69,7 @@ public class BuildingTableTests
         var makes = new List<string>();
         if (d.IsExtractor)
         {
-            makes.Add($"works {string.Join(", ", d.Works.Select(Name))} (radius {Num(d.WorkRadius)}, speed {Num(d.Speed)})");
+            makes.Add($"works {string.Join(", ", d.Works.Select(Name))} (radius {Num(d.WorkRadius)}, speed {Num(d.Speed)}{(d.GatherTimeFactor == 1f ? "" : $", gather time x{Num(d.GatherTimeFactor)}")})");
         }
         if (MakesInWords.TryGetValue(d.Name, out string? words))
         {

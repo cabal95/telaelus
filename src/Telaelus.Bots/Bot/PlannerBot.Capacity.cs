@@ -278,6 +278,17 @@ public sealed partial class PlannerBot
         return _pumpSpot;
     }
 
+    /// <summary>Whether a level is open, or its research runs or can start now (prerequisites done, fee paid or in stock).</summary>
+    private bool LevelWithin(BuildingKey key)
+    {
+        if (Sim.IsUnlocked(key.Type, key.Level))
+        {
+            return true;
+        }
+        return ResearchDefs.UnlockingLevel(key.Type, key.Level) is ResearchProject project
+            && (Sim.ActiveResearch == project || Sim.CanStartResearch(project));
+    }
+
     /// <summary>One level more of the lowest-level Water Pump standing, or null with none or every one at its top level.</summary>
     private BuildingKey? PumpUpgrade()
     {
@@ -318,8 +329,10 @@ public sealed partial class PlannerBot
             _riverSpot = false;
         }
         // Water with no online spot for another pump: a level more on a pump already standing comes
-        // before the network reaches out (researching that level first when it is locked).
-        if (key is null && type == CapacityType.Water && PumpUpgrade() is BuildingKey upgrade && !OnlinePumpSpot())
+        // before the network reaches out (researching that level first when its research can start
+        // now: a fee short of what the Water is for, such as the Electric Motors that need an
+        // Electronics Works' Copper Wire, would wait on it forever).
+        if (key is null && type == CapacityType.Water && PumpUpgrade() is BuildingKey upgrade && LevelWithin(upgrade) && !OnlinePumpSpot())
         {
             BuildResult raised = Build(upgrade, null, $"supplies {type}");
             if (raised == BuildResult.Placed)

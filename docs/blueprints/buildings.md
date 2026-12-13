@@ -65,20 +65,23 @@ ship from a Shipyard, which closes the on-planet loop.
   are in no cost yet.
 - **Speed**: a level 1 building is the base, 100% (`BuildingDef.BaseSpeed` 1). The player gathers
   by hand at +33% (`Simulation.HandGatherSpeed`, 4/3), so a level 1 extractor is slower than the
-  player; its benefit is that it works unattended, and two together out-gather the player. A
-  building's speed is a sum of parts over that base (Capacity, below).
+  player; its benefit is that it works unattended. The Mine and Lumber Camp families take twice a
+  deposit's gather time (`BuildingDef.GatherTimeFactor` 2), so a level 1 Mine or Lumber Camp gathers
+  at 3/8 of the player's pace, and three together still fall short of the player. A building's speed
+  is a sum of parts over that base (Capacity, below).
 
 - A `Recipe` has inputs, outputs (each a `ResourceAmount`), and a cycle time. Recipes are defined
   centrally:
   - Extractors (Mine, Sand Pit, Lumber Camp, Oil Well): no recipe; each takes one unit at a time
-    at the deposit's gather time over its speed (at 100%: Wood and Sand 4 s, Stone and Coal 6 s,
-    Iron Ore and Copper Ore 8 s, Crude Oil 4 s).
+    at its time per unit over its speed (`BuildingDef.UnitSeconds`: the deposit's gather time times
+    its gather-time factor). At 100%: Sand 4 s at the Sand Pit and Crude Oil 4 s at the Oil Well
+    (factor 1); Wood 8 s at the Lumber Camp, and Stone and Coal 12 s, Iron Ore and Copper Ore 16 s
+    at the Mine (factor 2).
   - Smelter: 1 Iron Ore to 1 Iron, or 1 Copper Ore to 1 Copper, cycle 16 s (burns fuel).
   - Refinery: 1 Crude Oil to 1 Kerosene, cycle 8 s (Rocket Fuel is made from it in the Fuel Plant).
   - Glassworks: 2 Sand to 1 Glass, cycle 12 s (burns fuel).
   - Charcoal Kiln: 2 Wood to 3 Charcoal, cycle 15 s (no fuel slot: part of the wood burns).
-  Processors run at half the pace of one base extractor, so one Mine keeps two Smelters busy and
-  one Oil Well two Refineries.
+  One Mine on Iron Ore keeps one Smelter busy, and one Oil Well two Refineries.
   These are placeholders until the production chain toward a ship (Steel Mill, ship parts; see
   docs/game-plan.md) is built.
 
@@ -90,19 +93,20 @@ from `BuildingDefs` and `Recipes`. `BuildingTableTests` rebuilds it from them an
 copy differs, printing the table as it should read, so a change to a cost, draw, or recipe
 updates its row here in the same change. **Draws** and **Supplies** are capacity per second while online and switched
 on (Power, Water); **Burns** is fuel taken from storage; **Makes**
-lists each recipe as inputs → outputs (cycle time), an extractor's deposits, work radius, and speed
-(its rate is the deposit's gather time over that speed), a collector's rate, and any other role.
+lists each recipe as inputs → outputs (cycle time), an extractor's deposits, work radius, speed, and
+any gather-time factor (its rate is the deposit's gather time times the factor, over that speed), a
+collector's rate, and any other role.
 Recipes marked "(capacity only)" use only the Water they draw.
 
 | Building | Tier | Size | Build cost | Draws | Supplies | Burns | Makes |
 |---|---|---|---|---|---|---|---|
-| Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 7, speed 1) |
-| Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 1.75) |
-| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 30 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 2.15)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
+| Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 7, speed 1, gather time x2) |
+| Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 1.75, gather time x2) |
+| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 30 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
 | Sand Pit | 1 | 6 x 6 | 20 Wood, 10 Stone |  |  |  | works Sand (radius 7, speed 1) |
-| Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 7, speed 1) |
-| Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 9, speed 1.75) |
-| Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 9, speed 2.15) |
+| Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 7, speed 1, gather time x2) |
+| Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 9, speed 1.75, gather time x2) |
+| Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 9, speed 2.15, gather time x2) |
 | Smelter | 1 | 8 x 8 | 40 Stone, 15 Wood |  |  | fuel: Coal, Charcoal, Wood | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s) |
 | Steel Mill | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 20 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s) |
 | Electric Smelter | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 60 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s)<br>2 Bauxite → 1 Aluminum (20 s)<br>1 Quartz + 1 Coal or Charcoal → 1 Silicon (15 s)<br>2 Titanium Ore → 1 Titanium (20 s) |
@@ -120,7 +124,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Medium Hub | 3 | 4 x 4 | 100 Stone, 65 Lumber, 10 Steel |  |  |  | network hub: covers 44 |
 | Large Hub | 4 | 4 x 4 | 150 Stone, 95 Lumber, 30 Steel, 10 Copper |  |  |  | network hub: covers 56 |
 | Relay | 2 | 4 x 4 | 5 Wood, 10 Stone, 5 Iron |  |  |  | network relay: covers 4.5, links 180 units |
-| Water Wheel | 1 | 6 x 6 | 40 Wood, 20 Stone |  | 5 Power |  |  |
+| Water Wheel | 1 | 6 x 6 | 40 Wood, 20 Stone |  | 10 Power |  |  |
 | Burner Generator | 1 | 6 x 6 | 60 Stone, 40 Iron |  | 35 Power | fuel: Coal, Charcoal, Wood |  |
 | Water Pump | 1 | 6 x 6 | 20 Wood, 10 Stone |  | 4 Water |  |  |
 | Pumping Station | 2 | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 5 Power | 10 Water |  |  |
@@ -382,7 +386,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
 | Provider | Footprint | Cost | Supplies | Draws | Placement |
 |---|---|---|---|---|---|
-| Water Wheel | 6 x 6 | 40 Wood, 20 Stone | 5 Power |  | On the bank facing a river (below); runs whenever it stands |
+| Water Wheel | 6 x 6 | 40 Wood, 20 Stone | 10 Power |  | On the bank facing a river (below); runs whenever it stands |
 | Burner Generator | 6 x 6 | 60 Stone, 40 Iron | 35 Power |  | Standard; burns fuel whenever switched on |
 | Water Pump (level 1) | 6 x 6 | 20 Wood, 10 Stone | 4 Water |  | FacingWater |
 | Pumping Station (level 2) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 10 Water | 5 Power | FacingWater |
@@ -426,10 +430,10 @@ Recipes marked "(capacity only)" use only the Water they draw.
   terrain speed under it, and loads and unloads at `TruckDefs.LoadSecondsPerUnit` (0.25 s a unit:
   5 s for a full load). Trucks occupy no cells and pass through the player and each other, but
   nothing can be placed on the cell a truck stands on (the placement rule above).
-- **Balance:** one truck keeps up with about three base collectors 40 units from the HQ (four at
-  20, two at 80); a Depot's four trucks serve about twelve near the HQ. Unloading on the HQ's
-  pad costs a little when the pad faces away from the collectors (two trucks deliver about 92% of
-  six Mines 40 out on the empty map, whose HQ faces its pad away from them). Upgrades that raise the
+- **Balance:** one truck nearly keeps up with four level 1 Mines on Stone (12 s a unit) 40 units
+  from the HQ (about 94%) and falls behind six (about 79%). Unloading on the HQ's pad costs a little
+  when the pad faces away from the collectors (two trucks deliver about 92% of eight Mines 40 out on
+  the empty map, whose HQ faces its pad away from them). Upgrades that raise the
   capacity are partly offset by the time each unit takes to load. `TruckBalanceTests` measures it.
 - **Room:** a truck's room for a resource is storage's room (`RoomFor`) less what every other
   loaded truck is carrying of it to a drop-off (`ToHq` or `Unloading`). A truck's load from a
@@ -764,12 +768,12 @@ And seven buildings, all processors:
 - An extractor works one field at a time: its current field, or if that is gone, the nearest
   non-depleted field of any type it works within its work area (distance from its footprint center
   to the field's square, at most the work radius). It works toward one unit of that field's type
-  (`Progress`, in seconds, reset when it takes up a new field), delivers the unit at the gather time
-  over its speed (`Progress` grows at its speed and a unit takes the gather time), and clears its
+  (`Progress`, in seconds, reset when it takes up a new field), delivers the unit at its time per
+  unit over its speed (`Progress` grows at its speed and a unit takes `UnitSeconds`), and clears its
   current field when that field depletes. The unit goes into storage when the network transfers
   its resource (`Transfers`, research.md), else into its **output buffer**, for the player's hands
   (resources.md) and trucks. When there is no room for it (storage, or the buffer), the unit waits
-  at the field: progress holds at the gather time and the unit is taken as soon as there is room. Several extractors may work the same field. With no
+  at the field: progress holds at the time per unit and the unit is taken as soon as there is room. Several extractors may work the same field. With no
   field in range, it idles, and it picks up a field as soon as one is in range.
 - A processor, like a collector, works only while **online**: offline it starts no cycle, a cycle
   it is running holds where it is (resuming once online), and only the unit already burning in a
@@ -971,8 +975,8 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   or Escape, cancels it; Escape again leaves build mode. The ghost is a plate on each tile of
   the drag (or the tile under the pointer before one starts): green to lay, amber where the stock
   runs out, red where it cannot go, and a remove tint on what a removing drag would take. The
-  placement tooltip names the tool, the cost of one tile ("4 Stone a tile, 8 on Sand, Snow, and
-  Mud"; "12 Wood and 4 Stone a tile; straight over water"), and, during a drag, the tiles and cost ("Road: 7 tiles, 28
+  placement tooltip names the tool, the cost of one tile ("2 Stone a tile, 3 on Sand, Snow, and
+  Mud"; "12 Wood and 4 Stone a tile; straight over water"), and, during a drag, the tiles and cost ("Road: 7 tiles, 14
   Stone", short amounts marked) or what is wrong with a bridge, and the keys ("Drag to lay
   Shift-drag to remove   Esc cancel").
 - The build menu lists the buildings one tier at a time (a tier picker; Road and Bridge among Tier

@@ -177,6 +177,19 @@ public sealed record BuildingDef(
     public bool IsExtractor => Works.Count > 0;
 
     /// <summary>
+    /// What an extractor multiplies a deposit's gather time by: the Mine and Lumber Camp families take
+    /// twice it, while hand gathering and other extractors take it as it is.
+    /// </summary>
+    public float GatherTimeFactor { get; init; } = 1f;
+
+    /// <summary>Seconds this extractor takes per unit of a deposit at 100% speed.</summary>
+    public float UnitSeconds(ResourceType type)
+    {
+        return (ResourceDefs.For(type).GatherSeconds ?? throw new InvalidOperationException($"{type} has no gather time"))
+            * GatherTimeFactor;
+    }
+
+    /// <summary>
     /// Seconds it takes to build (and to build each upgrade), by footprint: 6 for a 4 x 4, 8 for a
     /// 6 x 6, 10 for an 8 x 8, 12 for a 10 x 10, and 16 for anything bigger (the Shipyard).
     /// </summary>
@@ -227,6 +240,7 @@ public static class BuildingDefs
         ResourceType.TitaniumOre
     }, 7f)
     {
+        GatherTimeFactor = 2f,
         OutputBuffer = 20f
     };
     private static readonly BuildingDef SandPit = new("Sand Pit", 6, 6, new ResourceAmount[]
@@ -249,6 +263,7 @@ public static class BuildingDefs
         ResourceType.Wood
     }, 7f)
     {
+        GatherTimeFactor = 2f,
         OutputBuffer = 20f
     };
     // The Oil Well family: Oil Well, Oil Rig, Deep Well.
@@ -443,7 +458,7 @@ public static class BuildingDefs
     {
         Supplies = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 5f
+            [CapacityType.Power] = 10f
         },
         Placement = Placement.FacingRiver
     };
@@ -468,6 +483,7 @@ public static class BuildingDefs
         ResourceType.Wood
     }, 9f)
     {
+        GatherTimeFactor = 2f,
         Tier = 2,
         Speed = 1.75f,
         OutputBuffer = 40f,
@@ -487,6 +503,7 @@ public static class BuildingDefs
         ResourceType.Wood
     }, 9f)
     {
+        GatherTimeFactor = 2f,
         Tier = 3,
         Speed = 2.15f,
         OutputBuffer = 40f,
@@ -516,6 +533,7 @@ public static class BuildingDefs
         ResourceType.Crystals
     }, 9f)
     {
+        GatherTimeFactor = 2f,
         Tier = 2,
         Speed = 1.75f,
         OutputBuffer = 40f,
@@ -741,6 +759,7 @@ public static class BuildingDefs
         ResourceType.Crystals
     }, 9f)
     {
+        GatherTimeFactor = 2f,
         Tier = 3,
         Speed = 2.15f,
         DeepSites = new[]

@@ -22,15 +22,15 @@ public class RoadTests
     }
 
     [Fact]
-    public void ARoadTile_CostsAStoneACell_TwoOnSlowGround()
+    public void ARoadTile_CostsTwoStone_ThreeOnSlowGround()
     {
         Simulation sim = EmptyMap();
         sim.Debug.SetTerrain(5, 5, TerrainType.Mud);
-        Assert.Equal(4f, sim.RoadTileCost((8, 8))[0].Amount);
-        Assert.Equal(8f, sim.RoadTileCost((20, 20))[0].Amount);
+        Assert.Equal(2f, sim.RoadTileCost((8, 8))[0].Amount);
+        Assert.Equal(3f, sim.RoadTileCost((20, 20))[0].Amount);
 
-        sim.Debug.SeedStockpile(ResourceType.Stone, 12f);
-        // Three grass tiles (12 Stone): laid, the stock spent.
+        sim.Debug.SeedStockpile(ResourceType.Stone, 6f);
+        // Three grass tiles (6 Stone): laid, the stock spent.
         Assert.Equal(3, sim.TryLayRoad(8, 8, 13, 8));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));
         Assert.True(sim.IsRoad(9, 9));
@@ -41,17 +41,17 @@ public class RoadTests
     public void ALine_SkipsPavedTiles_AndStopsWhenTheStoneRunsOut()
     {
         Simulation sim = EmptyMap();
-        sim.Debug.SeedStockpile(ResourceType.Stone, 4f);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 2f);
         Assert.Equal(1, sim.TryLayRoad(10, 8, 10, 8));
-        sim.Debug.SeedStockpile(ResourceType.Stone, 10f);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 5f);
 
-        // Tiles 8, 10 (paved: free), 12, 14, 16: 10 Stone pays for two new tiles.
+        // Tiles 8, 10 (paved: free), 12, 14, 16: 5 Stone pays for two new tiles.
         RoadPlan plan = sim.PlanRoad(8, 8, 16, 8);
         Assert.Equal(2, plan.Laid);
         Assert.Equal(new[] { RoadTileState.Ready, RoadTileState.Paved, RoadTileState.Ready, RoadTileState.Short, RoadTileState.Short },
             plan.Tiles.Select(t => t.State));
         Assert.Equal(2, sim.TryLayRoad(8, 8, 16, 8));
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Stone));
+        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Stone));
         Assert.False(sim.IsRoad(14, 8));
     }
 
@@ -200,10 +200,10 @@ public class RoadTests
     public void Removing_RefundsHalf_AndABridgeWithThePlayerOnItStays()
     {
         Simulation sim = Riverside();
-        sim.Debug.SeedStockpile(ResourceType.Stone, 12f);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 6f);
         Assert.Equal(3, sim.TryLayRoad(40, 40, 44, 40));
         Assert.Equal(3, sim.TryRemoveRoad(40, 40, 44, 40));
-        Assert.Equal(6f, SimTestHelpers.Stock(sim, ResourceType.Stone));
+        Assert.Equal(3f, SimTestHelpers.Stock(sim, ResourceType.Stone));
         Assert.False(sim.IsRoad(41, 41));
 
         sim.Debug.PlaceBridge(32, 20, 34, 20);
@@ -212,7 +212,7 @@ public class RoadTests
         SimTestHelpers.Teleport(sim, 44f, 21f);
         Assert.Equal(1, sim.TryRemoveBridge(32, 20, 32, 20));
         Assert.Equal(12f, SimTestHelpers.Stock(sim, ResourceType.Wood));
-        Assert.Equal(6f + 4f, SimTestHelpers.Stock(sim, ResourceType.Stone));
+        Assert.Equal(3f + 4f, SimTestHelpers.Stock(sim, ResourceType.Stone));
         Assert.Empty(sim.Bridges);
     }
 }

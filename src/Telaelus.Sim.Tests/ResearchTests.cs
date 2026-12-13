@@ -160,7 +160,7 @@ public class ResearchTests
         Assert.False(far.Online);
         Assert.True(rig.Online);
 
-        SimTestHelpers.Seconds(sim, 40.0);
+        SimTestHelpers.Seconds(sim, 80.0);
         float buffered = near.OutputCount;
         Assert.True(buffered >= 4f);
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.IronOre));
@@ -174,7 +174,7 @@ public class ResearchTests
         Assert.False(sim.Transfers(ResourceType.Bauxite));
 
         // New Iron Ore goes straight to storage; Bauxite still waits in the Drill Rig for hands or trucks.
-        SimTestHelpers.Seconds(sim, 40.0);
+        SimTestHelpers.Seconds(sim, 80.0);
         Assert.Equal(0f, near.OutputCount);
         Assert.True(SimTestHelpers.Stock(sim, ResourceType.IronOre) >= buffered + 8f + 4f);
         Assert.True(rig.OutputCount >= 4f);
@@ -252,7 +252,7 @@ public class ResearchTests
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
         Assert.True(sim.UsesBuffer(mine));
 
-        SimTestHelpers.Seconds(sim, 60.0);
+        SimTestHelpers.Seconds(sim, 100.0);
 
         Assert.True(mine.Output.TryGetValue(ResourceType.TitaniumOre, out float titanium) && titanium >= 4f);
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.TitaniumOre));

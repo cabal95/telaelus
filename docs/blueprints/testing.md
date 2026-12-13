@@ -89,8 +89,8 @@ pausing it and stepping frame by frame.
 - `PathTests`: a straight path on open ground; a path round a building ending beside its target;
   no path to a collector on an island; a path round slow ground when that is cheaper.
 - `TruckBalanceTests`: Stone Mines about 40 units from the HQ hauled for ten minutes: one truck
-  keeps up with three, falls behind four, and two nearly keep up with six, at least 90% since
-  trucks unload on the HQ's pad (each run writes what it delivered).
+  nearly keeps up with four (at least 90%) and falls behind six, and two nearly keep up with eight,
+  at least 90% since trucks unload on the HQ's pad (each run writes what it delivered).
 - `PadTests`: a truck backing onto the HQ's pad (its bed to the entrance), unloading there, and
   driving off home; a second truck waiting in line in front of the pad, facing the HQ, and never
   two on the pad; a truck unloading beside the HQ when the pad's front is blocked.
@@ -177,7 +177,7 @@ pausing it and stepping frame by frame.
 - `HarvestTests`: edge-based harvest range, one whole unit at the gather time, partial progress
   dropped on release or a new target, and field removal reopening cells.
 - `ExtractorTests`: a level 1 extractor at the 100% base, the levels at 175% and 215%, and the
-  player by hand at 4/3; one unit per gather time over speed, nearest field, moving on
+  player by hand at 4/3; one unit per time per unit over speed (a level 1 Mine's Iron Ore in 16 s), nearest field, moving on
   after depletion, idling, resource type filtering, and two extractors sharing a field.
 - `ProductionTests`: Smelter and Refinery cycles, waiting for inputs, and recipe definitions.
 - `BuildingControlTests`: switching off (an extractor drops its unit in hand; a processor returns
@@ -223,7 +223,7 @@ pausing it and stepping frame by frame.
   transferred unit waiting at the field ("Storage full: Iron Ore") so spending is not refilled
   from a buffer; a Mine still buffering Titanium Ore (and using its buffer) after every transfer;
   a Mine on Iron Ore no longer using its buffer once Material Transfer completes.
-- `RoadTests`: the road line's L on the tile grid; tile costs on Grass and Mud and laying them;
+- `RoadTests`: the road line's L on the tile grid; tile costs on Grass and Mud (2 and 3 Stone) and laying them;
   a line skipping paved tiles and stopping when Stone runs out; roads refused on water, Lava, a
   mountain, a field, a river channel, and a building; a building refused over a road; the player at
   road speed over Mud; a truck path taking a road that saves time; a bridge over ShallowWater

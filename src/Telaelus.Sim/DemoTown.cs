@@ -63,7 +63,7 @@ public static class DemoTown
         (BuildingType.Warehouse, 20, -12, Facing.North),
         (BuildingType.Warehouse, -28, -16, Facing.North),
         // Mining, matched to what the town uses so the trucks never wait on full storage: the Drill
-        // Rig's and a Mine's Iron Ore feed four Smelters, the Copper Ore Mine one, the Coal Mine and
+        // Rig's and three Mines' Iron Ore feed four Smelters, the Copper Ore Mine one, the Coal Mine and
         // the Charcoal Kiln fuel them and the generator, and the Lumber Camp feeds the Kiln.
         (BuildingType.LumberCamp, 36, -8, Facing.North),
         (BuildingType.Mine, -52, -24, Facing.North),
@@ -81,6 +81,8 @@ public static class DemoTown
         (BuildingType.BurnerGenerator, 12, -28, Facing.North),
         (BuildingType.Mine, DrillRigAnchor.X, DrillRigAnchor.Z, Facing.North),
         (BuildingType.Mine, DrillRigAnchor.X + 6, DrillRigAnchor.Z, Facing.North),
+        (BuildingType.Mine, DrillRigAnchor.X, DrillRigAnchor.Z - 10, Facing.North),
+        (BuildingType.Mine, DrillRigAnchor.X + 6, DrillRigAnchor.Z - 10, Facing.North),
         (BuildingType.ResearchLab, -14, -30, Facing.North)
     };
 

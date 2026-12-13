@@ -198,8 +198,8 @@ public class PowerTests
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 54, 13, Facing.North);
         Assert.True(rig.Online);
 
-        // Iron Ore takes 8 s at a level 1 extractor; at the Drill Rig's 175% that is 4.6 s a unit: 3 units in 14 s.
-        SimTestHelpers.Seconds(sim, 14.0);
+        // Iron Ore takes 16 s at a level 1 Mine; at the Drill Rig's 175% that is 9.1 s a unit: 3 units in 28 s.
+        SimTestHelpers.Seconds(sim, 28.0);
 
         Assert.Equal(3f, rig.Output[ResourceType.IronOre]);
     }
@@ -236,7 +236,7 @@ public class PowerTests
         SimTestHelpers.Connect(sim, 22f, 21f);
         SimTestHelpers.Ticks(sim, 1);
         Assert.True(wheel.Online);
-        Assert.Equal(5f, sim.Capacity(CapacityType.Power).Supply);
+        Assert.Equal(10f, sim.Capacity(CapacityType.Power).Supply);
     }
 
     [Fact]

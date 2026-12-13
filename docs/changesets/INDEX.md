@@ -397,6 +397,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612121755-bot-switch-back-without-headroom](completed/2612121755-bot-switch-back-without-headroom.md): a needed building switched off for capacity comes back when its draw fits what is free, without the headroom; 26-2 reaches launch in 15.7 h (stalled), and the 72 runs are neutral.
 - [2612121756-bot-repick-fields-on-time](completed/2612121756-bot-repick-fields-on-time.md): a kept field beyond the network is chosen again 30 s after it was chosen, not on whole-second multiples of 30 a drifting clock can miss; 40-3 reaches launch in 12.9 h (stalled), the 72 runs are neutral, and all 384 big-run runs reach.
 - [2612121825-charcoal-kiln-two-wood-to-three](completed/2612121825-charcoal-kiln-two-wood-to-three.md): the Charcoal Kiln turns 2 Wood into 3 Charcoal (was 3 to 1), cycle still 15 s; all 384 big-run runs reach, 0.52 h faster per run, total blackout 204.1 h to 63.7 h.
+- [2612121927-balance-extractors-wheel-roads](completed/2612121927-balance-extractors-wheel-roads.md): every Mine and Lumber Camp level takes twice the gather time per unit, the Water Wheel supplies 10 Power, a road tile costs 2 Stone (3 on soft ground), and Water no longer waits on a pump level whose research needs the building it is for; all 384 big-run runs reach, +0.93 h per run.
 
 ## Adding a changeset
 

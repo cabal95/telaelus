@@ -15,8 +15,10 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   (0 for raw, 1 to 4 for made goods, the tier of the buildings that make them, buildings.md;
   `ResourceDefs.MaxTier` is 4), whether the player can harvest
   it by hand, and for a deposit, its gather time (`GatherSeconds`: the seconds a level 1 extractor
-  takes for one unit, which reads as how hard the material is to work; an extractor divides it by
-  its speed, and the player by hand by `HandGatherSpeed`, 4/3; see buildings.md); rules read this
+  with a gather-time factor of 1 takes for one unit, which reads as how hard the material is to
+  work; an extractor multiplies it by its factor, 2 for the Mine and Lumber Camp families, and
+  divides it by its speed, and the player by hand divides it by `HandGatherSpeed`, 4/3; see
+  buildings.md); rules read this
   table, not the enum:
 
   | Type | Kind | Hand-harvest | Gather time | Source |

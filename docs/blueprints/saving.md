@@ -112,7 +112,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   construction (and its Drill Rig's) before its orders and trucks. It first researches
   Steel Works and Powered Mining (their fees paid the same way, the work done at once), and its Mine
   on the Iron Ore is upgraded to a Drill Rig in place, its price paid the same way. It has:
-  - a Drill Rig (a level 2 Mine) on Iron Ore, powered by a Burner Generator;
+  - a Drill Rig (a level 2 Mine) and three Mines on Iron Ore, the Drill Rig powered by a Burner
+    Generator;
   - Mines on Copper Ore and Coal, and a Lumber Camp;
   - five Smelters (four on Iron, one on Copper) and a Charcoal Kiln (a level 1 Kiln);
   - a Depot with its four trucks, a Stockyard and three Warehouses, a Research Lab on Material

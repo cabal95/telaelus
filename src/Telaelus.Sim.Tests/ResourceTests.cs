@@ -147,8 +147,8 @@ public class ResourceTests
         SimTestHelpers.Ticks(sim, 15);
         Assert.Same(copper, mine.CurrentField);
 
-        // 1 Copper Ore at 8 s per unit runs out at 8 s; then the Mine moves to the Coal, 6 s per unit.
-        SimTestHelpers.Seconds(sim, 15.0);
+        // 1 Copper Ore at 16 s per unit runs out at 16 s; then the Mine moves to the Coal, 12 s per unit.
+        SimTestHelpers.Seconds(sim, 30.0);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.CopperOre));
         Assert.Same(coal, mine.CurrentField);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.Coal));

@@ -30,7 +30,7 @@
     { "comment": "With the pointer elsewhere, the open field keeps its outline.", "expect": "hoveredField", "equals": null },
     { "expect": "focusedField", "notEquals": null },
     { "expect": "ui.rows.workedBy", "equals": "2 Mines" },
-    { "comment": "Each Mine takes a unit of Iron Ore every 8 s.", "wait": 250 },
+    { "comment": "Each Mine takes a unit of Iron Ore every 16 s.", "wait": 490 },
     { "expect": "ui.rows.remaining", "equals": "998 / 1000" },
     { "screenshot": "ore-field" },
 

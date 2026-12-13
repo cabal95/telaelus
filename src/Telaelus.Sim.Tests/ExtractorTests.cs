@@ -28,8 +28,8 @@ public class ExtractorTests
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
         Building mine = Assert.Single(SimTestHelpers.Placed(sim));
 
-        // Iron Ore takes 8 s at a level 1 extractor (6 s by hand, at +33%).
-        SimTestHelpers.Seconds(sim, 7.9);
+        // Iron Ore's gather time is 8 s; a level 1 Mine takes twice it, 16 s (6 s by hand, at +33%).
+        SimTestHelpers.Seconds(sim, 15.9);
         Assert.Same(SimTestHelpers.FieldAtMapCell(sim, 10, 9), mine.CurrentField);
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
 
@@ -47,8 +47,8 @@ public class ExtractorTests
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
         Building mine = Assert.Single(SimTestHelpers.Placed(sim));
 
-        // Two units empty the first field at 16 s; the next unit comes from the second at 24 s.
-        SimTestHelpers.Seconds(sim, 24.2);
+        // Two units empty the first field at 32 s; the next unit comes from the second at 48 s.
+        SimTestHelpers.Seconds(sim, 48.2);
 
         Assert.True(first.Depleted);
         Assert.DoesNotContain(first, sim.Fields);
@@ -92,9 +92,9 @@ public class ExtractorTests
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 38, 30);
 
-        SimTestHelpers.Seconds(sim, 8.1);
+        SimTestHelpers.Seconds(sim, 16.1);
 
-        // One unit each, together faster than the player.
+        // One unit each.
         Assert.Equal(998f, field.Amount);
         Assert.Equal(2f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
     }

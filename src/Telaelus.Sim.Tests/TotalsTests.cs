@@ -8,10 +8,10 @@ public class TotalsTests
     public void AnExtractorsUnits_CountAsGathered()
     {
         var sim = new Simulation();
-        // This Mine works Iron Ore at (10, 9), 8 s a unit.
+        // This Mine works Iron Ore at (10, 9), 16 s a unit.
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 44, 33);
 
-        SimTestHelpers.Seconds(sim, 16.2);
+        SimTestHelpers.Seconds(sim, 32.2);
 
         Assert.Equal(new Dictionary<ResourceType, float> { [ResourceType.IronOre] = 2f }, sim.Gathered);
         Assert.Empty(sim.Made);

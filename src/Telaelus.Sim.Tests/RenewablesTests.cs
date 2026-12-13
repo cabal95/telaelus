@@ -32,7 +32,7 @@ public class RenewablesTests
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 56, 20);
         SimTestHelpers.PlaceOnline(sim, BuildingType.LumberCamp, 68, 20);
 
-        SimTestHelpers.Seconds(sim, 12.0);
+        SimTestHelpers.Seconds(sim, 17.0);
 
         Assert.Empty(sim.Fields);
         Assert.Equal(ResourceType.IronOre, sim.WorkedOut[(13, 5)]);
@@ -209,8 +209,8 @@ public class RenewablesTests
         Assert.Same(copper, mine.CurrentField);
         Assert.Null(mine.SiteDeposit);
 
-        // The one unit of Copper Ore (6 s at speed 1.6), then on to the worked-out Iron Ore.
-        SimTestHelpers.Seconds(sim, 4.5);
+        // The one unit of Copper Ore (16 s at speed 2.15), then on to the worked-out Iron Ore.
+        SimTestHelpers.Seconds(sim, 8.0);
         Assert.Equal(1f, mine.Output.GetValueOrDefault(ResourceType.CopperOre));
         SimTestHelpers.Seconds(sim, 1.0);
         Assert.Equal(ResourceType.IronOre, mine.SiteDeposit);

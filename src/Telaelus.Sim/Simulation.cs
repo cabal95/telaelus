@@ -1073,7 +1073,7 @@ public sealed partial class Simulation
         }
 
         building.Progress += (float)dt * WorkSpeed(building);
-        float perUnit = GatherSeconds(field.Type);
+        float perUnit = building.Def.UnitSeconds(field.Type);
         if (building.Progress < perUnit)
         {
             return;

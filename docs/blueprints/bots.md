@@ -312,7 +312,10 @@ Each think it runs its needs in order, each spending from the shared budget:
    with no online spot for another pump (checked at most once a minute, over the pump's searches)
    raises a pump already standing instead: one level more on the oldest of the lowest level (a
    Pumping Station, then an Advanced Pumping Station), researching that level first when it is
-   locked; only with every pump at its top level does a new pump's search reach the network out. No new
+   locked and its research can start now (prerequisites done, fee paid or in stock; a fee short of
+   what the Water is for, such as Electric Motors for an Electronics Works, could wait on it
+   forever); with every pump at its top level, or its next level out of reach that way, a new
+   pump's search reaches the network out. No new
    burning provider goes up while one of its type is out of fuel or switched off to save fuel: fuel
    is what is short, and another burner would starve beside it (a Water Wheel still may). Power
    comes from a Water Wheel first when an explored bank takes one (the river check); when the

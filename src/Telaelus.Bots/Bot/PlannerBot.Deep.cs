@@ -160,12 +160,11 @@ public sealed partial class PlannerBot
         float covers = BuildingDefs.For(BuildingType.Outpost, 1).CoverageRadius;
         int fields = Known.Fields(type).Count(f => f.Field.Workable && f.Field.Center.DistanceTo(field.Center) <= covers);
         BuildingKey extractor = Makers.ExtractorFor(type);
-        float speed = BuildingDefs.AllLevels()
+        float unitSeconds = BuildingDefs.AllLevels()
             .Where(pair => pair.Type == extractor.Type && Sim.IsUnlocked(pair.Type, pair.Level))
-            .Select(pair => BuildingDefs.For(pair.Type, pair.Level).Speed)
-            .DefaultIfEmpty(extractor.Def.Speed)
-            .Max();
-        float unitSeconds = (ResourceDefs.For(type).GatherSeconds ?? 8f) / speed;
+            .Select(pair => BuildingDefs.For(pair.Type, pair.Level))
+            .DefaultIfEmpty(extractor.Def)
+            .Min(def => def.UnitSeconds(type) / def.Speed);
         return DeepEstimate.FieldHours(need, unitSeconds, fields, Settings.OutpostSetupHours);
     }
 

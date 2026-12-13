@@ -55,8 +55,8 @@ public class ProcessSpeedTests
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 44, 34);
         Complete(sim, ResearchProject.BetterMining1);
 
-        // Iron Ore is 8 s a unit at a level 1 extractor, 6.4 s at 125%.
-        SimTestHelpers.Seconds(sim, 6.3);
+        // Iron Ore is 16 s a unit at a level 1 Mine, 12.8 s at 125%.
+        SimTestHelpers.Seconds(sim, 12.7);
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
         SimTestHelpers.Seconds(sim, 0.2);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
@@ -91,8 +91,8 @@ public class ProcessSpeedTests
         Assert.Equal(1f, parts.Shortage);
         Assert.Equal(2f, parts.Total, 3);
 
-        // 8 s a unit at 200% is 4 s: 3 units in a little over 12 s.
-        SimTestHelpers.Seconds(sim, 12.2);
+        // 16 s a unit at 200% is 8 s: 3 units in a little over 24 s.
+        SimTestHelpers.Seconds(sim, 24.2);
         Assert.Equal(3f, rig.Output[ResourceType.IronOre]);
     }
 

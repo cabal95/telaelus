@@ -758,7 +758,7 @@ public partial class BuildController : Node3D
             IReadOnlyList<ResourceAmount> cost = BuildMenu.TileCost(tool);
             string tile = string.Join(" and ", cost.Select(c => $"{c.Amount:0} {ResourceDefs.For(c.Type).Name}"));
             lines.Add(tool == LineTool.Road
-                ? new TipLine($"{tile} a tile, {string.Join(" and ", cost.Select(c => $"{2f * c.Amount:0}"))} on Sand, Snow, and Mud")
+                ? new TipLine($"{tile} a tile, {string.Join(" and ", Simulation.RoadTileCostWith(4).Select(c => $"{c.Amount:0}"))} on Sand, Snow, and Mud")
                 : new TipLine($"{tile} a tile; straight over water"));
         }
         lines.Add(new TipLine("Drag to lay   Shift-drag to remove   Esc cancel", UiTheme.TextDim));
