@@ -402,6 +402,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612122204-flat-brownout-speed](completed/2612122204-flat-brownout-speed.md): a brownout runs at a flat 0.75 speed however far over supply, in place of 1 less twice the overload; neutral in the big run (+0.01 h per run, all 384 reach).
 - [2612130928-transfer-tiers-2-and-3](completed/2612130928-transfer-tiers-2-and-3.md): Material Transfer moves to tier 2 (40 Steel, 20 Copper) and Advanced Material Transfer to tier 3 (60 Steel, 20 Plastic, 20 Aluminum), so tier 1 hauls every raw resource by hand or truck; 0.19 h per run faster in the big run, all 384 reach.
 - [2612131100-smaller-fields](completed/2612131100-smaller-fields.md): deposit fields hold about a third of what they did (Wood 250 in Forest, 150 elsewhere; starters 350), so a base works through several fields of each common resource; +3.3 h per run in the big run, 380 of 384 reach, the four stalls bot "no spot for" failures.
+- [2612131241-spare-wanted-fuel](completed/2612131241-spare-wanted-fuel.md): burners move off a wanted fuel deposit no extractor works (Coal for Steel) onto another fuel in stock, so hand-harvested Coal goes to Steel; the four "no spot for" stalls reach, 383 of 384 in the big run, +0.16 h per run.
 
 ## Adding a changeset
 

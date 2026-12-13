@@ -47,6 +47,7 @@ public sealed partial class PlannerBot
         DemolishUncutForesters();
         DemolishIdleOutposts();
         SaveFuel();
+        SpareWantedFuel();
         RestSurplusBurner();
     }
 
@@ -98,6 +99,86 @@ public sealed partial class PlannerBot
     }
 
     private const float RecoveredFraction = 0.5f;
+
+    /// <summary>A fuel burners are moved onto keeps at least this much in storage over what is held for it.</summary>
+    private const float SpareFuelMargin = 50f;
+
+    /// <summary>Burners moved off a wanted fuel, with the fuel they spare.</summary>
+    private readonly Dictionary<int, ResourceType> _sparing = new();
+
+    /// <summary>
+    /// Sparing a fuel deposit wanted for something else (Coal for Steel) that no extractor of it
+    /// works: burners on Best would eat it as it is harvested by hand. One burner a think that
+    /// would burn it is set to another fuel it can burn with <see cref="SpareFuelMargin"/> to spare
+    /// over what is held for that fuel; a moved burner goes back to Best, one a think, once the
+    /// fuel it burns is down to what is held for it or an extractor of the fuel it spares works.
+    /// </summary>
+    private void SpareWantedFuel()
+    {
+        foreach ((int id, ResourceType spared) in _sparing.ToList())
+        {
+            // One upgraded to a level that burns nothing (an Electric Smelter) keeps no fuel choice to undo.
+            if (Sim.BuildingById(id) is not Building building || !building.Def.BurnsFuel || building.FuelChoice is not ResourceType burning)
+            {
+                _sparing.Remove(id);
+                continue;
+            }
+            if (!building.Built)
+            {
+                continue;
+            }
+            if ((Stock(burning) < HeldFuel(burning) || Worked(spared))
+                && _context.Act("burn", $"Best at {building.Def.Name} #{id} (done sparing {Names.Of(spared)})", () => Sim.SetFuelChoice(id, null), building.Def.Name))
+            {
+                _sparing.Remove(id);
+                return;
+            }
+        }
+        foreach (ResourceType fuel in ResourceDefs.Combustibles.Where(f => Makers.IsDeposit(f) && Unsupplied(f)))
+        {
+            foreach (Building burner in Sim.Buildings
+                .Where(b => b.Enabled && b.Built && b.Def.BurnsFuel && b.Def.Fuels.Contains(fuel) && b.FuelChoice is null)
+                .OrderByDescending(b => b.Def.IsProvider)
+                .ThenBy(b => b.Id))
+            {
+                ResourceType? other = burner.Def.Fuels
+                    .Where(f => f != fuel && Stock(f) >= HeldFuel(f) + SpareFuelMargin)
+                    .OrderByDescending(Stock)
+                    .ThenBy(f => f)
+                    .Select(f => (ResourceType?)f)
+                    .FirstOrDefault();
+                if (other is not ResourceType chosen)
+                {
+                    continue;
+                }
+                if (_context.Act("burn", $"{Names.Of(chosen)} at {burner.Def.Name} #{burner.Id} (sparing {Names.Of(fuel)})", () => Sim.SetFuelChoice(burner.Id, chosen), burner.Def.Name))
+                {
+                    _sparing[burner.Id] = fuel;
+                }
+                return;
+            }
+        }
+    }
+
+    /// <summary>A fuel deposit wanted beyond its stock with no extractor of it working.</summary>
+    private bool Unsupplied(ResourceType fuel)
+    {
+        return WantOf(fuel) > Stock(fuel) + 0.01f && !Worked(fuel);
+    }
+
+    private bool Worked(ResourceType deposit)
+    {
+        return ExtractorsOf(deposit).Any(b => Sim.BuildingStatusOf(b).State == BuildingState.Working);
+    }
+
+    /// <summary>What a fuel keeps in storage before burners are moved onto it: its extractor's cost of it, or what is wanted of it.</summary>
+    private float HeldFuel(ResourceType fuel)
+    {
+        float cost = Makers.IsDeposit(fuel)
+            ? BuildingDefs.For(Makers.ExtractorFor(fuel).Type).Cost.Where(c => c.Type == fuel).Sum(c => c.Amount)
+            : 0f;
+        return Math.Max(cost, Math.Min(WantOf(fuel), Sim.StorageLimit(fuel)));
+    }
 
     private ResourceType? FuelToSave()
     {

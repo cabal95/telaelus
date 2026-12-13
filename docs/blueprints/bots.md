@@ -291,13 +291,20 @@ Each think it runs its needs in order, each spending from the shared budget:
    Sand Collectors and Quarries need no such rule: Sand and mountainsides never run out. A fuel-burning provider the load
    does not need (removing it would still leave 30% of the remaining supply free) is switched off
    to save fuel, at most one a minute; a rested one is switched back on before any shedding or
-   building for its type, and counts as supply when checking headroom. A fuel deposit (Wood, Coal) below its extractor's cost, or below what is
+   building for its type, and counts as supply when checking headroom. A fuel deposit whose own extractor costs it (Wood: a Lumber Camp costs 10) below that cost, or below what is
    wanted of it (capped at its storage: a Mine waiting on 25 Wood while burners eat every unit),
    while something burns it, with no extractor working or for 180 s, is **saved**: each think one
    more of its consumers is switched off and one more extractor for it is sought (through
    `PlaceExtractor`, so a field beyond the network has the network reach out to it); saving ends with that new extractor or once the
    stock is back above half its storage, and the switched-off buildings come back on. A provider
-   switched off to save fuel counts as supply when checking headroom, as a rested one does.
+   switched off to save fuel counts as supply when checking headroom, as a rested one does. A fuel
+   deposit wanted beyond its stock with no extractor of it working (Coal for Steel, harvested by
+   hand) is **spared**: each think the first switched-on burner on Best that would burn it
+   (providers first, then by id) is set to the other fuel it can burn with the most in storage, if
+   that fuel holds 50 over what is held for it (its extractor's cost of it or what is wanted of it,
+   capped at its storage, whichever is more). A moved burner goes back to Best, one a think, once
+   the fuel it burns is below what is held for it or an extractor of the spared fuel works; one
+   upgraded to a level that burns nothing is forgotten. Sparing switches nothing off.
 2. **Capacity** (`PlannerBot.Capacity.cs`): for each type in Blackout, or in Brownout past
    `BrownoutToleranceMinutes` (2): fix a supply that fell first (wake a rested burner; get fuel to
    a burner "Waiting for fuel", collecting a buffer of it by hand; reconnect an offline provider),
@@ -355,7 +362,7 @@ short and takes up items no other maker is making first, except that a maker who
 on an input it can make itself (an Electronics Works holding Circuits that waits for Copper Wire)
 switches to that input first. A second maker comes only after the item
 has waited `OverbuildMinutes` (5) with every maker busy. Inputs and fuel are demanded in turn
-(fuel choices stay on Best). A raw deposit needs an online extractor working its nearest explored
+(fuel choices stay on Best, except while a fuel is spared, in upkeep). A raw deposit needs an online extractor working its nearest explored
 field to the HQ, among the unworked fields the network already reaches (covered by an online anchor
 or hub, or within an anchor's hub reach plus a hub's coverage while it has a free slot) when any
 is known, since a nearer field that waits for an Outpost may wait on Steel this very deposit

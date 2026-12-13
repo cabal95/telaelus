@@ -25,4 +25,4 @@
 * Add logic to switch to solar power and battery arrays in late game. This should be gated behind a bots personality setting of some kind as well as how much coal is available within reach in fields. In other words, if the map has coal coming out the ears, a player probably wouldn't bother. If coal is scarce (e.g. we keep having to use charcoal/wood) then at least some solar power should be built.
 * After smaller fields: plan the next field and extractor before a worked field runs out, so turnover leaves no gap and no hand harvesting.
 * After smaller fields: keep Burner Generator fuel ahead of the burners: want the Coal (or Charcoal) the running generators will burn, so a worked-out Coal field brings a new one before they starve.
-* "No spot for" stalls: a wanted deposit with fields known but none placeable within reach should reach out (a hub, an Outpost) instead of stalling. Seven of eight stalls in the smaller-fields trials.
+* No spot for a Deep Well beside world 32's Salt Dome motherlode (bot runs 32-7, then 32-5): the bot idles with nothing wanted instead of trying another spot or the live field beyond the network.
