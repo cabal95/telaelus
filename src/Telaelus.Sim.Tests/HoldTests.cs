@@ -5,7 +5,7 @@ namespace Telaelus.Sim.Tests;
 public class HoldTests
 {
     /// <summary>
-    /// The empty map with six Burner Generators on Coal and a Charcoal Kiln (3 Wood to 1 Charcoal,
+    /// The empty map with six Burner Generators on Coal and a Charcoal Kiln (2 Wood to 3 Charcoal,
     /// 15 s, no fuel) beside the HQ, with Wood to spare.
     /// </summary>
     private static (Simulation Sim, Building Kiln) Kiln()
@@ -61,25 +61,25 @@ public class HoldTests
     public void AHeldKiln_MakesUpToItsTarget_Holds_AndResumesWhenStockIsUsed()
     {
         (Simulation sim, Building kiln) = Kiln();
-        Assert.True(sim.SetHold(kiln.Id, 0, 2));
+        Assert.True(sim.SetHold(kiln.Id, 0, 6));
         SimTestHelpers.Seconds(sim, 30.5);
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(6f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
         Assert.False(kiln.Crafting);
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Holding: 2 Charcoal"), sim.BuildingStatusOf(kiln));
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Holding: 6 Charcoal"), sim.BuildingStatusOf(kiln));
         Assert.True(kiln.Online);
 
         // Held: no more cycles, and no more Wood taken.
         SimTestHelpers.Seconds(sim, 20.0);
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
-        Assert.Equal(54f, SimTestHelpers.Stock(sim, ResourceType.Wood));
+        Assert.Equal(6f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(56f, SimTestHelpers.Stock(sim, ResourceType.Wood));
 
-        // Charcoal used elsewhere: it makes one more.
-        sim.Debug.SeedStockpile(ResourceType.Charcoal, -1f);
+        // Charcoal used elsewhere: it makes one more cycle.
+        sim.Debug.SeedStockpile(ResourceType.Charcoal, -3f);
         SimTestHelpers.Ticks(sim, 1);
         Assert.True(kiln.Crafting);
         SimTestHelpers.Seconds(sim, 15.5);
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Holding: 2 Charcoal"), sim.BuildingStatusOf(kiln));
+        Assert.Equal(6f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Holding: 6 Charcoal"), sim.BuildingStatusOf(kiln));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class HoldTests
         // Storage reaches the target mid-cycle; the cycle still finishes.
         sim.Debug.SeedStockpile(ResourceType.Charcoal, 1f);
         SimTestHelpers.Seconds(sim, 10.5);
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(4f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
         Assert.False(kiln.Crafting);
     }
 
@@ -101,7 +101,8 @@ public class HoldTests
     public void TheTarget_StartsAtTheStock_AndAtLeastOneCycle()
     {
         (Simulation sim, Building kiln) = Kiln();
-        Assert.Equal(1, sim.DefaultHoldTarget(kiln, 0));
+        // Charcoal is three to a cycle.
+        Assert.Equal(3, sim.DefaultHoldTarget(kiln, 0));
         sim.Debug.SeedStockpile(ResourceType.Charcoal, 7f);
         Assert.Equal(7, sim.DefaultHoldTarget(kiln, 0));
 
@@ -123,9 +124,9 @@ public class HoldTests
         Assert.False(sim.ClearHold(kiln.Id));
         Assert.Null(kiln.Hold);
         SimTestHelpers.Seconds(sim, 10.5);
-        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(3f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
         SimTestHelpers.Seconds(sim, 20.0);
-        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(3f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Queue empty"), sim.BuildingStatusOf(kiln));
     }
 

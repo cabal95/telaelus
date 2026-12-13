@@ -36,7 +36,7 @@ public static class Recipes
     private static readonly Recipe Kerosene = Make(8f, ResourceType.Kerosene, (ResourceType.CrudeOil, 1f));
     private static readonly Recipe Glass = Make(12f, ResourceType.Glass, (ResourceType.Sand, 2f));
     private static readonly Recipe Sand = Make(30f, ResourceType.Sand, (ResourceType.Stone, 4f));
-    private static readonly Recipe Charcoal = Make(15f, ResourceType.Charcoal, (ResourceType.Wood, 3f));
+    private static readonly Recipe Charcoal = MakeMany(15f, ResourceType.Charcoal, 3f, (ResourceType.Wood, 2f));
 
     private static readonly Recipe Steel = Make(20f, ResourceType.Steel,
         (ResourceType.Iron, 2f), (ResourceType.Coal, 1f), (ResourceType.Limestone, 1f));

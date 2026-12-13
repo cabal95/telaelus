@@ -154,7 +154,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 
   A unit of the largest share takes 5 s (`MotherlodeDef.BaseSeconds`); a smaller share takes 5 s
   times the largest share over its own (Laterite Bauxite 7.5 s, Mineral Sands Rare Earths 25 s).
-- **Charcoal** comes from the Kiln (the Charcoal Kiln, its level 1; 3 Wood to 1).
+- **Charcoal** comes from the Kiln (the Charcoal Kiln, its level 1; 2 Wood to 3).
 
 ### Range to a field
 

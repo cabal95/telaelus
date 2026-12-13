@@ -93,7 +93,7 @@ public class BillOfMaterialsTests
         Assert.Contains(charcoal.Items, i => i.Resource == ResourceType.Iron && i.Inputs.Contains("fuel Charcoal"));
         BomItem made = charcoal.Items.Single(i => i.Resource == ResourceType.Charcoal);
         Assert.Equal("Charcoal Kiln", made.Maker);
-        Assert.True(RawOf(charcoal, ResourceType.Wood)!.Total >= 3 * made.Cycles);
+        Assert.True(RawOf(charcoal, ResourceType.Wood)!.Total >= 2 * made.Cycles);
     }
 
     [Theory]

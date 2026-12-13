@@ -35,11 +35,11 @@ public class CraftingQueueTests
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Queue empty"), sim.BuildingStatusOf(kiln));
         Assert.Equal(30f, SimTestHelpers.Stock(sim, ResourceType.Wood));
 
-        Assert.True(sim.QueueCraft(kiln.Id, 0, 2));
+        Assert.True(sim.QueueCraft(kiln.Id, 0, 6));
         SimTestHelpers.Seconds(sim, 60.0);
 
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
-        Assert.Equal(24f, SimTestHelpers.Stock(sim, ResourceType.Wood));
+        Assert.Equal(6f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(26f, SimTestHelpers.Stock(sim, ResourceType.Wood));
         Assert.Empty(kiln.Queue);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Queue empty"), sim.BuildingStatusOf(kiln));
     }
@@ -126,7 +126,7 @@ public class CraftingQueueTests
         Assert.True(sim.QueueCraft(kiln.Id, 0, 2));
         SimTestHelpers.Seconds(sim, 5.0);
         Assert.True(kiln.Crafting);
-        Assert.Equal(3f, SimTestHelpers.Stock(sim, ResourceType.Wood));
+        Assert.Equal(4f, SimTestHelpers.Stock(sim, ResourceType.Wood));
 
         Assert.False(sim.CancelCraft(kiln.Id, 1));
         Assert.True(sim.CancelCraft(kiln.Id, 0));

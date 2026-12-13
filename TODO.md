@@ -8,7 +8,6 @@
 
 # Balancing
 
-* Charcoal Kiln should probably take 2 wood and output 3 charcoal, instead of 3-to-1. That gives more reason to bother converting to charcoal.
 * Need to find a way to move the material transfer research up to tiers 2 and 3.
 * Lumber Camp speed should be reduced by 50%.
 * Mine speed should be reduced by 50%.

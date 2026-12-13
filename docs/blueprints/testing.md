@@ -301,7 +301,7 @@ pausing it and stepping frame by frame.
   recipe; the queue and choices surviving a save; an older save loading with an empty queue.
 - `HoldTests`: entering Hold emptying the queue and stopping a cycle of another recipe (its Ore
   back), or letting one of the held recipe run; a held Charcoal Kiln making up to its target,
-  idle "Holding: 2 Charcoal" taking no more Wood, and making more once Charcoal is used; a cycle
+  idle "Holding: 6 Charcoal" taking no more Wood, and making more once Charcoal is used; a cycle
   started under the target finishing past it; the target starting at the stock and at least one
   cycle (two for Copper Wire); leaving Hold finishing the running cycle with an empty queue; a hold
   surviving a save.

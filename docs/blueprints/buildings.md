@@ -76,7 +76,7 @@ ship from a Shipyard, which closes the on-planet loop.
   - Smelter: 1 Iron Ore to 1 Iron, or 1 Copper Ore to 1 Copper, cycle 16 s (burns fuel).
   - Refinery: 1 Crude Oil to 1 Kerosene, cycle 8 s (Rocket Fuel is made from it in the Fuel Plant).
   - Glassworks: 2 Sand to 1 Glass, cycle 12 s (burns fuel).
-  - Charcoal Kiln: 3 Wood to 1 Charcoal, cycle 15 s (no fuel slot: part of the wood burns).
+  - Charcoal Kiln: 2 Wood to 3 Charcoal, cycle 15 s (no fuel slot: part of the wood burns).
   Processors run at half the pace of one base extractor, so one Mine keeps two Smelters busy and
   one Oil Well two Refineries.
   These are placeholders until the production chain toward a ship (Steel Mill, ship parts; see
@@ -132,9 +132,9 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Depot | 1 | 6 x 6 | 40 Wood, 20 Stone |  |  |  | 4 truck bays |
 | Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 5 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
 | Quarry | 2 | 6 x 6 | 40 Iron, 30 Wood | 10 Power |  |  | 1 Stone every 6 s (or Limestone beside a Highlands mountain), beside a mountain |
-| Charcoal Kiln | 1 | 8 x 8 | 30 Stone, 10 Wood |  |  |  | 3 Wood → 1 Charcoal (15 s) |
-| Cement Kiln | 1 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber |  |  | fuel: Coal, Charcoal, Wood | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s) |
-| Tile Kiln | 3 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 30 Power |  |  | 3 Wood → 1 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s)<br>1 Silicon + 1 Aluminum → 2 Ceramic Tile (15 s) |
+| Charcoal Kiln | 1 | 8 x 8 | 30 Stone, 10 Wood |  |  |  | 2 Wood → 3 Charcoal (15 s) |
+| Cement Kiln | 1 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber |  |  | fuel: Coal, Charcoal, Wood | 2 Wood → 3 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s) |
+| Tile Kiln | 3 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 30 Power |  |  | 2 Wood → 3 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s)<br>1 Silicon + 1 Aluminum → 2 Ceramic Tile (15 s) |
 | Rock Crusher | 1 | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 15 Power |  |  | 4 Stone → 1 Sand (30 s) |
 | Electrolyzer | 2 | 8 x 8 | 40 Iron, 20 Copper | 50 Power, 4 Water |  |  | (capacity only) → 1 Hydrogen (6 s)<br>(capacity only) → 1 Liquid Oxygen (6 s) |
 | Fuel Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 1 Kerosene + 1 Hydrogen → 1 Rocket Fuel (8 s) |

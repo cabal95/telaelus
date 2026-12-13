@@ -130,16 +130,16 @@ public class RenewablesTests
     }
 
     [Fact]
-    public void TheCharcoalKiln_TurnsThreeWoodIntoOneCharcoal()
+    public void TheCharcoalKiln_TurnsTwoWoodIntoThreeCharcoal()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Wood, 6f);
         SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.Kiln, 46, 14, Facing.North));
 
-        SimTestHelpers.Seconds(sim, 30.2);
+        SimTestHelpers.Seconds(sim, 45.2);
 
-        Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
+        Assert.Equal(9f, SimTestHelpers.Stock(sim, ResourceType.Charcoal));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Wood));
     }
 
