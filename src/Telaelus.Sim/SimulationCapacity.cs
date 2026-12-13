@@ -20,6 +20,9 @@ public sealed partial class Simulation
     /// <summary>The most overload a brownout allows before it is a blackout.</summary>
     public const float BrownoutLimit = 0.25f;
 
+    /// <summary>The speed of a type in a brownout, however far over its supply.</summary>
+    public const float BrownoutSpeed = 0.75f;
+
     public static readonly CapacityType[] CapacityTypes = Enum.GetValues<CapacityType>();
 
     /// <summary>Capacity types whose blackout has been raised and that have not been back to normal since.</summary>
@@ -84,7 +87,7 @@ public sealed partial class Simulation
             float speed = state switch
             {
                 CapacityState.Normal => 1f,
-                CapacityState.Brownout => 1f - 2f * Overload(demand, supply),
+                CapacityState.Brownout => BrownoutSpeed,
                 _ => 0f
             };
             _capacity[(int)type] = new CapacityReading(supply, demand, speed, state, stored, storeCapacity, flow);

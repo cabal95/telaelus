@@ -64,7 +64,7 @@ public class CapacityTests
     [Fact]
     public void AConsumerOfTwoTypes_RunsAtTheSlower()
     {
-        // Power plenty (four generators, 140 against 125); Water 10 against 8, a quarter over: 0.5.
+        // Power plenty (four generators, 140 against 125); Water 10 against 8, a brownout: 0.75.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.CrudeOil, 10f);
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
@@ -83,18 +83,18 @@ public class CapacityTests
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(CapacityState.Normal, sim.Capacity(CapacityType.Power).State);
-        Assert.Equal(new CapacityReading(8f, 10f, 0.5f, CapacityState.Brownout), Water(sim));
+        Assert.Equal(new CapacityReading(8f, 10f, 0.75f, CapacityState.Brownout), Water(sim));
 
-        // Two seconds of work at half speed is one second of progress.
+        // Two seconds of work at three quarters speed is a second and a half of progress.
         SimTestHelpers.Seconds(sim, 2.0);
-        Assert.Equal(1f, refineries[0].Progress, 1);
+        Assert.Equal(1.5f, refineries[0].Progress, 1);
     }
 
     [Fact]
     public void APoweredProvider_SuppliesAtItsPowerSpeed_AndNothingInAPowerBlackout()
     {
         // Five Refineries (100) and an Advanced Pumping Station (10) on three Burner Generators (105):
-        // 110 / 105, a 4.8% overload, so power runs at 0.905.
+        // 110 / 105, a brownout, so power runs at 0.75.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
         for (int i = 0; i < 5; i++)
@@ -106,8 +106,8 @@ public class CapacityTests
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
         SimTestHelpers.Ticks(sim, 1);
 
-        Assert.Equal(1f - 2f * 5f / 105f, sim.Capacity(CapacityType.Power).Speed, 3);
-        Assert.Equal(16f * (1f - 2f * 5f / 105f), Water(sim).Supply, 3);
+        Assert.Equal(0.75f, sim.Capacity(CapacityType.Power).Speed);
+        Assert.Equal(12f, Water(sim).Supply, 3);
         Assert.Equal(10f, Water(sim).Demand);
 
         foreach (Building burner in burners)

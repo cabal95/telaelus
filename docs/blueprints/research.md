@@ -122,7 +122,7 @@ because they will later gain prerequisites of their own.)
   Labs switched on, online, and at a work speed above 0) are taken fastest first; the first adds
   its work speed, each one after adds its speed times half the weight of the one before, never
   under `LabFloor` (0.25). With every lab at full speed: one lab 1x, two 1.5x, three 1.75x, five
-  2.25x. A lab in a power brownout at 80% counts 0.8 at its place. With no lab working, research
+  2.25x. A lab in a power brownout counts 0.75 at its place. With no lab working, research
   waits.
 
 ### Effects

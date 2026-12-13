@@ -38,7 +38,7 @@ public class PowerTests
     }
 
     [Fact]
-    public void Brownout_SlowsByTwiceTheOverload_AndPastAQuarterOverIsABlackout()
+    public void Brownout_RunsAtThreeQuarters_HoweverFarOver_AndPastAQuarterOverIsABlackout()
     {
         (Simulation sim, Building[] refineries, Building[] rigs) = PoweredBlock();
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
@@ -53,12 +53,14 @@ public class PowerTests
         sim.SetBuildingEnabled(refineries[0].Id, false);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(CapacityState.Brownout, sim.Capacity(CapacityType.Power).State);
-        // 120 / 105 and then 110 / 105: speed is 1 less twice the overload.
-        Assert.Equal(1f - 2f * 15f / 105f, sim.Capacity(CapacityType.Power).Speed, 3);
+        // 120 / 105 and then 110 / 105: three quarters speed either way.
+        Assert.Equal(Simulation.BrownoutSpeed, sim.Capacity(CapacityType.Power).Speed);
+        Assert.Equal(0.75f, Simulation.BrownoutSpeed);
 
         sim.SetBuildingEnabled(rigs[0].Id, false);
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(1f - 2f * 5f / 105f, sim.Capacity(CapacityType.Power).Speed, 3);
+        Assert.Equal(CapacityState.Brownout, sim.Capacity(CapacityType.Power).State);
+        Assert.Equal(0.75f, sim.Capacity(CapacityType.Power).Speed);
 
         sim.SetBuildingEnabled(refineries[1].Id, false);
         SimTestHelpers.Ticks(sim, 1);

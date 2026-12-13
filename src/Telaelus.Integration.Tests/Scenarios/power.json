@@ -19,14 +19,14 @@
     { "expect": "buildings[2].burning", "equals": "Coal" },
     { "expect": "ui.topBar.power", "equals": "10 / 70" },
 
-    { "comment": "Three Refineries (20 each) and a Chemical Plant (15): 85 against 70 is a brownout at 57%.", "placeBuilding": { "type": "Refinery", "anchor": [48, 4] } },
+    { "comment": "Three Refineries (20 each) and a Chemical Plant (15): 85 against 70 is a brownout, at 75%.", "placeBuilding": { "type": "Refinery", "anchor": [48, 4] } },
     { "placeBuilding": { "type": "Refinery", "anchor": [56, 4] } },
     { "placeBuilding": { "type": "Refinery", "anchor": [64, 4] } },
     { "placeBuilding": { "type": "ChemicalPlant", "anchor": [72, 4] } },
     { "teleportPlayer": { "x": 62, "z": 24 } },
     { "wait": 2 },
     { "expect": "capacity.power.state", "equals": "brownout" },
-    { "expect": "capacity.power.speed", "approx": 0.571 },
+    { "expect": "capacity.power.speed", "approx": 0.75 },
     { "expect": "ui.topBar.power", "equals": "85 / 70" },
     { "screenshot": "brownout" },
 

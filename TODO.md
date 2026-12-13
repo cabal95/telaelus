@@ -11,7 +11,6 @@
 # Balancing
 
 * Need to find a way to move the material transfer research up to tiers 2 and 3.
-* During brownout, lets just subtract 25% from speed instead of multiply by scale.
 * Control Module fabrication should be moved from Assembly Plant to Shipyard.
 * Shipyard should have a single recipe to construct a ship, 5 minute construction time.
 * Fields should have fewer resources. Lets try 1/4 of what we have now per field. For wood, lets go with forest trees at 250 and other trees at 150. Tune with the bots rather than by playing: `check --seeds 1-24` first (fast, shows worlds the cut makes unwinnable), then a batch run to compare launch times.

@@ -318,9 +318,9 @@ ui-style.md. There is no text HUD; the screen holds:
      offline, the HQ picture dimmed, "No drop-off: offline"; hovering it outlines that anchor in
      the world, `StatusStrip.HoveredId`); one entry per capacity type the building draws
      or supplies (**Power** as the bolt, **Water** as its item icon): a consumer's
-     draw as "-10", in `Text`, `Warning` in a brownout ("Draws 10 Power, running at 80%") or
+     draw as "-10", in `Text`, `Warning` in a brownout ("Draws 10 Power, running at 75%") or
      offline ("Draws 10 Power: offline, so it gets none"), `Danger` in a blackout ("Draws 10 Power:
-     blackout"); a provider's supply as "+16" ("Supplies 16 Power", "Supplies 12.8 of 16 Power"
+     blackout"); a provider's supply as "+16" ("Supplies 16 Power", "Supplies 12 of 16 Power"
      when its own draws or the daylight slow it, a Solar Array), `Warning` "+0" offline
      ("Offline: supplies no Power"); dim while switched off or supplying nothing; a Battery Bank's
      **charge** (the battery icon and "53%"; tooltip "3200 / 9000, charging", or "discharging" in

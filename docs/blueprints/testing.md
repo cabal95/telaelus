@@ -111,8 +111,8 @@ pausing it and stepping frame by frame.
   parked; a destroyed Depot refunding its bought
   truck and the load.
 - `CapacityTests`: Water supply and demand over online, switched-on buildings only; the Refinery
-  stopping without Water; a consumer of two types running at the slower (Water at half speed with
-  Power plenty); a Pumping Station supplying at its power speed (12.8 at 80%) and nothing in a
+  stopping without Water; a consumer of two types running at the slower (Water at three quarters
+  speed with Power plenty); a Pumping Station supplying at its power speed (12 at 0.75) and nothing in a
   power blackout; Water providers only with their front on water (a pond or a river channel; either side in
   a lake's inside corner; every level the same); Water never stored.
 - `SandTests`: Sand a hand-harvestable stored deposit with Stone's limits (100 at the HQ); a Sand
@@ -125,7 +125,7 @@ pausing it and stepping frame by frame.
   Sand Collector locked until Sand Collection, even at tier 2, its level 2 still locked, and Sand
   Collection a prerequisite of Sand Sifting; a save from when Sand was capacity loading with its
   Glassworks waiting for Sand.
-- `PowerTests`: brownout speeds and a blackout past a quarter over, demand counting idle
+- `PowerTests`: a brownout at three quarters speed however far over, and a blackout past a quarter over, demand counting idle
   consumers; offline buildings neither drawing nor supplying; the Burner Generator burning whenever
   on, Best fuel first, stopping when switched off, its burning unit not refunded; a fuel choice
   burning only that fuel; the Smelter's cycle advancing only while fuel burns, and finishing in
@@ -671,7 +671,7 @@ pausing it and stepping frame by frame.
   and its bar; I opens and closes the inventory, grouped by tier with discovered resources first;
   the inventory and a building's detail replace each other; a panel covers the debug overlay),
   `power` (a Drill Rig with no supply is in a blackout; two Burner Generators on Coal power it; three
-  Refineries and a Chemical Plant push demand into a brownout at 57%, and an Electrolyzer into a
+  Refineries and a Chemical Plant push demand into a brownout at 75%, and an Electrolyzer into a
   blackout, on the top bar; the
   generator's panel shows its supply and Best fuel),
   `crafting-queue` (a Smelter idle "Queue empty"; its panel's "+" held 1.5 s climbing to 17

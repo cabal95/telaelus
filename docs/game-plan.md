@@ -296,8 +296,8 @@ resource and comes first. Manufactured solids share a Warehouse pool measured in
 HQ gives base capacity in every class. The top bar shows pinned resources.
 
 **Power and Water.** Tier-0 buildings need no power; tier 1 and up do, except storage,
-hubs, and generators. When demand passes supply, every consumer slows by twice the overload (10%
-over is 80% speed) up to 25% over, and past that everything on that resource stops (a blackout)
+hubs, and generators. When demand passes supply, every consumer runs at 75% speed (a brownout) up
+to 25% over, and past that everything on that resource stops (a blackout)
 until the player adds supply or switches buildings off. Readouts show demand over supply: normal
 up to supply, yellow in brownout, red in blackout.
 

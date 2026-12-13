@@ -360,8 +360,8 @@ Recipes marked "(capacity only)" use only the Water they draw.
   demand, speed, state).
 - **Overload** is demand over supply less 1. The state (`CapacityState`, from `StateFor`) is
   Normal at or under supply, Brownout up to `BrownoutLimit` (25%) over, and Blackout past it or
-  with demand and no supply. The type's speed is 1 when Normal, 1 less twice the overload in a
-  Brownout (0.8 at 10% over, 0.5 at 25%), 0 in a Blackout. A processor with an empty crafting
+  with demand and no supply. The type's speed is 1 when Normal, `BrownoutSpeed` (0.75) in a
+  Brownout however far over, 0 in a Blackout. A processor with an empty crafting
   queue is a consumer like any other: it draws while switched on, idle or not.
 - A building's speed (`WorkSpeed`) is the total of its **speed parts** (`SpeedPartsOf`, a
   `SpeedParts`): parts added to the 100% base, then a shortage multiplying the sum,
@@ -376,11 +376,11 @@ Recipes marked "(capacity only)" use only the Water they draw.
   - **Fuel:** for a fuel-burning building that is not a provider (the Smelter, Glassworks, Kiln),
     the fuel burning now (`FuelSpeed` less 1: Coal +30%, Charcoal +15%, Wood 0; resources.md).
   - **Shortage:** the slowest speed of the types it draws (1 when it draws none), and 0 offline.
-  So a Drill Rig with Better Mining I works at 200%, and at 120% in a 60% brownout. A provider
+  So a Drill Rig with Better Mining I works at 200%, and at 150% in a brownout. A provider
   supplies the same on any fuel. Burn time
   runs on game time whatever the speed, so a better fuel both lasts longer and makes more per unit. A consumer's extractor progress and processor cycle advance at their speed
   times it; at 0 they do not start or advance. A provider that draws capacity supplies times its
-  speed: a Pumping Station in a power brownout at 80% supplies 12.8 Water, and none in a power
+  speed: a Pumping Station in a power brownout supplies 7.5 Water, and none in a power
   blackout, so a power shortage cascades into a water shortage. The order (a provider's draws come
   before what it supplies) makes that speed this tick's.
 

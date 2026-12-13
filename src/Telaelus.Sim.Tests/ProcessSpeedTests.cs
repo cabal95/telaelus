@@ -112,7 +112,7 @@ public class ProcessSpeedTests
     public void AShortage_ScalesTheWholeSum()
     {
         // Five Refineries (20 each) and two Drill Rigs (10 each) on three Burner Generators (35
-        // each): 120 against 105, a brownout at 1 less twice the overload.
+        // each): 120 against 105, a brownout at three quarters speed.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         for (int i = 0; i < 5; i++)
@@ -129,7 +129,7 @@ public class ProcessSpeedTests
 
         Assert.Equal(CapacityState.Brownout, sim.Capacity(CapacityType.Power).State);
         SpeedParts parts = sim.SpeedPartsOf(rig);
-        float speed = 1f - 2f * 15f / 105f;
+        float speed = 0.75f;
         Assert.Equal(speed, parts.Shortage, 3);
         Assert.Equal(CapacityType.Power, parts.ShortOf);
         // No field in range, so no level part: 125% scaled by the brownout.
