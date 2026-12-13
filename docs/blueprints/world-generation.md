@@ -167,10 +167,10 @@ and `FieldWeights`):
 | Volcanic | 0.013 | Iron Ore (2), Stone (2), Sulfur (2), Crystals (1) |
 | Ocean | 0 | none |
 
-Amounts (resources.md has the full table) are 1000 for most Grassland, Desert, Swamp, and Tundra
-fields, 1600 in Highlands and Volcanic, 2000 for Forest Wood and Crude Oil, and 600 or 400 for the
-precious Rare Earths, Uranium Ore, and Crystals: fewer and larger fields than at first (four times
-the amount, a third of the density, the Forest half), so a found field lasts most of the mid game.
+Amounts are 350 for most Grassland, Desert, Swamp, and Tundra fields, 550 in Highlands and
+Volcanic (400 for Highlands Copper Ore), 700 for Crude Oil, 200 for Rare Earths and Uranium Ore,
+and 150 for Crystals. Wood is a stand of trees: 250 in Forest, 150 elsewhere. A field lasts part of
+a stage of the game, not most of it, so a base keeps finding and claiming new fields.
 
 A cell is a candidate when a hash falls below its biome's density, its terrain is walkable and not
 a salt flat, it has no feature, and it is not within 2 cells of the spawn; a candidate becomes a field only if none of
@@ -202,7 +202,7 @@ second hash picks the type by weight, and the field takes the biome's amount for
   `StarterRingMin` (4) and `StarterRingMax` (6) map cells of the spawn, inside the starting sight;
   the ring widens a cell at a time up to `StarterRingLimit` (16) if too few are open. Cells are
   taken in an order hashed from the seed (`SaltStarter`), none touching another starter field;
-  each holds `StarterFieldAmount` (1000) whatever its biome. Rolled fields touching a starter field
+  each holds `StarterFieldAmount` (350) whatever its biome. Rolled fields touching a starter field
   are dropped, so fields still never touch. The bounded maps have no starter set.
 - **Motherlodes:** each chunk has a `MotherlodeChance` (1 in 5, by a hash of the seed and the
   chunk) of one motherlode (resources.md). It goes on the 2 x 2 block of map cells, with its ring

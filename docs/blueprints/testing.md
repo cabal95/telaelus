@@ -66,14 +66,14 @@ pausing it and stepping frame by frame.
   biomes match the generator; rivers flow into rivers or water across chunk borders; the spawn is
   open Grassland at the center of chunk (0, 0) for seed 1; the spawn moves when the center has no
   exit (seed 8); the spawn search takes the first candidate with an exit or settles for the last;
-  deposits sit on free walkable cells, apart, from their biome; the biome mix follows the
+  deposits sit on free walkable cells, apart, from their biome, at its amount (the starter fields at their own); the biome mix follows the
   planet's weights on average; chunks generate around the player and on demand; a generated world
   has no edge while bounded worlds keep theirs; resets switch the world kind.
 - `ResourceTests`: the resource definitions (63 by tier, raw resources at tier 0, the new
   deposits' gather times, an item model file for each, `items/<resource>.glb`), biome deposits, the Mine and Oil Well, and
   hand-harvest rules.
 - `WorldGenTests` (added for the field rebalance): the starter set on ten seeds (two Wood and one
-  Stone in the ring, on open cells, touching no other field, 1000 each); every newer deposit
+  Stone in the ring, on open cells, touching no other field, 350 each); every newer deposit
   generating on some seed. `ExtractorTests`: a Mine working Limestone and a Drill Rig Crystals.
   `ResourceTests`: the new amounts and densities, and every deposit offered by some biome.
 - `RenewablesTests`: a depleted Iron Ore field leaving a worked-out record and Wood none; a

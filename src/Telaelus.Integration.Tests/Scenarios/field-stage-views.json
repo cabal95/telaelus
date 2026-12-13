@@ -5,7 +5,7 @@
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
-    { "placeResource": { "type": "IronOre", "mapCell": [9, 9] } },
+    { "comment": "A field of 1000, so 520 left is stage 3.", "placeResource": { "type": "IronOre", "mapCell": [9, 9], "amount": 1000 } },
     { "wait": 1 },
     { "screenshot": "full" },
     { "expect": "fields[0].stage", "equals": 5 },

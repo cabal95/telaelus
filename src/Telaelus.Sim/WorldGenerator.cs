@@ -96,7 +96,7 @@ public sealed partial class WorldGenerator
     };
 
     /// <summary>What each starter field holds, whatever biome it lands in.</summary>
-    public const float StarterFieldAmount = 1000f;
+    public const float StarterFieldAmount = 350f;
 
     /// <summary>Starter fields lie this many map cells from the spawn cell or more...</summary>
     public const int StarterRingMin = 4;

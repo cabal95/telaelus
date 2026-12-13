@@ -225,10 +225,10 @@ public static class NodeModels
         return (path, transform);
     }
 
-    /// <summary>Tree height for a Wood field: 2.5 units at 1000 or less (a Grassland or Swamp field), rising to 3.5 at 2000 or more (a Forest field).</summary>
+    /// <summary>Tree height for a Wood field: 2.5 units at 150 or less (a Grassland or Swamp field, or a Forester's), rising to 3.5 at 250 or more (a Forest field).</summary>
     public static float WoodHeight(float initialAmount)
     {
-        return 2.5f + Mathf.Clamp((initialAmount - 1000f) / 1000f, 0f, 1f);
+        return 2.5f + Mathf.Clamp((initialAmount - 150f) / 100f, 0f, 1f);
     }
 
     private static float DeterministicYaw(int seedId)

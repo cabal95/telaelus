@@ -281,6 +281,9 @@ public class WorldGenTests
             }
         }
         Assert.NotEmpty(fieldCells);
+        // The starter fields hold their own amount whatever the biome.
+        var starters = new HashSet<(int, int)>(new WorldGenerator(seed, PlanetDefs.Starter).StarterFields.Select(f => (f.MapX, f.MapZ)));
+        Assert.NotEmpty(starters);
         foreach (ResourceField field in sim.Fields)
         {
             for (int x = field.MapX; x < field.MapX + field.Size; x++)
@@ -297,7 +300,8 @@ public class WorldGenTests
                     else
                     {
                         Assert.True(BiomeDefs.For(biome).FieldWeights.ContainsKey(field.Type), $"{field.Type} in {biome}");
-                        Assert.Equal(BiomeDefs.For(biome).FieldAmount(field.Type), field.InitialAmount);
+                        float amount = starters.Contains((field.MapX, field.MapZ)) ? WorldGenerator.StarterFieldAmount : BiomeDefs.For(biome).FieldAmount(field.Type);
+                        Assert.Equal(amount, field.InitialAmount);
                     }
                 }
             }

@@ -16,7 +16,7 @@ public sealed record BiomeDef(
     IReadOnlyDictionary<ResourceType, int> FieldWeights)
 {
     /// <summary>The amount a field gets when placed without one and the biome does not list its type.</summary>
-    public const float DefaultFieldAmount = 1000f;
+    public const float DefaultFieldAmount = 350f;
 
     /// <summary>The biome's amount for a field type, or the global default when it does not list the type.</summary>
     public float FieldAmount(ResourceType type)
@@ -57,10 +57,10 @@ public static class BiomeDefs
         TerrainType.Grass,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.Wood] = 1000f,
-            [ResourceType.Stone] = 1000f,
-            [ResourceType.IronOre] = 1000f,
-            [ResourceType.Limestone] = 1000f
+            [ResourceType.Wood] = 150f,
+            [ResourceType.Stone] = 350f,
+            [ResourceType.IronOre] = 350f,
+            [ResourceType.Limestone] = 350f
         },
         0.013f,
         new Dictionary<ResourceType, int>
@@ -75,7 +75,7 @@ public static class BiomeDefs
         TerrainType.Grass,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.Wood] = 2000f
+            [ResourceType.Wood] = 250f
         },
         0.15f,
         new Dictionary<ResourceType, int>
@@ -87,13 +87,13 @@ public static class BiomeDefs
         TerrainType.Rock,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.IronOre] = 1600f,
-            [ResourceType.CopperOre] = 1200f,
-            [ResourceType.Coal] = 1600f,
-            [ResourceType.Stone] = 1600f,
-            [ResourceType.Bauxite] = 1600f,
-            [ResourceType.Limestone] = 1600f,
-            [ResourceType.Quartz] = 1600f
+            [ResourceType.IronOre] = 550f,
+            [ResourceType.CopperOre] = 400f,
+            [ResourceType.Coal] = 550f,
+            [ResourceType.Stone] = 550f,
+            [ResourceType.Bauxite] = 550f,
+            [ResourceType.Limestone] = 550f,
+            [ResourceType.Quartz] = 550f
         },
         0.023f,
         new Dictionary<ResourceType, int>
@@ -111,11 +111,11 @@ public static class BiomeDefs
         TerrainType.Sand,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.Sand] = 1000f,
-            [ResourceType.CopperOre] = 1000f,
-            [ResourceType.CrudeOil] = 2000f,
-            [ResourceType.Bauxite] = 1000f,
-            [ResourceType.TitaniumOre] = 1000f
+            [ResourceType.Sand] = 350f,
+            [ResourceType.CopperOre] = 350f,
+            [ResourceType.CrudeOil] = 700f,
+            [ResourceType.Bauxite] = 350f,
+            [ResourceType.TitaniumOre] = 350f
         },
         0.013f,
         new Dictionary<ResourceType, int>
@@ -131,8 +131,8 @@ public static class BiomeDefs
         TerrainType.Mud,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.Wood] = 1000f,
-            [ResourceType.Sulfur] = 1000f
+            [ResourceType.Wood] = 150f,
+            [ResourceType.Sulfur] = 350f
         },
         0.02f,
         new Dictionary<ResourceType, int>
@@ -145,11 +145,11 @@ public static class BiomeDefs
         TerrainType.Snow,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.IronOre] = 1000f,
-            [ResourceType.Quartz] = 1000f,
-            [ResourceType.TitaniumOre] = 1000f,
-            [ResourceType.RareEarths] = 600f,
-            [ResourceType.UraniumOre] = 600f
+            [ResourceType.IronOre] = 350f,
+            [ResourceType.Quartz] = 350f,
+            [ResourceType.TitaniumOre] = 350f,
+            [ResourceType.RareEarths] = 200f,
+            [ResourceType.UraniumOre] = 200f
         },
         0.01f,
         new Dictionary<ResourceType, int>
@@ -165,10 +165,10 @@ public static class BiomeDefs
         TerrainType.Rock,
         new Dictionary<ResourceType, float>
         {
-            [ResourceType.IronOre] = 1600f,
-            [ResourceType.Stone] = 1600f,
-            [ResourceType.Sulfur] = 1600f,
-            [ResourceType.Crystals] = 400f
+            [ResourceType.IronOre] = 550f,
+            [ResourceType.Stone] = 550f,
+            [ResourceType.Sulfur] = 550f,
+            [ResourceType.Crystals] = 150f
         },
         0.013f,
         new Dictionary<ResourceType, int>

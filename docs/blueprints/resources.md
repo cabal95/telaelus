@@ -99,28 +99,28 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   and view sync) and an index from map cell to field; `FieldAt(x, z)` finds the field covering a
   fine cell with one lookup. Adding or removing a field updates both.
 - A field placed without an explicit amount takes its biome's amount for its type, or the global
-  default of 1000 (`BiomeDef.DefaultFieldAmount`) when the biome does not list the type (see
+  default of 350 (`BiomeDef.DefaultFieldAmount`) when the biome does not list the type (see
   terrain.md). A field may not sit on a map cell with a feature, and only a deposit type can be a
   field (placing any other kind throws).
 - In a generated world, fields come from generation: each chunk places deposits by its biomes'
   densities and weights as it is generated, plus the starter set of two Wood and one Stone near the
-  spawn, 1000 each (see world-generation.md).
+  spawn, 350 each (see world-generation.md).
 - The bounded test map spawns a fixed set of twenty-two fields, each at its biome's amount:
 
   | Type | Map cells | Biome | Total |
   |---|---|---|---|
-  | Iron Ore | (10, 9), (11, 10), (9, 11); (4, 12) | Grassland (1000 each); Highlands (1600) | 4600 |
-  | Copper Ore | (2, 11) | Highlands | 1200 |
-  | Coal | (1, 9) | Highlands | 1600 |
-  | Stone | (3, 9); (7, 10) | Highlands (1600); Grassland (1000) | 2600 |
-  | Wood | (3, 4), (4, 3), (2, 5); (12, 3) | Forest (2000 each); Grassland (1000) | 7000 |
-  | Crude Oil | (14, 6), (15, 7) | Desert | 4000 |
-  | Limestone | (6, 12) | Grassland | 1000 |
-  | Sulfur | (6, 1) | Swamp | 1000 |
-  | Crystals | (0, 11) | Highlands (the map has no Volcanic; the default) | 1000 |
-  | Quartz | (13, 0) | Tundra | 1000 |
-  | Rare Earths, Uranium Ore | (13, 2); (15, 3) | Tundra | 600 each |
-  | Bauxite, Titanium Ore | (15, 12); (13, 11) | Desert | 1000 each |
+  | Iron Ore | (10, 9), (11, 10), (9, 11); (4, 12) | Grassland (350 each); Highlands (550) | 1600 |
+  | Copper Ore | (2, 11) | Highlands | 400 |
+  | Coal | (1, 9) | Highlands | 550 |
+  | Stone | (3, 9); (7, 10) | Highlands (550); Grassland (350) | 900 |
+  | Wood | (3, 4), (4, 3), (2, 5); (12, 3) | Forest (250 each); Grassland (150) | 900 |
+  | Crude Oil | (14, 6), (15, 7) | Desert | 1400 |
+  | Limestone | (6, 12) | Grassland | 350 |
+  | Sulfur | (6, 1) | Swamp | 350 |
+  | Crystals | (0, 11) | Highlands (the map has no Volcanic; the default) | 350 |
+  | Quartz | (13, 0) | Tundra | 350 |
+  | Rare Earths, Uranium Ore | (13, 2); (15, 3) | Tundra | 200 each |
+  | Bauxite, Titanium Ore | (15, 12); (13, 11) | Desert | 350 each |
 
   It also has a Laterite motherlode on map cells (11..12, 13..14), so it holds twenty-three fields
   in all.
@@ -279,8 +279,8 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   Forest, swamp trees in Swamp, broadleaf trees in Grassland and anywhere else), scaling to a target height (Iron Ore and
   Copper Ore ~0.8 units, Coal ~0.6, Stone ~0.9, Bauxite ~0.7, Quartz ~0.9, Limestone ~0.8, Sulfur
   ~0.5, Titanium Ore ~0.8, Rare Earths and Uranium Ore ~0.7, Crystals ~1.1, Sand ~0.5; Crude Oil is a flat
-  pool, so its slot width sets its size; Wood 2.5 units for a field of 1000 or less, rising to 3.5
-  at 2000 or more, so Forest trees stand taller) but capping the footprint to the slot size
+  pool, so its slot width sets its size; Wood 2.5 units for a field of 150 or less, rising to 3.5
+  at 250 or more, so Forest trees stand taller) but capping the footprint to the slot size
   (1.2 units); it seats the model on the ground with a deterministic yaw and variant per slot. A
   deposit with no field models of its own would draw its item model in every slot at ~0.6 units;
   every deposit has its own today. The

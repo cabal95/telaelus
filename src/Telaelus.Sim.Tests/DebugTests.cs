@@ -61,7 +61,7 @@ public class DebugTests
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
-        ResourceField field = sim.Debug.PlaceField(ResourceType.IronOre, 10, 10);
+        ResourceField field = sim.Debug.PlaceField(ResourceType.IronOre, 10, 10, 1000f);
 
         sim.Debug.SetFieldAmount(10, 10, 520f);
         Assert.Equal(3, field.Stage);

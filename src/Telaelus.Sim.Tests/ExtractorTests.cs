@@ -53,7 +53,7 @@ public class ExtractorTests
         Assert.True(first.Depleted);
         Assert.DoesNotContain(first, sim.Fields);
         Assert.Same(second, mine.CurrentField);
-        Assert.Equal(999f, second.Amount);
+        Assert.Equal(349f, second.Amount);
         Assert.Equal(3f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
     }
 
@@ -95,7 +95,7 @@ public class ExtractorTests
         SimTestHelpers.Seconds(sim, 16.1);
 
         // One unit each.
-        Assert.Equal(998f, field.Amount);
+        Assert.Equal(348f, field.Amount);
         Assert.Equal(2f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
     }
 

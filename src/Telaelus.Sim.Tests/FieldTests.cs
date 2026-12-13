@@ -84,12 +84,12 @@ public class FieldTests
 
         // Twenty-two fields and the Laterite motherlode.
         Assert.Equal(23, sim.Fields.Count);
-        Assert.Equal(4600f, totals[ResourceType.IronOre]);
-        Assert.Equal(1200f, totals[ResourceType.CopperOre]);
-        Assert.Equal(1600f, totals[ResourceType.Coal]);
-        Assert.Equal(2600f, totals[ResourceType.Stone]);
-        Assert.Equal(7000f, totals[ResourceType.Wood]);
-        Assert.Equal(4000f, totals[ResourceType.CrudeOil]);
+        Assert.Equal(1600f, totals[ResourceType.IronOre]);
+        Assert.Equal(400f, totals[ResourceType.CopperOre]);
+        Assert.Equal(550f, totals[ResourceType.Coal]);
+        Assert.Equal(900f, totals[ResourceType.Stone]);
+        Assert.Equal(900f, totals[ResourceType.Wood]);
+        Assert.Equal(1400f, totals[ResourceType.CrudeOil]);
 
         // A ship takes about 150 Iron Ore (as Steel) and 500 Rocket Fuel's worth of Crude Oil.
         Assert.True(totals[ResourceType.IronOre] >= 150f);

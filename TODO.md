@@ -12,7 +12,7 @@
 
 * Control Module fabrication should be moved from Assembly Plant to Shipyard.
 * Shipyard should have a single recipe to construct a ship, 5 minute construction time.
-* Fields should have fewer resources. Lets try 1/4 of what we have now per field. For wood, lets go with forest trees at 250 and other trees at 150. Tune with the bots rather than by playing: `check --seeds 1-24` first (fast, shows worlds the cut makes unwinnable), then a batch run to compare launch times.
+* Single-biome deposits with no other source (Sand and Crude Oil in Desert, Rare Earths and Uranium Ore in Tundra, Crystals in Volcanic) need a second biome, a motherlode, or a made stand-in, so a planet without that biome (a desert planet with no Tundra) still works. Smaller fields make this sharper.
 
 # Ponderings
 
@@ -23,3 +23,6 @@
 # Bots
 
 * Add logic to switch to solar power and battery arrays in late game. This should be gated behind a bots personality setting of some kind as well as how much coal is available within reach in fields. In other words, if the map has coal coming out the ears, a player probably wouldn't bother. If coal is scarce (e.g. we keep having to use charcoal/wood) then at least some solar power should be built.
+* After smaller fields: plan the next field and extractor before a worked field runs out, so turnover leaves no gap and no hand harvesting.
+* After smaller fields: keep Burner Generator fuel ahead of the burners: want the Coal (or Charcoal) the running generators will burn, so a worked-out Coal field brings a new one before they starve.
+* "No spot for" stalls: a wanted deposit with fields known but none placeable within reach should reach out (a hub, an Outpost) instead of stalling. Seven of eight stalls in the smaller-fields trials.
