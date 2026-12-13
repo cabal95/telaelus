@@ -394,6 +394,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612121429-bot-reach-wood](completed/2612121429-bot-reach-wood.md): while saving Wood the bot seeks a Lumber Camp every think, not only once every consumer is off; blackout 49.2 h to 38.7 h with no measurable change in speed, single runs swinging more (18-2 +4.9 h, 18-1 -3.8 h).
 - [2612121550-bot-pumps-across-the-network](completed/2612121550-bot-pumps-across-the-network.md): a Water Pump also looks beside shores an Outpost or hub already covers, and with no spot left the bot upgrades a pump; all 8 world 48 runs reach launch (5 stalled), in 7.7 to 9.0 h, with no measurable change elsewhere.
 - [2612121627-bot-store-what-is-wanted](completed/2612121627-bot-store-what-is-wanted.md): the Storage need also counts what is wanted of a standing recipe's input, so Crude Oil gets a Tank Farm; 27-7 reaches launch in 10.5 h (stalled), and the 72-run batch plays exactly as before.
+- [2612121755-bot-switch-back-without-headroom](completed/2612121755-bot-switch-back-without-headroom.md): a needed building switched off for capacity comes back when its draw fits what is free, without the headroom; 26-2 reaches launch in 15.7 h (stalled), and the 72 runs are neutral.
 
 ## Adding a changeset
 

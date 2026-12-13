@@ -190,7 +190,9 @@ public sealed partial class PlannerBot
                 continue;
             }
             // Switched off, its draw counts as no demand, so no shortfall would ever build the supply it needs.
-            if (building.Def.Draws.OrderBy(pair => pair.Key).FirstOrDefault(pair => !CapacityFits(pair.Key, pair.Value)) is { Value: > 0f } unfit)
+            // It comes back into the supply that is free: the headroom is for new consumers, and a
+            // generator for it may need what it makes (Iron Ore for the generator's Iron).
+            if (building.Def.Draws.OrderBy(pair => pair.Key).FirstOrDefault(pair => !CapacityFits(pair.Key, pair.Value, headroom: false)) is { Value: > 0f } unfit)
             {
                 BuildProvider(unfit.Key, forShortfall: false, null);
                 return;
@@ -208,9 +210,10 @@ public sealed partial class PlannerBot
     /// providers, less what the switched-on, online consumers draw and the new draw, keeps the
     /// headroom fraction of the supply free. A building under construction that will be online
     /// counts as it will be once built, and a provider the bot rested or switched off to save its
-    /// fuel counts as on (a shortfall wakes it; saving ends when the fuel is back).
+    /// fuel counts as on (a shortfall wakes it; saving ends when the fuel is back). Without the
+    /// headroom, the draw only has to fit what is free.
     /// </summary>
-    private bool CapacityFits(CapacityType type, float draw)
+    private bool CapacityFits(CapacityType type, float draw, bool headroom = true)
     {
         if (draw <= 0f)
         {
@@ -227,7 +230,8 @@ public sealed partial class PlannerBot
                 demand += building.Def.Draw(type);
             }
         }
-        return supply > 0f && supply - demand - draw >= Settings.HeadroomFraction * supply - 0.001f;
+        double keep = headroom ? Settings.HeadroomFraction * supply : 0.0;
+        return supply > 0f && supply - demand - draw >= keep - 0.001f;
     }
 
     /// <summary>A built burner supplying a type that is out of fuel or switched off to save it, or null.</summary>
