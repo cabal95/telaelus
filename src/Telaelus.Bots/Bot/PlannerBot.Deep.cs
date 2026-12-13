@@ -257,8 +257,13 @@ public sealed partial class PlannerBot
         float radius = (site.MaxX - site.MinX + 1) / 2f + Math.Max(def.Width, def.Depth) + 2f;
         var request = new PlaceRequest(site.Center, radius, Accept, Field: site.Motherlode, BesideCell: site.Motherlode is null ? (site.MapX, site.MapZ) : null);
         int before = Sim.Buildings.Count == 0 ? 0 : Sim.Buildings.Max(b => b.Id);
+        // Whether this build reaches out, not one earlier in the think (a Mine for Coal beyond the network).
+        bool wasReachingOut = _reachingOut;
+        _reachingOut = false;
         BuildResult result = BuildAt(key, request, $"works {Names.Of(site.Deposit)} from the {site.Name} ({reason})");
-        if (result == BuildResult.Blocked && !_reachingOut)
+        bool reachingOut = _reachingOut;
+        _reachingOut |= wasReachingOut;
+        if (result == BuildResult.Blocked && !reachingOut)
         {
             _deepNoSpotUntil[(site.MapX, site.MapZ)] = _context.Time + NoSpotSeconds;
         }

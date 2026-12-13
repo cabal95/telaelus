@@ -577,7 +577,8 @@ through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yi
   reaches first, then the nearest) before any input switch ("must").
 - **Placing.** The deep level goes where its footprint touches or borders the site, online, with no
   live field of its family in its work radius (it would work that field instead). A site that has
-  no such spot is left alone for `NoSpotSeconds`. The first deep building per deposit records a
+  no such spot is left alone for `NoSpotSeconds`, unless its own search found one offline that the
+  network is reaching out to (another build reaching out earlier in the think does not count). The first deep building per deposit records a
   milestone ("Iron Ore from the Laterite motherlode", detail "pays" or "must").
 - **In place.** An extractor whose fields ran out (idle "No fields in range" for 60 s), bordering a
   worked-out cell of a deposit the plan still needs, with no unworked live field of it the network
