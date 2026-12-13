@@ -49,7 +49,7 @@ public class PumpTests
         var bot = new PlannerBot(Goal.Parse("launch"), context);
         Building hqBuilding = sim.Buildings.First(b => b.Type == BuildingType.Hq);
         Vector3 hq = hqBuilding.Position;
-        // Four Foresters by the HQ want 20 Water more than the pumps give, more than switching idle
+        // Four Foresters by the HQ want 16 Water more than the pumps give, more than switching idle
         // buildings off can cover: a Water shortfall.
         for (int i = 0; i < 4; i++)
         {
@@ -70,10 +70,10 @@ public class PumpTests
 
     /// <summary>
     /// The empty map at Tier 2 with the network's reach-out research done: one pond (map cell 16,16) with Mud all round but for one Water
-    /// Pump's footprint south of it, so no second pump fits; a Forester wants 5 Water against the
-    /// pump's 4; a Burner Generator for a Pumping Station's Power; a stocked HQ.
+    /// Pump's footprint south of it, so no second pump fits; three Foresters want 12 Water against
+    /// the pump's 4; a Burner Generator for a Pumping Station's Power; a stocked HQ.
     /// </summary>
-    private static (Simulation Sim, PlannerBot Bot, BotContext Context, RunRecorder Recorder) PondFull(bool poweredPumping)
+    private static (Simulation Sim, PlannerBot Bot, BotContext Context, RunRecorder Recorder) PondFull(bool poweredPumping, bool steel = true)
     {
         var sim = new Simulation(WorldSettings.Empty);
         // The network's reach-out projects done too, so only Water asks for research.
@@ -103,21 +103,33 @@ public class PumpTests
         sim.Debug.SetTerrain(16, 16, TerrainType.ShallowWater);
         sim.Debug.PlaceBuilding(BuildingType.WaterPump, 63, 68, Facing.North);
         Building hq = sim.Buildings.First(b => b.Type == BuildingType.Hq);
-        (int X, int Z) free = Enumerable.Range(0, 96).SelectMany(x => Enumerable.Range(0, 96).Select(z => (X: x, Z: z)))
-            .OrderBy(c => Math.Abs(c.X - hq.AnchorX) + Math.Abs(c.Z - hq.AnchorZ))
-            .First(c => sim.CanPlace(BuildingType.Forester, c.X, c.Z, Facing.South));
-        sim.Debug.PlaceBuilding(BuildingType.Forester, free.X, free.Z, Facing.South);
+        for (int i = 0; i < 3; i++)
+        {
+            (int X, int Z) free = Enumerable.Range(0, 96).SelectMany(x => Enumerable.Range(0, 96).Select(z => (X: x, Z: z)))
+                .OrderBy(c => Math.Abs(c.X - hq.AnchorX) + Math.Abs(c.Z - hq.AnchorZ))
+                .First(c => sim.CanPlace(BuildingType.Forester, c.X, c.Z, Facing.South));
+            sim.Debug.PlaceBuilding(BuildingType.Forester, free.X, free.Z, Facing.South);
+        }
         Building generator = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 20, Facing.South);
         sim.Debug.FillBuffer(generator.AnchorX, generator.AnchorZ, ResourceType.Wood, 40f);
         foreach (ResourceType type in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Iron, ResourceType.Steel, ResourceType.Copper })
         {
-            sim.Debug.SeedStockpile(type, 400f);
+            if (steel || type != ResourceType.Steel)
+            {
+                sim.Debug.SeedStockpile(type, 400f);
+            }
         }
         var recorder = new RunRecorder()
         {
             Log = new List<string>()
         };
-        var context = new BotContext(sim, recorder, new BotSettings(), new BotRandom(1));
+        // One shed at most: the idle Foresters would otherwise be switched off down to the one that
+        // matches the pump's 4.
+        var settings = new BotSettings()
+        {
+            ShedLimit = 1
+        };
+        var context = new BotContext(sim, recorder, settings, new BotRandom(1));
         return (sim, new PlannerBot(Goal.Parse("item:Wood:5000"), context), context, recorder);
     }
 
@@ -140,5 +152,19 @@ public class PumpTests
         Play(sim, bot, context, 600, () => sim.ActiveResearch == ResearchProject.PoweredPumping);
 
         Assert.Equal(ResearchProject.PoweredPumping, sim.ActiveResearch);
+    }
+
+    [Fact]
+    public void With_no_spot_for_a_pump_and_no_Steel_the_bot_works_toward_Powered_Pumping()
+    {
+        // Powered Pumping's fee takes Steel, none in stock and Steelmaking not researched: it cannot
+        // start, so the bot works toward it (Steel wants a Steel Mill, which wants Steelmaking)
+        // rather than explore for water that is not there, as in 48-3.
+        (Simulation sim, PlannerBot bot, BotContext context, RunRecorder recorder) = PondFull(poweredPumping: false, steel: false);
+        Assert.False(sim.CanStartResearch(ResearchProject.PoweredPumping));
+
+        Play(sim, bot, context, 600, () => sim.ActiveResearch == ResearchProject.Steelmaking);
+
+        Assert.Equal(ResearchProject.Steelmaking, sim.ActiveResearch);
     }
 }

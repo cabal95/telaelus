@@ -93,11 +93,11 @@ public class CapacityTests
     [Fact]
     public void APoweredProvider_SuppliesAtItsPowerSpeed_AndNothingInAPowerBlackout()
     {
-        // Four Refineries (100) and a Pumping Station (10) on three Burner Generators (105): 110 / 105,
-        // a 4.8% overload, so power runs at 0.905.
+        // Five Refineries (100) and an Advanced Pumping Station (10) on three Burner Generators (105):
+        // 110 / 105, a 4.8% overload, so power runs at 0.905.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             sim.Debug.PlaceBuilding(BuildingType.Refinery, 32 + 8 * i, 8, Facing.North);
         }
@@ -108,7 +108,7 @@ public class CapacityTests
 
         Assert.Equal(1f - 2f * 5f / 105f, sim.Capacity(CapacityType.Power).Speed, 3);
         Assert.Equal(16f * (1f - 2f * 5f / 105f), Water(sim).Supply, 3);
-        Assert.Equal(8f, Water(sim).Demand);
+        Assert.Equal(10f, Water(sim).Demand);
 
         foreach (Building burner in burners)
         {

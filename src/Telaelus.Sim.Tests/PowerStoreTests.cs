@@ -71,11 +71,11 @@ public class PowerStoreTests
         Building array = sim.Debug.PlaceBuilding(BuildingType.SolarArray, 48, 4, Facing.North);
         Assert.True(array.Online);
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(60f, Power(sim).Supply, 3);
+        Assert.Equal(50f, Power(sim).Supply, 3);
 
         sim.Debug.SetTimeOfDay(At(18.25f));
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(30f, Power(sim).Supply, 0);
+        Assert.Equal(25f, Power(sim).Supply, 0);
 
         sim.Debug.SetTimeOfDay(At(4.8f));
         SimTestHelpers.Ticks(sim, 1);
@@ -100,13 +100,42 @@ public class PowerStoreTests
         SimTestHelpers.Seconds(sim, 10.0);
         Assert.Equal(500f, bank.Charge, 0);
         Assert.Equal(50f, Power(sim).StoreFlow, 1);
-        Assert.Equal(6000f, Power(sim).StoreCapacity);
+        Assert.Equal(9000f, Power(sim).StoreCapacity);
         Assert.Equal(new BuildingStatus(BuildingState.Working, null), sim.BuildingStatusOf(bank));
 
-        bank.Charge = 5990f;
+        bank.Charge = 8990f;
         SimTestHelpers.Seconds(sim, 1.0);
-        Assert.Equal(6000f, bank.Charge, 1);
-        Assert.Equal(6000f, Power(sim).Stored, 1);
+        Assert.Equal(9000f, bank.Charge, 1);
+        Assert.Equal(9000f, Power(sim).Stored, 1);
+    }
+
+    [Fact]
+    public void ASolarArray_AndABatteryBank_CarryASteady25PowerThroughAFullDay()
+    {
+        // From the morning point where the light reaches half (supply 25), with the bank empty: the
+        // day's surplus charges the bank, which then carries the Semiconductor Fab's 25 through the
+        // night, round to the same point a day later.
+        Simulation sim = EmptyMap();
+        DayCycle day = sim.Planet.Day;
+        sim.Debug.SetTimeOfDay(day.Sunrise + 0.5f * 1.5f / 24f);
+        Building array = sim.Debug.PlaceBuilding(BuildingType.SolarArray, 48, 4, Facing.North);
+        Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 58, 4, Facing.North);
+        Building fab = sim.Debug.PlaceBuilding(BuildingType.SemiconductorFab, 48, 14, Facing.North);
+        Assert.All(new[] { array, bank, fab }, b => Assert.True(b.Online));
+
+        float peak = 0f;
+        for (int second = 0; second < 600; second++)
+        {
+            SimTestHelpers.Seconds(sim, 1.0);
+            Assert.Equal(CapacityState.Normal, Power(sim).State);
+            peak = System.Math.Max(peak, bank.Charge);
+        }
+
+        // About 7,100 Power-seconds of daytime surplus against about 6,500 of shortfall: some 600 left.
+        // The peak, over 7,000, would not fit the old 6,000 bank, and stays under the new 9,000.
+        Assert.Equal(25f, Power(sim).Demand);
+        Assert.InRange(bank.Charge, 500f, 750f);
+        Assert.InRange(peak, 7000f, 8000f);
     }
 
     [Fact]
@@ -134,8 +163,9 @@ public class PowerStoreTests
         Simulation sim = EmptyMap();
         Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 48, 4, Facing.North);
         bank.Charge = 1000f;
-        // An Aluminum Smelter draws 60 Power; one bank gives 50, a 20% brownout.
+        // Two Electric Smelters draw 60 Power; one bank gives 50, a 20% brownout.
         sim.Debug.PlaceBuilding(BuildingType.Smelter, 38, 2, Facing.North, 3);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 38, 10, Facing.North, 3);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(50f, Power(sim).Supply, 1);
@@ -158,13 +188,26 @@ public class PowerStoreTests
         Assert.Equal(300f, Power(sim).Stored);
     }
 
-    /// <summary>The empty map with two Water Pumps on a pond at map cell (19, 6): 8 Water.</summary>
+    /// <summary>The empty map with eight Water Pumps round a pond at map cells (18..19, 6..7): 32 Water.</summary>
     private static Simulation Watered()
     {
         Simulation sim = EmptyMap();
-        sim.Debug.SetTerrain(19, 6, TerrainType.ShallowWater);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 76, 18, Facing.South);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 70, 24, Facing.East);
+        for (int x = 18; x <= 19; x++)
+        {
+            for (int z = 6; z <= 7; z++)
+            {
+                sim.Debug.SetTerrain(x, z, TerrainType.ShallowWater);
+            }
+        }
+        (int X, int Z, Facing Facing)[] pumps =
+        {
+            (68, 18, Facing.South), (74, 18, Facing.South), (80, 20, Facing.West), (66, 24, Facing.East),
+            (80, 26, Facing.West), (66, 30, Facing.East), (72, 32, Facing.North), (78, 32, Facing.North)
+        };
+        foreach ((int x, int z, Facing facing) in pumps)
+        {
+            sim.Debug.PlaceBuilding(BuildingType.WaterPump, x, z, facing);
+        }
         return sim;
     }
 
@@ -178,7 +221,7 @@ public class PowerStoreTests
 
         SimTestHelpers.Ticks(sim, 2);
         Assert.Equal(400f, Power(sim).Supply, 1);
-        Assert.Equal(8f, sim.Capacity(CapacityType.Water).Demand);
+        Assert.Equal(30f, sim.Capacity(CapacityType.Water).Demand);
         Assert.Equal(ResourceType.FuelRod, reactor.Burning);
         Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.FuelRod));
 
@@ -194,13 +237,13 @@ public class PowerStoreTests
         Simulation sim = Watered();
         sim.Debug.SeedStockpile(ResourceType.FuelRod, 1f);
         sim.Debug.PlaceBuilding(BuildingType.FissionReactor, 46, 4, Facing.North);
-        // A Refinery's 2 Water makes 10 against 8: 25% over, so Water runs at half speed.
-        sim.Debug.PlaceBuilding(BuildingType.Refinery, 58, 4, Facing.North);
+        // An Electrolyzer's 6 Water makes 36 against 32: 12.5% over, so Water runs at three quarters.
+        sim.Debug.PlaceBuilding(BuildingType.Electrolyzer, 58, 4, Facing.North);
 
         SimTestHelpers.Ticks(sim, 3);
 
         Assert.Equal(CapacityState.Brownout, sim.Capacity(CapacityType.Water).State);
-        Assert.Equal(200f, Power(sim).Supply, 1);
+        Assert.Equal(300f, Power(sim).Supply, 1);
     }
 
     [Fact]

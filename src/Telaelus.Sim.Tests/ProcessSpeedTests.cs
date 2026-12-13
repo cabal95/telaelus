@@ -111,11 +111,11 @@ public class ProcessSpeedTests
     [Fact]
     public void AShortage_ScalesTheWholeSum()
     {
-        // Four Refineries (25 each) and two Drill Rigs (10 each) on three Burner Generators (35
+        // Five Refineries (20 each) and two Drill Rigs (10 each) on three Burner Generators (35
         // each): 120 against 105, a brownout at 1 less twice the overload.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             sim.Debug.PlaceBuilding(BuildingType.Refinery, 26 + 8 * i, 34, Facing.North);
         }
@@ -170,7 +170,7 @@ public class ProcessSpeedTests
         Complete(sim, ResearchProject.BetterSmelting1, ResearchProject.BetterSmelting2);
         SimTestHelpers.Ticks(sim, 1);
 
-        Assert.Equal(20f, before);
+        Assert.Equal(15f, before);
         Assert.Equal(before, sim.Capacity(CapacityType.Power).Demand);
     }
 

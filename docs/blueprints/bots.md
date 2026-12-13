@@ -315,7 +315,10 @@ Each think it runs its needs in order, each spending from the shared budget:
    locked and its research can start now (prerequisites done, fee paid or in stock; a fee short of
    what the Water is for, such as Electric Motors for an Electronics Works, could wait on it
    forever); with every pump at its top level, or its next level out of reach that way, a new
-   pump's search reaches the network out. No new
+   pump's search reaches the network out. When that search finds no spot at all and the network
+   is not reaching out to one, the bot works toward the next pump level anyway (its research's fee
+   and prerequisites, such as Steelmaking for Powered Pumping's Steel) rather than explore for
+   water that is not there. No new
    burning provider goes up while one of its type is out of fuel or switched off to save fuel: fuel
    is what is short, and another burner would starve beside it (a Water Wheel still may). Power
    comes from a Water Wheel first when an explored bank takes one (the river check); when the

@@ -862,7 +862,7 @@ public partial class BuildController : Node3D
         return lines;
     }
 
-    /// <summary>What a storing building holds and how fast it gives it back: "Stores 6000 Power, gives up to 50 at a time".</summary>
+    /// <summary>What a storing building holds and how fast it gives it back: "Stores 9000 Power, gives up to 50 at a time".</summary>
     public static string StoreText(BuildingDef def)
     {
         return $"Stores {def.StoreCapacity:0} Power, gives up to {def.StoreRate:0} at a time";

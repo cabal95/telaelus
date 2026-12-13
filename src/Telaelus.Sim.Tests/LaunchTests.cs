@@ -72,10 +72,11 @@ public class LaunchTests
 
         // Collectors: a Mine on the Iron Ore, two on the Coal, an Oil Well at each seep. The chain:
         // a Smelter for Iron; two Refineries for Kerosene; three Electrolyzers (two on Hydrogen, one
-        // on Liquid Oxygen); two Fuel Plants for Rocket Fuel; seven Burner Generators on Coal (along
-        // the north edge) for their 240 Power; four Water Pumps for their 16 Water; three Tank Farms for the fluids.
+        // on Liquid Oxygen); two Fuel Plants for Rocket Fuel; four Pumping Stations (40 Water) for their
+        // 22 Water; five Burner Generators on Coal (along the north edge, 175) for the 155 Power all of
+        // them draw; three Tank Farms for the fluids.
         // Collectors never deliver on their own, so the player walks round every 20 seconds.
-        SimTestHelpers.Burners(sim, 7);
+        SimTestHelpers.Burners(sim, 5);
         (BuildingType Type, int X, int Z)[] placements =
         {
             (BuildingType.Mine, 26, 24),
@@ -101,7 +102,8 @@ public class LaunchTests
         };
         foreach ((BuildingType type, int x, int z) in placements)
         {
-            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z));
+            int level = type == BuildingType.WaterPump ? 2 : 1;
+            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z), level);
             if (building.Queues)
             {
                 SimTestHelpers.Order(sim, building);

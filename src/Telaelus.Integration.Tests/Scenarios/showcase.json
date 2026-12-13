@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "showcase",
-  "description": "A busy town for the README's screenshot: 55 buildings of 36 types around the HQ on the demo save's world, from Mines, Smelters, and a Lumber Mill to a Fission Reactor, Solar Arrays, a Semiconductor Fab, and a Shipyard, all online and working with power, water, and sand normal.",
+  "description": "A busy town for the README's screenshot: 57 buildings of 36 types around the HQ on the demo save's world, from Mines, Smelters, and a Lumber Mill to a Fission Reactor, Solar Arrays, a Semiconductor Fab, and a Shipyard, all online and working with power, water, and sand normal.",
   "steps": [
     {"comment": "The demo save's world: open grass between a sea to the north and a pond to the east.", "newGame": {}},
     {"initMap": {"generate": 20261116}},
@@ -131,6 +131,8 @@
     {"placeBuilding": {"type": "LumberCamp", "anchor": [108, 146], "facing": "North", "level": 2}},
     {"placeBuilding": {"type": "Sawmill", "anchor": [110, 154], "facing": "North"}},
     {"placeBuilding": {"type": "Forester", "anchor": [103, 159], "facing": "North"}},
+    {"comment": "Two more Advanced Pumping Stations on the coast for the Water the town draws (62 against 74).", "placeBuilding": {"type": "WaterPump", "anchor": [120, 92], "facing": "North", "level": 3}},
+    {"placeBuilding": {"type": "WaterPump", "anchor": [112, 92], "facing": "North", "level": 3}},
 
     {"comment": "The road past the HQ's front.", "placeRoad": {"from": [76, 128], "to": [186, 128]}},
 

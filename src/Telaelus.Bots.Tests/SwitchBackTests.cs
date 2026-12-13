@@ -62,7 +62,8 @@ public class SwitchBackTests
             sim.Debug.FillBuffer(generator.AnchorX, generator.AnchorZ, ResourceType.Coal, 50f);
             generators.Add(generator);
         }
-        foreach (BuildingType type in new[] { BuildingType.Smelter, BuildingType.RockCrusher })
+        // A Steel Mill (15) and four Rock Crushers (5 each) besides the Drill Rig (10): 45 Power.
+        foreach (BuildingType type in new[] { BuildingType.Smelter, BuildingType.RockCrusher, BuildingType.RockCrusher, BuildingType.RockCrusher, BuildingType.RockCrusher })
         {
             (int x, int z) = Free(sim, type);
             sim.Debug.PlaceBuilding(type, x, z, Facing.South, level: type == BuildingType.Smelter ? 2 : 1);
@@ -82,9 +83,12 @@ public class SwitchBackTests
         sim.Debug.RemoveBuilding(generators[1].AnchorX, generators[1].AnchorZ);
         Play(sim, bot, context, recorder, 120);
         // As in 26-2: Iron Ore runs out with the Drill Rig off, its 10 Power fits what is free (35
-        // supplied, 25 drawn) but not the headroom, and a generator's 40 Iron is not in stock.
-        Building crusher = sim.Buildings.First(b => b.Type == BuildingType.RockCrusher);
-        sim.Debug.RemoveBuilding(crusher.AnchorX, crusher.AnchorZ);
+        // supplied, 25 drawn by the Steel Mill, one Rock Crusher, and the Lumber Mill) but not the
+        // headroom, and a generator's 40 Iron is not in stock.
+        foreach (Building crusher in sim.Buildings.Where(b => b.Type == BuildingType.RockCrusher).Take(3).ToList())
+        {
+            sim.Debug.RemoveBuilding(crusher.AnchorX, crusher.AnchorZ);
+        }
         Building camp = sim.Buildings.First(b => b.Type == BuildingType.LumberCamp);
         sim.Debug.RemoveBuilding(camp.AnchorX, camp.AnchorZ);
         sim.Debug.PlaceBuilding(BuildingType.LumberCamp, camp.AnchorX, camp.AnchorZ, Facing.South, level: 2);

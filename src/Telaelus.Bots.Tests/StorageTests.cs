@@ -96,6 +96,7 @@ public class StorageTests
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 60, 4, Facing.South);
         sim.Debug.PlaceBuilding(BuildingType.Smelter, 42, 30, Facing.South, level: 2);
         sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 30, Facing.South, level: 2);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 58, 30, Facing.South, level: 2);
         Building lumberMill = sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 53, 20, Facing.South, level: 2);
         (PlannerBot bot, BotContext context) = Bot(sim, "item:Steel:5");
 

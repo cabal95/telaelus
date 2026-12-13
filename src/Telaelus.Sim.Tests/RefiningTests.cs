@@ -154,15 +154,15 @@ public class RefiningTests
     {
         Simulation sim = Plant();
         sim.Debug.SeedStockpile(ResourceType.Bauxite, 8f);
-        // Two Electric Smelters on Aluminum (recipe 3), 60 Power each.
+        // Two Electric Smelters on Aluminum (recipe 3), 30 Power each.
         SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 8, Facing.North, 3), 3);
         Building second = sim.Debug.PlaceBuilding(BuildingType.Smelter, 56, 16, Facing.North, 3);
         SimTestHelpers.Order(sim, second, 3);
         Assert.True(second.Online);
         SimTestHelpers.Ticks(sim, 1);
 
-        // 120 against 200 is fine; a third would be 180, and the Burner Generators' 200 still holds.
-        Assert.Equal(120f, sim.Capacity(CapacityType.Power).Demand);
+        // 60 against the Burner Generators' 200.
+        Assert.Equal(60f, sim.Capacity(CapacityType.Power).Demand);
         SimTestHelpers.Seconds(sim, 20.2);
         Assert.Equal(2f, SimTestHelpers.Stock(sim, ResourceType.Aluminum));
     }

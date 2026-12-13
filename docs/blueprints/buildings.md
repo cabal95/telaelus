@@ -102,15 +102,15 @@ Recipes marked "(capacity only)" use only the Water they draw.
 |---|---|---|---|---|---|---|---|
 | Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 7, speed 1, gather time x2) |
 | Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 1.75, gather time x2) |
-| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 30 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
+| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 20 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
 | Sand Pit | 1 | 6 x 6 | 20 Wood, 10 Stone |  |  |  | works Sand (radius 7, speed 1) |
 | Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 7, speed 1, gather time x2) |
 | Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 9, speed 1.75, gather time x2) |
 | Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 9, speed 2.15, gather time x2) |
 | Smelter | 1 | 8 x 8 | 40 Stone, 15 Wood |  |  | fuel: Coal, Charcoal, Wood | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s) |
-| Steel Mill | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 20 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s) |
-| Electric Smelter | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 60 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s)<br>2 Bauxite → 1 Aluminum (20 s)<br>1 Quartz + 1 Coal or Charcoal → 1 Silicon (15 s)<br>2 Titanium Ore → 1 Titanium (20 s) |
-| Refinery | 2 | 8 x 8 | 40 Iron, 30 Stone, 20 Wood | 25 Power, 2 Water |  |  | 1 Crude Oil → 1 Kerosene (8 s) |
+| Steel Mill | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 15 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s) |
+| Electric Smelter | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 30 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s)<br>2 Bauxite → 1 Aluminum (20 s)<br>1 Quartz + 1 Coal or Charcoal → 1 Silicon (15 s)<br>2 Titanium Ore → 1 Titanium (20 s) |
+| Refinery | 2 | 8 x 8 | 40 Iron, 30 Stone, 20 Wood | 20 Power, 2 Water |  |  | 1 Crude Oil → 1 Kerosene (8 s) |
 | Oil Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood |  |  |  | works Crude Oil (radius 4, speed 1) |
 | Oil Rig | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 30 Steel | 10 Power |  |  | works Crude Oil (radius 4, speed 1.75) |
 | Deep Well | 3 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 4, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
@@ -134,27 +134,27 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Sand Dredge | 3 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 15 Power |  |  | 1 Sand every 8 s, on Sand ground |
 | Glassworks | 1 | 8 x 8 | 40 Stone, 20 Wood |  |  | fuel: Coal, Charcoal, Wood | 2 Sand → 1 Glass (12 s) |
 | Depot | 1 | 6 x 6 | 40 Wood, 20 Stone |  |  |  | 4 truck bays |
-| Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 5 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
+| Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 4 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
 | Quarry | 2 | 6 x 6 | 40 Iron, 30 Wood | 10 Power |  |  | 1 Stone every 6 s (or Limestone beside a Highlands mountain), beside a mountain |
 | Charcoal Kiln | 1 | 8 x 8 | 30 Stone, 10 Wood |  |  |  | 2 Wood → 3 Charcoal (15 s) |
 | Cement Kiln | 1 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber |  |  | fuel: Coal, Charcoal, Wood | 2 Wood → 3 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s) |
-| Tile Kiln | 3 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 30 Power |  |  | 2 Wood → 3 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s)<br>1 Silicon + 1 Aluminum → 2 Ceramic Tile (15 s) |
-| Rock Crusher | 1 | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 15 Power |  |  | 4 Stone → 1 Sand (30 s) |
-| Electrolyzer | 2 | 8 x 8 | 40 Iron, 20 Copper | 50 Power, 4 Water |  |  | (capacity only) → 1 Hydrogen (6 s)<br>(capacity only) → 1 Liquid Oxygen (6 s) |
-| Fuel Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 1 Kerosene + 1 Hydrogen → 1 Rocket Fuel (8 s) |
-| Chemical Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 25 Power, 2 Water |  |  | 2 Crude Oil → 1 Plastic (10 s)<br>1 Crude Oil + 1 Sulfur → 1 Rubber (12 s)<br>2 Plastic → 1 Carbon Fiber (15 s)<br>1 Sulfur → 2 Sulfuric Acid (8 s) |
-| Fabricator | 3 | 8 x 8 | 40 Steel, 20 Copper | 30 Power |  |  | 2 Steel → 1 Hull Plate (12 s)<br>3 Steel → 1 Steel Beam (15 s)<br>2 Aluminum → 1 Aluminum Frame (12 s)<br>2 Steel + 1 Rubber → 1 Machine Parts (15 s)<br>2 Carbon Fiber + 1 Aluminum → 1 Composite Panel (20 s)<br>1 Rare Earths + 1 Iron → 2 Magnet (12 s)<br>1 Steel + 2 Copper Wire + 1 Magnet → 1 Electric Motor (15 s)<br>2 Steel + 1 Titanium → 1 Armor Plate (15 s) |
-| Electronics Works | 3 | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 20 Power, 2 Water |  |  | 1 Copper → 2 Copper Wire (6 s)<br>2 Copper Wire + 1 Plastic → 1 Circuit (10 s)<br>2 Copper Wire + 1 Rubber → 2 Insulated Cable (8 s)<br>1 Lithium + 1 Copper + 1 Plastic → 1 Battery (15 s) |
-| Assembly Plant | 4 | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 40 Power |  |  | 4 Circuit + 2 Hull Plate + 2 Glass → 1 Control Module (40 s)<br>4 Titanium + 2 Machine Parts + 6 Ceramic Tile → 1 Thruster Assembly (45 s)<br>4 Aluminum Frame + 4 Composite Panel → 1 Fuel Tank (40 s)<br>2 Processor + 2 Circuit + 2 Insulated Cable → 1 Computer (40 s)<br>6 Ceramic Tile + 2 Composite Panel → 1 Heat Shield (40 s)<br>2 Electric Motor + 2 Machine Parts + 2 Glass → 1 Life Support Unit (45 s)<br>1 Processor + 2 Magnet + 2 Glass → 1 Sensor Array (40 s) |
-| Shipyard | 4 | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 50 Power |  |  | 4 Hull Plate + 2 Steel Beam → 1 Hull Section (60 s)<br>2 Thruster Assembly + 2 Fuel Tank + 4 Machine Parts → 1 Engine (90 s) |
+| Tile Kiln | 3 | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 20 Power |  |  | 2 Wood → 3 Charcoal (15 s)<br>2 Limestone → 1 Cement (12 s)<br>1 Silicon + 1 Aluminum → 2 Ceramic Tile (15 s) |
+| Rock Crusher | 1 | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 5 Power |  |  | 4 Stone → 1 Sand (30 s) |
+| Electrolyzer | 2 | 8 x 8 | 40 Iron, 20 Copper | 25 Power, 6 Water |  |  | (capacity only) → 1 Hydrogen (6 s)<br>(capacity only) → 1 Liquid Oxygen (6 s) |
+| Fuel Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 10 Power |  |  | 1 Kerosene + 1 Hydrogen → 1 Rocket Fuel (8 s) |
+| Chemical Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 15 Power, 2 Water |  |  | 2 Crude Oil → 1 Plastic (10 s)<br>1 Crude Oil + 1 Sulfur → 1 Rubber (12 s)<br>2 Plastic → 1 Carbon Fiber (15 s)<br>1 Sulfur → 2 Sulfuric Acid (8 s) |
+| Fabricator | 3 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 2 Steel → 1 Hull Plate (12 s)<br>3 Steel → 1 Steel Beam (15 s)<br>2 Aluminum → 1 Aluminum Frame (12 s)<br>2 Steel + 1 Rubber → 1 Machine Parts (15 s)<br>2 Carbon Fiber + 1 Aluminum → 1 Composite Panel (20 s)<br>1 Rare Earths + 1 Iron → 2 Magnet (12 s)<br>1 Steel + 2 Copper Wire + 1 Magnet → 1 Electric Motor (15 s)<br>2 Steel + 1 Titanium → 1 Armor Plate (15 s) |
+| Electronics Works | 3 | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 15 Power, 2 Water |  |  | 1 Copper → 2 Copper Wire (6 s)<br>2 Copper Wire + 1 Plastic → 1 Circuit (10 s)<br>2 Copper Wire + 1 Rubber → 2 Insulated Cable (8 s)<br>1 Lithium + 1 Copper + 1 Plastic → 1 Battery (15 s) |
+| Assembly Plant | 4 | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 30 Power |  |  | 4 Circuit + 2 Hull Plate + 2 Glass → 1 Control Module (40 s)<br>4 Titanium + 2 Machine Parts + 6 Ceramic Tile → 1 Thruster Assembly (45 s)<br>4 Aluminum Frame + 4 Composite Panel → 1 Fuel Tank (40 s)<br>2 Processor + 2 Circuit + 2 Insulated Cable → 1 Computer (40 s)<br>6 Ceramic Tile + 2 Composite Panel → 1 Heat Shield (40 s)<br>2 Electric Motor + 2 Machine Parts + 2 Glass → 1 Life Support Unit (45 s)<br>1 Processor + 2 Magnet + 2 Glass → 1 Sensor Array (40 s) |
+| Shipyard | 4 | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 45 Power |  |  | 4 Hull Plate + 2 Steel Beam → 1 Hull Section (60 s)<br>2 Thruster Assembly + 2 Fuel Tank + 4 Machine Parts → 1 Engine (90 s) |
 | Sawmill | 1 | 6 x 6 | 30 Wood, 20 Stone |  |  |  | 2 Wood → 1 Lumber (8 s) |
-| Concrete Mixer | 2 | 6 x 6 | 30 Iron, 20 Lumber | 10 Power, 2 Water |  |  | 1 Cement + 2 Sand → 2 Concrete (10 s) |
-| Brine Well | 2 | 6 x 6 | 30 Steel, 20 Concrete | 15 Power, 2 Water |  |  | (capacity only) → 1 Lithium (10 s) |
-| Semiconductor Fab | 3 | 10 x 10 | 40 Steel, 30 Concrete, 20 Glass | 40 Power, 4 Water |  |  | 1 Silicon → 2 Silicon Wafer (10 s)<br>2 Silicon Wafer + 1 Circuit + 1 Sulfuric Acid → 1 Processor (20 s)<br>1 Silicon Wafer + 1 Glass + 2 Copper Wire → 1 Solar Cell (15 s) |
-| Enrichment Plant | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Electric Motor, 10 Computer | 80 Power, 2 Water |  |  | 2 Uranium Ore + 1 Sulfuric Acid → 1 Enriched Uranium (30 s)<br>2 Enriched Uranium + 2 Steel → 1 Fuel Rod (40 s) |
-| Solar Array | 3 | 8 x 8 | 20 Solar Cell, 10 Aluminum Frame, 10 Concrete |  | 60 Power (daylight) |  |  |
-| Battery Bank | 3 | 6 x 6 | 20 Battery, 20 Steel, 10 Concrete |  | stores 6000 Power |  |  |
-| Fission Reactor | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 8 Water | 400 Power | fuel: Fuel Rod |  |
+| Concrete Mixer | 2 | 6 x 6 | 30 Iron, 20 Lumber | 5 Power, 1 Water |  |  | 1 Cement + 2 Sand → 2 Concrete (10 s) |
+| Brine Well | 2 | 6 x 6 | 30 Steel, 20 Concrete | 15 Power, 1 Water |  |  | (capacity only) → 1 Lithium (10 s) |
+| Semiconductor Fab | 3 | 10 x 10 | 40 Steel, 30 Concrete, 20 Glass | 25 Power, 4 Water |  |  | 1 Silicon → 2 Silicon Wafer (10 s)<br>2 Silicon Wafer + 1 Circuit + 1 Sulfuric Acid → 1 Processor (20 s)<br>1 Silicon Wafer + 1 Glass + 2 Copper Wire → 1 Solar Cell (15 s) |
+| Enrichment Plant | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Electric Motor, 10 Computer | 60 Power, 10 Water |  |  | 2 Uranium Ore + 1 Sulfuric Acid → 1 Enriched Uranium (30 s)<br>2 Enriched Uranium + 2 Steel → 1 Fuel Rod (40 s) |
+| Solar Array | 3 | 8 x 8 | 20 Solar Cell, 10 Aluminum Frame, 10 Concrete |  | 50 Power (daylight) |  |  |
+| Battery Bank | 3 | 6 x 6 | 20 Battery, 20 Steel, 10 Concrete |  | stores 9000 Power |  |  |
+| Fission Reactor | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 30 Water | 400 Power | fuel: Fuel Rod |  |
 | Research Lab | 1 | 8 x 8 | 40 Stone, 30 Wood, 30 Iron | 10 Power |  |  | research |
 | Outpost | 2 | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass |  |  |  | network anchor: covers 40, 3 hub slots within 80 units |
 
@@ -226,13 +226,13 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
   | Family | Level 1 | Level 2 | Level 3 |
   |---|---|---|---|
-  | Mine | Mine (tier 1): unpowered, radius 7, 100% | Drill Rig (2): 10 Power, radius 9, +75%, adds Rare Earths, Uranium Ore, Crystals | Deep Mine (3): 30 Power, +115%, deep (below) |
+  | Mine | Mine (tier 1): unpowered, radius 7, 100% | Drill Rig (2): 10 Power, radius 9, +75%, adds Rare Earths, Uranium Ore, Crystals | Deep Mine (3): 20 Power, +115%, deep (below) |
   | Lumber Camp | Lumber Camp (1): radius 7, 100% | Lumber Mill (2): 5 Power, radius 9, +75% | Advanced Lumber Mill (3): 10 Power, +115% |
   | Water Pump | Water Pump (1): 4 Water | Pumping Station (2): 5 Power, 10 Water | Advanced Pumping Station (3): 10 Power, 16 Water |
   | Sand Collector | Sand Collector (2): 5 Power, 1 Sand every 16 s | Sand Sifter (2): 10 Power, every 12 s | Sand Dredge (3): 15 Power, every 8 s |
   | Oil Well | Oil Well (2): radius 4, 100% | Oil Rig (2): 10 Power, +75% | Deep Well (3): 15 Power, +115%, deep (below) |
-  | Smelter | Smelter (1): burns fuel; Iron, Copper | Steel Mill (2): 20 Power, no fuel; adds Steel | Electric Smelter (2): 60 Power; adds Aluminum, Silicon, Titanium |
-  | Kiln | Charcoal Kiln (1): Charcoal | Cement Kiln (1): burns fuel; adds Cement | Tile Kiln (3): 30 Power, no fuel; adds Ceramic Tile |
+  | Smelter | Smelter (1): burns fuel; Iron, Copper | Steel Mill (2): 15 Power, no fuel; adds Steel | Electric Smelter (2): 30 Power; adds Aluminum, Silicon, Titanium |
+  | Kiln | Charcoal Kiln (1): Charcoal | Cement Kiln (1): burns fuel; adds Cement | Tile Kiln (3): 20 Power, no fuel; adds Ceramic Tile |
   | Small Hub | Small Hub (1): covers 32 | Medium Hub (3): covers 44 | Large Hub (4): covers 56 |
 
   Costs per level are in the At a glance table. Each level's cost includes everything the level
@@ -396,7 +396,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 |---|---|---|---|---|---|---|
 | Lumber Mill (Lumber Camp level 2) | 6 x 6 | 30 Wood, 20 Iron | 5 Power | +75% | Wood, radius 9 | 40 |
 | Drill Rig (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power | +75% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 9 | 40 |
-| Refinery | 8 x 8 | as above | 25 Power, 2 Water (its cooling) |  |  |  |
+| Refinery | 8 x 8 | as above | 20 Power, 2 Water (its cooling) |  |  |  |
 
 - Early power is small on purpose: Water Wheels and Burner Generators keep a starting base going,
   while the heavy makers (40 to 80 Power each) push a growing base toward the later power
@@ -582,11 +582,11 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
 | Building | Footprint | Cost | Draws | Recipes (inputs to 1 output, cycle) |
 |---|---|---|---|---|
-| Steel Mill (Smelter level 2) | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 20 Power | Iron and Copper as the Smelter; Steel: 2 Iron, 1 Coal or Charcoal, 1 Limestone, 20 s |
-| Electrolyzer | 8 x 8 | 40 Iron, 20 Copper | 50 Power, 4 Water | Hydrogen: no inputs, 6 s; Liquid Oxygen: no inputs, 6 s |
-| Fuel Plant | 8 x 8 | 40 Steel, 20 Copper | 20 Power | Rocket Fuel: 1 Kerosene, 1 Hydrogen, 8 s |
-| Chemical Plant | 8 x 8 | 40 Steel, 20 Copper | 25 Power, 2 Water | Plastic: 2 Crude Oil, 10 s; Rubber: 1 Crude Oil, 1 Sulfur, 12 s; Carbon Fiber: 2 Plastic, 15 s |
-| Electric Smelter (Smelter level 3) | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 60 Power | the Steel Mill's; Aluminum: 2 Bauxite, 20 s; Silicon: 1 Quartz, 1 Coal or Charcoal, 15 s; Titanium: 2 Titanium Ore, 20 s |
+| Steel Mill (Smelter level 2) | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 15 Power | Iron and Copper as the Smelter; Steel: 2 Iron, 1 Coal or Charcoal, 1 Limestone, 20 s |
+| Electrolyzer | 8 x 8 | 40 Iron, 20 Copper | 25 Power, 6 Water | Hydrogen: no inputs, 6 s; Liquid Oxygen: no inputs, 6 s |
+| Fuel Plant | 8 x 8 | 40 Steel, 20 Copper | 10 Power | Rocket Fuel: 1 Kerosene, 1 Hydrogen, 8 s |
+| Chemical Plant | 8 x 8 | 40 Steel, 20 Copper | 15 Power, 2 Water | Plastic: 2 Crude Oil, 10 s; Rubber: 1 Crude Oil, 1 Sulfur, 12 s; Carbon Fiber: 2 Plastic, 15 s |
+| Electric Smelter (Smelter level 3) | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 30 Power | the Steel Mill's; Aluminum: 2 Bauxite, 20 s; Silicon: 1 Quartz, 1 Coal or Charcoal, 15 s; Titanium: 2 Titanium Ore, 20 s |
 
 - All six are tier 2. Steel is the gate:
   the Steel Mill is built from Stone and Iron, the rest of the tier from Steel (the Electrolyzer
@@ -599,11 +599,11 @@ Shipyard builds the Hull Section and Engine. A recipe may make more than one uni
 
 | Building | Footprint | Cost | Tier | Draws | Recipes (inputs to output, cycle) |
 |---|---|---|---|---|---|
-| Fabricator | 8 x 8 | 40 Steel, 20 Copper | 3 | 30 Power | Hull Plate: 2 Steel, 12 s; Steel Beam: 3 Steel, 15 s; Aluminum Frame: 2 Aluminum, 12 s; Machine Parts: 2 Steel, 1 Rubber, 15 s; Composite Panel: 2 Carbon Fiber, 1 Aluminum, 20 s |
-| Electronics Works | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 3 | 20 Power, 2 Water | 2 Copper Wire: 1 Copper, 6 s; Circuit: 2 Copper Wire, 1 Plastic, 10 s |
-| Tile Kiln (Kiln level 3) | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 3 | 30 Power | the Cement Kiln's; 2 Ceramic Tile: 1 Silicon, 1 Aluminum, 15 s |
-| Assembly Plant | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 40 Power | Control Module: 4 Circuit, 2 Hull Plate, 2 Glass, 40 s; Thruster Assembly: 4 Titanium, 2 Machine Parts, 6 Ceramic Tile, 45 s; Fuel Tank: 4 Aluminum Frame, 4 Composite Panel, 40 s |
-| Shipyard | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 50 Power | Hull Section: 4 Hull Plate, 2 Steel Beam, 60 s; Engine: 2 Thruster Assembly, 2 Fuel Tank, 4 Machine Parts, 90 s |
+| Fabricator | 8 x 8 | 40 Steel, 20 Copper | 3 | 20 Power | Hull Plate: 2 Steel, 12 s; Steel Beam: 3 Steel, 15 s; Aluminum Frame: 2 Aluminum, 12 s; Machine Parts: 2 Steel, 1 Rubber, 15 s; Composite Panel: 2 Carbon Fiber, 1 Aluminum, 20 s |
+| Electronics Works | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 3 | 15 Power, 2 Water | 2 Copper Wire: 1 Copper, 6 s; Circuit: 2 Copper Wire, 1 Plastic, 10 s |
+| Tile Kiln (Kiln level 3) | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 3 | 20 Power | the Cement Kiln's; 2 Ceramic Tile: 1 Silicon, 1 Aluminum, 15 s |
+| Assembly Plant | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 30 Power | Control Module: 4 Circuit, 2 Hull Plate, 2 Glass, 40 s; Thruster Assembly: 4 Titanium, 2 Machine Parts, 6 Ceramic Tile, 45 s; Fuel Tank: 4 Aluminum Frame, 4 Composite Panel, 40 s |
+| Shipyard | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 45 Power | Hull Section: 4 Hull Plate, 2 Steel Beam, 60 s; Engine: 2 Thruster Assembly, 2 Fuel Tank, 4 Machine Parts, 90 s |
 
 - Each tier is built from the one before: the tier 3 gateways from Steel and Copper (and Stone,
   Glass), the Assembly Plant and Shipyard from tier 3 parts.
@@ -626,10 +626,10 @@ And seven buildings, all processors:
 |---|---|---|---|---|---|
 | Sawmill | 6 x 6 | 30 Wood, 20 Stone | 1 |  | Lumber: 2 Wood, 8 s |
 | Cement Kiln (Kiln level 2) | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber | 1 | burns fuel | Charcoal as the Charcoal Kiln; Cement: 2 Limestone, 12 s |
-| Concrete Mixer | 6 x 6 | 30 Iron, 20 Lumber | 2 | 10 Power, 2 Water | 2 Concrete: 1 Cement, 2 Sand, 10 s |
-| Brine Well | 6 x 6 | 30 Steel, 20 Concrete | 2 | 15 Power, 2 Water | Lithium: no inputs, 10 s |
-| Semiconductor Fab | 10 x 10 | 40 Steel, 30 Concrete, 20 Glass | 3 | 40 Power, 4 Water | 2 Silicon Wafer: 1 Silicon, 10 s; Processor: 2 Silicon Wafer, 1 Circuit, 1 Sulfuric Acid, 20 s; Solar Cell: 1 Silicon Wafer, 1 Glass, 2 Copper Wire, 15 s |
-| Enrichment Plant | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Electric Motor, 10 Computer | 4 | 80 Power, 2 Water | Enriched Uranium: 2 Uranium Ore, 1 Sulfuric Acid, 30 s; Fuel Rod: 2 Enriched Uranium, 2 Steel, 40 s |
+| Concrete Mixer | 6 x 6 | 30 Iron, 20 Lumber | 2 | 5 Power, 1 Water | 2 Concrete: 1 Cement, 2 Sand, 10 s |
+| Brine Well | 6 x 6 | 30 Steel, 20 Concrete | 2 | 15 Power, 1 Water | Lithium: no inputs, 10 s |
+| Semiconductor Fab | 10 x 10 | 40 Steel, 30 Concrete, 20 Glass | 3 | 25 Power, 4 Water | 2 Silicon Wafer: 1 Silicon, 10 s; Processor: 2 Silicon Wafer, 1 Circuit, 1 Sulfuric Acid, 20 s; Solar Cell: 1 Silicon Wafer, 1 Glass, 2 Copper Wire, 15 s |
+| Enrichment Plant | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Electric Motor, 10 Computer | 4 | 60 Power, 10 Water | Enriched Uranium: 2 Uranium Ore, 1 Sulfuric Acid, 30 s; Fuel Rod: 2 Enriched Uranium, 2 Steel, 40 s |
 
 - The Cement Kiln (the Kiln's level 2) burns fuel like the Glassworks (Coal, Charcoal, or Wood,
   Best by default) and needs no Power, so Cement and Concrete come early. The Brine Well stands on
@@ -644,13 +644,15 @@ And seven buildings, all processors:
 
 | Building | Footprint | Cost | Tier | Supplies | Draws | Notes |
 |---|---|---|---|---|---|---|
-| Solar Array | 8 x 8 | 20 Solar Cell, 10 Aluminum Frame, 10 Concrete | 3 | 60 Power times the daylight |  | `Solar`; no fuel |
-| Battery Bank | 6 x 6 | 20 Battery, 20 Steel, 10 Concrete | 3 | stored Power (below) |  | `StoreCapacity` 6000, `StoreRate` 50 |
-| Fission Reactor | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 4 | 400 Power | 8 Water | Burns Fuel Rods (`Fuels`), whenever switched on |
+| Solar Array | 8 x 8 | 20 Solar Cell, 10 Aluminum Frame, 10 Concrete | 3 | 50 Power times the daylight |  | `Solar`; no fuel |
+| Battery Bank | 6 x 6 | 20 Battery, 20 Steel, 10 Concrete | 3 | stored Power (below) |  | `StoreCapacity` 9000, `StoreRate` 50 |
+| Fission Reactor | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 4 | 400 Power | 30 Water | Burns Fuel Rods (`Fuels`), whenever switched on |
 
-- **The Solar Array** supplies 60 Power times `Simulation.Daylight` (simulation.md): 60 at midday,
-  none at night (its State reads "Idle: Night: supplies nothing"), about 31 over a day on the
-  starter planet.
+- **The Solar Array** supplies 50 Power times `Simulation.Daylight` (simulation.md): 50 at midday,
+  none at night (its State reads "Idle: Night: supplies nothing"), about 26 over a day on the
+  starter planet. One Battery Bank per array carries that average through the day: about 7,000
+  Power-seconds of daytime surplus charge it (under its 9,000, and within its 50 rate), and about
+  6,500 carry a steady 25 through the night and the dim ends of the twilights.
 - **Stored Power:** a Battery Bank holds `Charge` (Power-seconds, up to `StoreCapacity`) and moves at
   most `StoreRate` Power in or out. Each tick, once Power's supply and demand are summed
   (`StepStore`), a surplus charges the switched-on, online banks, emptiest first, and a shortage
@@ -662,22 +664,23 @@ And seven buildings, all processors:
   offline. Burner Generators still burn whenever switched on, so their surplus is what banks store.
 - **The Fission Reactor** is a fuel-burning provider like the Burner Generator that burns only Fuel
   Rods (300 s each) and draws Water for its cooling; it stands anywhere. Water comes after Power in
-  the order, so its Power follows last tick's Water speed: in a Water brownout at half speed it
-  supplies 200.
+  the order, so its Power follows last tick's Water speed: in a Water brownout at three quarters
+  speed it supplies 300. Its 30 Water takes about three Advanced Pumping Stations, or eight Water
+  Pumps.
 
 ### Renewables
 
 | Building | Footprint | Cost | Tier, draws | Placement | Does |
 |---|---|---|---|---|---|
-| Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 5 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
+| Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 4 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
 | Quarry | 6 x 6 | 40 Iron, 30 Wood | 2; 10 Power | BesideMountain | 1 Stone (or Limestone) every 6 s; buffer 40 |
 | Charcoal Kiln (Kiln level 1) | 8 x 8 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
-| Rock Crusher | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 1; 15 Power | Standard | A processor: 1 Sand from 4 Stone every 30 s (20 s with Better Crushing) |
+| Rock Crusher | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 1; 5 Power | Standard | A processor: 1 Sand from 4 Stone every 30 s (20 s with Better Crushing) |
 | Sand Collector (level 1) | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 2; 5 Power | OnSand | 1 Sand every 16 s; buffer 40 |
 | Sand Sifter (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 2; 10 Power | OnSand | 1 Sand every 12 s; buffer 40 |
 | Sand Dredge (level 3) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 3; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
 | Deep Well (Oil Well level 3) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 3; 15 Power | Standard | Live Crude Oil in radius 4 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
-| Deep Mine (Mine level 3) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 30 Power | Standard | The Drill Rig's fields in radius 9 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
+| Deep Mine (Mine level 3) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 20 Power | Standard | The Drill Rig's fields in radius 9 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
 
 - **The Forester's plot:** placed, it plants a Wood field of 150 on the map cell its footprint wraps
   (`ResourceField.Owner` is the Forester, `Growing` with `GrowLeft` 180 s). Growth advances at its

@@ -133,8 +133,8 @@ public class LaterTiersTests
         SimTestHelpers.Order(sim, mixer);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Waiting for Sand"), sim.BuildingStatusOf(mixer));
-        Assert.Equal(10f, mixer.Def.Draw(CapacityType.Power));
-        Assert.Equal(2f, mixer.Def.Draw(CapacityType.Water));
+        Assert.Equal(5f, mixer.Def.Draw(CapacityType.Power));
+        Assert.Equal(1f, mixer.Def.Draw(CapacityType.Water));
 
         sim.Debug.SeedStockpile(ResourceType.Sand, 2f);
         SimTestHelpers.Seconds(sim, 10.2);
@@ -145,7 +145,7 @@ public class LaterTiersTests
     /// <summary>
     /// From seeded materials to a Computer and a Fuel Rod: two Semiconductor Fabs (wafers, then
     /// processors), an Electronics Works on Insulated Cable, an Assembly Plant on Computers, and two
-    /// Enrichment Plants (Enriched Uranium, then Fuel Rods), on Burner Generators and Water Pumps.
+    /// Enrichment Plants (Enriched Uranium, then Fuel Rods), on Burner Generators and Pumping Stations.
     /// </summary>
     [Fact]
     public void EndToEnd_SeededMaterialsReachAComputerAndAFuelRod()
@@ -164,8 +164,9 @@ public class LaterTiersTests
         }
         sim.Debug.SetTerrain(18, 8, TerrainType.ShallowWater);
 
-        // 300 Power of makers on nine Burner Generators (315) along the north edge.
-        SimTestHelpers.Burners(sim, 9);
+        // 215 Power of makers and 20 of Pumping Stations on seven Burner Generators (245) along the
+        // north edge; the four Pumping Stations' 40 Water covers the makers' 30.
+        SimTestHelpers.Burners(sim, 7);
         (BuildingType Type, int X, int Z, int Recipe)[] placements =
         {
             (BuildingType.SemiconductorFab, 34, 8, 0),
@@ -182,7 +183,8 @@ public class LaterTiersTests
         };
         foreach ((BuildingType type, int x, int z, int recipe) in placements)
         {
-            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z));
+            int level = type == BuildingType.WaterPump ? 2 : 1;
+            Building building = sim.Debug.PlaceBuilding(type, x, z, SimTestHelpers.FirstFacing(sim, type, x, z), level);
             if (building.Queues)
             {
                 SimTestHelpers.Order(sim, building, recipe);

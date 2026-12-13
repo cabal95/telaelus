@@ -349,9 +349,22 @@ public sealed partial class PlannerBot
             // Another burner would starve beside it: fuel, not fires, is what is short.
             return;
         }
-        if (Build(provider, null, $"supplies {type}") == BuildResult.Placed)
+        bool wasReachingOut = _reachingOut;
+        _reachingOut = false;
+        BuildResult built = Build(provider, null, $"supplies {type}");
+        bool reachingOut = _reachingOut;
+        _reachingOut |= wasReachingOut;
+        if (built == BuildResult.Placed)
         {
             _context.Recorder.ProviderBuilt(type, forShortfall);
+        }
+        // No pump fits anywhere and the network is not reaching out to one: the next pump level,
+        // working toward its research (fee and prerequisites) when it cannot start yet, rather than
+        // exploring for water that is not there.
+        if (built == BuildResult.Blocked && !reachingOut && key is null && type == CapacityType.Water
+            && PumpUpgrade() is BuildingKey next && !LevelWithin(next))
+        {
+            Build(next, null, $"supplies {type}");
         }
     }
 }

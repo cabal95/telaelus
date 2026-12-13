@@ -146,7 +146,7 @@ ui-style.md. There is no text HUD; the screen holds:
   `icons/power` bolt, or the Water item's icon) and demand over supply ("45 / 100", or
   "Blackout:" before the icon), in normal text, `Warning` in a brownout, or `Danger` in a blackout,
   with a name tooltip; and once there is a Battery Bank, what the banks hold (the Battery item's
-  icon and "3200 / 6000", `Warning` while discharging). Pinning or unpinning rebuilds the pins. The
+  icon and "3200 / 9000", `Warning` while discharging). Pinning or unpinning rebuilds the pins. The
   ship launch is not on the bar: it is the Shipyard's panel's.
 - **Hint overlay** (`HintOverlay`): below the top bar, the E key's action with the resource's
   icon and a progress bar toward the next unit: "[E] Harvest Wood" while a hand-harvestable field is
@@ -323,7 +323,7 @@ ui-style.md. There is no text HUD; the screen holds:
      blackout"); a provider's supply as "+16" ("Supplies 16 Power", "Supplies 12.8 of 16 Power"
      when its own draws or the daylight slow it, a Solar Array), `Warning` "+0" offline
      ("Offline: supplies no Power"); dim while switched off or supplying nothing; a Battery Bank's
-     **charge** (the battery icon and "53%"; tooltip "3200 / 6000, charging", or "discharging" in
+     **charge** (the battery icon and "53%"; tooltip "3200 / 9000, charging", or "discharging" in
      `Warning`, "full", "holding", then "; gives up to 50 at a time" from `StoreRate`); the **fuel burning** in a burner (the fuel's icon and "22 s";
      tooltip "Coal, 22 s left", and on a building that makes things the fuel's boost, "Coal, 22 s
      left, +30% speed"; no entry while nothing burns); **Speed** (the `speed` gauge icon, not on a
@@ -483,7 +483,7 @@ ui-style.md. There is no text HUD; the screen holds:
   (`WouldBeOnline`), for each
   capacity type the building draws or supplies, that and the network's figure with it added when
   the spot is online ("Draws 2 Water: Water 4 / 2", "Supplies 16 Water: Water 2 / 20", colored by the
-  state that would give), for a building that stores Power "Stores 6000 Power, gives up to 50 at a
+  state that would give), for a building that stores Power "Stores 9000 Power, gives up to 50 at a
   time" (`StoreCapacity`, `StoreRate`), and the dim hint "R rotate   Esc cancel". Outside build mode the same tooltip names the truck nearest the
   pointer (within 28 pixels of its middle): "Truck" in the accent color over its state, or, with
   no truck there, an empty worked-out cell under the pointer ("Worked-out Crude Oil"). The ghost of

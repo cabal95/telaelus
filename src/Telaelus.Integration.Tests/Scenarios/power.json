@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "power",
-  "description": "Power on the HQ network: a Drill Rig with no supply is in a blackout; two Burner Generators on Coal power it; Refineries push demand into a brownout (warning color) and then a blackout (danger color) on the top bar; the generator's panel shows what it supplies, what burns, and its Best fuel.",
+  "description": "Power on the HQ network: a Drill Rig with no supply is in a blackout; two Burner Generators on Coal power it; Refineries and a Chemical Plant push demand into a brownout (warning color) and then a blackout (danger color) on the top bar; the generator's panel shows what it supplies, what burns, and its Best fuel.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -19,9 +19,10 @@
     { "expect": "buildings[2].burning", "equals": "Coal" },
     { "expect": "ui.topBar.power", "equals": "10 / 70" },
 
-    { "comment": "Three Refineries (25 each): 85 against 70 is a brownout at 57%.", "placeBuilding": { "type": "Refinery", "anchor": [48, 4] } },
+    { "comment": "Three Refineries (20 each) and a Chemical Plant (15): 85 against 70 is a brownout at 57%.", "placeBuilding": { "type": "Refinery", "anchor": [48, 4] } },
     { "placeBuilding": { "type": "Refinery", "anchor": [56, 4] } },
     { "placeBuilding": { "type": "Refinery", "anchor": [64, 4] } },
+    { "placeBuilding": { "type": "ChemicalPlant", "anchor": [72, 4] } },
     { "teleportPlayer": { "x": 62, "z": 24 } },
     { "wait": 2 },
     { "expect": "capacity.power.state", "equals": "brownout" },
@@ -29,7 +30,7 @@
     { "expect": "ui.topBar.power", "equals": "85 / 70" },
     { "screenshot": "brownout" },
 
-    { "comment": "A fourth: 110 against 70 is past a quarter over, a blackout.", "placeBuilding": { "type": "Refinery", "anchor": [72, 4] } },
+    { "comment": "An Electrolyzer (25): 110 against 70 is past a quarter over, a blackout.", "placeBuilding": { "type": "Electrolyzer", "anchor": [40, 4] } },
     { "wait": 2 },
     { "expect": "capacity.power.state", "equals": "blackout" },
     { "expect": "ui.topBar.power", "equals": "Blackout: 110 / 70" },

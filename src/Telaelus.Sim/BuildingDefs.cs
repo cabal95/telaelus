@@ -319,7 +319,7 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 25f,
+            [CapacityType.Power] = 20f,
             [CapacityType.Water] = 2f
         }
     };
@@ -671,7 +671,7 @@ public static class BuildingDefs
         Placement = Placement.OpenGrassCell,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Water] = 5f
+            [CapacityType.Water] = 4f
         },
         Plot = (150f, 180f, 30f)
     };
@@ -708,7 +708,7 @@ public static class BuildingDefs
         Tier = 1,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 15f
+            [CapacityType.Power] = 5f
         }
     };
     private static readonly BuildingDef DeepWell = new("Deep Well", 6, 6, new ResourceAmount[]
@@ -773,7 +773,7 @@ public static class BuildingDefs
         },
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 30f
+            [CapacityType.Power] = 20f
         },
         ProduceSeconds = 20f,
         OutputBuffer = 40f
@@ -789,7 +789,7 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 20f
+            [CapacityType.Power] = 15f
         }
     };
     private static readonly BuildingDef Electrolyzer = new("Electrolyzer", 8, 8, new ResourceAmount[]
@@ -801,8 +801,8 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 50f,
-            [CapacityType.Water] = 4f
+            [CapacityType.Power] = 25f,
+            [CapacityType.Water] = 6f
         }
     };
     private static readonly BuildingDef FuelPlant = new("Fuel Plant", 8, 8, new ResourceAmount[]
@@ -814,7 +814,7 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 20f
+            [CapacityType.Power] = 10f
         }
     };
     private static readonly BuildingDef ChemicalPlant = new("Chemical Plant", 8, 8, new ResourceAmount[]
@@ -826,7 +826,7 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 25f,
+            [CapacityType.Power] = 15f,
             [CapacityType.Water] = 2f
         }
     };
@@ -842,7 +842,7 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 60f
+            [CapacityType.Power] = 30f
         }
     };
 
@@ -855,7 +855,7 @@ public static class BuildingDefs
         Tier = 3,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 30f
+            [CapacityType.Power] = 20f
         }
     };
     private static readonly BuildingDef ElectronicsWorks = new("Electronics Works", 8, 8, new ResourceAmount[]
@@ -868,7 +868,7 @@ public static class BuildingDefs
         Tier = 3,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 20f,
+            [CapacityType.Power] = 15f,
             [CapacityType.Water] = 2f
         }
     };
@@ -884,7 +884,7 @@ public static class BuildingDefs
         Tier = 3,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 30f
+            [CapacityType.Power] = 20f
         }
     };
     private static readonly BuildingDef AssemblyPlant = new("Assembly Plant", 10, 10, new ResourceAmount[]
@@ -897,7 +897,7 @@ public static class BuildingDefs
         Tier = 4,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 40f
+            [CapacityType.Power] = 30f
         }
     };
     private static readonly BuildingDef Shipyard = new("Shipyard", 12, 20, new ResourceAmount[]
@@ -910,7 +910,7 @@ public static class BuildingDefs
         Tier = 4,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 50f
+            [CapacityType.Power] = 45f
         }
     };
 
@@ -940,8 +940,8 @@ public static class BuildingDefs
         Tier = 2,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 10f,
-            [CapacityType.Water] = 2f
+            [CapacityType.Power] = 5f,
+            [CapacityType.Water] = 1f
         }
     };
     private static readonly BuildingDef BrineWell = new("Brine Well", 6, 6, new ResourceAmount[]
@@ -955,7 +955,7 @@ public static class BuildingDefs
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Power] = 15f,
-            [CapacityType.Water] = 2f
+            [CapacityType.Water] = 1f
         }
     };
     private static readonly BuildingDef SemiconductorFab = new("Semiconductor Fab", 10, 10, new ResourceAmount[]
@@ -968,7 +968,7 @@ public static class BuildingDefs
         Tier = 3,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 40f,
+            [CapacityType.Power] = 25f,
             [CapacityType.Water] = 4f
         }
     };
@@ -983,8 +983,8 @@ public static class BuildingDefs
         Tier = 4,
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 80f,
-            [CapacityType.Water] = 2f
+            [CapacityType.Power] = 60f,
+            [CapacityType.Water] = 10f
         }
     };
 
@@ -999,7 +999,7 @@ public static class BuildingDefs
         Solar = true,
         Supplies = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Power] = 60f
+            [CapacityType.Power] = 50f
         }
     };
     private static readonly BuildingDef BatteryBank = new("Battery Bank", 6, 6, new ResourceAmount[]
@@ -1010,7 +1010,7 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 3,
-        StoreCapacity = 6000f,
+        StoreCapacity = 9000f,
         StoreRate = 50f
     };
     private static readonly BuildingDef FissionReactor = new("Fission Reactor", 10, 10, new ResourceAmount[]
@@ -1034,7 +1034,7 @@ public static class BuildingDefs
         },
         Draws = new Dictionary<CapacityType, float>
         {
-            [CapacityType.Water] = 8f
+            [CapacityType.Water] = 30f
         }
     };
 

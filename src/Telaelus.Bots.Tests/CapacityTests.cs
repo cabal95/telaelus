@@ -56,22 +56,27 @@ public class CapacityTests
         return sim.Buildings.Count(b => b.Type == type);
     }
 
+    /// <summary>Three idle Steel Mills (15 Power each): 45 against the generator's 35, so one has to go.</summary>
+    private static Building[] Mills(Simulation sim)
+    {
+        return Enumerable.Range(0, 3).Select(i => sim.Debug.PlaceBuilding(BuildingType.Smelter, 42 + i * 8, 30, Facing.South, level: 2)).ToArray();
+    }
+
     [Fact]
     public void IdleLoadIsShedLabFirstUntilPowerIsNormal()
     {
         Simulation sim = Base();
         sim.Debug.SeedStockpile(ResourceType.Wood, 200f);
-        Building mill1 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 42, 30, Facing.South, level: 2);
-        Building mill2 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 30, Facing.South, level: 2);
-        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 58, 30, Facing.South);
+        Building[] mills = Mills(sim);
+        Building lab = sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 66, 30, Facing.South);
         (PlannerBot bot, BotContext context) = Bot(sim);
 
         Play(bot, context, 2);
         Assert.False(lab.Enabled);
-        Assert.True(mill1.Enabled && mill2.Enabled);
+        Assert.All(mills, m => Assert.True(m.Enabled));
 
         Play(bot, context, 60);
-        Assert.Equal(1, new[] { mill1, mill2 }.Count(m => !m.Enabled));
+        Assert.Equal(1, mills.Count(m => !m.Enabled));
         Assert.Equal(CapacityState.Normal, sim.Capacity(CapacityType.Power).State);
         Assert.Equal(1, Count(sim, BuildingType.BurnerGenerator));
     }
@@ -81,11 +86,10 @@ public class CapacityTests
     {
         Simulation sim = Base();
         sim.Debug.SeedStockpile(ResourceType.Wood, 200f);
-        Building mill1 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 42, 30, Facing.South, level: 2);
-        Building mill2 = sim.Debug.PlaceBuilding(BuildingType.Smelter, 50, 30, Facing.South, level: 2);
+        Building[] mills = Mills(sim);
         (PlannerBot bot, BotContext context) = Bot(sim);
         Play(bot, context, 10);
-        Building shed = new[] { mill1, mill2 }.Single(m => !m.Enabled);
+        Building shed = mills.Single(m => !m.Enabled);
 
         // A second generator gives room, and taking the Iron makes Iron wanted again.
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, GeneratorX, GeneratorZ + 8, Facing.South);
@@ -126,6 +130,7 @@ public class CapacityTests
             sim.Debug.PlaceBuilding(BuildingType.Smelter, 42 + i * 8, 30, Facing.South, level: 2);
         }
         sim.Debug.PlaceBuilding(BuildingType.Smelter, 66, 38, Facing.South, level: 2);
+        sim.Debug.PlaceBuilding(BuildingType.Smelter, 58, 38, Facing.South, level: 2);
         sim.Debug.PlaceBuilding(BuildingType.ResearchLab, 66, 30, Facing.South);
         (PlannerBot bot, BotContext context) = Bot(sim);
 

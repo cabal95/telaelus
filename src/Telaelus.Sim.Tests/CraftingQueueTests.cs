@@ -161,7 +161,7 @@ public class CraftingQueueTests
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Queue empty"), sim.BuildingStatusOf(furnace));
-        Assert.Equal(60f, sim.Capacity(CapacityType.Power).Demand);
+        Assert.Equal(30f, sim.Capacity(CapacityType.Power).Demand);
     }
 
     [Fact]

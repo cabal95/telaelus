@@ -275,8 +275,11 @@ pausing it and stepping frame by frame.
   14 hours of light (dark before 5:00 and after 19:00, half at 5:45 and 18:15, full 6:30 to
   17:30); a `DayCycle` centered on midday; the Solar Array's supply by daylight and its night status; a Battery Bank charging at its
   rate up to its capacity, covering a shortage at Normal until it runs dry, giving at most its rate
-  (a brownout past it), and off neither charging nor discharging; the Fission Reactor burning a
-  Fuel Rod every 300 s for 400 Power and half that in a Water brownout; Fuel Rods only in the
+  (a brownout past it), and off neither charging nor discharging; one Solar Array and one Battery
+  Bank, from the morning point where the light is half and the bank empty, carrying a
+  Semiconductor Fab's 25 at Normal for a full day (the bank peaking over 7,000, so the old 6,000
+  would black out, and some 600 left); the Fission Reactor on eight Water Pumps burning a Fuel Rod
+  every 300 s for 400 Power and three quarters of that in a Water brownout; Fuel Rods only in the
   reactor and nothing else in it.
 - `LaterTiersTests`: each building's recipe list (the new buildings and the added recipes), every
   refined resource having a maker, a Silicon Wafer cycle making two, the Brine Well's placement (on
@@ -290,12 +293,12 @@ pausing it and stepping frame by frame.
   Charcoal, waiting for it, and back on Auto; the next order's recipe waiting for the running
   cycle; the Electrolyzer's two gases and the Fuel Plant's Rocket
   Fuel; the Chemical Plant's and the Smelter levels' recipes; two Electric Smelters on Aluminum
-  drawing 60 Power each.
+  drawing 30 Power each.
 - `CraftingQueueTests`: a Charcoal Kiln taking only the Wood its order needs, then idle "Queue
   empty"; a later order of the same recipe going after another's, one in a row growing the last;
   four orders at most; orders running in turn, the first waiting for its inputs; a Copper Wire
   order counted in whole cycles; cancelling the running order returning its inputs, and a later one
-  leaving the running one alone; an idle Electric Smelter still drawing its 60 Power; an idle
+  leaving the running one alone; an idle Electric Smelter still drawing its 30 Power; an idle
   Smelter taking no new fuel while its burning unit burns out; the Electrolyzer and Brine Well
   running without a queue and the Glassworks queueing; input choices kept per
   recipe; the queue and choices surviving a save; an older save loading with an empty queue.
@@ -668,7 +671,8 @@ pausing it and stepping frame by frame.
   and its bar; I opens and closes the inventory, grouped by tier with discovered resources first;
   the inventory and a building's detail replace each other; a panel covers the debug overlay),
   `power` (a Drill Rig with no supply is in a blackout; two Burner Generators on Coal power it; three
-  then four Refineries push demand into a brownout at 57% and a blackout, on the top bar; the
+  Refineries and a Chemical Plant push demand into a brownout at 57%, and an Electrolyzer into a
+  blackout, on the top bar; the
   generator's panel shows its supply and Best fuel),
   `crafting-queue` (a Smelter idle "Queue empty"; its panel's "+" held 1.5 s climbing to 17
   cycles, "-" held back to one, and a click stepping one cycle; Craft adding an order; its status strip's burning entry naming Coal's +30% speed; a later Iron order going after
@@ -703,9 +707,9 @@ pausing it and stepping frame by frame.
   progress; resuming without a second fee; the project completing, Advanced Material Transfer
   staying locked until Steel Works unlocks tier 2; a running card outlined `running` and a complete one `complete`; then Tier 1's heading checked and Advanced
   Material Transfer's card selected, available; and an online Mine's Iron Ore reaching storage),
-  `power-consumers` (at midday a Solar Array's 60 Power charging a Battery Bank at 50, with the
+  `power-consumers` (at midday a Solar Array's 50 Power charging a Battery Bank at 50, with the
   clock, power, and store readouts; at night the bank carrying a Drill Rig at Normal; a Fission
-  Reactor on Fuel Rods and Water adding 400),
+  Reactor on Fuel Rods and eight Water Pumps' Water adding 400),
   `later-tiers` (a Sawmill's Lumber; a Cement Kiln's Cement and stored Sand turned into Concrete by
   a Concrete Mixer on Power and Water; a Brine Well on a salt flat pumping Lithium into a Stockyard; a
   Semiconductor Fab's display stand and recipe changing to Processor when its Silicon Wafer order
@@ -806,8 +810,9 @@ pausing it and stepping frame by frame.
   tiles into another chunk), `perf-walk` (the standing performance benchmark: seed 2 at the widest
   zoom, nine clicks of walking for about 30 seconds; in the suite it is a smoke test of a long walk
   across chunks that checks the walk ended where it should), `showcase` (the README's screenshot:
-  a town of 55 buildings of 36 types on the demo save's world, placed providers first so the
-  Fission Reactor has its Water, every queueing processor given an order, Material Transfer done
+  a town of 57 buildings of 36 types on the demo save's world, placed providers first so the
+  Fission Reactor has its Water (two more Advanced Pumping Stations come last, for the Water the
+  rest draws), every queueing processor given an order, Material Transfer done
   and Steel Works running; after 20 seconds power and water are normal and the last
   building is online, then a shot at zoom 50 that is copied to `docs/images/showcase.png` by hand).
 

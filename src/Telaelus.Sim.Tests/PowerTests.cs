@@ -13,16 +13,16 @@ public class PowerTests
     }
 
     /// <summary>
-    /// Five Refineries (25 each), two Drill Rigs (10 each), and three Burner Generators (35 each) on
+    /// Six Refineries (20 each), two Drill Rigs (10 each), and three Burner Generators (35 each) on
     /// Coal, around one Small Hub (center (46, 48), 57.4 from the HQ's, inside its 66 link) linked to
-    /// the HQ, all online: 145 against 105.
+    /// the HQ, all online: 140 against 105.
     /// </summary>
     private static (Simulation Sim, Building[] Refineries, Building[] Rigs) PoweredBlock()
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
-        var refineries = new Building[5];
-        for (int i = 0; i < 5; i++)
+        var refineries = new Building[6];
+        for (int i = 0; i < 6; i++)
         {
             refineries[i] = sim.Debug.PlaceBuilding(BuildingType.Refinery, 26 + 8 * i, 34, Facing.North);
         }
@@ -43,9 +43,9 @@ public class PowerTests
         (Simulation sim, Building[] refineries, Building[] rigs) = PoweredBlock();
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
 
-        // Demand counts the idle Refineries (no Crude Oil) as well: 145 / 105.
+        // Demand counts the idle Refineries (no Crude Oil) as well: 140 / 105.
         Assert.Equal(105f, sim.Capacity(CapacityType.Power).Supply);
-        Assert.Equal(145f, sim.Capacity(CapacityType.Power).Demand);
+        Assert.Equal(140f, sim.Capacity(CapacityType.Power).Demand);
         Assert.Equal(CapacityState.Blackout, sim.Capacity(CapacityType.Power).State);
         Assert.Equal(0f, sim.Capacity(CapacityType.Power).Speed);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Power"), sim.BuildingStatusOf(rigs[0]));

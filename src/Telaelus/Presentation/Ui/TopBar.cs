@@ -13,7 +13,7 @@ namespace Telaelus.Presentation.Ui;
 /// storage at all), each with a tooltip naming it with its amount and limit ("Wood 45 / 100"). Right, the clock (a sun icon by day, a moon icon by night,
 /// and "14:00"), then each capacity (Power, Water) once the network has any supply or demand
 /// of it: its icon and demand over supply ("45 / 100"), colored by its state, "Blackout:" before it
-/// in a blackout; then what Battery Banks hold (the Battery icon and "3200 / 6000", in the warning
+/// in a blackout; then what Battery Banks hold (the Battery icon and "3200 / 9000", in the warning
 /// color while discharging) once there is one. It takes the mouse but no keys.
 /// </summary>
 public partial class TopBar : HudOverlay
@@ -57,7 +57,7 @@ public partial class TopBar : HudOverlay
     /// <summary>The clock as shown ("14:00"), for the snapshot.</summary>
     public string ClockText => _clock.Text;
 
-    /// <summary>What Battery Banks hold as shown ("3200 / 6000"), or null with no bank, for the snapshot.</summary>
+    /// <summary>What Battery Banks hold as shown ("3200 / 9000"), or null with no bank, for the snapshot.</summary>
     public string? StoreText => _storeEntry.Visible ? _store.Text : null;
 
     /// <summary>A pin's text: the amount alone; its limit is in the tooltip.</summary>
