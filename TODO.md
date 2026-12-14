@@ -1,5 +1,8 @@
 # Bugs / Quality of Life
 
+* Roads seem to snap to a 2x2 grid. This makes it difficult for the player to layout a base structure unless he places the roads first.
+* When building panel is open on collectors or other buildings with a range, the range should be shown.
+* The Quarry offers Limestone only when it stands beside a Highlands mountain; beside any other mountain its output dropdown is stuck on Stone with no reason given. Either make the requirement clear (in the build ghost, the panel, or a tooltip on the disabled dropdown), or only allow the Quarry to be built beside a Highlands mountain.
 
 # Features
 
