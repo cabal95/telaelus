@@ -1081,14 +1081,30 @@ public sealed partial class Simulation
     private void StepExtractor(Building building, double dt)
     {
         RefreshWorkedFields(building);
-        List<ResourceType> active = ActiveTypes(building, building.WorkedFields);
-        if (active.Count == 0)
+        IReadOnlyList<ResourceType> works = building.Def.Works;
+        // Which types have room, decided before any unit is delivered; on the stack, as this runs every tick.
+        Span<bool> active = stackalloc bool[works.Count];
+        int count = 0;
+        for (int i = 0; i < works.Count; i++)
+        {
+            if (building.WorkedFields.TryGetValue(works[i], out ResourceField? field) && UnitHasRoom(building, works[i], Mathf.Min(field.Amount, 1f)))
+            {
+                active[i] = true;
+                count++;
+            }
+        }
+        if (count == 0)
         {
             return;
         }
-        float gain = (float)dt * WorkSpeed(building) / active.Count;
-        foreach (ResourceType type in active)
+        float gain = (float)dt * WorkSpeed(building) / count;
+        for (int i = 0; i < works.Count; i++)
         {
+            if (!active[i])
+            {
+                continue;
+            }
+            ResourceType type = works[i];
             float progress = building.FieldProgress.GetValueOrDefault(type) + gain;
             float perUnit = building.Def.UnitSeconds(type);
             if (progress >= perUnit)

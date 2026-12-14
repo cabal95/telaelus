@@ -407,6 +407,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612131554-natural-spawn-biome](completed/2612131554-natural-spawn-biome.md): the HQ stands on its spawn region's own biome (any but Ocean and Swamp), with no Grassland safe zone; the bot pumps from far shores through an Outpost and falls back to Charcoal when Coal stays beyond the network; 384 of 384 in the big run, median 13.2 h to 12.8 h.
 - [2612141042-collector-and-hub-reach](completed/2612141042-collector-and-hub-reach.md): extractor work radii double, with Extended Reach I and II widening them 25% and 50%; the HQ takes hubs to 180 and an Outpost to 150; 384 of 384 in the big run, median 12.8 h to 11.5 h.
 - [2612141256-split-extractor-work](completed/2612141256-split-extractor-work.md): an extractor works one field of every type in reach, sharing its speed among the types with room, and buffers each resource to its own limit; the bot researches a Network Expansion only once its tier is unlocked; 384 of 384 in the big run, median 11.5 h to 11.7 h.
+- [2612141340-truck-dispatch-allocations](completed/2612141340-truck-dispatch-allocations.md): truck dispatch and the extractor step stop allocating every tick, with play unchanged; a 48-world batch takes 137 s against 161 s before the reach and split changes.
 
 ## Adding a changeset
 

@@ -128,7 +128,15 @@ public sealed partial class Simulation
 
     public Truck? TruckFor(Building collector)
     {
-        return _trucks.Find(t => ReferenceEquals(t.Target, collector));
+        // A loop, not a lambda: dispatch asks this of every collector, every tick.
+        foreach (Truck truck in _trucks)
+        {
+            if (ReferenceEquals(truck.Target, collector))
+            {
+                return truck;
+            }
+        }
+        return null;
     }
 
     /// <summary>Whether a collector worth a trip was found unreachable by every truck that looked.</summary>
@@ -370,15 +378,23 @@ public sealed partial class Simulation
         }
     }
 
+    // TryDispatch's working lists, kept between calls (it runs for every parked truck, every tick).
+    private readonly List<(Building Building, float Load)> _dispatchCandidates = new();
+    private readonly Dictionary<ResourceType, float> _dispatchRooms = new();
+    private readonly HashSet<Building> _dispatchServed = new();
+
     /// <summary>Gives an idle truck the best collector it can reach; false when there is none.</summary>
     private bool TryDispatch(Truck truck)
     {
-        var candidates = new List<(Building Building, float Load)>();
+        List<(Building Building, float Load)> candidates = _dispatchCandidates;
+        candidates.Clear();
         // Nothing changes while it looks, so each resource's room is worked out once, not per collector.
-        var rooms = new Dictionary<ResourceType, float>();
+        Dictionary<ResourceType, float> rooms = _dispatchRooms;
+        rooms.Clear();
         Building? home = DropOffOf(truck.Depot);
         // A collector is left to the trucks of its own anchor's Depots while that anchor has one online.
-        var served = new HashSet<Building>();
+        HashSet<Building> served = _dispatchServed;
+        served.Clear();
         foreach (Building depot in _buildings)
         {
             if (depot.Def.TruckSlots > 0 && DropOffOf(depot) is Building anchor)
@@ -397,17 +413,16 @@ public sealed partial class Simulation
                 continue;
             }
             float load = LoadFor(building, truck, rooms).Amount;
-            bool full = building.Def.OutputBuffer > 0f && building.Output.Values.Any(held => held >= building.Def.OutputBuffer - RoomTolerance);
+            bool full = building.Def.OutputBuffer > 0f && AnyAtLimit(building);
             if (load >= TruckDefs.DispatchAt - RoomTolerance || (full && load >= 1f))
             {
                 candidates.Add((building, load));
             }
         }
-        candidates.Sort((a, b) =>
+        if (candidates.Count > 1)
         {
-            int byLoad = b.Load.CompareTo(a.Load);
-            return byLoad != 0 ? byLoad : truck.Position.DistanceTo(a.Building.Position).CompareTo(truck.Position.DistanceTo(b.Building.Position));
-        });
+            SortCandidates(candidates, truck);
+        }
         foreach ((Building candidate, _) in candidates)
         {
             List<Vector3>? path = FindPathBeside(truck.Position, candidate, truck.Depot);
@@ -421,6 +436,29 @@ public sealed partial class Simulation
             truck.State = TruckState.ToCollector;
             SetPath(truck, path);
             return true;
+        }
+        return false;
+    }
+
+    /// <summary>The biggest load first, then the nearest to the truck.</summary>
+    private static void SortCandidates(List<(Building Building, float Load)> candidates, Truck truck)
+    {
+        candidates.Sort((a, b) =>
+        {
+            int byLoad = b.Load.CompareTo(a.Load);
+            return byLoad != 0 ? byLoad : truck.Position.DistanceTo(a.Building.Position).CompareTo(truck.Position.DistanceTo(b.Building.Position));
+        });
+    }
+
+    /// <summary>Whether any one resource in a collector's buffer is at the buffer's limit (each resource has its own).</summary>
+    private static bool AnyAtLimit(Building building)
+    {
+        foreach (float held in building.Output.Values)
+        {
+            if (held >= building.Def.OutputBuffer - RoomTolerance)
+            {
+                return true;
+            }
         }
         return false;
     }
