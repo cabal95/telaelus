@@ -49,14 +49,14 @@ public class CollectorNetworkTests
         Assert.True(camp.Online);
 
         SimTestHelpers.Seconds(sim, 2.0);
-        Assert.True(camp.Progress > 0f);
+        Assert.True(camp.FieldProgress[ResourceType.Wood] > 0f);
         Assert.Equal(new BuildingStatus(BuildingState.Working, null), sim.BuildingStatusOf(camp));
 
         // Destroying its hub cuts it off.
         SimTestHelpers.Disconnect(sim);
         SimTestHelpers.Ticks(sim, 1);
         Assert.False(camp.Online);
-        Assert.Equal(0f, camp.Progress);
+        Assert.Empty(camp.FieldProgress);
 
         SimTestHelpers.Connect(sim, camp.Position.X, camp.Position.Z);
         SimTestHelpers.Seconds(sim, 10.0);

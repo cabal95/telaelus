@@ -346,12 +346,13 @@ ui-style.md. There is no text HUD; the screen holds:
      or "Replanting in 18 s"), In
      range (extractors: the fields in the work area counted by type, each followed by what those
      fields hold in all, as "Iron Ore 2 (500), Stone 1 (250)", or "none"), Working on (only for a
-     building that works more than one type: the current field's type and amount left, as "Stone
-     (212 left)"), Recipe (processors: "1 Iron Ore to 1 Iron, 16 s"; "1 Lithium, 10 s" with no
+     building that works more than one type: each worked field's type, its share of the speed or
+     "waiting" when it has no room, and its amount left, as "Iron Ore 50% (120 left), Stone waiting
+     (212 left)"; the progress bar follows the working type nearest its next unit), Recipe (processors: "1 Iron Ore to 1 Iron, 16 s"; "1 Lithium, 10 s" with no
      inputs; an alternative input as all of them, "2 Iron + 1 Coal or Charcoal + 1 Limestone to 1
      Steel, 20 s"; "(next: Copper)" while a change waits for the running cycle; on a queueing
      processor only while it has an order or a cycle), Buffer (a collector's output buffer,
-     "Iron Ore 12 / 20"; hidden once it holds nothing and every resource the collector may yield,
+     each resource against its own limit, "Iron Ore 12 / 20, Copper Ore 3 / 20"; hidden once it holds nothing and every resource the collector may yield,
      from its fields in range or its output choices, goes straight to storage under Material
      Transfer: `Simulation.UsesBuffer`), and a network building's Reach (to one decimal place: an
      anchor's "covers 80, hubs within 180", a Relay's "covers 4.5, links 180", a hub's "covers 32").

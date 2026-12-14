@@ -25,7 +25,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
     choices by recipe (an older save's by input alone belong to its recipe), fuel
     and output choices, Silo resource, output buffer (an older save's input buffer and fuel slot
     go to storage on load), the fuel burning and time
-    left, cycle progress and the inputs it took, its current field, site, and plot, feeding state,
+    left, cycle progress and the inputs it took, its worked fields and their progress (an older save's
+    one current field loads as its type's worked field, with the building's progress), site, and plot, feeding state,
     and charge). A Burner Generator saved before it grew to 4 x 4 (a width other than its own, or
     none) grows around its old center (its anchor one cell back on each axis) when every cell of
     the 4 x 4 can be built on; otherwise it is removed and its whole cost goes to storage (past a

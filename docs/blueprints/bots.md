@@ -469,7 +469,9 @@ level below when one stands. **Placement** (`Bot/Placement.cs`) searches explore
 from a center (radii 30, 40, 60, 80 around the HQ; an extractor's work radius around its field),
 keeping a one-cell clear ring free of buildings and fields and requiring the spot to be online,
 with near ties picked by the Ties stream. It tries the facings South and East, and all four for a
-building that must face water (the pumps). One pass tests each candidate once and keeps two
+building that must face water (the pumps). An extractor's spot must reach its field; since an
+extractor shares its speed among every type in reach, a search beside a field first looks, online
+only, for a spot reaching no other type it works (`PlaceRequest.Prefer`), then for any spot. One pass tests each candidate once and keeps two
 results, the nearest spots off Sand and the nearest on any ground, each with its own 10% window
 and at most 8 ties, and returns the off-Sand pick if there is one. Candidates are bucketed by whole
 distance and each ring is sorted (distance, then x, z, facing) only when the search reaches it, so
@@ -482,9 +484,12 @@ coverage of the target, where it would join an anchor (`WouldBeOnline`), clear o
 footprint and its one-cell ring so it never takes the spot it reaches out for. When every anchor
 in reach is full, the bot first upgrades the hub nearest the target whose next level (unlocked by
 tier) would cover it, a Medium Hub reaching 44 cells and a Large Hub 56. Failing that, it
-researches the next Network Expansion, but only when its fee can come from fields the network
-reaches now: Expansion I takes Electric Motors, whose Rare Earths may lie beyond it, so an Outpost
-goes first. Past every anchor (or with both Expansions done or out of reach), it researches Outposts, places an Outpost within its coverage of the target
+researches the next Network Expansion, but only when its tier is unlocked and its fee can come
+from fields the network reaches now: Expansion I takes Electric Motors, whose Rare Earths may lie
+beyond it, so an Outpost goes first; and a locked tier waits on its unlock, which may wait on the
+very building being reached for (world 23 once waited 14 hours for an Oil Well whose Plastic
+Electronics needed for tier 3). Past every anchor (or with both Expansions done, locked, or out of
+reach), it researches Outposts, places an Outpost within its coverage of the target
 (it may stand offline while it builds), then Relays from the online Relay or anchor nearest the
 Outpost, each nearer it than every one standing and within link reach, until one links it. When
 no Relay can step straight toward the Outpost (a lake wider than a Relay's link),

@@ -125,10 +125,19 @@ public sealed class Building
     /// <summary>A Silo's chosen Bulk resource (see Simulation.SetSiloResource).</summary>
     public ResourceType SiloResource { get; set; } = ResourceType.Wood;
 
-    // Extractor: the field it is currently working (null when idle).
-    public ResourceField? CurrentField { get; set; }
+    /// <summary>
+    /// Extractor: the field it works of each type in its work area (one per type, kept while it
+    /// lasts); see Simulation.StepExtractor.
+    /// </summary>
+    public Dictionary<ResourceType, ResourceField> WorkedFields { get; } = new();
 
-    // Extractor: seconds toward the next unit from its current field.
+    /// <summary>Extractor: seconds toward the next unit of each worked type.</summary>
+    public Dictionary<ResourceType, float> FieldProgress { get; } = new();
+
+    /// <summary>The simulation's field version when it last looked for fields (-1: never).</summary>
+    internal int FieldsSeen { get; set; } = -1;
+
+    // Collector without a field: seconds toward the next unit.
     // Processor: seconds into the current cycle, and whether a cycle is running.
     public bool Crafting { get; set; }
     public float Progress { get; set; }

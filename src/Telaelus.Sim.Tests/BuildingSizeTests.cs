@@ -40,12 +40,12 @@ public class BuildingSizeTests
         ResourceField near = sim.Debug.PlaceField(ResourceType.IronOre, 13, 10);
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 38, 38);
         SimTestHelpers.Ticks(sim, 2);
-        Assert.Same(near, mine.CurrentField);
+        Assert.Same(near, SimTestHelpers.OnlyWorked(mine));
 
         sim.Debug.RemoveField(13, 10);
         sim.Debug.PlaceField(ResourceType.IronOre, 14, 10);
         SimTestHelpers.Ticks(sim, 2);
-        Assert.Null(mine.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(mine));
     }
 
     [Fact]
@@ -57,13 +57,13 @@ public class BuildingSizeTests
         ResourceField far = sim.Debug.PlaceField(ResourceType.IronOre, 14, 10);
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 38, 38);
         SimTestHelpers.Ticks(sim, 2);
-        Assert.Null(mine.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(mine));
 
         sim.Debug.SetResearchProgress(ResearchProject.ExtendedReach1, 1e9f);
         SimTestHelpers.Ticks(sim, 2);
 
         Assert.Equal(17.5f, sim.WorkRadius(mine.Def));
-        Assert.Same(far, mine.CurrentField);
+        Assert.Same(far, SimTestHelpers.OnlyWorked(mine));
 
         sim.Debug.SetResearchProgress(ResearchProject.ExtendedReach2, 1e9f);
         Assert.Equal(21f, sim.WorkRadius(mine.Def));

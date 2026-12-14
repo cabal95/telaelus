@@ -85,6 +85,7 @@ public sealed partial class Simulation
     {
         _researchBonus.Clear();
         _reachPart = null;
+        _fieldsVersion++;
     }
 
     public ResearchState StateOf(ResearchProject project)

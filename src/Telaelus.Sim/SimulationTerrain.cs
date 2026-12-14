@@ -340,7 +340,7 @@ public sealed partial class Simulation
             (ResourceType.RareEarths, 13, 2),
             (ResourceType.UraniumOre, 15, 3),
             (ResourceType.Bauxite, 15, 12),
-            (ResourceType.TitaniumOre, 13, 11)
+            (ResourceType.TitaniumOre, 14, 12)
         };
 
         foreach ((ResourceType type, int mapX, int mapZ) in placements)

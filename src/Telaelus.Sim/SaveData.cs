@@ -136,7 +136,12 @@ public sealed class BuildingData
     public float Charge { get; set; }
     public ResourceType? FuelChoice { get; set; }
     public ResourceType SiloResource { get; set; }
+    /// <summary>Only in older saves: an extractor's one worked field, its progress in Progress.</summary>
     public int? CurrentField { get; set; }
+    /// <summary>An extractor's worked fields, one per type.</summary>
+    public List<int> WorkedFields { get; set; } = new();
+    /// <summary>An extractor's seconds toward the next unit of each worked type.</summary>
+    public List<AmountData> FieldProgress { get; set; } = new();
     public bool Crafting { get; set; }
     public float Progress { get; set; }
     public ResourceType? OutputChoice { get; set; }

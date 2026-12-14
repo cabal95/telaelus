@@ -109,14 +109,14 @@ public class SaveTests
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 13, 40, Facing.North);
         SimTestHelpers.Connect(sim, mine.Position.X, mine.Position.Z);
         SimTestHelpers.Seconds(sim, 2.0);
-        Assert.NotNull(mine.CurrentField);
+        Assert.NotNull(SimTestHelpers.OnlyWorked(mine));
         Assert.True(sim.SetBuildingEnabled(mine.Id, false));
 
         sim.Debug.RemoveField(2, 10);
 
-        Assert.Null(mine.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(mine));
         Simulation loaded = Simulation.FromSave(sim.Save());
-        Assert.Null(loaded.BuildingById(mine.Id)!.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(loaded.BuildingById(mine.Id)!));
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public class SaveTests
 
         Simulation loaded = Simulation.FromSave(save);
 
-        Assert.Null(loaded.BuildingById(mine.Id)!.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(loaded.BuildingById(mine.Id)!));
     }
 
     [Fact]

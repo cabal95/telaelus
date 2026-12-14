@@ -88,7 +88,7 @@ public class ConstructionTests
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, MineX, MineZ, Facing.North, built: false);
         SimTestHelpers.Seconds(sim, 4.0);
         Assert.Equal(0f, mine.OutputCount);
-        Assert.Null(mine.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(mine));
         Assert.False(mine.Online);
     }
 

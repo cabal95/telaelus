@@ -162,7 +162,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 ### Placement state: anchor and facing
 
 - A `Building` has an id, type, definition, an **anchor** (its minimum-corner fine cell), a
-  **facing** (North, East, South, West), an optional recipe, its current field (extractors), and
+  **facing** (North, East, South, West), an optional recipe, its worked fields and progress per type (extractors), and
   cycle state (`Crafting`, `Progress`).
 - Anchor and facing are the authoritative placement. East and West swap the footprint's width and
   depth, so a 10 x 16 HQ facing East is 16 x 10. `Width`, `Depth`, and `Position` (the footprint
@@ -448,7 +448,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
     **dispatches**:
     among online collectors (`IsCollector`: extractors and the Quarry, Deep Well, and Deep Mine)
     whose load is at least `TruckDefs.DispatchAt` (10), or at least 1 when the
-    buffer is full, that no truck targets (`TruckFor`) and that it has not found unreachable (or
+    buffer is full (any one resource at its limit), that no truck targets (`TruckFor`) and that it has not found unreachable (or
     found so with nothing explored since, or less than `UnreachableRetrySeconds`, 5, ago), it
     takes the one with the biggest load, nearest on a tie, and the first a path reaches. It
     skips a collector of another anchor that has an online Depot of its own, so the HQ's Depot
@@ -737,9 +737,10 @@ And seven buildings, all processors:
 
 ### Buffers
 
-- Only collectors have an output buffer: the extractors (Mine, Lumber Camp, Oil Well; 20 units, any
-  mix of the types they work, 40 for most higher levels) and the collectors without a field (the
-  Quarry 40, Deep Well 20, Deep Mine 40). It keeps what hand collection and trucks take: units of a
+- Only collectors have an output buffer: the extractors (Mine, Lumber Camp, Oil Well; 20 units,
+  40 for most higher levels) and the collectors without a field (the Quarry 40, Deep Well 20,
+  Deep Mine 40). The limit is **per resource** (`BufferHasRoom`): a Mine working Iron Ore and
+  Copper Ore holds up to 20 of each, and a Quarry switched to Limestone starts it at none. It keeps what hand collection and trucks take: units of a
   resource the network does not transfer (before its Material Transfer project, and Titanium Ore,
   Rare Earths, Uranium Ore, and Crystals always). A unit the network transfers goes straight into
   storage (Production, below).
@@ -771,16 +772,23 @@ And seven buildings, all processors:
   switching off does), so it starts a whole unit over once online again. Its buffer keeps what it
   holds, which the player can still collect by hand (resources.md); trucks serve only online
   collectors.
-- An extractor works one field at a time: its current field, or if that is gone, the nearest
-  non-depleted field of any type it works within its work area (distance from its footprint center
-  to the field's square, at most the work radius). It works toward one unit of that field's type
-  (`Progress`, in seconds, reset when it takes up a new field), delivers the unit at its time per
-  unit over its speed (`Progress` grows at its speed and a unit takes `UnitSeconds`), and clears its
-  current field when that field depletes. The unit goes into storage when the network transfers
-  its resource (`Transfers`, research.md), else into its **output buffer**, for the player's hands
-  (resources.md) and trucks. When there is no room for it (storage, or the buffer), the unit waits
-  at the field: progress holds at the time per unit and the unit is taken as soon as there is room. Several extractors may work the same field. With no
-  field in range, it idles, and it picks up a field as soon as one is in range.
+- An extractor works **one field of every type** it works within its work area (distance from its
+  footprint center to the field's square, at most the work radius), its `WorkedFields`: for each
+  type, the field it already works while that lasts, else the nearest workable field of that type.
+  Never two fields of one type at once: a Mine reaching two Iron Ore fields works the nearer, then
+  the other once the first runs out. It looks again for fields only when one of its fields is worked
+  out or removed, or when the world's fields change (a field added, removed, or grown, or reach
+  research completing; `_fieldsVersion`).
+- Each tick its speed is **split evenly** among the **active** types, those whose next unit (one
+  unit, or what is left in the field) has room: storage when the network transfers the resource
+  (`Transfers`, research.md), else that resource's **output buffer**, for the player's hands
+  (resources.md) and trucks. With *n* active types each gains `dt × speed / n` toward its next unit
+  (`FieldProgress`, seconds per type), and a type delivers a unit when its progress reaches its time
+  per unit (`UnitSeconds`). A type without room holds its progress and takes no share, so with Iron
+  Ore, Copper Ore, and Stone in range and Stone's storage full, the other two work at half speed
+  each. A type that loses its last field in range loses its progress. `WorkShares(building)` gives
+  each worked field and its share now. Several extractors may work the same field. With no field in
+  range, it idles, and it takes up fields as soon as one is in range.
 - A processor, like a collector, works only while **online**: offline it starts no cycle, a cycle
   it is running holds where it is (resuming once online), and only the unit already burning in a
   fire burns out. Online, when idle, it starts a cycle only when its inputs are in storage and its
@@ -877,10 +885,11 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
 - `BuildingStatusOf(building)` gives a `BuildingStatus`: a state (`Building`, `Working`, `Idle`,
   `Off`) and, when not working, a reason. Building, first of all, reads "Under construction"; Off
   reads "Switched off". An offline extractor is idle "Offline:
-  outside the network" (a powered one reads "No Power: offline" first). An extractor works while it has a field
-  or one in range to take up and room for its unit (storage for a transferred resource, else its
-  buffer); with no field it is idle with "No fields in range", with no storage room for a transferred
-  unit "Storage full: Wood", and with a full buffer "Full: waiting for pickup". An offline processor is idle
+  outside the network" (a powered one reads "No Power: offline" first). An extractor works while any of its
+  worked types has room for its next unit (storage for a transferred resource, else its buffer);
+  with no field it is idle with "No fields in range", and with no type that has room it reads the
+  first worked type's reason (in its `Works` order): "Storage full: Wood" for a transferred unit
+  without storage room, "Full: waiting for pickup" for a full buffer. An offline processor is idle
   "Offline: outside the network" (a powered one reads "No Power: offline" first). A processor whose
   outputs have nowhere to go, before a cycle or with a finished one waiting, is idle "Storage full:
   Iron"; otherwise it works during a cycle, else is idle "Waiting for" its missing inputs

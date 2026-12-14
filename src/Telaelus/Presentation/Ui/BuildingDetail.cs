@@ -745,14 +745,20 @@ public partial class BuildingDetail : Dialog
                         + $" ({Mathf.CeilToInt(entry.inType.Sum(f => f.Amount))})"));
             _rows.Set("In range", inRange);
 
-            ResourceField? field = building.CurrentField is { Depleted: false } current ? current : null;
-            // Only a building that works more than one type says which it is on.
+            IReadOnlyList<(ResourceField Field, float Share)> shares = _sim.WorkShares(building);
+            // Only a building that works more than one type says which it is on, and its share of each.
             _rows.Set("Working on", def.Works.Count > 1
-                ? field is null ? "nothing" : $"{ResourceDefs.For(field.Type).Name} ({Mathf.CeilToInt(field.Amount)} left)"
+                ? shares.Count == 0 ? "nothing" : string.Join(", ", shares.Select(entry =>
+                    $"{ResourceDefs.For(entry.Field.Type).Name} {(entry.Share > 0f ? $"{Mathf.RoundToInt(entry.Share * 100f)}%" : "waiting")}"
+                    + $" ({Mathf.CeilToInt(entry.Field.Amount)} left)"))
                 : null);
-            if (field is not null)
+            // The bar follows the working type nearest its next unit.
+            foreach ((ResourceField field, float share) in shares)
             {
-                progress = building.Progress / def.UnitSeconds(field.Type);
+                if (share > 0f)
+                {
+                    progress = Mathf.Max(progress, building.FieldProgress.GetValueOrDefault(field.Type) / def.UnitSeconds(field.Type));
+                }
             }
             _rows.Set("Recipe", null);
         }
@@ -1434,8 +1440,9 @@ public partial class BuildingDetail : Dialog
     }
 
     /// <summary>
-    /// The buffer row: a collector's output buffer ("Iron Ore 12, Coal 3 / 20"), or null for a
-    /// building without one or a collector whose every yield goes straight to storage.
+    /// The buffer row: a collector's output buffer, each resource against its own limit ("Iron Ore
+    /// 12 / 20, Coal 3 / 20"), or null for a building without one or a collector whose every yield
+    /// goes straight to storage.
     /// </summary>
     private string? BufferText(Building building)
     {
@@ -1444,10 +1451,11 @@ public partial class BuildingDetail : Dialog
         {
             return null;
         }
-        string output = building.OutputCount <= 0f
-            ? "empty"
-            : string.Join(", ", building.Output.Select(e => $"{ResourceDefs.For(e.Key).Name} {Mathf.FloorToInt(e.Value)}"));
-        return $"{output} / {def.OutputBuffer:0}";
+        if (building.OutputCount <= 0f)
+        {
+            return $"empty / {def.OutputBuffer:0}";
+        }
+        return string.Join(", ", building.Output.Select(e => $"{ResourceDefs.For(e.Key).Name} {Mathf.FloorToInt(e.Value)} / {def.OutputBuffer:0}"));
     }
 
     /// <summary>

@@ -160,8 +160,9 @@ public class ResearchTests
         sim.Debug.PlaceField(ResourceType.IronOre, 2, 21, 200f);
         Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 13, 85, Facing.North);
         far.Output[ResourceType.IronOre] = 8f;
-        sim.Debug.PlaceField(ResourceType.Bauxite, 11, 2, 200f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 38, 6, Facing.North, 2);
+        // The Bauxite is out of the near Mine's reach, and the Iron Ore out of the Drill Rig's.
+        sim.Debug.PlaceField(ResourceType.Bauxite, 5, 2, 200f);
+        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 26, 6, Facing.North, 2);
         Assert.True(near.Online);
         Assert.False(far.Online);
         Assert.True(rig.Online);
@@ -227,7 +228,7 @@ public class ResearchTests
     }
 
     [Fact]
-    public void WithStorageFull_ATransferredUnitWaitsAtTheField_AndSpendingIsNotRefilledFromABuffer()
+    public void WithStorageFull_ATransferredResourceIsNotWorked_AndSpendingIsNotRefilledFromABuffer()
     {
         Simulation sim = Powered();
         sim.Debug.PlaceField(ResourceType.IronOre, 12, 4, 400f);
@@ -242,10 +243,11 @@ public class ResearchTests
         Assert.Equal(0f, mine.OutputCount);
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Storage full: Iron Ore"), sim.BuildingStatusOf(mine));
 
-        // Spending 10 leaves the stock down: only the one unit waiting at the field comes in.
+        // Spending 10 leaves the stock down: no buffer refills it, and work on the next unit starts again.
         sim.Debug.SeedStockpile(ResourceType.IronOre, -10f);
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Equal(limit - 9f, SimTestHelpers.Stock(sim, ResourceType.IronOre), 3);
+        Assert.Equal(limit - 10f, SimTestHelpers.Stock(sim, ResourceType.IronOre), 3);
+        Assert.Equal(new BuildingStatus(BuildingState.Working, null), sim.BuildingStatusOf(mine));
     }
 
     [Fact]

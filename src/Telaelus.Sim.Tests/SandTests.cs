@@ -76,7 +76,7 @@ public class SandTests
 
         SimTestHelpers.Seconds(sim, 8.1);
         Assert.Equal(2f, SimTestHelpers.Gathered(sim, ResourceType.Sand));
-        Assert.Same(SimTestHelpers.FieldAtMapCell(sim, 13, 5), pit.CurrentField);
+        Assert.Same(SimTestHelpers.FieldAtMapCell(sim, 13, 5), SimTestHelpers.OnlyWorked(pit));
 
         // Beside only the Iron Ore (map cell (13, 12), fine x 52..55, z 48..51), it finds nothing.
         Building idle = SimTestHelpers.PlaceOnline(sim, BuildingType.SandPit, 44, 46);

@@ -120,7 +120,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   | Crystals | (0, 11) | Highlands (the map has no Volcanic; the default) | 350 |
   | Quartz | (13, 0) | Tundra | 350 |
   | Rare Earths, Uranium Ore | (13, 2); (15, 3) | Tundra | 200 each |
-  | Bauxite, Titanium Ore | (15, 12); (13, 11) | Desert | 350 each |
+  | Bauxite, Titanium Ore | (15, 12); (14, 12) | Desert | 350 each |
 
   It also has a Laterite motherlode on map cells (11..12, 13..14), so it holds twenty-three fields
   in all.
@@ -172,7 +172,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   presentation.md); the field keeps the outline while the panel is open. A left click never
   starts or stops hand-harvesting; a right click on a field walks to the ground beside it
   (player.md).
-- `ExtractorsWorking(field)` lists the switched-on extractors whose current field it is (display
+- `ExtractorsWorking(field)` lists the switched-on extractors among whose worked fields it is (display
   only; it changes no rule).
 
 ### Storage limits

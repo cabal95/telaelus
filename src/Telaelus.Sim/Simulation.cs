@@ -75,6 +75,9 @@ public sealed partial class Simulation
     private int _nextBuildingId;
     private int _nextFieldId;
 
+    /// <summary>Bumped whenever a field is added, removed, or becomes workable, or work radii change; extractors look again.</summary>
+    private int _fieldsVersion;
+
     private const float HarvestRange = 1.5f;
 
     /// <summary>The ship bill: what a launch takes from storage.</summary>
@@ -470,10 +473,11 @@ public sealed partial class Simulation
         return _buildings.Find(b => x >= b.AnchorX && x < b.AnchorX + b.Width && z >= b.AnchorZ && z < b.AnchorZ + b.Depth);
     }
 
-    /// <summary>The switched-on extractors working a field right now (whose current field it is).</summary>
+    /// <summary>The switched-on extractors working a field right now (among whose worked fields it is).</summary>
     public List<Building> ExtractorsWorking(ResourceField field)
     {
-        return _buildings.FindAll(b => b.Enabled && b.Built && b.Def.IsExtractor && ReferenceEquals(b.CurrentField, field));
+        return _buildings.FindAll(b => b.Enabled && b.Built && b.Def.IsExtractor
+            && b.WorkedFields.TryGetValue(field.Type, out ResourceField? worked) && ReferenceEquals(worked, field));
     }
 
     /// <summary>
@@ -498,6 +502,7 @@ public sealed partial class Simulation
             }
             building.Crafting = false;
             building.Progress = 0f;
+            building.FieldProgress.Clear();
         }
         building.Enabled = enabled;
         RecomputeNetwork();
@@ -656,8 +661,8 @@ public sealed partial class Simulation
             {
                 return new BuildingStatus(BuildingState.Idle, "Offline: outside the network");
             }
-            ResourceField? field = building.CurrentField is { Depleted: false } current ? current : NearestFieldInWorkArea(building);
-            if (field is null)
+            IReadOnlyList<(ResourceField Field, float Share)> shares = WorkShares(building);
+            if (shares.Count == 0)
             {
                 // A deep level with no live field works the site around it, if any.
                 if (DeepSiteAround(building) is not null && OutputOf(building) is ResourceType mined)
@@ -666,7 +671,15 @@ public sealed partial class Simulation
                 }
                 return new BuildingStatus(BuildingState.Idle, "No fields in range");
             }
-            return UnitStatus(building, field.Type, Mathf.Min(field.Amount, 1f));
+            foreach ((_, float share) in shares)
+            {
+                if (share > 0f)
+                {
+                    return new BuildingStatus(BuildingState.Working, null);
+                }
+            }
+            ResourceField first = shares[0].Field;
+            return UnitStatus(building, first.Type, Mathf.Min(first.Amount, 1f));
         }
         if (building.Recipe is not Recipe recipe)
         {
@@ -844,6 +857,7 @@ public sealed partial class Simulation
     /// <summary>Adds a field to the list and indexes it under every map cell it covers; discovers it when any is explored.</summary>
     private void RegisterField(ResourceField field)
     {
+        _fieldsVersion++;
         _fields.Add(field);
         bool seen = false;
         for (int x = field.MapX; x < field.MapX + field.Size; x++)
@@ -866,6 +880,7 @@ public sealed partial class Simulation
     {
         // Its cells are walkable now, which may open a way to a collector a truck could not reach.
         _unreachable.Clear();
+        _fieldsVersion++;
         _fields.Remove(field);
         for (int x = field.MapX; x < field.MapX + field.Size; x++)
         {
@@ -887,9 +902,9 @@ public sealed partial class Simulation
         UnregisterField(field);
         foreach (Building building in _buildings)
         {
-            if (ReferenceEquals(building.CurrentField, field))
+            if (building.WorkedFields.TryGetValue(field.Type, out ResourceField? worked) && ReferenceEquals(worked, field))
             {
-                building.CurrentField = null;
+                building.WorkedFields.Remove(field.Type);
             }
         }
         if (field.Owner is Building owner && ReferenceEquals(owner.Plot, field))
@@ -1007,6 +1022,7 @@ public sealed partial class Simulation
             {
                 // A collector works only on the network; going offline drops the unit in hand.
                 building.Progress = 0f;
+                building.FieldProgress.Clear();
                 continue;
             }
             if (building.Def.IsDeep)
@@ -1058,57 +1074,143 @@ public sealed partial class Simulation
         }
     }
 
+    /// <summary>
+    /// An extractor's step: it works its field of every type whose next unit has room, sharing its
+    /// speed evenly among them; a type without room holds its progress.
+    /// </summary>
     private void StepExtractor(Building building, double dt)
     {
-        ResourceField? field = building.CurrentField;
-        if (field is null || field.Depleted)
-        {
-            field = NearestFieldInWorkArea(building);
-            building.CurrentField = field;
-            building.Progress = 0f;
-        }
-        if (field is null)
+        RefreshWorkedFields(building);
+        List<ResourceType> active = ActiveTypes(building, building.WorkedFields);
+        if (active.Count == 0)
         {
             return;
         }
-
-        building.Progress += (float)dt * WorkSpeed(building);
-        float perUnit = building.Def.UnitSeconds(field.Type);
-        if (building.Progress < perUnit)
+        float gain = (float)dt * WorkSpeed(building) / active.Count;
+        foreach (ResourceType type in active)
         {
-            return;
-        }
-        if (!UnitHasRoom(building, field.Type, Mathf.Min(field.Amount, 1f)))
-        {
-            // A whole unit waits at the field until there is room for it.
-            building.Progress = perUnit;
-            return;
-        }
-
-        building.Progress -= perUnit;
-        ResourceType type = field.Type;
-        PutUnit(building, type, TakeFromField(field));
-        if (field.Depleted)
-        {
-            building.CurrentField = null;
+            float progress = building.FieldProgress.GetValueOrDefault(type) + gain;
+            float perUnit = building.Def.UnitSeconds(type);
+            if (progress >= perUnit)
+            {
+                progress -= perUnit;
+                PutUnit(building, type, TakeFromField(building.WorkedFields[type]));
+            }
+            building.FieldProgress[type] = progress;
         }
     }
 
-    private ResourceField? NearestFieldInWorkArea(Building building)
+    /// <summary>The worked types whose next unit has room, in the extractor's Works order.</summary>
+    private List<ResourceType> ActiveTypes(Building building, IReadOnlyDictionary<ResourceType, ResourceField> fields)
     {
-        Vector3 center = building.Position;
-        ResourceField? best = null;
-        float bestDistance = float.MaxValue;
-        foreach (ResourceField field in FieldsInRange(center, WorkRadius(building.Def), building.Def.Works))
+        var active = new List<ResourceType>();
+        foreach (ResourceType type in building.Def.Works)
         {
-            float distance = DistanceToField(center, field);
-            if (distance < bestDistance)
+            if (fields.TryGetValue(type, out ResourceField? field) && UnitHasRoom(building, type, Mathf.Min(field.Amount, 1f)))
             {
-                bestDistance = distance;
-                best = field;
+                active.Add(type);
             }
         }
-        return best;
+        return active;
+    }
+
+    /// <summary>
+    /// Looks again for an extractor's fields when the world's fields changed since it last looked or
+    /// one of its fields is worked out. A type that loses its last field loses its progress.
+    /// </summary>
+    private void RefreshWorkedFields(Building building)
+    {
+        if (WorkedFieldsCurrent(building))
+        {
+            return;
+        }
+        building.FieldsSeen = _fieldsVersion;
+        Dictionary<ResourceType, ResourceField> fields = FieldsToWork(building);
+        building.WorkedFields.Clear();
+        foreach ((ResourceType type, ResourceField field) in fields)
+        {
+            building.WorkedFields[type] = field;
+        }
+        foreach (ResourceType type in building.Def.Works)
+        {
+            if (!fields.ContainsKey(type))
+            {
+                building.FieldProgress.Remove(type);
+            }
+        }
+    }
+
+    /// <summary>Whether an extractor's worked fields still stand: no field changed since it looked, and none is worked out.</summary>
+    private bool WorkedFieldsCurrent(Building building)
+    {
+        if (building.FieldsSeen != _fieldsVersion)
+        {
+            return false;
+        }
+        foreach (ResourceField field in building.WorkedFields.Values)
+        {
+            if (!field.Workable)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The field an extractor would work of each type: the one it works while that lasts, else the
+    /// nearest workable field of that type in its work area.
+    /// </summary>
+    private Dictionary<ResourceType, ResourceField> FieldsToWork(Building building)
+    {
+        var fields = new Dictionary<ResourceType, ResourceField>();
+        var distances = new Dictionary<ResourceType, float>();
+        Vector3 center = building.Position;
+        foreach (ResourceField field in FieldsInRange(center, WorkRadius(building.Def), building.Def.Works))
+        {
+            if (building.WorkedFields.TryGetValue(field.Type, out ResourceField? kept) && kept.Workable)
+            {
+                fields[field.Type] = kept;
+                distances[field.Type] = -1f;
+                continue;
+            }
+            float distance = DistanceToField(center, field);
+            if (distance < distances.GetValueOrDefault(field.Type, float.MaxValue))
+            {
+                fields[field.Type] = field;
+                distances[field.Type] = distance;
+            }
+        }
+        return fields;
+    }
+
+    /// <summary>The fields an extractor works now: its worked fields while current, else what it would take up.</summary>
+    private IReadOnlyDictionary<ResourceType, ResourceField> FieldsWorkedNow(Building building)
+    {
+        if (WorkedFieldsCurrent(building))
+        {
+            return building.WorkedFields;
+        }
+        return FieldsToWork(building);
+    }
+
+    /// <summary>
+    /// The share of an extractor's speed each type gets now: the types whose next unit has room
+    /// split it evenly; a worked type without room gets 0.
+    /// </summary>
+    public IReadOnlyList<(ResourceField Field, float Share)> WorkShares(Building building)
+    {
+        IReadOnlyDictionary<ResourceType, ResourceField> fields = FieldsWorkedNow(building);
+        List<ResourceType> active = ActiveTypes(building, fields);
+        var shares = new List<(ResourceField, float)>();
+        foreach (ResourceType type in building.Def.Works)
+        {
+            if (fields.TryGetValue(type, out ResourceField? field))
+            {
+                shares.Add((field, active.Contains(type) ? 1f / active.Count : 0f));
+            }
+        }
+        return shares;
     }
 
     private void StepProcessor(Building building, double dt)
@@ -1185,9 +1287,10 @@ public sealed partial class Simulation
         }
     }
 
-    private static bool BufferHasRoom(Building building, float amount)
+    /// <summary>Whether a collector's buffer has room for a unit of a resource: each resource has its own limit.</summary>
+    private static bool BufferHasRoom(Building building, ResourceType type, float amount)
     {
-        return building.OutputCount + amount <= building.Def.OutputBuffer + RoomTolerance;
+        return building.Output.GetValueOrDefault(type) + amount <= building.Def.OutputBuffer + RoomTolerance;
     }
 
     /// <summary>
@@ -1196,7 +1299,7 @@ public sealed partial class Simulation
     /// </summary>
     private bool UnitHasRoom(Building building, ResourceType type, float amount)
     {
-        return Transfers(type) ? HasRoom(type, amount) : BufferHasRoom(building, amount);
+        return Transfers(type) ? HasRoom(type, amount) : BufferHasRoom(building, type, amount);
     }
 
     /// <summary>Puts a collector's unit into storage when the network transfers its resource, else into its buffer.</summary>

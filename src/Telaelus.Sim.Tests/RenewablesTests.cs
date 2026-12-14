@@ -206,7 +206,7 @@ public class RenewablesTests
         Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 3);
 
         SimTestHelpers.Ticks(sim, 1);
-        Assert.Same(copper, mine.CurrentField);
+        Assert.Same(copper, SimTestHelpers.OnlyWorked(mine));
         Assert.Null(mine.SiteDeposit);
 
         // The one unit of Copper Ore (16 s at speed 2.15), then on to the worked-out Iron Ore.

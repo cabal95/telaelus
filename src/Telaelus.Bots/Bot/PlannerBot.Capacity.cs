@@ -148,12 +148,7 @@ public sealed partial class PlannerBot
         {
             return false;
         }
-        IEnumerable<ResourceType> types = building.CurrentField is ResourceField field
-            ? new[]
-            {
-                field.Type
-            }
-            : building.Def.Works;
+        IEnumerable<ResourceType> types = building.WorkedFields.Count > 0 ? building.WorkedFields.Keys : building.Def.Works;
         return types.All(IsPlenty);
     }
 

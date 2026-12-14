@@ -52,7 +52,9 @@ public class FieldChoiceTests
             Time = 44147.6
         };
         var bot = new PlannerBot(Goal.Parse("launch"), context);
-        bool CopperMine() => recorder.Log!.Any(line => line.Contains("place Mine") && line.Contains("(works Copper Ore)"));
+        // A Mine placed for Copper Ore, or one placed for another deposit that works Copper Ore too.
+        bool CopperMine() => recorder.Log!.Any(line => line.Contains("place Mine") && line.Contains("(works Copper Ore)"))
+            || sim.Buildings.Any(b => b.Online && b.WorkedFields.ContainsKey(ResourceType.CopperOre));
         // Half a minute on, while Copper Ore is still wanted (the player harvests it by hand meanwhile).
         Play(sim, bot, context, recorder, 35);
         Assert.False(CopperMine());

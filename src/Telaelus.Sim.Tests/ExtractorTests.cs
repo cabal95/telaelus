@@ -30,7 +30,7 @@ public class ExtractorTests
 
         // Iron Ore's gather time is 8 s; a level 1 Mine takes twice it, 16 s (6 s by hand, at +33%).
         SimTestHelpers.Seconds(sim, 15.9);
-        Assert.Same(SimTestHelpers.FieldAtMapCell(sim, 10, 9), mine.CurrentField);
+        Assert.Same(SimTestHelpers.FieldAtMapCell(sim, 10, 9), SimTestHelpers.OnlyWorked(mine));
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
 
         SimTestHelpers.Seconds(sim, 0.2);
@@ -52,7 +52,7 @@ public class ExtractorTests
 
         Assert.True(first.Depleted);
         Assert.DoesNotContain(first, sim.Fields);
-        Assert.Same(second, mine.CurrentField);
+        Assert.Same(second, SimTestHelpers.OnlyWorked(mine));
         Assert.Equal(349f, second.Amount);
         Assert.Equal(3f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
     }
@@ -66,7 +66,7 @@ public class ExtractorTests
 
         SimTestHelpers.Seconds(sim, 9.0);
 
-        Assert.Null(mine.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(mine));
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
     }
 
@@ -79,7 +79,7 @@ public class ExtractorTests
 
         SimTestHelpers.Seconds(sim, 9.0);
 
-        Assert.Null(camp.CurrentField);
+        Assert.Null(SimTestHelpers.OnlyWorked(camp));
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.IronOre));
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.Wood));
     }
@@ -90,7 +90,8 @@ public class ExtractorTests
         var sim = new Simulation();
         ResourceField field = SimTestHelpers.FieldAtMapCell(sim, 10, 9);
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, NearOreX, NearOreZ);
-        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 38, 30);
+        // Center (53, 29): the Ore 11 away is the only field it reaches.
+        SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 50, 26);
 
         SimTestHelpers.Seconds(sim, 16.1);
 
@@ -112,8 +113,8 @@ public class ExtractorTests
         SimTestHelpers.Connect(sim, rig.Position.X, rig.Position.Z);
         SimTestHelpers.Ticks(sim, 1);
 
-        Assert.Equal(ResourceType.Limestone, mine.CurrentField?.Type);
-        Assert.Equal(ResourceType.Crystals, rig.CurrentField?.Type);
+        Assert.Equal(ResourceType.Limestone, SimTestHelpers.OnlyWorked(mine)?.Type);
+        Assert.Equal(ResourceType.Crystals, SimTestHelpers.OnlyWorked(rig)?.Type);
         Assert.DoesNotContain(ResourceType.Crystals, BuildingDefs.For(BuildingType.Mine).Works);
     }
 }

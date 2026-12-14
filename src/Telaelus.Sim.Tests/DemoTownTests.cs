@@ -30,7 +30,7 @@ public class DemoTownTests
     {
         Simulation sim = Town();
 
-        Assert.All(sim.Buildings.Where(b => b.Def.Works.Count > 0), b => Assert.NotNull(b.CurrentField));
+        Assert.All(sim.Buildings.Where(b => b.Def.Works.Count > 0), b => Assert.NotEmpty(b.WorkedFields));
         // The Smelters' ore came by truck: the 20 Iron Ore it started with lasts four Smelters 80 s.
         Assert.True(sim.Stockpile[ResourceType.Iron] > 60f, $"Iron {sim.Stockpile[ResourceType.Iron]}");
         Assert.True(sim.Stockpile[ResourceType.Copper] > 25f, $"Copper {sim.Stockpile[ResourceType.Copper]}");

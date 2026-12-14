@@ -16,8 +16,10 @@ public enum BuildResult
 }
 
 /// <summary>Where a building should go: a fixed spot, or a search around a center with a test.</summary>
+/// <param name="Prefer">A stricter test tried first, online only, before Accept (an extractor's spot reaching no other type).</param>
 public sealed record PlaceRequest(Vector3 Center, float Radius, Func<Spot, Vector3, bool>? Accept = null, Spot? Fixed = null,
-    ResourceField? Field = null, (int X, int Z)? BesideCell = null, Building? Upgrade = null, bool OnlineOnly = false);
+    ResourceField? Field = null, (int X, int Z)? BesideCell = null, Building? Upgrade = null, bool OnlineOnly = false,
+    Func<Spot, Vector3, bool>? Prefer = null);
 
 public sealed partial class PlannerBot
 {
@@ -848,12 +850,22 @@ public sealed partial class PlannerBot
             _reachOuts.Remove((key, reaching));
         }
         SpotSearches++;
-        List<PlaceRequest> searches = request is not null
-            ? new List<PlaceRequest>
-            {
-                request
-            }
-            : SearchesFor(key).ToList();
+        List<PlaceRequest> searches = request is null
+            ? SearchesFor(key).ToList()
+            : request.Prefer is Func<Spot, Vector3, bool> prefer
+                ? new List<PlaceRequest>
+                {
+                    request with
+                    {
+                        Accept = prefer,
+                        OnlineOnly = true
+                    },
+                    request
+                }
+                : new List<PlaceRequest>
+                {
+                    request
+                };
         // Beside water, an online spot by any of the cells comes before reaching out to the nearest,
         // as the circles around the HQ find an online spot anywhere in them first.
         bool onlineFirst = key.Def.Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver && searches.Count > 1
@@ -1261,8 +1273,10 @@ public sealed partial class PlannerBot
         {
             return true;
         }
+        // An expansion whose tier is still locked waits on that tier's unlock, which may wait on this
+        // very building (the Oil Well for Plastic for Electronics): an Outpost reaches out now instead.
         List<ResearchProject> expansions = Expansions.Where(p => !Sim.IsResearched(p)).ToList();
-        if (near.Count > 0 && expansions.Count > 0 && FeeInReach(expansions[0]))
+        if (near.Count > 0 && expansions.Count > 0 && ResearchDefs.For(expansions[0]).Tier <= Sim.UnlockedTier && FeeInReach(expansions[0]))
         {
             DemandProject(expansions[0]);
             return true;
@@ -1488,32 +1502,22 @@ public sealed partial class PlannerBot
     private PlaceRequest ExtractorRequest(BuildingKey key, ResourceField field)
     {
         BuildingDef def = key.Def;
+        // The extractor works one field of every type in its radius, sharing its speed among them.
         bool Accept(Spot spot, Vector3 center)
         {
-            if (Simulation.DistanceToField(center, field) > Sim.WorkRadius(def))
-            {
-                return false;
-            }
-            // The extractor works the nearest field in its radius: it must be this one's type.
-            ResourceField? nearest = null;
-            float best = float.MaxValue;
-            foreach (ResourceField other in Sim.FieldsInRange(center, Sim.WorkRadius(def), def.Works))
-            {
-                float d = Simulation.DistanceToField(center, other);
-                if (d < best)
-                {
-                    best = d;
-                    nearest = other;
-                }
-            }
-            return nearest is not null && nearest.Type == field.Type;
+            return Simulation.DistanceToField(center, field) <= Sim.WorkRadius(def);
         }
-        return new PlaceRequest(field.Center, Sim.WorkRadius(def) + Math.Max(def.Width, def.Depth), Accept, Field: field);
+        // Best is a spot where this type is all it works, at full speed.
+        bool Alone(Spot spot, Vector3 center)
+        {
+            return Accept(spot, center) && Sim.FieldsInRange(center, Sim.WorkRadius(def), def.Works).All(other => other.Type == field.Type);
+        }
+        return new PlaceRequest(field.Center, Sim.WorkRadius(def) + Math.Max(def.Width, def.Depth), Accept, Field: field, Prefer: Alone);
     }
 
     // ---- What stands ------------------------------------------------------------------------
 
-    /// <summary>Extractors working a deposit (its field, or the nearest in its radius when it has none), worked out once a think.</summary>
+    /// <summary>Extractors working a deposit (one of its worked fields, or what it would take up), worked out once a think.</summary>
     private IEnumerable<Building> ExtractorsOf(ResourceType type)
     {
         _worked ??= WorkedDeposits();
@@ -1529,27 +1533,12 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            if (building.CurrentField is { Depleted: false } current)
+            IReadOnlyList<(ResourceField Field, float Share)> shares = Sim.WorkShares(building);
+            foreach ((ResourceField field, _) in shares)
             {
-                worked.Add((building, current.Type));
-                continue;
+                worked.Add((building, field.Type));
             }
-            ResourceField? nearest = null;
-            float best = float.MaxValue;
-            foreach (ResourceField field in Sim.FieldsInRange(building.Position, Sim.WorkRadius(building.Def), building.Def.Works))
-            {
-                float d = Simulation.DistanceToField(building.Position, field);
-                if (d < best)
-                {
-                    best = d;
-                    nearest = field;
-                }
-            }
-            if (nearest is not null)
-            {
-                worked.Add((building, nearest.Type));
-            }
-            else if (Sim.DeepSiteAround(building) is not null && Sim.OutputOf(building) is ResourceType mined)
+            if (shares.Count == 0 && Sim.DeepSiteAround(building) is not null && Sim.OutputOf(building) is ResourceType mined)
             {
                 // A deep level with no live field works its site.
                 worked.Add((building, mined));

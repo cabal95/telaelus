@@ -193,6 +193,10 @@ public sealed partial class Simulation
             {
                 plot.GrowLeft = Math.Max(0f, plot.GrowLeft - step);
                 plot.Growing = plot.GrowLeft > 0f;
+                if (!plot.Growing)
+                {
+                    _fieldsVersion++;
+                }
             }
             return;
         }
@@ -333,8 +337,8 @@ public sealed partial class Simulation
     /// </summary>
     private void StepDeep(Building building, double dt)
     {
-        ResourceField? live = building.CurrentField is { Depleted: false } current ? current : NearestFieldInWorkArea(building);
-        if (live is not null)
+        RefreshWorkedFields(building);
+        if (building.WorkedFields.Count > 0)
         {
             if (building.SiteMotherlode is not null || building.SiteDeposit is not null)
             {
@@ -350,7 +354,6 @@ public sealed partial class Simulation
         {
             building.SiteMotherlode = lode;
             building.SiteDeposit = deposit;
-            building.CurrentField = null;
             building.Progress = 0f;
         }
         if (lode is not null || deposit is not null)

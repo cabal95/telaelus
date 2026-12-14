@@ -684,7 +684,7 @@ public static class StateSnapshot
                 ["facing"] = b.Facing.ToString(),
                 ["width"] = b.Width,
                 ["depth"] = b.Depth,
-                ["currentField"] = b.CurrentField?.Id,
+                ["workedFields"] = new JsonArray(b.WorkedFields.Values.Select(field => (JsonNode)field.Id).ToArray()),
                 ["enabled"] = b.Enabled,
                 ["built"] = b.Built,
                 ["buildLeft"] = Round(b.BuildLeft),

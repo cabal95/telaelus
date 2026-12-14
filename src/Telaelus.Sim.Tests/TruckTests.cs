@@ -199,6 +199,24 @@ public class TruckTests
     }
 
     [Fact]
+    public void ABufferIsFull_OnlyWhenOneResourceIsAtItsLimit()
+    {
+        (Simulation sim, Building depot, Building mine) = Haul(12f);
+        mine.Output[ResourceType.CopperOre] = 8f;
+        sim.Debug.SeedStockpile(ResourceType.IronOre, sim.StorageLimit(ResourceType.IronOre) - 5f);
+        sim.Debug.SeedStockpile(ResourceType.CopperOre, sim.StorageLimit(ResourceType.CopperOre));
+        Truck truck = Assert.Single(sim.TrucksOf(depot));
+
+        // 20 in all, but each resource has a limit of its own: no job for the 5 that fit.
+        SimTestHelpers.Seconds(sim, 5.0);
+        Assert.Equal(TruckState.Parked, truck.State);
+
+        mine.Output[ResourceType.IronOre] = 20f;
+        SimTestHelpers.Seconds(sim, 60.0);
+        Assert.Equal(15f, mine.Output[ResourceType.IronOre]);
+    }
+
+    [Fact]
     public void Room_CountsTheLoadsOtherTrucksAreCarrying()
     {
         (Simulation sim, Building depot, Building first) = Haul(10f);

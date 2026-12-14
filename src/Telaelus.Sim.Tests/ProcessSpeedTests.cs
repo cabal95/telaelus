@@ -104,7 +104,7 @@ public class ProcessSpeedTests
         Complete(sim, ResearchProject.BetterMining1, ResearchProject.BetterMining2);
         SimTestHelpers.Ticks(sim, 1);
 
-        Assert.NotNull(deep.CurrentField);
+        Assert.NotNull(SimTestHelpers.OnlyWorked(deep));
         Assert.Equal(2.65f, sim.WorkSpeed(deep), 3);
     }
 

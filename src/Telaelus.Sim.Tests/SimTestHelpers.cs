@@ -59,6 +59,12 @@ internal static class SimTestHelpers
         return field;
     }
 
+    /// <summary>An extractor's one worked field, or null when it works none (it fails when it works several).</summary>
+    public static ResourceField? OnlyWorked(Building building)
+    {
+        return building.WorkedFields.Values.SingleOrDefault();
+    }
+
     /// <summary>What has been gathered or made of a resource: the stockpile plus every building's output buffer.</summary>
     public static float Gathered(Simulation sim, ResourceType type)
     {

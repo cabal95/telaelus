@@ -118,14 +118,7 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            IEnumerable<ResourceType> types = building.Output.Keys
-                .Concat(building.CurrentField is ResourceField field
-                    ? new[]
-                    {
-                        field.Type
-                    }
-                    : Array.Empty<ResourceType>())
-                .Distinct();
+            IEnumerable<ResourceType> types = building.Output.Keys.Concat(building.WorkedFields.Keys).Distinct();
             if (types.Any(r => !Sim.Transfers(r) && _plan.RawNeeded.Contains(r) && Sim.RoomFor(r) >= 1f))
             {
                 wanted.Add(building);
@@ -137,7 +130,7 @@ public sealed partial class PlannerBot
     private void CollectByHand(List<Building> wanted)
     {
         Building? fullest = wanted
-            .Where(b => !Skipped(b) && b.OutputCount >= b.Def.OutputBuffer * Settings.HandCollectFraction)
+            .Where(b => !Skipped(b) && b.Output.Values.DefaultIfEmpty(0f).Max() >= b.Def.OutputBuffer * Settings.HandCollectFraction)
             .OrderByDescending(b => b.OutputCount)
             .ThenBy(b => b.Id)
             .FirstOrDefault();

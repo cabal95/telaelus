@@ -135,7 +135,7 @@ public class ResourceTests
     }
 
     [Fact]
-    public void Mine_WorksEveryMineralDeposit_NearestFirst()
+    public void Mine_WorksEveryMineralDepositInRange_AtAShareEach()
     {
         // Mine anchored at (12, 15), center (15, 18), between Copper Ore at map cell (2, 4), 3 away,
         // and Coal at (5, 4), 5 away. The Wood at (4, 2) is in range too but is not a mineral.
@@ -146,14 +146,20 @@ public class ResourceTests
         SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 12, 15);
         Building mine = Assert.Single(SimTestHelpers.Placed(sim));
 
-        SimTestHelpers.Ticks(sim, 15);
-        Assert.Same(copper, mine.CurrentField);
+        SimTestHelpers.Ticks(sim, 1);
+        Assert.Same(copper, mine.WorkedFields[ResourceType.CopperOre]);
+        Assert.Same(coal, mine.WorkedFields[ResourceType.Coal]);
 
-        // 1 Copper Ore at 16 s per unit runs out at 16 s; then the Mine moves to the Coal, 12 s per unit.
-        SimTestHelpers.Seconds(sim, 30.0);
+        // At half speed each, Copper Ore (16 s a unit) takes 32 s, and Coal (12 s) comes at 24 s.
+        SimTestHelpers.Seconds(sim, 32.2);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.CopperOre));
-        Assert.Same(coal, mine.CurrentField);
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.Coal));
+
+        // The Copper Ore ran out, so the Coal has the Mine's whole speed: its next unit, 7.9 s of work
+        // away, comes 7.9 s later instead of 15.8.
+        SimTestHelpers.Seconds(sim, 8.2);
+        Assert.Same(coal, SimTestHelpers.OnlyWorked(mine));
+        Assert.Equal(2f, SimTestHelpers.Gathered(sim, ResourceType.Coal));
         Assert.Equal(0f, SimTestHelpers.Gathered(sim, ResourceType.Wood));
     }
 
@@ -171,7 +177,7 @@ public class ResourceTests
         // 4 s per unit at base speed.
         SimTestHelpers.Seconds(sim, 4.1);
 
-        Assert.Same(near, well.CurrentField);
+        Assert.Same(near, SimTestHelpers.OnlyWorked(well));
         Assert.Equal(1f, SimTestHelpers.Gathered(sim, ResourceType.CrudeOil));
         Assert.Single(sim.FieldsInRange(well.Position, well.Def.WorkRadius, well.Def.Works));
     }

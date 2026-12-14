@@ -397,7 +397,7 @@ public sealed partial class Simulation
                 continue;
             }
             float load = LoadFor(building, truck, rooms).Amount;
-            bool full = building.Def.OutputBuffer > 0f && building.OutputCount >= building.Def.OutputBuffer - RoomTolerance;
+            bool full = building.Def.OutputBuffer > 0f && building.Output.Values.Any(held => held >= building.Def.OutputBuffer - RoomTolerance);
             if (load >= TruckDefs.DispatchAt - RoomTolerance || (full && load >= 1f))
             {
                 candidates.Add((building, load));

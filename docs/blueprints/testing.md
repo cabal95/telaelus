@@ -101,7 +101,7 @@ pausing it and stepping frame by frame.
   buffer to the HQ and parking (the HQ's coverage takes the tests' Mines); waiting for 10 units; dispatch taking the fullest, then one no
   other truck is on; loading one resource up to 20 (and parking when what is left is under a
   trip); loading only what storage has room for (no job for less than a trip unless the buffer is
-  full); room counting the loads other trucks carry; unloading everything when the room was taken
+  full); a buffer counting as full only when one resource is at its limit; room counting the loads other trucks carry; unloading everything when the room was taken
   on the way; dropping a job when the collector is destroyed or emptied;
   finding a way round a building placed in its path; driving round its own Depot's shed, not through it; skipping a collector no truck can reach; a
   collector reachable only through fog tried again only after the retry delay once the fog lifts,
@@ -180,6 +180,9 @@ pausing it and stepping frame by frame.
 - `ExtractorTests`: a level 1 extractor at the 100% base, the levels at 175% and 215%, and the
   player by hand at 4/3; one unit per time per unit over speed (a level 1 Mine's Iron Ore in 16 s), nearest field, moving on
   after depletion, idling, resource type filtering, and two extractors sharing a field.
+- `SplitWorkTests`: an extractor's speed split evenly between two types, a full type dropping out
+  so the others share its part, two fields of one type worked one at a time at full speed, a
+  buffer limit per resource, and an older save's one field loading with its progress.
 - `ProductionTests`: Smelter and Refinery cycles, waiting for inputs, and recipe definitions.
 - `BuildingControlTests`: switching off (an extractor drops its unit in hand; a processor returns
   its cycle's inputs), status and idle reasons, destroying (half the cost back, rounded up, plus a
@@ -222,8 +225,8 @@ pausing it and stepping frame by frame.
   every Mine's buffered Iron Ore into storage (the offline one's too), then new ore going straight to
   storage while a Drill Rig's Bauxite buffers until Advanced Material Transfer; completing a
   transfer emptying buffers past the storage limit and leaving Titanium Ore; with storage full a
-  transferred unit waiting at the field ("Storage full: Iron Ore") so spending is not refilled
-  from a buffer; a Mine still buffering Titanium Ore (and using its buffer) after every transfer;
+  transferred resource not worked ("Storage full: Iron Ore") so spending is not refilled from a
+  buffer, and work starting again once there is room; a Mine still buffering Titanium Ore (and using its buffer) after every transfer;
   a Mine on Iron Ore no longer using its buffer once Material Transfer completes.
 - `RoadTests`: the road line's L on the tile grid; tile costs on Grass and Mud (2 and 3 Stone) and laying them;
   a line skipping paved tiles and stopping when Stone runs out; roads refused on water, Lava, a
@@ -236,7 +239,7 @@ pausing it and stepping frame by frame.
   loaded continuing identically to the one that ran on; every kind of state (buildings mid-cycle,
   fuel, choices, trucks mid-trip, roads and bridges, research, the clock, Battery charge) surviving;
   a generated fog world round trip that keeps exploring the same; a switched-off extractor whose
-  field was removed saving and loading with no current field, and a save naming a missing one
+  field was removed saving and loading with no worked field, and a save naming a missing one
   loading with none; an older save's input buffer and fuel slot going to storage; an older save's buffered processor
   output and transferred ore going to storage while its Titanium Ore stays buffered; and the file
   format's round trip, a newer version refused (`Newer`), an older one (version 0, or 2 from before the building sizes grew) refused
@@ -470,7 +473,7 @@ pausing it and stepping frame by frame.
   (`prev` and `next`, whether each arrow can step), `inventoryPicker` (`currentWidth`, the current
   cell's width, and `nextX`, the right arrow's x in the picker), and `cargo`, the Cargo row's
   text); `buildings` (`id`, `type`, `level`, `anchor`, `facing`, `width`, `depth`,
-  `currentField`, `enabled`, `built`, `buildLeft` (seconds left to build it or its upgrade),
+  `workedFields` (ids), `enabled`, `built`, `buildLeft` (seconds left to build it or its upgrade),
   `online`, and `output` (amounts by type),
   `burning` (the fuel burning, or null), `status`
   (`working`, `idle`, or `off`), and `idleReason` or null);

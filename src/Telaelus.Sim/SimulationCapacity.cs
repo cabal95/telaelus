@@ -165,7 +165,7 @@ public sealed partial class Simulation
                 shortOf = type;
             }
         }
-        float level = building.Def.IsExtractor && building.CurrentField is not null ? building.Def.Speed - BuildingDef.BaseSpeed : 0f;
+        float level = building.Def.IsExtractor && building.WorkedFields.Count > 0 ? building.Def.Speed - BuildingDef.BaseSpeed : 0f;
         (ResearchProject From, float Bonus)? research = ResearchBonusOf(building.Type);
         float fuel = FuelSpeed(building) - 1f;
         return new SpeedParts(

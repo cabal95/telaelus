@@ -253,8 +253,25 @@ public sealed partial class Simulation
         foreach (BuildingData d in data.Buildings)
         {
             Building b = buildings[d.Id];
-            // An older save may name a field that was removed while a switched-off extractor still pointed at it.
-            b.CurrentField = d.CurrentField is int cf ? fields.GetValueOrDefault(cf) : null;
+            // A save may name a field that was removed while a switched-off extractor still pointed at it.
+            foreach (int id in d.WorkedFields)
+            {
+                if (fields.GetValueOrDefault(id) is ResourceField worked)
+                {
+                    b.WorkedFields[worked.Type] = worked;
+                }
+            }
+            foreach (AmountData progress in d.FieldProgress)
+            {
+                b.FieldProgress[progress.Type] = progress.Amount;
+            }
+            if (d.CurrentField is int cf && fields.GetValueOrDefault(cf) is ResourceField current)
+            {
+                // An older save's one field, whose progress was the building's.
+                b.WorkedFields[current.Type] = current;
+                b.FieldProgress[current.Type] = d.Progress;
+                b.Progress = 0f;
+            }
             b.SiteMotherlode = d.SiteMotherlode is int sm ? fields[sm] : null;
             b.Plot = d.Plot is int pl ? fields[pl] : null;
         }
@@ -526,7 +543,8 @@ public sealed partial class Simulation
             Charge = b.Charge,
             FuelChoice = b.FuelChoice,
             SiloResource = b.SiloResource,
-            CurrentField = b.CurrentField?.Id,
+            WorkedFields = b.WorkedFields.Values.Select(field => field.Id).ToList(),
+            FieldProgress = Amounts(b.FieldProgress),
             Crafting = b.Crafting,
             Progress = b.Progress,
             OutputChoice = b.OutputChoice,
