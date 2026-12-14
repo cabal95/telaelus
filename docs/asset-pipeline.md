@@ -21,7 +21,8 @@ src/asset-factory/
     gen.py           runs every generator; mountains
     mesh.py          shared building blocks: Mesh writer, PALETTE, solids
     terrain_gen.py   ground tiles, transition pieces, river pieces
-    building_gen.py  building models
+    building_gen.py  building models, and the road and bridge pieces
+    roads.py         road cells to quarter pieces (the game's RoadViews rule), for road_icon and the town scene
     unit_gen.py      unit models (the truck), exported to assets/models/units/
     character_gen.py the animated player character, exported straight to assets/models/character/
     resource_gen.py  resource field models (the deposits), and site models (worked-out markers, the motherlode base)

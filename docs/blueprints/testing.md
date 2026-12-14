@@ -228,10 +228,14 @@ pausing it and stepping frame by frame.
   transferred resource not worked ("Storage full: Iron Ore") so spending is not refilled from a
   buffer, and work starting again once there is room; a Mine still buffering Titanium Ore (and using its buffer) after every transfer;
   a Mine on Iron Ore no longer using its buffer once Material Transfer completes.
-- `RoadTests`: the road line's L on the tile grid; tile costs on Grass and Mud (2 and 3 Stone) and laying them;
-  a line skipping paved tiles and stopping when Stone runs out; roads refused on water, Lava, a
-  mountain, a field, a river channel, and a building; a building refused over a road; the player at
-  road speed over Mud; a truck path taking a road that saves time; a bridge over ShallowWater
+- `RoadTests`: a stroke's 2-wide band along an L on any cell; costs per cell rounded per stroke (a
+  2 x 2 patch 2 Stone, 3 on soft ground, one cell 1) and laying them; a stroke skipping paved cells
+  and stopping when Stone runs out; roads refused on water, Lava, a mountain, a field, a river
+  channel, and a building; a building refused over a road; a stroke fitting an odd 2-cell gap
+  between Silos from either of its cells; strokes crossing at another offset and merging; mending a
+  one-cell gap for 1 Stone and a one-cell jog (a truck path stays on the road); an older save's
+  road tiles loading as cells; the player at road speed over Mud; a truck path taking a road that
+  saves time; a bridge over ShallowWater
   letting a path cross and refusing a building; bridges refused when not straight, along the water,
   over dry land, too long, or over DeepWater; a bridge across a straight river only at right angles
   and not over a bend; removing refunding half, and a bridge with the player on it staying.
@@ -503,7 +507,7 @@ pausing it and stepping frame by frame.
   `demand`, `speed`, and `state`: `normal`, `brownout`, or `blackout`, and once there is a Battery
   Bank, `stored`, `storeCapacity`, and `storeFlow`); `timeOfDay` and `daylight`; `research` (its
   `active` project or null, `speed`, and `projects`, each camel-cased with `state`, `progress`, and
-  `paid`); `roads` (each road tile's corner cell, by row); `bridges` (each span's `tiles` and
+  `paid`); `roads` (each road cell, by row); `bridges` (each span's `tiles` and
   `alongX`); `discovered` (the discovered resources' type names, in enum
   order); `unlockedTier` (1 to 4); `unlockedBuildings` (type names, in enum order); and
   `shipsLaunched`. New checks are added as snapshot fields.
@@ -703,9 +707,12 @@ pausing it and stepping frame by frame.
   `demo` (the menu offering Demo; `loadDemo` opening the town at the widest zoom, powered, with
   Material Transfer running and four trucks, and its Iron still rising a minute later; windowed
   screenshots),
-  `roads` (Bridge first and Road among the menu's Tier 1 cells; the menu's Road tool laying an L of tiles by drag and taking their Stone, a Shift drag
-  removing three for half back, a right drag panning instead, Escape leaving build mode; a Mine across a strip of ShallowWater out
+  `roads` (Bridge first and Road among the menu's Tier 1 cells; the menu's Road tool painting a 2-cell-wide L by drag and taking its Stone, a Shift drag
+  removing part of it for half back, a right drag panning instead, Escape leaving build mode; a Mine across a strip of ShallowWater out
   of a truck's reach until the Bridge tool spans it, then the truck hauling its ore home over it),
+  `road-gaps` (the Road tool aimed at one cell of a 2-cell gap between two Silos off the even grid
+  laying the road down the gap, and one click closing a one-cell gap between two road ends for 1
+  Stone),
   `research` (a Research Lab and every Tier 1 project complete; T opening the tree on Material
   Transfer, the tree in Tier 1 to 4 sections, Tier 1's heading checked and Tiers 3 and 4 headed with
   the research that unlocks them; selecting Powered Mining showing it in the drawer; starting

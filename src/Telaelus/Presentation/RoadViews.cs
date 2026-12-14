@@ -7,26 +7,34 @@ namespace Telaelus.Presentation;
 
 /// <summary>
 /// Roads and bridges on the map, rebuilt whenever the sim's <see cref="Simulation.RoadVersion"/>
-/// changes. Each road tile takes the piece that matches which of its four edges join another road or
-/// bridge tile (patch, end, straight, corner, tee, crossing), turned in quarter turns to fit. Each
+/// changes. Each road cell is drawn as four quarter pieces, each picked from the cells beside its two
+/// outer edges and the one diagonal to it (open, an edge's verge, a rounded outer corner, or an inside
+/// corner's notch) and turned to fit, so roads join at any offset; bridge cells count as road. The
+/// quarters are drawn with one multimesh per piece, with pebbles scattered over some cells. Each
 /// bridge tile takes a deck along its span, its end tiles a ramp down to the bank, and every other
 /// tile a pier.
 /// </summary>
 public partial class RoadViews : Node3D
 {
-    // Edges in order North, East, South, West, as tile steps.
-    private static readonly (int Dx, int Dz)[] Edges = { (0, -2), (2, 0), (0, 2), (-2, 0) };
-
-    // Each road piece and the edges it is authored open on (bit 0 North, 1 East, 2 South, 3 West).
-    private static readonly (string Model, int Open)[] Pieces =
+    // Each quarter of a cell: its center in the cell, its yaw in quarter turns (each turning North to
+    // West), and its first outer edge, second outer edge, and diagonal as cell steps. The pieces are
+    // authored for the North-West quarter: the first edge is their North, the second their West.
+    private static readonly (float X, float Z, int Turns, (int Dx, int Dz) First, (int Dx, int Dz) Second, (int Dx, int Dz) Diagonal)[] Quarters =
     {
-        ("infrastructure/road_patch", 0b0000),
-        ("infrastructure/road_end", 0b0001),
-        ("infrastructure/road_straight", 0b0101),
-        ("infrastructure/road_corner", 0b0011),
-        ("infrastructure/road_tee", 0b0111),
-        ("infrastructure/road_cross", 0b1111)
+        (0.25f, 0.25f, 0, (0, -1), (-1, 0), (-1, -1)),
+        (0.75f, 0.25f, 3, (1, 0), (0, -1), (1, -1)),
+        (0.75f, 0.75f, 2, (0, 1), (1, 0), (1, 1)),
+        (0.25f, 0.75f, 1, (-1, 0), (0, 1), (-1, 1))
     };
+
+    public const string Open = "infrastructure/road_quarter_open";
+    public const string Edge = "infrastructure/road_quarter_edge";
+    public const string Outer = "infrastructure/road_quarter_outer";
+    public const string Inner = "infrastructure/road_quarter_inner";
+    private const string Pebbles = "infrastructure/road_pebbles";
+
+    // Edges in order North, East, South, West, as bridge tile steps.
+    private static readonly (int Dx, int Dz)[] Edges = { (0, -2), (2, 0), (0, 2), (-2, 0) };
 
     private int _version = -1;
 
@@ -42,24 +50,42 @@ public partial class RoadViews : Node3D
             RemoveChild(child);
             child.QueueFree();
         }
-        var bridgeTiles = new HashSet<(int X, int Z)>();
-        foreach (Bridge bridge in sim.Bridges)
+        var groups = new Dictionary<string, List<Transform3D>>();
+        foreach ((int X, int Z) cell in sim.RoadCells)
         {
-            bridgeTiles.UnionWith(bridge.Tiles);
-        }
-        foreach ((int X, int Z) tile in sim.RoadTiles)
-        {
-            int mask = 0;
-            for (int e = 0; e < 4; e++)
+            for (int q = 0; q < Quarters.Length; q++)
             {
-                (int nx, int nz) = (tile.X + Edges[e].Dx, tile.Z + Edges[e].Dz);
-                if (sim.RoadTiles.Contains((nx, nz)) || bridgeTiles.Contains((nx, nz)))
-                {
-                    mask |= 1 << e;
-                }
+                (string piece, int turns) = QuarterPiece(sim, cell, q);
+                var (x, z, _, _, _, _) = Quarters[q];
+                AddTo(groups, piece, new Vector3(cell.X + x, 0f, cell.Z + z), turns * Mathf.Pi / 2f);
             }
-            (string model, int turns) = PieceFor(mask);
-            Add(model, tile, turns, 0f);
+            uint hash = ModelLibrary.CellHash(cell.X, cell.Z);
+            if (hash % 3 == 0)
+            {
+                // Pebbles on about a third of the cells, each at its own spot and turn, fixed by the cell.
+                float px = cell.X + 0.3f + (hash >> 4) % 40 / 100f;
+                float pz = cell.Z + 0.3f + (hash >> 10) % 40 / 100f;
+                AddTo(groups, Pebbles, new Vector3(px, 0f, pz), (hash >> 16) % 4 * Mathf.Pi / 2f);
+            }
+        }
+        foreach ((string path, List<Transform3D> transforms) in groups)
+        {
+            (Mesh mesh, Transform3D inner) = ModelLibrary.Mesh(path);
+            var multimesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                Mesh = mesh,
+                InstanceCount = transforms.Count
+            };
+            for (int i = 0; i < transforms.Count; i++)
+            {
+                multimesh.SetInstanceTransform(i, transforms[i] * inner);
+            }
+            AddChild(new MultiMeshInstance3D
+            {
+                Name = path.Replace('/', '_'),
+                Multimesh = multimesh
+            });
         }
         foreach (Bridge bridge in sim.Bridges)
         {
@@ -67,34 +93,36 @@ public partial class RoadViews : Node3D
         }
     }
 
-    /// <summary>The piece and the quarter turns (each turning North to West) that open exactly the given edges.</summary>
-    public static (string Model, int Turns) PieceFor(int mask)
+    /// <summary>
+    /// The piece and quarter turns for one quarter of a road cell: open when both cells beside its outer
+    /// edges and the one diagonal to it are paved, an inside corner's notch when only the diagonal is
+    /// not, an edge's verge along the one side that is not, and a rounded outer corner when neither is.
+    /// </summary>
+    public static (string Piece, int Turns) QuarterPiece(Simulation sim, (int X, int Z) cell, int quarter)
     {
-        foreach ((string model, int open) in Pieces)
+        var (_, _, turns, first, second, diagonal) = Quarters[quarter];
+        bool a = sim.IsPaved(cell.X + first.Dx, cell.Z + first.Dz);
+        bool b = sim.IsPaved(cell.X + second.Dx, cell.Z + second.Dz);
+        if (a && b)
         {
-            for (int turns = 0; turns < 4; turns++)
-            {
-                if (Turn(open, turns) == mask)
-                {
-                    return (model, turns);
-                }
-            }
+            return sim.IsPaved(cell.X + diagonal.Dx, cell.Z + diagonal.Dz) ? (Open, 0) : (Inner, turns);
         }
-        return (Pieces[0].Model, 0);
+        if (a)
+        {
+            // The verge runs along the second edge: the authored North turned one more step, to the West.
+            return (Edge, (turns + 1) % 4);
+        }
+        return b ? (Edge, turns) : (Outer, turns);
     }
 
-    /// <summary>Edges after quarter turns: each turn takes North to West, East to North, and so on.</summary>
-    private static int Turn(int edges, int turns)
+    private static void AddTo(Dictionary<string, List<Transform3D>> groups, string path, Vector3 position, float yaw)
     {
-        int result = 0;
-        for (int e = 0; e < 4; e++)
+        if (!groups.TryGetValue(path, out List<Transform3D>? list))
         {
-            if ((edges & (1 << e)) != 0)
-            {
-                result |= 1 << (((e - turns) % 4 + 4) % 4);
-            }
+            list = new List<Transform3D>();
+            groups[path] = list;
         }
-        return result;
+        list.Add(new Transform3D(new Basis(Vector3.Up, yaw), position));
     }
 
     private void AddBridge(Bridge bridge)

@@ -617,7 +617,10 @@ public partial class BuildController : Node3D
         return true;
     }
 
-    /// <summary>The fine cell under the pointer's ground point (explored or not).</summary>
+    /// <summary>
+    /// Where the line tool points: for the road, the corner cell of the 2 x 2 brush centered on the cell
+    /// corner nearest the pointer's ground point; for the bridge, the fine cell under it (explored or not).
+    /// </summary>
     private bool TryGetPointerCell(out int x, out int z)
     {
         x = 0;
@@ -626,46 +629,65 @@ public partial class BuildController : Node3D
         {
             return false;
         }
+        if (Line == LineTool.Road)
+        {
+            x = Mathf.RoundToInt(hit.X) - 1;
+            z = Mathf.RoundToInt(hit.Z) - 1;
+            return true;
+        }
         (x, z) = Simulation.CellAt(hit.X, hit.Z);
         return true;
     }
 
     /// <summary>
-    /// The line ghost: a plate on each tile of the drag (or the tile under the pointer before one
-    /// starts): green to lay, amber where the stock runs out, red where it cannot go, and a remove
-    /// tint on what a removing drag would take away.
+    /// The line ghost: for the road a plate on each cell of the stroke (or the brush's four cells before
+    /// a drag starts), for the bridge on each tile: green to lay, amber where the stock runs out, red
+    /// where it cannot go, and a remove tint on what a removing drag would take away.
     /// </summary>
     private void ShowLineGhost()
     {
-        var plates = new List<((int X, int Z) Tile, Material Material)>();
+        // Each plate: its corner cell, its size in cells (1 for a road cell, 2 for a bridge tile), and its tint.
+        var plates = new List<((int X, int Z) Tile, int Size, Material Material)>();
         if (Line is LineTool tool && TryGetPointerCell(out int px, out int pz))
         {
             (int sx, int sz) = _lineStart ?? (px, pz);
             if (_lineStart is not null && _lineRemoves)
             {
-                foreach ((int X, int Z) tile in Simulation.RoadLine(sx, sz, px, pz))
+                if (tool == LineTool.Road)
                 {
-                    bool there = tool == LineTool.Road ? _sim.RoadTiles.Contains(tile) : _sim.IsBridge(tile.X, tile.Z);
-                    if (there)
+                    foreach ((int X, int Z) cell in Simulation.RoadStroke(sx, sz, px, pz))
                     {
-                        plates.Add((tile, _lineRemove));
+                        if (_sim.IsRoad(cell.X, cell.Z))
+                        {
+                            plates.Add((cell, 1, _lineRemove));
+                        }
+                    }
+                }
+                else
+                {
+                    foreach ((int X, int Z) tile in Simulation.TileLine(sx, sz, px, pz))
+                    {
+                        if (_sim.IsBridge(tile.X, tile.Z))
+                        {
+                            plates.Add((tile, 2, _lineRemove));
+                        }
                     }
                 }
             }
             else if (tool == LineTool.Road)
             {
-                foreach (RoadPlanTile planned in _sim.PlanRoad(sx, sz, px, pz).Tiles)
+                foreach (RoadPlanCell planned in _sim.PlanRoad(sx, sz, px, pz).Cells)
                 {
                     Material? material = planned.State switch
                     {
-                        RoadTileState.Ready => _lineReady,
-                        RoadTileState.Short => _lineShort,
-                        RoadTileState.Blocked => _lineBlocked,
+                        RoadCellState.Ready => _lineReady,
+                        RoadCellState.Short => _lineShort,
+                        RoadCellState.Blocked => _lineBlocked,
                         _ => null
                     };
                     if (material is not null)
                     {
-                        plates.Add((planned.Tile, material));
+                        plates.Add((planned.Cell, 1, material));
                     }
                 }
             }
@@ -678,7 +700,7 @@ public partial class BuildController : Node3D
                     : _lineReady;
                 foreach ((int X, int Z) tile in tiles ?? new List<(int X, int Z)> { Simulation.TileOf(px, pz) })
                 {
-                    plates.Add((tile, material));
+                    plates.Add((tile, 2, material));
                 }
             }
         }
@@ -688,7 +710,7 @@ public partial class BuildController : Node3D
             {
                 Mesh = new BoxMesh
                 {
-                    Size = new Vector3(1.9f, PlateHeight, 1.9f)
+                    Size = new Vector3(0.95f, PlateHeight, 0.95f)
                 },
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
             };
@@ -701,8 +723,9 @@ public partial class BuildController : Node3D
             plate.Visible = i < plates.Count;
             if (i < plates.Count)
             {
-                ((int x, int z), Material material) = plates[i];
-                plate.Position = new Vector3(x + 1f, PlateHeight * 0.5f + 0.05f, z + 1f);
+                ((int x, int z), int size, Material material) = plates[i];
+                plate.Position = new Vector3(x + size * 0.5f, PlateHeight * 0.5f + 0.05f, z + size * 0.5f);
+                plate.Scale = new Vector3(size, 1f, size);
                 plate.MaterialOverride = material;
             }
         }
@@ -734,8 +757,8 @@ public partial class BuildController : Node3D
             else if (tool == LineTool.Road)
             {
                 RoadPlan plan = _sim.PlanRoad(fx, fz, tx, tz);
-                int layable = plan.Tiles.Count(t => t.State is RoadTileState.Ready or RoadTileState.Short);
-                lines.Add(new TipLine($"Road: {layable} tile{(layable == 1 ? "" : "s")}, {CostText(plan.Cost)}"));
+                int layable = plan.Cells.Count(c => c.State is RoadCellState.Ready or RoadCellState.Short);
+                lines.Add(new TipLine($"Road: {layable} cell{(layable == 1 ? "" : "s")}, {CostText(plan.Cost)}"));
                 lines.AddRange(ShortLines(plan.Cost));
             }
             else
@@ -758,7 +781,7 @@ public partial class BuildController : Node3D
             IReadOnlyList<ResourceAmount> cost = BuildMenu.TileCost(tool);
             string tile = string.Join(" and ", cost.Select(c => $"{c.Amount:0} {ResourceDefs.For(c.Type).Name}"));
             lines.Add(tool == LineTool.Road
-                ? new TipLine($"{tile} a tile, {string.Join(" and ", Simulation.RoadTileCostWith(4).Select(c => $"{c.Amount:0}"))} on Sand, Snow, and Mud")
+                ? new TipLine($"{tile} per 4 cells, {string.Join(" and ", Simulation.RoadCostWith(0, 4).Select(c => $"{c.Amount:0}"))} on Sand, Snow, and Mud")
                 : new TipLine($"{tile} a tile; straight over water"));
         }
         lines.Add(new TipLine("Drag to lay   Shift-drag to remove   Esc cancel", UiTheme.TextDim));

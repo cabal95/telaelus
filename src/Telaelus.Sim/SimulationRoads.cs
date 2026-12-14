@@ -8,11 +8,11 @@ namespace Telaelus.Sim;
 public sealed record Bridge(int Id, IReadOnlyList<(int X, int Z)> Tiles, bool AlongX);
 
 /// <summary>
-/// Roads and bridges: 2 x 2 tiles on the even grid (a tile is named by its corner cell, both
-/// coordinates even). A road tile paves four cells of walkable land; a bridge is a straight span of
-/// tiles over water that makes its cells walkable. Both are faster to cross (<see cref="RoadSpeed"/>
-/// in place of the terrain's speed), are laid and removed in lines, cost per cell, refund half, and
-/// keep buildings off them.
+/// Roads and bridges. A road is a set of paved cells, painted by a 2 x 2 brush that may sit on any
+/// cell, so strokes cross and merge and a road fits any 2-cell gap. A bridge is a straight span of
+/// 2 x 2 tiles on the even grid (a tile is named by its corner cell, both coordinates even) over
+/// water that makes its cells walkable. Both are faster to cross (<see cref="RoadSpeed"/> in place
+/// of the terrain's speed), cost per cell, refund half, and keep buildings off them.
 /// </summary>
 public sealed partial class Simulation
 {
@@ -22,21 +22,20 @@ public sealed partial class Simulation
     /// <summary>The most tiles a bridge spans.</summary>
     public const int MaxBridgeTiles = 6;
 
-    private readonly HashSet<(int X, int Z)> _roadTiles = new();
     private readonly HashSet<(int X, int Z)> _roadCells = new();
     private readonly List<Bridge> _bridges = new();
     private readonly Dictionary<(int X, int Z), Bridge> _bridgeCells = new();
     private int _nextBridgeId = 1;
 
-    /// <summary>The road tiles (their corner cells).</summary>
-    public IReadOnlyCollection<(int X, int Z)> RoadTiles => _roadTiles;
+    /// <summary>The paved road cells.</summary>
+    public IReadOnlyCollection<(int X, int Z)> RoadCells => _roadCells;
 
     public IReadOnlyList<Bridge> Bridges => _bridges;
 
     /// <summary>Counts every change to roads or bridges, so views know to rebuild.</summary>
     public int RoadVersion { get; private set; }
 
-    /// <summary>The tile (corner cell) holding a fine cell.</summary>
+    /// <summary>The bridge tile (corner cell, on the even grid) holding a fine cell.</summary>
     public static (int X, int Z) TileOf(int x, int z)
     {
         return (x - Mod2(x), z - Mod2(z));
@@ -47,6 +46,7 @@ public sealed partial class Simulation
         return ((v % 2) + 2) % 2;
     }
 
+    /// <summary>The four cells of a 2 x 2 tile or brush stamp, by its corner (lowest) cell.</summary>
     private static IEnumerable<(int X, int Z)> CellsOf((int X, int Z) tile)
     {
         yield return (tile.X, tile.Z);
@@ -80,24 +80,23 @@ public sealed partial class Simulation
     // ---- Lines ---------------------------------------------------------------
 
     /// <summary>
-    /// The road tiles of a drag from one cell to another (each snapped to its tile): along X then Z, an
-    /// L whose longer leg comes first, every tile between in order from the start.
+    /// The corners of a drag from one corner to another: along X then Z, an L whose longer leg comes
+    /// first, one step apart, in order from the start. Steps are <paramref name="step"/> cells (1 for a
+    /// road's brush stamps, 2 for bridge tiles).
     /// </summary>
-    public static List<(int X, int Z)> RoadLine(int fromX, int fromZ, int toX, int toZ)
+    private static List<(int X, int Z)> LCorners(int ax, int az, int bx, int bz, int step)
     {
-        (int ax, int az) = TileOf(fromX, fromZ);
-        (int bx, int bz) = TileOf(toX, toZ);
-        var tiles = new List<(int X, int Z)>();
+        var corners = new List<(int X, int Z)>();
         bool xFirst = Math.Abs(bx - ax) >= Math.Abs(bz - az);
         (int cx, int cz) = (ax, az);
-        tiles.Add((cx, cz));
+        corners.Add((cx, cz));
         void Walk(int tx, int tz)
         {
             while (cx != tx || cz != tz)
             {
-                cx += Math.Sign(tx - cx) * 2;
-                cz += Math.Sign(tz - cz) * 2;
-                tiles.Add((cx, cz));
+                cx += Math.Sign(tx - cx) * step;
+                cz += Math.Sign(tz - cz) * step;
+                corners.Add((cx, cz));
             }
         }
         if (xFirst)
@@ -110,7 +109,19 @@ public sealed partial class Simulation
             Walk(ax, bz);
             Walk(bx, bz);
         }
-        return tiles;
+        return corners;
+    }
+
+    /// <summary>
+    /// The 2 x 2 tiles of a drag from one cell to another, each snapped to its even-grid tile: an L
+    /// whose longer leg comes first, every tile between in order from the start. Bridges are laid
+    /// and removed along it.
+    /// </summary>
+    public static List<(int X, int Z)> TileLine(int fromX, int fromZ, int toX, int toZ)
+    {
+        (int ax, int az) = TileOf(fromX, fromZ);
+        (int bx, int bz) = TileOf(toX, toZ);
+        return LCorners(ax, az, bx, bz, 2);
     }
 
     /// <summary>The bridge tiles of a drag, or null when it is not straight along X or Z.</summary>
@@ -122,83 +133,157 @@ public sealed partial class Simulation
         {
             return null;
         }
-        return RoadLine(fromX, fromZ, toX, toZ);
+        return TileLine(fromX, fromZ, toX, toZ);
     }
 
     // ---- Roads ---------------------------------------------------------------
 
-    /// <summary>Whether a road tile can be laid: each of its four cells explored, walkable land, unbuilt, and not paved.</summary>
-    public bool CanLayRoadTile((int X, int Z) tile)
+    /// <summary>
+    /// The cells a road stroke paints, in order from the start, each once: the 2 x 2 brush, named by
+    /// its corner (lowest) cell, stamped at every corner one cell apart along an L from one corner to
+    /// the other, its longer leg first. The band is 2 cells wide and turns its corner cleanly.
+    /// </summary>
+    public static List<(int X, int Z)> RoadStroke(int fromX, int fromZ, int toX, int toZ)
     {
-        foreach ((int x, int z) in CellsOf(tile))
+        var cells = new List<(int X, int Z)>();
+        var seen = new HashSet<(int X, int Z)>();
+        foreach ((int X, int Z) corner in LCorners(fromX, fromZ, toX, toZ, 1))
         {
-            if (!InBounds(x, z) || !IsChunkGenerated(Chunk.Of(MapCellOf(x)), Chunk.Of(MapCellOf(z)))
-                || !IsExplored(MapCellOf(x), MapCellOf(z)) || !IsWalkable(x, z) || IsPaved(x, z))
+            foreach ((int X, int Z) cell in CellsOf(corner))
             {
-                return false;
+                if (seen.Add(cell))
+                {
+                    cells.Add(cell);
+                }
             }
         }
-        return true;
-    }
-
-    /// <summary>A road tile's cost from the terrain under its four cells (<see cref="RoadTileCostWith"/>).</summary>
-    public IReadOnlyList<ResourceAmount> RoadTileCost((int X, int Z) tile)
-    {
-        int soft = CellsOf(tile).Count(cell => TerrainAt(cell.X, cell.Z) is TerrainType.Sand or TerrainType.Snow or TerrainType.Mud);
-        return RoadTileCostWith(soft);
+        return cells;
     }
 
     /// <summary>
-    /// A road tile's cost with this many of its four cells on Sand, Snow, or Mud: 0.5 Stone a cell,
-    /// 0.75 on soft ground, rounded with halves up, so 2 Stone on firm ground and 3 on soft.
+    /// The stroke a drag lays: the drag's own band, or that band moved one cell to either side across
+    /// its first leg (either axis for a single stamp) when the move covers fewer blocked cells. The
+    /// whole stroke moves, so a road never jogs; a tie keeps the drag's own band. Pointing into either
+    /// cell of a 2-cell gap between buildings lays the road down the gap.
     /// </summary>
-    public static IReadOnlyList<ResourceAmount> RoadTileCostWith(int softCells)
+    public (int FromX, int FromZ, int ToX, int ToZ) FitRoad(int fromX, int fromZ, int toX, int toZ)
     {
-        float stone = 0.5f * (4 - softCells) + 0.75f * softCells;
+        var offsets = new List<(int Dx, int Dz)> { (0, 0) };
+        if (fromX == toX && fromZ == toZ)
+        {
+            offsets.AddRange(new[] { (-1, 0), (1, 0), (0, -1), (0, 1) });
+        }
+        else if (Math.Abs(toX - fromX) >= Math.Abs(toZ - fromZ))
+        {
+            offsets.AddRange(new[] { (0, -1), (0, 1) });
+        }
+        else
+        {
+            offsets.AddRange(new[] { (-1, 0), (1, 0) });
+        }
+        (int Dx, int Dz) best = (0, 0);
+        int fewest = int.MaxValue;
+        foreach ((int dx, int dz) in offsets)
+        {
+            int blocked = RoadStroke(fromX + dx, fromZ + dz, toX + dx, toZ + dz).Count(c => !IsRoad(c.X, c.Z) && !CanPaveCell(c));
+            if (blocked < fewest)
+            {
+                fewest = blocked;
+                best = (dx, dz);
+            }
+        }
+        return (fromX + best.Dx, fromZ + best.Dz, toX + best.Dx, toZ + best.Dz);
+    }
+
+    /// <summary>Whether a road cell can be paved: explored, walkable land, unbuilt, with no field, and not paved.</summary>
+    public bool CanPaveCell((int X, int Z) cell)
+    {
+        (int x, int z) = cell;
+        return InBounds(x, z) && IsChunkGenerated(Chunk.Of(MapCellOf(x)), Chunk.Of(MapCellOf(z)))
+            && IsExplored(MapCellOf(x), MapCellOf(z)) && IsWalkable(x, z) && !IsPaved(x, z);
+    }
+
+    /// <summary>Whether a road cell is on soft ground (Sand, Snow, or Mud), which costs more to pave.</summary>
+    private bool IsSoftGround((int X, int Z) cell)
+    {
+        return TerrainAt(cell.X, cell.Z) is TerrainType.Sand or TerrainType.Snow or TerrainType.Mud;
+    }
+
+    /// <summary>
+    /// A road's cost for this many cells on firm ground and this many on Sand, Snow, or Mud: 0.5 Stone
+    /// a cell, 0.75 on soft ground, summed and rounded with halves up. A 2 x 2 patch is 2 Stone on
+    /// firm ground and 3 on soft; a single new cell rounds up to 1.
+    /// </summary>
+    public static IReadOnlyList<ResourceAmount> RoadCostWith(int firmCells, int softCells)
+    {
+        if (firmCells + softCells == 0)
+        {
+            return Array.Empty<ResourceAmount>();
+        }
+        float stone = 0.5f * firmCells + 0.75f * softCells;
         return new[] { new ResourceAmount(ResourceType.Stone, MathF.Round(stone, MidpointRounding.AwayFromZero)) };
     }
 
-    /// <summary>
-    /// A road line's plan: each tile and whether it is already paved, can be laid, and what it costs;
-    /// the tiles the stockpile can pay for in order (stopping at the first it cannot), and their cost.
-    /// </summary>
-    public RoadPlan PlanRoad(int fromX, int fromZ, int toX, int toZ)
+    private IReadOnlyList<ResourceAmount> RoadCost(IEnumerable<(int X, int Z)> cells)
     {
-        var tiles = new List<RoadPlanTile>();
-        var budget = new Dictionary<ResourceType, float>(_stockpile);
-        bool broke = false;
-        var total = new Dictionary<ResourceType, float>();
-        int laid = 0;
-        foreach ((int X, int Z) tile in RoadLine(fromX, fromZ, toX, toZ))
+        int firm = 0;
+        int soft = 0;
+        foreach ((int X, int Z) cell in cells)
         {
-            if (_roadTiles.Contains(tile))
+            if (IsSoftGround(cell))
             {
-                tiles.Add(new RoadPlanTile(tile, RoadTileState.Paved));
-                continue;
-            }
-            if (!CanLayRoadTile(tile))
-            {
-                tiles.Add(new RoadPlanTile(tile, RoadTileState.Blocked));
-                continue;
-            }
-            IReadOnlyList<ResourceAmount> cost = RoadTileCost(tile);
-            Add(total, cost, 1f);
-            bool affordable = !broke && cost.All(c => budget.GetValueOrDefault(c.Type) >= c.Amount - RoomTolerance);
-            if (affordable)
-            {
-                Add(budget, cost, -1f);
-                laid++;
+                soft++;
             }
             else
             {
-                broke = true;
+                firm++;
             }
-            tiles.Add(new RoadPlanTile(tile, affordable ? RoadTileState.Ready : RoadTileState.Short));
         }
-        return new RoadPlan(tiles, laid, total.Select(p => new ResourceAmount(p.Key, p.Value)).ToList());
+        return RoadCostWith(firm, soft);
     }
 
-    /// <summary>Lays a road line: every layable tile the stockpile pays for, in order from the start. Returns the tiles laid.</summary>
+    /// <summary>
+    /// A drag's road plan, after <see cref="FitRoad"/>: each cell of the stroke and whether it is
+    /// already paved (free, skipped), can be paved and is paid for, short (the stock ran out first),
+    /// or blocked; how many cells would be paved, and the cost of every cell that can be. The stroke is
+    /// paid for in order while the rounded running cost stays within the stock.
+    /// </summary>
+    public RoadPlan PlanRoad(int fromX, int fromZ, int toX, int toZ)
+    {
+        (int fx, int fz, int tx, int tz) = FitRoad(fromX, fromZ, toX, toZ);
+        var cells = new List<RoadPlanCell>();
+        int firm = 0, soft = 0, paidFirm = 0, paidSoft = 0;
+        bool broke = false;
+        foreach ((int X, int Z) cell in RoadStroke(fx, fz, tx, tz))
+        {
+            if (IsRoad(cell.X, cell.Z))
+            {
+                cells.Add(new RoadPlanCell(cell, RoadCellState.Paved));
+                continue;
+            }
+            if (!CanPaveCell(cell))
+            {
+                cells.Add(new RoadPlanCell(cell, RoadCellState.Blocked));
+                continue;
+            }
+            bool isSoft = IsSoftGround(cell);
+            firm += isSoft ? 0 : 1;
+            soft += isSoft ? 1 : 0;
+            if (!broke)
+            {
+                broke = !HasAll(RoadCostWith(paidFirm + (isSoft ? 0 : 1), paidSoft + (isSoft ? 1 : 0)));
+                if (!broke)
+                {
+                    paidFirm += isSoft ? 0 : 1;
+                    paidSoft += isSoft ? 1 : 0;
+                }
+            }
+            cells.Add(new RoadPlanCell(cell, broke ? RoadCellState.Short : RoadCellState.Ready));
+        }
+        return new RoadPlan(cells, paidFirm + paidSoft, RoadCostWith(firm, soft), RoadCostWith(paidFirm, paidSoft));
+    }
+
+    /// <summary>Lays a road stroke: every cell the stockpile pays for, in order from the start. Returns the cells paved.</summary>
     public int TryLayRoad(int fromX, int fromZ, int toX, int toZ)
     {
         return LayRoad(PlanRoad(fromX, fromZ, toX, toZ), pay: true);
@@ -206,27 +291,22 @@ public sealed partial class Simulation
 
     private int LayRoad(RoadPlan plan, bool pay)
     {
-        int laid = 0;
-        foreach (RoadPlanTile planned in plan.Tiles)
+        if (pay)
         {
-            // The debug path lays tiles the stockpile could not pay for too.
-            if (planned.State != RoadTileState.Ready && (pay || planned.State != RoadTileState.Short))
+            foreach (ResourceAmount cost in plan.Paid)
             {
-                continue;
+                AddToStockpile(cost.Type, -cost.Amount);
             }
-            if (pay)
+        }
+        int laid = 0;
+        foreach (RoadPlanCell planned in plan.Cells)
+        {
+            // The debug path paves cells the stockpile could not pay for too.
+            if (planned.State == RoadCellState.Ready || (!pay && planned.State == RoadCellState.Short))
             {
-                foreach (ResourceAmount cost in RoadTileCost(planned.Tile))
-                {
-                    AddToStockpile(cost.Type, -cost.Amount);
-                }
+                _roadCells.Add(planned.Cell);
+                laid++;
             }
-            _roadTiles.Add(planned.Tile);
-            foreach ((int, int) cell in CellsOf(planned.Tile))
-            {
-                _roadCells.Add(cell);
-            }
-            laid++;
         }
         if (laid > 0)
         {
@@ -235,30 +315,28 @@ public sealed partial class Simulation
         return laid;
     }
 
-    /// <summary>Removes the road tiles on a line, refunding half their cost, rounded up. Returns the tiles removed.</summary>
+    /// <summary>
+    /// Removes the road cells under a stroke (the drag's own band, with no fit), refunding half their
+    /// cost, rounded up. Bridges are not touched. Returns the cells removed.
+    /// </summary>
     public int TryRemoveRoad(int fromX, int fromZ, int toX, int toZ)
     {
-        var refund = new Dictionary<ResourceType, float>();
-        int removed = 0;
-        foreach ((int X, int Z) tile in RoadLine(fromX, fromZ, toX, toZ))
+        var removed = new List<(int X, int Z)>();
+        foreach ((int X, int Z) cell in RoadStroke(fromX, fromZ, toX, toZ))
         {
-            if (!_roadTiles.Remove(tile))
+            if (_roadCells.Remove(cell))
             {
-                continue;
+                removed.Add(cell);
             }
-            Add(refund, RoadTileCost(tile), 1f);
-            foreach ((int, int) cell in CellsOf(tile))
-            {
-                _roadCells.Remove(cell);
-            }
-            removed++;
         }
+        var refund = new Dictionary<ResourceType, float>();
+        Add(refund, RoadCost(removed), 1f);
         Refund(refund);
-        if (removed > 0)
+        if (removed.Count > 0)
         {
             RoadsChanged();
         }
-        return removed;
+        return removed.Count;
     }
 
     // ---- Bridges -------------------------------------------------------------
@@ -407,7 +485,7 @@ public sealed partial class Simulation
     /// </summary>
     public int TryRemoveBridge(int fromX, int fromZ, int toX, int toZ)
     {
-        var spans = RoadLine(fromX, fromZ, toX, toZ)
+        var spans = TileLine(fromX, fromZ, toX, toZ)
             .Select(t => _bridgeCells.GetValueOrDefault(t))
             .Where(b => b is not null)
             .Distinct()
@@ -476,7 +554,6 @@ public sealed partial class Simulation
 
     private void ResetRoads()
     {
-        _roadTiles.Clear();
         _roadCells.Clear();
         _bridges.Clear();
         _bridgeCells.Clear();
@@ -488,7 +565,7 @@ public sealed partial class Simulation
     {
         if (LayRoad(PlanRoad(fromX, fromZ, toX, toZ), pay: false) == 0)
         {
-            throw new InvalidOperationException($"no road tile can be laid from ({fromX}, {fromZ}) to ({toX}, {toZ})");
+            throw new InvalidOperationException($"no road cell can be paved from ({fromX}, {fromZ}) to ({toX}, {toZ})");
         }
     }
 
@@ -503,23 +580,26 @@ public sealed partial class Simulation
     }
 }
 
-/// <summary>What a road line would do with a tile.</summary>
-public enum RoadTileState
+/// <summary>What a road stroke would do with a cell.</summary>
+public enum RoadCellState
 {
     /// <summary>Already a road: free, skipped.</summary>
     Paved,
 
-    /// <summary>Can be laid and is paid for.</summary>
+    /// <summary>Can be paved and is paid for.</summary>
     Ready,
 
-    /// <summary>Can be laid, but the stockpile runs out before it.</summary>
+    /// <summary>Can be paved, but the stockpile runs out before it.</summary>
     Short,
 
-    /// <summary>Cannot be laid here.</summary>
+    /// <summary>Cannot be paved here.</summary>
     Blocked
 }
 
-public readonly record struct RoadPlanTile((int X, int Z) Tile, RoadTileState State);
+public readonly record struct RoadPlanCell((int X, int Z) Cell, RoadCellState State);
 
-/// <summary>A road line's plan: its tiles in order, how many would be laid, and the cost of every layable tile.</summary>
-public sealed record RoadPlan(IReadOnlyList<RoadPlanTile> Tiles, int Laid, IReadOnlyList<ResourceAmount> Cost);
+/// <summary>
+/// A road stroke's plan: its cells in order, how many would be paved, the cost of every cell that
+/// can be, and what the stock pays for now.
+/// </summary>
+public sealed record RoadPlan(IReadOnlyList<RoadPlanCell> Cells, int Laid, IReadOnlyList<ResourceAmount> Cost, IReadOnlyList<ResourceAmount> Paid);

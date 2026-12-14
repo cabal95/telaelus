@@ -13,46 +13,63 @@ public class RoadTests
     }
 
     [Fact]
-    public void ARoadLine_IsAnL_LongLegFirst_OnTheEvenTileGrid()
+    public void AStroke_IsATwoCellBand_AlongAnL_LongLegFirst_OnAnyCell()
     {
-        var line = Simulation.RoadLine(9, 3, 16, 6);
-        Assert.Equal(new[] { (8, 2), (10, 2), (12, 2), (14, 2), (16, 2), (16, 4), (16, 6) }, line);
-        var tall = Simulation.RoadLine(0, 0, 2, 7);
-        Assert.Equal(new[] { (0, 0), (0, 2), (0, 4), (0, 6), (2, 6) }, tall);
+        // The brush is named by its corner cell; a straight stroke from 3 to 6 paves x 3 to 7, z 5 to 6.
+        var straight = Simulation.RoadStroke(3, 5, 6, 5);
+        Assert.Equal(10, straight.Count);
+        Assert.Equal((3, 5), straight[0]);
+        Assert.Equal((7, 6), straight.Max());
+        Assert.Equal(straight.Count, straight.Distinct().Count());
+
+        // An L along X first (the longer leg), then Z: the corner is filled, no cell twice.
+        var l = Simulation.RoadStroke(1, 1, 5, 3);
+        Assert.Contains((6, 1), l);
+        Assert.Contains((6, 4), l);
+        Assert.Contains((5, 4), l);
+        Assert.DoesNotContain((1, 3), l);
+        Assert.Equal(12 + 4, l.Count);
     }
 
     [Fact]
-    public void ARoadTile_CostsTwoStone_ThreeOnSlowGround()
+    public void ARoad_CostsHalfAStoneACell_ThreeQuartersOnSoftGround_RoundedPerStroke()
     {
+        Assert.Equal(2f, Simulation.RoadCostWith(4, 0)[0].Amount);
+        Assert.Equal(3f, Simulation.RoadCostWith(0, 4)[0].Amount);
+        // One new cell rounds up to 1 Stone: the least a stroke costs.
+        Assert.Equal(1f, Simulation.RoadCostWith(1, 0)[0].Amount);
+        Assert.Equal(1f, Simulation.RoadCostWith(2, 0)[0].Amount);
+        Assert.Equal(2f, Simulation.RoadCostWith(3, 0)[0].Amount);
+        Assert.Empty(Simulation.RoadCostWith(0, 0));
+
         Simulation sim = EmptyMap();
-        sim.Debug.SetTerrain(5, 5, TerrainType.Mud);
-        Assert.Equal(2f, sim.RoadTileCost((8, 8))[0].Amount);
-        Assert.Equal(3f, sim.RoadTileCost((20, 20))[0].Amount);
-
-        sim.Debug.SeedStockpile(ResourceType.Stone, 6f);
-        // Three grass tiles (6 Stone): laid, the stock spent.
-        Assert.Equal(3, sim.TryLayRoad(8, 8, 13, 8));
+        sim.Debug.SeedStockpile(ResourceType.Stone, 5f);
+        // Ten grass cells: 5 Stone, laid and the stock spent.
+        Assert.Equal(10, sim.TryLayRoad(3, 9, 6, 9));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));
-        Assert.True(sim.IsRoad(9, 9));
-        Assert.True(sim.IsRoad(13, 9));
+        Assert.True(sim.IsRoad(3, 9));
+        Assert.True(sim.IsRoad(7, 10));
+        Assert.False(sim.IsRoad(8, 10));
     }
 
     [Fact]
-    public void ALine_SkipsPavedTiles_AndStopsWhenTheStoneRunsOut()
+    public void AStroke_SkipsPavedCells_AndStopsWhenTheStoneRunsOut()
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Stone, 2f);
-        Assert.Equal(1, sim.TryLayRoad(10, 8, 10, 8));
-        sim.Debug.SeedStockpile(ResourceType.Stone, 5f);
+        Assert.Equal(4, sim.TryLayRoad(10, 8, 10, 8));
+        sim.Debug.SeedStockpile(ResourceType.Stone, 2f);
 
-        // Tiles 8, 10 (paved: free), 12, 14, 16: 5 Stone pays for two new tiles.
-        RoadPlan plan = sim.PlanRoad(8, 8, 16, 8);
-        Assert.Equal(2, plan.Laid);
-        Assert.Equal(new[] { RoadTileState.Ready, RoadTileState.Paved, RoadTileState.Ready, RoadTileState.Short, RoadTileState.Short },
-            plan.Tiles.Select(t => t.State));
-        Assert.Equal(2, sim.TryLayRoad(8, 8, 16, 8));
-        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.Stone));
-        Assert.False(sim.IsRoad(14, 8));
+        // x 8 to 15: cells 10 and 11 are paved (free); 2 Stone pays for the first four new cells.
+        RoadPlan plan = sim.PlanRoad(8, 8, 14, 8);
+        Assert.Equal(4, plan.Laid);
+        Assert.Equal(4, plan.Cells.Count(c => c.State == RoadCellState.Paved));
+        Assert.Equal(8, plan.Cells.Count(c => c.State == RoadCellState.Short));
+        Assert.Equal(6f, plan.Cost[0].Amount);
+        Assert.Equal(4, sim.TryLayRoad(8, 8, 14, 8));
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));
+        Assert.True(sim.IsRoad(9, 9));
+        Assert.False(sim.IsRoad(12, 8));
     }
 
     [Fact]
@@ -66,13 +83,14 @@ public class RoadTests
         sim.Debug.SetFeature(6, 2, MapFeature.River, Facing.South);
         sim.Debug.PlaceBuilding(BuildingType.Silo, 28, 8, Facing.North);
 
-        Assert.False(sim.CanLayRoadTile((8, 8)));   // water
-        Assert.False(sim.CanLayRoadTile((12, 8)));  // lava
-        Assert.False(sim.CanLayRoadTile((16, 8)));  // mountain
-        Assert.False(sim.CanLayRoadTile((20, 8)));  // field
-        Assert.False(sim.CanLayRoadTile((24, 8)));  // river channel (cells 25, 26)
-        Assert.False(sim.CanLayRoadTile((28, 8)));  // a building
-        Assert.True(sim.CanLayRoadTile((40, 40)));
+        Assert.False(sim.CanPaveCell((8, 8)));   // water
+        Assert.False(sim.CanPaveCell((12, 8)));  // lava
+        Assert.False(sim.CanPaveCell((16, 8)));  // mountain
+        Assert.False(sim.CanPaveCell((20, 8)));  // field
+        Assert.False(sim.CanPaveCell((25, 9)));  // river channel
+        Assert.True(sim.CanPaveCell((24, 9)));   // the river's bank
+        Assert.False(sim.CanPaveCell((28, 8)));  // a building
+        Assert.True(sim.CanPaveCell((40, 40)));
     }
 
     [Fact]
@@ -82,6 +100,96 @@ public class RoadTests
         sim.Debug.PlaceRoad(20, 20, 20, 20);
         Assert.False(sim.CanPlace(BuildingType.Silo, 19, 19, Facing.North));
         Assert.True(sim.CanPlace(BuildingType.Silo, 14, 14, Facing.North));
+    }
+
+    [Fact]
+    public void AStroke_FitsAnOddTwoCellGap_FromEitherOfItsCells()
+    {
+        // Two Silos with a gap at x 27..28 between them, off the even grid.
+        Simulation sim = EmptyMap();
+        sim.Debug.PlaceBuilding(BuildingType.Silo, 21, 20, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.Silo, 29, 20, Facing.North);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 100f);
+
+        // A band at x 26..27 hits the left Silo; one cell over it fits.
+        Assert.Equal((27, 14, 27, 30), sim.FitRoad(26, 14, 26, 30));
+        // From the gap's other cell (x 28..29 hits the right Silo) it fits the same way.
+        Assert.Equal((27, 14, 27, 30), sim.FitRoad(28, 14, 28, 30));
+        // A band that fits is left alone.
+        Assert.Equal((27, 14, 27, 30), sim.FitRoad(27, 14, 27, 30));
+
+        sim.TryLayRoad(26, 14, 26, 30);
+        Assert.True(sim.IsRoad(27, 22));
+        Assert.True(sim.IsRoad(28, 22));
+        Assert.All(sim.RoadCells, c => Assert.InRange(c.X, 27, 28));
+    }
+
+    [Fact]
+    public void Strokes_CrossAtAnyOffset_AndMerge()
+    {
+        Simulation sim = EmptyMap();
+        sim.Debug.SeedStockpile(ResourceType.Stone, 100f);
+        sim.TryLayRoad(10, 10, 30, 10);
+
+        // A vertical road at an odd x crosses it: the crossing is already paved, nothing is blocked.
+        RoadPlan plan = sim.PlanRoad(21, 4, 21, 16);
+        Assert.Equal(4, plan.Cells.Count(c => c.State == RoadCellState.Paved));
+        Assert.DoesNotContain(plan.Cells, c => c.State == RoadCellState.Blocked);
+        sim.TryLayRoad(21, 4, 21, 16);
+        Assert.True(sim.IsRoad(21, 4));
+        Assert.True(sim.IsRoad(22, 17));
+    }
+
+    [Fact]
+    public void Mending_AOneCellGap_CostsOneStone()
+    {
+        Simulation sim = EmptyMap();
+        sim.Debug.PlaceRoad(0, 20, 8, 20);
+        sim.Debug.PlaceRoad(11, 20, 19, 20);
+        Assert.False(sim.IsRoad(10, 20));
+
+        sim.Debug.SeedStockpile(ResourceType.Stone, 1f);
+        // One stamp over the gap: one column is paved already, so only the gap's two cells are new.
+        Assert.Equal(2, sim.TryLayRoad(9, 20, 9, 20));
+        Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Stone));
+        for (int x = 0; x <= 20; x++)
+        {
+            Assert.True(sim.IsRoad(x, 20) && sim.IsRoad(x, 21), $"cell {x} paved");
+        }
+    }
+
+    [Fact]
+    public void Mending_AOneCellJog_JoinsTwoOffsetRoads()
+    {
+        Simulation sim = EmptyMap();
+        // Down x 10..11, then down x 11..12: they share column 11 where they meet.
+        sim.Debug.PlaceRoad(10, 0, 10, 8);
+        sim.Debug.PlaceRoad(11, 10, 11, 18);
+
+        sim.Debug.SeedStockpile(ResourceType.Stone, 1f);
+        // A stamp over the step widens it: two new cells, 1 Stone.
+        Assert.Equal(2, sim.TryLayRoad(11, 8, 11, 8));
+        Assert.True(sim.IsRoad(12, 8));
+        Assert.True(sim.IsRoad(12, 9));
+        // A truck path down the road stays on it through the jog.
+        var path = sim.FindPathTo(new Vector3(10.5f, 0f, 0.5f), 12, 19)!;
+        Assert.All(path, p => Assert.True(sim.IsPaved((int)p.X, (int)p.Z), $"({p.X}, {p.Z}) on the road"));
+    }
+
+    [Fact]
+    public void AnOlderSave_RoadTiles_LoadAsTheirFourCells()
+    {
+        Simulation sim = EmptyMap();
+        SaveData data = sim.Save();
+        data.RoadCells.Clear();
+        data.RoadTiles = new() { new[] { 20, 20 }, new[] { 22, 20 } };
+
+        Simulation loaded = Simulation.FromSave(data);
+
+        Assert.Equal(8, loaded.RoadCells.Count);
+        Assert.True(loaded.IsRoad(23, 21));
+        Assert.Null(loaded.Save().RoadTiles);
+        Assert.Equal(8, loaded.Save().RoadCells.Count);
     }
 
     [Fact]
@@ -201,8 +309,9 @@ public class RoadTests
     {
         Simulation sim = Riverside();
         sim.Debug.SeedStockpile(ResourceType.Stone, 6f);
-        Assert.Equal(3, sim.TryLayRoad(40, 40, 44, 40));
-        Assert.Equal(3, sim.TryRemoveRoad(40, 40, 44, 40));
+        // Twelve cells for 6 Stone; removed, half back.
+        Assert.Equal(12, sim.TryLayRoad(40, 40, 44, 40));
+        Assert.Equal(12, sim.TryRemoveRoad(40, 40, 44, 40));
         Assert.Equal(3f, SimTestHelpers.Stock(sim, ResourceType.Stone));
         Assert.False(sim.IsRoad(41, 41));
 

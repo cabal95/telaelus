@@ -46,9 +46,13 @@
 
 [ext_resource type="PackedScene" path="res://assets/models/nature/copper_ore_b.glb" id="m22"]
 
-[ext_resource type="PackedScene" path="res://assets/models/infrastructure/road_end.glb" id="m23"]
+[ext_resource type="PackedScene" path="res://assets/models/infrastructure/road_quarter_open.glb" id="q1"]
 
-[ext_resource type="PackedScene" path="res://assets/models/infrastructure/road_straight.glb" id="m24"]
+[ext_resource type="PackedScene" path="res://assets/models/infrastructure/road_quarter_edge.glb" id="q2"]
+
+[ext_resource type="PackedScene" path="res://assets/models/infrastructure/road_quarter_outer.glb" id="q3"]
+
+[ext_resource type="PackedScene" path="res://assets/models/infrastructure/road_quarter_inner.glb" id="q4"]
 
 [ext_resource type="PackedScene" path="res://assets/models/infrastructure/bridge_ramp.glb" id="m25"]
 
@@ -5515,105 +5519,1310 @@ position = Vector3(18, 0, 50)
 
 [node name="Roads" type="Node3D" parent="."]
 
-[node name="Road_18" parent="Roads" instance=ExtResource("m23")]
-position = Vector3(19, 0, 37)
+[node name="Road_0" parent="Roads" instance=ExtResource("q3")]
+position = Vector3(18.25, 0, 36.25)
+
+[node name="Road_1" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(18.75, 0, 36.25)
+
+[node name="Road_2" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(18.75, 0, 36.75)
+
+[node name="Road_3" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(18.25, 0, 36.75)
+rotation = Vector3(0, 1.570796, 0)
+
+[node name="Road_4" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(19.25, 0, 36.25)
+
+[node name="Road_5" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(19.75, 0, 36.25)
+
+[node name="Road_6" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(19.75, 0, 36.75)
+
+[node name="Road_7" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(19.25, 0, 36.75)
+
+[node name="Road_8" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(20.25, 0, 36.25)
+
+[node name="Road_9" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(20.75, 0, 36.25)
+
+[node name="Road_10" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(20.75, 0, 36.75)
+
+[node name="Road_11" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(20.25, 0, 36.75)
+
+[node name="Road_12" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(21.25, 0, 36.25)
+
+[node name="Road_13" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(21.75, 0, 36.25)
+
+[node name="Road_14" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(21.75, 0, 36.75)
+
+[node name="Road_15" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(21.25, 0, 36.75)
+
+[node name="Road_16" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(22.25, 0, 36.25)
+
+[node name="Road_17" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(22.75, 0, 36.25)
+
+[node name="Road_18" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(22.75, 0, 36.75)
+
+[node name="Road_19" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(22.25, 0, 36.75)
+
+[node name="Road_20" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(23.25, 0, 36.25)
+
+[node name="Road_21" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(23.75, 0, 36.25)
+
+[node name="Road_22" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(23.75, 0, 36.75)
+
+[node name="Road_23" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(23.25, 0, 36.75)
+
+[node name="Road_24" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(24.25, 0, 36.25)
+
+[node name="Road_25" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(24.75, 0, 36.25)
+
+[node name="Road_26" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(24.75, 0, 36.75)
+
+[node name="Road_27" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(24.25, 0, 36.75)
+
+[node name="Road_28" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(25.25, 0, 36.25)
+
+[node name="Road_29" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(25.75, 0, 36.25)
+
+[node name="Road_30" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(25.75, 0, 36.75)
+
+[node name="Road_31" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(25.25, 0, 36.75)
+
+[node name="Road_32" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(26.25, 0, 36.25)
+
+[node name="Road_33" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(26.75, 0, 36.25)
+
+[node name="Road_34" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(26.75, 0, 36.75)
+
+[node name="Road_35" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(26.25, 0, 36.75)
+
+[node name="Road_36" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(27.25, 0, 36.25)
+
+[node name="Road_37" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(27.75, 0, 36.25)
+
+[node name="Road_38" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(27.75, 0, 36.75)
+
+[node name="Road_39" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(27.25, 0, 36.75)
+
+[node name="Road_40" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(28.25, 0, 36.25)
+
+[node name="Road_41" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(28.75, 0, 36.25)
+
+[node name="Road_42" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(28.75, 0, 36.75)
+
+[node name="Road_43" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(28.25, 0, 36.75)
+
+[node name="Road_44" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(29.25, 0, 36.25)
+
+[node name="Road_45" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(29.75, 0, 36.25)
+
+[node name="Road_46" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(29.75, 0, 36.75)
+
+[node name="Road_47" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(29.25, 0, 36.75)
+
+[node name="Road_48" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(30.25, 0, 36.25)
+
+[node name="Road_49" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(30.75, 0, 36.25)
+
+[node name="Road_50" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(30.75, 0, 36.75)
+
+[node name="Road_51" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(30.25, 0, 36.75)
+
+[node name="Road_52" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(31.25, 0, 36.25)
+
+[node name="Road_53" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(31.75, 0, 36.25)
+
+[node name="Road_54" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(31.75, 0, 36.75)
+
+[node name="Road_55" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(31.25, 0, 36.75)
+
+[node name="Road_56" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(32.25, 0, 36.25)
+
+[node name="Road_57" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(32.75, 0, 36.25)
+
+[node name="Road_58" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(32.75, 0, 36.75)
+
+[node name="Road_59" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(32.25, 0, 36.75)
+
+[node name="Road_60" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(33.25, 0, 36.25)
+
+[node name="Road_61" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(33.75, 0, 36.25)
+
+[node name="Road_62" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(33.75, 0, 36.75)
+
+[node name="Road_63" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(33.25, 0, 36.75)
+
+[node name="Road_64" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(34.25, 0, 36.25)
+
+[node name="Road_65" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(34.75, 0, 36.25)
+
+[node name="Road_66" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(34.75, 0, 36.75)
+
+[node name="Road_67" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(34.25, 0, 36.75)
+
+[node name="Road_68" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(35.25, 0, 36.25)
+
+[node name="Road_69" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(35.75, 0, 36.25)
+
+[node name="Road_70" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(35.75, 0, 36.75)
+
+[node name="Road_71" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(35.25, 0, 36.75)
+
+[node name="Road_72" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(36.25, 0, 36.25)
+
+[node name="Road_73" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(36.75, 0, 36.25)
+
+[node name="Road_74" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(36.75, 0, 36.75)
+
+[node name="Road_75" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(36.25, 0, 36.75)
+
+[node name="Road_76" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(37.25, 0, 36.25)
+
+[node name="Road_77" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(37.75, 0, 36.25)
+
+[node name="Road_78" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(37.75, 0, 36.75)
+
+[node name="Road_79" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(37.25, 0, 36.75)
+
+[node name="Road_80" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(38.25, 0, 36.25)
+
+[node name="Road_81" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(38.75, 0, 36.25)
+
+[node name="Road_82" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(38.75, 0, 36.75)
+
+[node name="Road_83" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(38.25, 0, 36.75)
+
+[node name="Road_84" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(39.25, 0, 36.25)
+
+[node name="Road_85" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(39.75, 0, 36.25)
+
+[node name="Road_86" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(39.75, 0, 36.75)
+
+[node name="Road_87" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(39.25, 0, 36.75)
+
+[node name="Road_88" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(40.25, 0, 36.25)
+
+[node name="Road_89" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(40.75, 0, 36.25)
+
+[node name="Road_90" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(40.75, 0, 36.75)
+
+[node name="Road_91" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(40.25, 0, 36.75)
+
+[node name="Road_92" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(41.25, 0, 36.25)
+
+[node name="Road_93" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(41.75, 0, 36.25)
+
+[node name="Road_94" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(41.75, 0, 36.75)
+
+[node name="Road_95" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(41.25, 0, 36.75)
+
+[node name="Road_96" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(42.25, 0, 36.25)
+
+[node name="Road_97" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(42.75, 0, 36.25)
+
+[node name="Road_98" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(42.75, 0, 36.75)
+
+[node name="Road_99" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(42.25, 0, 36.75)
+
+[node name="Road_100" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(43.25, 0, 36.25)
+
+[node name="Road_101" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(43.75, 0, 36.25)
+
+[node name="Road_102" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(43.75, 0, 36.75)
+
+[node name="Road_103" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(43.25, 0, 36.75)
+
+[node name="Road_104" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(48.25, 0, 36.25)
+
+[node name="Road_105" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(48.75, 0, 36.25)
+
+[node name="Road_106" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(48.75, 0, 36.75)
+
+[node name="Road_107" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(48.25, 0, 36.75)
+
+[node name="Road_108" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(49.25, 0, 36.25)
+
+[node name="Road_109" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(49.75, 0, 36.25)
+
+[node name="Road_110" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(49.75, 0, 36.75)
+
+[node name="Road_111" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(49.25, 0, 36.75)
+
+[node name="Road_112" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(50.25, 0, 36.25)
+
+[node name="Road_113" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(50.75, 0, 36.25)
+
+[node name="Road_114" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(50.75, 0, 36.75)
+
+[node name="Road_115" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(50.25, 0, 36.75)
+
+[node name="Road_116" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(51.25, 0, 36.25)
+
+[node name="Road_117" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(51.75, 0, 36.25)
+
+[node name="Road_118" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(51.75, 0, 36.75)
+
+[node name="Road_119" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(51.25, 0, 36.75)
+
+[node name="Road_120" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(52.25, 0, 36.25)
+
+[node name="Road_121" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(52.75, 0, 36.25)
+
+[node name="Road_122" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(52.75, 0, 36.75)
+
+[node name="Road_123" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(52.25, 0, 36.75)
+
+[node name="Road_124" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(53.25, 0, 36.25)
+
+[node name="Road_125" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(53.75, 0, 36.25)
+
+[node name="Road_126" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(53.75, 0, 36.75)
+
+[node name="Road_127" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(53.25, 0, 36.75)
+
+[node name="Road_128" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(54.25, 0, 36.25)
+
+[node name="Road_129" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(54.75, 0, 36.25)
+
+[node name="Road_130" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(54.75, 0, 36.75)
+
+[node name="Road_131" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(54.25, 0, 36.75)
+
+[node name="Road_132" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(55.25, 0, 36.25)
+
+[node name="Road_133" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(55.75, 0, 36.25)
+
+[node name="Road_134" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(55.75, 0, 36.75)
+
+[node name="Road_135" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(55.25, 0, 36.75)
+
+[node name="Road_136" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(56.25, 0, 36.25)
+
+[node name="Road_137" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(56.75, 0, 36.25)
+
+[node name="Road_138" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(56.75, 0, 36.75)
+
+[node name="Road_139" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(56.25, 0, 36.75)
+
+[node name="Road_140" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(57.25, 0, 36.25)
+
+[node name="Road_141" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(57.75, 0, 36.25)
+
+[node name="Road_142" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(57.75, 0, 36.75)
+
+[node name="Road_143" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(57.25, 0, 36.75)
+
+[node name="Road_144" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(58.25, 0, 36.25)
+
+[node name="Road_145" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(58.75, 0, 36.25)
+
+[node name="Road_146" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(58.75, 0, 36.75)
+
+[node name="Road_147" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(58.25, 0, 36.75)
+
+[node name="Road_148" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(59.25, 0, 36.25)
+
+[node name="Road_149" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(59.75, 0, 36.25)
+
+[node name="Road_150" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(59.75, 0, 36.75)
+
+[node name="Road_151" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(59.25, 0, 36.75)
+
+[node name="Road_152" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(60.25, 0, 36.25)
+
+[node name="Road_153" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(60.75, 0, 36.25)
+
+[node name="Road_154" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(60.75, 0, 36.75)
+
+[node name="Road_155" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(60.25, 0, 36.75)
+
+[node name="Road_156" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(61.25, 0, 36.25)
+
+[node name="Road_157" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(61.75, 0, 36.25)
+
+[node name="Road_158" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(61.75, 0, 36.75)
+
+[node name="Road_159" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(61.25, 0, 36.75)
+
+[node name="Road_160" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(62.25, 0, 36.25)
+
+[node name="Road_161" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(62.75, 0, 36.25)
+
+[node name="Road_162" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(62.75, 0, 36.75)
+
+[node name="Road_163" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(62.25, 0, 36.75)
+
+[node name="Road_164" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(63.25, 0, 36.25)
+
+[node name="Road_165" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(63.75, 0, 36.25)
+
+[node name="Road_166" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(63.75, 0, 36.75)
+
+[node name="Road_167" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(63.25, 0, 36.75)
+
+[node name="Road_168" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(64.25, 0, 36.25)
+
+[node name="Road_169" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(64.75, 0, 36.25)
+
+[node name="Road_170" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(64.75, 0, 36.75)
+
+[node name="Road_171" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(64.25, 0, 36.75)
+
+[node name="Road_172" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(65.25, 0, 36.25)
+
+[node name="Road_173" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(65.75, 0, 36.25)
+
+[node name="Road_174" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(65.75, 0, 36.75)
+
+[node name="Road_175" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(65.25, 0, 36.75)
+
+[node name="Road_176" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(66.25, 0, 36.25)
+
+[node name="Road_177" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(66.75, 0, 36.25)
+
+[node name="Road_178" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(66.75, 0, 36.75)
+
+[node name="Road_179" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(66.25, 0, 36.75)
+
+[node name="Road_180" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(67.25, 0, 36.25)
+
+[node name="Road_181" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(67.75, 0, 36.25)
+
+[node name="Road_182" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(67.75, 0, 36.75)
+
+[node name="Road_183" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(67.25, 0, 36.75)
+
+[node name="Road_184" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(68.25, 0, 36.25)
+
+[node name="Road_185" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(68.75, 0, 36.25)
+
+[node name="Road_186" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(68.75, 0, 36.75)
+
+[node name="Road_187" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(68.25, 0, 36.75)
+
+[node name="Road_188" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(69.25, 0, 36.25)
+
+[node name="Road_189" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(69.75, 0, 36.25)
+
+[node name="Road_190" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(69.75, 0, 36.75)
+
+[node name="Road_191" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(69.25, 0, 36.75)
+
+[node name="Road_192" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(70.25, 0, 36.25)
+
+[node name="Road_193" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(70.75, 0, 36.25)
+
+[node name="Road_194" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(70.75, 0, 36.75)
+
+[node name="Road_195" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(70.25, 0, 36.75)
+
+[node name="Road_196" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(71.25, 0, 36.25)
+
+[node name="Road_197" parent="Roads" instance=ExtResource("q3")]
+position = Vector3(71.75, 0, 36.25)
 rotation = Vector3(0, 4.712389, 0)
 
-[node name="Road_20" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(21, 0, 37)
+[node name="Road_198" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(71.75, 0, 36.75)
+rotation = Vector3(0, 4.712389, 0)
+
+[node name="Road_199" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(71.25, 0, 36.75)
+
+[node name="Road_200" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(18.25, 0, 37.25)
 rotation = Vector3(0, 1.570796, 0)
 
-[node name="Road_22" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(23, 0, 37)
+[node name="Road_201" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(18.75, 0, 37.25)
+
+[node name="Road_202" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(18.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_203" parent="Roads" instance=ExtResource("q3")]
+position = Vector3(18.25, 0, 37.75)
 rotation = Vector3(0, 1.570796, 0)
 
-[node name="Road_24" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(25, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_204" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(19.25, 0, 37.25)
 
-[node name="Road_26" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(27, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_205" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(19.75, 0, 37.25)
 
-[node name="Road_28" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(29, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_206" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(19.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_30" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(31, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_207" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(19.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_32" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(33, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_208" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(20.25, 0, 37.25)
 
-[node name="Road_34" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(35, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_209" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(20.75, 0, 37.25)
 
-[node name="Road_36" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(37, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_210" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(20.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_38" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(39, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_211" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(20.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_40" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(41, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_212" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(21.25, 0, 37.25)
 
-[node name="Road_42" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(43, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_213" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(21.75, 0, 37.25)
 
-[node name="Road_48" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(49, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_214" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(21.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_50" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(51, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_215" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(21.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_52" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(53, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_216" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(22.25, 0, 37.25)
 
-[node name="Road_54" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(55, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_217" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(22.75, 0, 37.25)
 
-[node name="Road_56" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(57, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_218" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(22.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_58" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(59, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_219" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(22.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_60" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(61, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_220" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(23.25, 0, 37.25)
 
-[node name="Road_62" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(63, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_221" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(23.75, 0, 37.25)
 
-[node name="Road_64" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(65, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_222" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(23.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_66" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(67, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_223" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(23.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
-[node name="Road_68" parent="Roads" instance=ExtResource("m24")]
-position = Vector3(69, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_224" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(24.25, 0, 37.25)
 
-[node name="Road_70" parent="Roads" instance=ExtResource("m23")]
-position = Vector3(71, 0, 37)
-rotation = Vector3(0, 1.570796, 0)
+[node name="Road_225" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(24.75, 0, 37.25)
+
+[node name="Road_226" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(24.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_227" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(24.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_228" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(25.25, 0, 37.25)
+
+[node name="Road_229" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(25.75, 0, 37.25)
+
+[node name="Road_230" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(25.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_231" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(25.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_232" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(26.25, 0, 37.25)
+
+[node name="Road_233" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(26.75, 0, 37.25)
+
+[node name="Road_234" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(26.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_235" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(26.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_236" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(27.25, 0, 37.25)
+
+[node name="Road_237" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(27.75, 0, 37.25)
+
+[node name="Road_238" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(27.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_239" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(27.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_240" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(28.25, 0, 37.25)
+
+[node name="Road_241" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(28.75, 0, 37.25)
+
+[node name="Road_242" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(28.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_243" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(28.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_244" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(29.25, 0, 37.25)
+
+[node name="Road_245" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(29.75, 0, 37.25)
+
+[node name="Road_246" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(29.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_247" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(29.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_248" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(30.25, 0, 37.25)
+
+[node name="Road_249" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(30.75, 0, 37.25)
+
+[node name="Road_250" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(30.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_251" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(30.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_252" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(31.25, 0, 37.25)
+
+[node name="Road_253" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(31.75, 0, 37.25)
+
+[node name="Road_254" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(31.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_255" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(31.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_256" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(32.25, 0, 37.25)
+
+[node name="Road_257" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(32.75, 0, 37.25)
+
+[node name="Road_258" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(32.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_259" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(32.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_260" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(33.25, 0, 37.25)
+
+[node name="Road_261" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(33.75, 0, 37.25)
+
+[node name="Road_262" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(33.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_263" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(33.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_264" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(34.25, 0, 37.25)
+
+[node name="Road_265" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(34.75, 0, 37.25)
+
+[node name="Road_266" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(34.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_267" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(34.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_268" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(35.25, 0, 37.25)
+
+[node name="Road_269" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(35.75, 0, 37.25)
+
+[node name="Road_270" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(35.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_271" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(35.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_272" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(36.25, 0, 37.25)
+
+[node name="Road_273" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(36.75, 0, 37.25)
+
+[node name="Road_274" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(36.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_275" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(36.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_276" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(37.25, 0, 37.25)
+
+[node name="Road_277" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(37.75, 0, 37.25)
+
+[node name="Road_278" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(37.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_279" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(37.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_280" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(38.25, 0, 37.25)
+
+[node name="Road_281" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(38.75, 0, 37.25)
+
+[node name="Road_282" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(38.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_283" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(38.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_284" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(39.25, 0, 37.25)
+
+[node name="Road_285" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(39.75, 0, 37.25)
+
+[node name="Road_286" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(39.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_287" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(39.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_288" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(40.25, 0, 37.25)
+
+[node name="Road_289" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(40.75, 0, 37.25)
+
+[node name="Road_290" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(40.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_291" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(40.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_292" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(41.25, 0, 37.25)
+
+[node name="Road_293" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(41.75, 0, 37.25)
+
+[node name="Road_294" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(41.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_295" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(41.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_296" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(42.25, 0, 37.25)
+
+[node name="Road_297" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(42.75, 0, 37.25)
+
+[node name="Road_298" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(42.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_299" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(42.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_300" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(43.25, 0, 37.25)
+
+[node name="Road_301" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(43.75, 0, 37.25)
+
+[node name="Road_302" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(43.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_303" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(43.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_304" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(48.25, 0, 37.25)
+
+[node name="Road_305" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(48.75, 0, 37.25)
+
+[node name="Road_306" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(48.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_307" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(48.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_308" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(49.25, 0, 37.25)
+
+[node name="Road_309" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(49.75, 0, 37.25)
+
+[node name="Road_310" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(49.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_311" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(49.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_312" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(50.25, 0, 37.25)
+
+[node name="Road_313" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(50.75, 0, 37.25)
+
+[node name="Road_314" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(50.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_315" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(50.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_316" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(51.25, 0, 37.25)
+
+[node name="Road_317" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(51.75, 0, 37.25)
+
+[node name="Road_318" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(51.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_319" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(51.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_320" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(52.25, 0, 37.25)
+
+[node name="Road_321" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(52.75, 0, 37.25)
+
+[node name="Road_322" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(52.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_323" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(52.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_324" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(53.25, 0, 37.25)
+
+[node name="Road_325" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(53.75, 0, 37.25)
+
+[node name="Road_326" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(53.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_327" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(53.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_328" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(54.25, 0, 37.25)
+
+[node name="Road_329" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(54.75, 0, 37.25)
+
+[node name="Road_330" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(54.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_331" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(54.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_332" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(55.25, 0, 37.25)
+
+[node name="Road_333" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(55.75, 0, 37.25)
+
+[node name="Road_334" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(55.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_335" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(55.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_336" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(56.25, 0, 37.25)
+
+[node name="Road_337" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(56.75, 0, 37.25)
+
+[node name="Road_338" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(56.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_339" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(56.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_340" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(57.25, 0, 37.25)
+
+[node name="Road_341" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(57.75, 0, 37.25)
+
+[node name="Road_342" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(57.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_343" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(57.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_344" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(58.25, 0, 37.25)
+
+[node name="Road_345" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(58.75, 0, 37.25)
+
+[node name="Road_346" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(58.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_347" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(58.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_348" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(59.25, 0, 37.25)
+
+[node name="Road_349" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(59.75, 0, 37.25)
+
+[node name="Road_350" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(59.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_351" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(59.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_352" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(60.25, 0, 37.25)
+
+[node name="Road_353" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(60.75, 0, 37.25)
+
+[node name="Road_354" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(60.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_355" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(60.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_356" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(61.25, 0, 37.25)
+
+[node name="Road_357" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(61.75, 0, 37.25)
+
+[node name="Road_358" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(61.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_359" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(61.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_360" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(62.25, 0, 37.25)
+
+[node name="Road_361" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(62.75, 0, 37.25)
+
+[node name="Road_362" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(62.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_363" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(62.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_364" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(63.25, 0, 37.25)
+
+[node name="Road_365" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(63.75, 0, 37.25)
+
+[node name="Road_366" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(63.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_367" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(63.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_368" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(64.25, 0, 37.25)
+
+[node name="Road_369" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(64.75, 0, 37.25)
+
+[node name="Road_370" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(64.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_371" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(64.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_372" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(65.25, 0, 37.25)
+
+[node name="Road_373" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(65.75, 0, 37.25)
+
+[node name="Road_374" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(65.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_375" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(65.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_376" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(66.25, 0, 37.25)
+
+[node name="Road_377" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(66.75, 0, 37.25)
+
+[node name="Road_378" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(66.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_379" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(66.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_380" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(67.25, 0, 37.25)
+
+[node name="Road_381" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(67.75, 0, 37.25)
+
+[node name="Road_382" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(67.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_383" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(67.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_384" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(68.25, 0, 37.25)
+
+[node name="Road_385" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(68.75, 0, 37.25)
+
+[node name="Road_386" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(68.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_387" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(68.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_388" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(69.25, 0, 37.25)
+
+[node name="Road_389" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(69.75, 0, 37.25)
+
+[node name="Road_390" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(69.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_391" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(69.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_392" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(70.25, 0, 37.25)
+
+[node name="Road_393" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(70.75, 0, 37.25)
+
+[node name="Road_394" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(70.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_395" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(70.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_396" parent="Roads" instance=ExtResource("q1")]
+position = Vector3(71.25, 0, 37.25)
+
+[node name="Road_397" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(71.75, 0, 37.25)
+rotation = Vector3(0, 4.712389, 0)
+
+[node name="Road_398" parent="Roads" instance=ExtResource("q3")]
+position = Vector3(71.75, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Road_399" parent="Roads" instance=ExtResource("q2")]
+position = Vector3(71.25, 0, 37.75)
+rotation = Vector3(0, 3.141593, 0)
 
 [node name="BridgeWest" parent="Roads" instance=ExtResource("m25")]
 position = Vector3(45, 0, 37)

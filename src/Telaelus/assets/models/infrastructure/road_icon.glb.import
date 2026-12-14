@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bw1fneo3mo1l1"
-path="res://.godot/imported/road_straight.glb-39df8de8382eed5a28d2403f2d2a5ae6.scn"
+uid="uid://bnogp7ssau7xu"
+path="res://.godot/imported/road_icon.glb-21202a48196db0a13a722e183e638754.scn"
 
 [deps]
 
-source_file="res://assets/models/infrastructure/road_straight.glb"
-dest_files=["res://.godot/imported/road_straight.glb-39df8de8382eed5a28d2403f2d2a5ae6.scn"]
+source_file="res://assets/models/infrastructure/road_icon.glb"
+dest_files=["res://.godot/imported/road_icon.glb-21202a48196db0a13a722e183e638754.scn"]
 
 [params]
 

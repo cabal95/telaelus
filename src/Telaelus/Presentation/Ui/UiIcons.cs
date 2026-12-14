@@ -9,7 +9,7 @@ public static class UiIcons
     public static readonly System.Collections.Generic.IReadOnlyDictionary<string, string> Pictures =
         new System.Collections.Generic.Dictionary<string, string>
         {
-            ["road"] = "infrastructure/road_cross",
+            ["road"] = "infrastructure/road_icon",
             ["bridge"] = "infrastructure/bridge_deck",
             ["truck"] = "units/truck",
             ["hq"] = "buildings/hq",

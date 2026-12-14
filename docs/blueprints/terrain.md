@@ -88,14 +88,16 @@ it (None out of bounds). A feature adds its own blocking on top of the terrain's
 
 ### Roads and bridges
 
-- **Tiles.** Roads and bridges are 2 x 2 tiles on the even grid: a tile is named by its corner fine
-  cell, both coordinates even (`Simulation.TileOf`), so tiles never overlap and always line up.
-  `RoadTiles`, `Bridges` (each a `Bridge`: its tiles in order and whether it runs along X),
-  `IsRoad`, `IsBridge`, and `IsPaved` (either) read them; `RoadVersion` counts every change.
-- **A road tile** paves four cells that are each explored walkable land, with no building, field,
-  or paving (`CanLayRoadTile`). It costs 0.5 Stone a cell, 0.75 on Sand, Snow, and Mud, rounded
-  with halves up (`RoadTileCost`, `RoadTileCostWith`): 2 Stone on Grass, 3 on Mud. Terrain is set
-  per map cell and a tile lies inside one, so a tile is all firm or all soft today.
+- **Roads are cells.** A road is a set of paved fine cells (`RoadCells`, `IsRoad`), painted by a
+  2 x 2 brush that may sit on any cell, so strokes cross and merge and a road fits any 2-cell gap.
+  Bridges are 2 x 2 tiles on the even grid: a tile is named by its corner fine cell, both
+  coordinates even (`Simulation.TileOf`). `Bridges` (each a `Bridge`: its tiles in order and
+  whether it runs along X), `IsBridge`, and `IsPaved` (road or bridge) read them; `RoadVersion`
+  counts every change.
+- **A road cell** can be paved when it is explored walkable land, with no building, field, or
+  paving (`CanPaveCell`). It costs 0.5 Stone, 0.75 on Sand, Snow, and Mud; a stroke's new cells
+  are summed and rounded with halves up (`RoadCostWith`), so a 2 x 2 patch is 2 Stone on Grass and
+  3 on Mud, and a single new cell rounds up to 1.
 - **A bridge** is a straight span of up to `MaxBridgeTiles` (6) tiles along X or Z. Every cell of
   every tile is explored, unbuilt, with no field or paving, and either walkable land, ShallowWater,
   or the channel of a Straight river running across the span (a North-South river takes a bridge
@@ -106,14 +108,24 @@ it (None out of bounds). A feature adds its own blocking on top of the terrain's
   a tile).
 - **Speed.** On a paved cell the speed is `RoadSpeed` (1.5) in place of the terrain's
   (`CellSpeed`), for the player and for trucks.
-- **Lines.** A drag from one cell to another (`RoadLine`): both snap to their tiles, and the line
-  runs along X then Z, an L whose longer leg comes first, through every tile between, in order from
-  the start; a bridge line (`BridgeLine`) must be straight. `PlanRoad` says for each tile whether
-  it is already paved (free, skipped), ready (layable and paid for, in order), short (the stock ran
-  out before it), or blocked; `TryLayRoad` lays the ready tiles and pays for them.
-  `TryLayBridge` lays a whole span only when it is valid and the stock pays for it.
-- **Removing** (`TryRemoveRoad`, `TryRemoveBridge`: every bridge with a tile on the line) refunds
-  half the cost, rounded up per resource, past storage limits as building refunds are. A bridge
+- **Strokes.** The brush is named by its corner (lowest) cell and paves that cell and the three
+  past it. A drag from one brush corner to another (`RoadStroke`) stamps the brush at every corner
+  one cell apart along an L, its longer leg first, giving a continuous 2-wide band that turns its
+  corner cleanly; its cells come in order from the start, each once. `FitRoad` moves the whole
+  stroke one cell to either side across its first leg (either axis for a single stamp) when that
+  covers fewer blocked cells, a tie keeping the drag's own band, so pointing into either cell of a
+  2-cell gap between buildings lays the road down the gap, and a road never jogs. `PlanRoad`
+  (after the fit) says for each cell whether it is already paved (free, skipped), ready (paid for,
+  in order, while the rounded running cost stays within the stock), short, or blocked;
+  `TryLayRoad` paves the ready cells and pays. Paved cells being free mends misaligned roads by
+  painting over them: one stamp widens a one-cell jog between offset roads, or closes a one-cell
+  gap between two road ends for 1 Stone.
+- **Bridge lines.** `TileLine` gives the even-grid tiles of a drag (an L, longer leg first); a
+  bridge line (`BridgeLine`) must be straight. `TryLayBridge` lays a whole span only when it is
+  valid and the stock pays for it.
+- **Removing** (`TryRemoveRoad`: the road cells under the drag's own band, with no fit;
+  `TryRemoveBridge`: every bridge with a tile on the line) refunds half the cost, rounded up per
+  resource, past storage limits as building refunds are. A bridge
   with the player or a truck on it stays.
 - **Buildings** are refused on any paved cell (`CanPlace`); the paving must be removed first.
 

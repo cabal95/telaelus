@@ -108,7 +108,7 @@ public sealed partial class Simulation
                 Complete = _researched.Contains(p)
             }).ToList()
         };
-        data.RoadTiles = _roadTiles.OrderBy(t => t.Z).ThenBy(t => t.X).Select(t => new[] { t.X, t.Z }).ToList();
+        data.RoadCells = _roadCells.OrderBy(c => c.Z).ThenBy(c => c.X).Select(c => new[] { c.X, c.Z }).ToList();
         data.Bridges = _bridges.Select(b => new BridgeData
         {
             Id = b.Id,
@@ -343,9 +343,13 @@ public sealed partial class Simulation
             }
         }
         ResearchedChanged();
-        foreach (int[] t in data.RoadTiles)
+        foreach (int[] c in data.RoadCells)
         {
-            _roadTiles.Add((t[0], t[1]));
+            _roadCells.Add((c[0], c[1]));
+        }
+        // An older save's 2 x 2 road tiles load as their four cells.
+        foreach (int[] t in data.RoadTiles ?? new List<int[]>())
+        {
             foreach ((int, int) cell in CellsOf((t[0], t[1])))
             {
                 _roadCells.Add(cell);

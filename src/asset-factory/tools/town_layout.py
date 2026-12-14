@@ -9,11 +9,13 @@ Run (no asset-factory environment needed):
     python src/asset-factory/tools/town_layout.py
 
 Coordinates are world units (one map cell is 4 x 4); a building is placed at its footprint
-center, a road or bridge piece at its 2 x 2 tile's center. The camera looks down from +X +Z as
-the game's does.
+center, a bridge piece at its 2 x 2 tile's center, and a road quarter at its own center. The camera
+looks down from +X +Z as the game's does.
 """
 import math
 from pathlib import Path
+
+from roads import quarter_pieces
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "src" / "Telaelus" / "scenes" / "Town.tscn"
@@ -89,19 +91,16 @@ def build():
     ]:
         model(name, glb("nature", file), x, z, parent="Fields")
 
-    # The road along z 36..37 from x 18 to 71, crossing the river on a two-tile bridge at x 44..47.
+    # The road along z 36..37 from x 18 to 71, crossing the river on a two-tile bridge at x 44..47,
+    # drawn in quarter pieces as the game draws road cells (the bridge's cells count as road).
     group("Roads")
-    tiles = [x for x in range(18, 72, 2) if not 44 <= x < 48]
-    for x in tiles:
-        west = x - 2 >= 18
-        east = x + 2 < 72
-        if not west:
-            piece, yaw = "road_end", 270      # open East
-        elif not east:
-            piece, yaw = "road_end", 90       # open West
-        else:
-            piece, yaw = "road_straight", 90  # East-West
-        model(f"Road_{x}", glb("infrastructure", piece), x + 1, 37, yaw, parent="Roads")
+    road = {(x, z) for x in range(18, 72) if not 44 <= x < 48 for z in (36, 37)}
+    paved = road | {(x, z) for x in range(44, 48) for z in (36, 37)}
+    k = 0
+    for piece, x, z, yaw in quarter_pieces(paved):
+        if (math.floor(x), math.floor(z)) in road:
+            model(f"Road_{k}", glb("infrastructure", piece), x, z, yaw, parent="Roads")
+            k += 1
     model("BridgeWest", glb("infrastructure", "bridge_ramp"), 45, 37, 90, parent="Roads")
     model("BridgeEast", glb("infrastructure", "bridge_ramp"), 47, 37, 270, parent="Roads")
     model("BridgePier", glb("infrastructure", "bridge_pier"), 47, 37, 90, parent="Roads")

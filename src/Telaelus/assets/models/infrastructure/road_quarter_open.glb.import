@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ckvjil2c642fd"
-path="res://.godot/imported/road_corner.glb-c99822002d904d9ea0930e83e730d808.scn"
+uid="uid://vpsdul1i412h"
+path="res://.godot/imported/road_quarter_open.glb-e1a183e40c1c2d38c36e8f8dfc7d5254.scn"
 
 [deps]
 
-source_file="res://assets/models/infrastructure/road_corner.glb"
-dest_files=["res://.godot/imported/road_corner.glb-c99822002d904d9ea0930e83e730d808.scn"]
+source_file="res://assets/models/infrastructure/road_quarter_open.glb"
+dest_files=["res://.godot/imported/road_quarter_open.glb-e1a183e40c1c2d38c36e8f8dfc7d5254.scn"]
 
 [params]
 

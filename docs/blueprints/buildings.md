@@ -983,17 +983,20 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
 - For an extractor, the ghost also shows its work area as a flat translucent disc of the work
   radius around the footprint center and highlights each field in range of a type it works.
 - **Line tools.** The build menu's Road and Bridge cells select a line tool (`BuildController.Line`,
-  `LineTool`) instead of a building. The left button pressed on a cell starts a drag; its release
-  lays the line from there to the cell under the pointer (`TryLayRoad`, `TryLayBridge`; terrain.md).
-  Shift with the left removes instead. The line tool takes only the left button (without Ctrl), so
-  a right drag still pans and a right click still walks. Pressing the left button during a drag,
-  or Escape, cancels it; Escape again leaves build mode. The ghost is a plate on each tile of
-  the drag (or the tile under the pointer before one starts): green to lay, amber where the stock
-  runs out, red where it cannot go, and a remove tint on what a removing drag would take. The
-  placement tooltip names the tool, the cost of one tile ("2 Stone a tile, 3 on Sand, Snow, and
-  Mud"; "12 Wood and 4 Stone a tile; straight over water"), and, during a drag, the tiles and cost ("Road: 7 tiles, 14
-  Stone", short amounts marked) or what is wrong with a bridge, and the keys ("Drag to lay
-  Shift-drag to remove   Esc cancel").
+  `LineTool`) instead of a building. For the road the pointer names the brush whose center is the
+  cell corner nearest it (its corner cell one less on each axis); for the bridge, the cell under
+  it. The left button pressed starts a drag; its release lays the line from there to where the
+  pointer is (`TryLayRoad`, `TryLayBridge`; terrain.md), and a click without a drag stamps the
+  road's brush once. Shift with the left removes instead. The line tool takes only the left button
+  (without Ctrl), so a right drag still pans and a right click still walks. Pressing the left
+  button during a drag, or Escape, cancels it; Escape again leaves build mode. The ghost is a plate
+  on each road cell of the stroke (the brush's four cells before a drag starts) or each bridge tile
+  of the line: green to lay, amber where the stock runs out, red where it cannot go, and a remove
+  tint on what a removing drag would take. The placement tooltip names the tool, its price ("2
+  Stone per 4 cells, 3 on Sand, Snow, and Mud"; "12 Wood and 4 Stone a tile; straight over
+  water"), and, during a drag, the cells and cost ("Road: 28 cells, 14 Stone"), short amounts
+  marked, or what is wrong with a bridge, and the keys ("Drag to lay   Shift-drag to remove   Esc
+  cancel").
 - The build menu lists the buildings one tier at a time (a tier picker; Road and Bridge among Tier
   1's), and
   while placing, a tooltip beside the pointer shows the building's name, its cost, and for an

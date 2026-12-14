@@ -8,6 +8,7 @@ src/Telaelus/assets/models/buildings/README.md.
 import math
 
 from mesh import Materials, Mesh, box, cylinder, prism_roof, quad, spike
+from roads import quarter_pieces
 
 INSET = 0.1
 
@@ -1507,60 +1508,106 @@ def research_lab():
 
 
 # ---- Infrastructure: road and bridge pieces ------------------------------------------------------
-# Each covers a 2 x 2 tile, origin at its center on the ground. A road piece is authored with its open
-# edges toward North (-Z) first, then East (+X): the end opens North, the straight North and South,
-# the corner North and East, the tee every edge but West. The game turns each to fit its neighbors.
+# A road is drawn cell by cell, each cell as four quarter pieces of 0.5 x 0.5, origin at the quarter's
+# center on the ground. The game picks each quarter's piece from the cells beside it on its two outer
+# edges and the one diagonal to it, and turns it to fit. Authored with the outer edges North (-Z) and
+# West (-X): the edge piece has its verge along the North; the outer corner's verge runs round its
+# North-West corner on a curve; the inner piece has a small notch of verge in that corner. A bridge
+# piece covers a 2 x 2 tile, origin at its center.
 
 ROAD_TOP = 0.03
+VERGE_TOP = ROAD_TOP + 0.006
 EDGE = 0.16
+Q = 0.25          # half a quarter piece
+ARC_SEGS = 8
 
 
-def _road(open_edges):
+def _slab(m, mat_side, mat_top, outline, y):
+    """A flat slab from the ground to y over a convex outline (x, z points, in order round it)."""
+    cx = sum(p[0] for p in outline) / len(outline)
+    cz = sum(p[1] for p in outline) / len(outline)
+    top = [(x, y, z) for x, z in outline]
+    for i in range(1, len(top) - 1):
+        m.tri(mat_top, top[0], top[i], top[i + 1], outward=(0, 1, 0))
+    for i in range(len(outline)):
+        (x0, z0), (x1, z1) = outline[i], outline[(i + 1) % len(outline)]
+        mx, mz = (x0 + x1) / 2 - cx, (z0 + z1) / 2 - cz
+        quad(m, mat_side, (x0, 0, z0), (x1, 0, z1), (x1, y, z1), (x0, y, z0), (mx, 0, mz))
+
+
+def _arc(radius, centre, a0, a1, segs=ARC_SEGS):
+    """Points on a circle's arc from angle a0 to a1 (radians, measured in the x-z plane)."""
+    return [(centre[0] + radius * math.cos(a0 + (a1 - a0) * i / segs),
+             centre[1] + radius * math.sin(a0 + (a1 - a0) * i / segs)) for i in range(segs + 1)]
+
+
+def road_quarter_open():
+    """A quarter of a road cell with road all round it: plain gravel."""
     m, mat = Mesh(), Materials()
-    box(m, mat("gravel_edge"), -1.0, 0, -1.0, 1.0, ROAD_TOP, 1.0, mat_top=mat("gravel"))
-    # a darker verge along every closed edge, and a few pebbles
-    strips = {
-        "N": (-1.0, -1.0, 1.0, -1.0 + EDGE),
-        "S": (-1.0, 1.0 - EDGE, 1.0, 1.0),
-        "W": (-1.0, -1.0, -1.0 + EDGE, 1.0),
-        "E": (1.0 - EDGE, -1.0, 1.0, 1.0),
-    }
-    for edge, (x0, z0, x1, z1) in strips.items():
-        if edge not in open_edges:
-            box(m, mat("gravel_edge"), x0, ROAD_TOP, z0, x1, ROAD_TOP + 0.006, z1)
-    for x, z in ((-0.4, 0.3), (0.35, -0.45), (0.1, 0.55)):
-        box(m, mat("gravel_edge"), x - 0.05, ROAD_TOP, z - 0.04, x + 0.05, ROAD_TOP + 0.012, z + 0.04)
+    box(m, mat("gravel_edge"), -Q, 0, -Q, Q, ROAD_TOP, Q, mat_top=mat("gravel"))
     return m, mat.mats
 
 
-def road_patch():
-    """A lone 2 x 2 patch of gravel with a darker verge all round."""
-    return _road("")
+def road_quarter_edge():
+    """A quarter on a road's side: a darker verge along its North edge."""
+    m, mat = Mesh(), Materials()
+    box(m, mat("gravel_edge"), -Q, 0, -Q, Q, ROAD_TOP, Q, mat_top=mat("gravel"))
+    box(m, mat("gravel_edge"), -Q, ROAD_TOP, -Q, Q, VERGE_TOP, -Q + EDGE)
+    return m, mat.mats
 
 
-def road_end():
-    """A road's end, open to the North."""
-    return _road("N")
+def road_quarter_outer():
+    """A quarter on a road's outside corner: the gravel and its verge curve round the North-West corner."""
+    m, mat = Mesh(), Materials()
+    # The curve is centred on the quarter's South-East corner (the cell's middle), radius the whole quarter.
+    centre = (Q, Q)
+    arc = _arc(2 * Q, centre, math.pi, 1.5 * math.pi)          # from West round to North
+    _slab(m, mat("gravel_edge"), mat("gravel"), [centre] + arc, ROAD_TOP)
+    inner = _arc(2 * Q - EDGE, centre, math.pi, 1.5 * math.pi)
+    v = mat("gravel_edge")
+    for i in range(ARC_SEGS):
+        (ox0, oz0), (ox1, oz1) = arc[i], arc[i + 1]
+        (ix0, iz0), (ix1, iz1) = inner[i], inner[i + 1]
+        quad(m, v, (ix0, VERGE_TOP, iz0), (ox0, VERGE_TOP, oz0), (ox1, VERGE_TOP, oz1), (ix1, VERGE_TOP, iz1), (0, 1, 0))
+        quad(m, v, (ox0, ROAD_TOP, oz0), (ox1, ROAD_TOP, oz1), (ox1, VERGE_TOP, oz1), (ox0, VERGE_TOP, oz0),
+             ((ox0 + ox1) / 2 - centre[0], 0, (oz0 + oz1) / 2 - centre[1]))
+    return m, mat.mats
 
 
-def road_straight():
-    """A straight run, open North and South."""
-    return _road("NS")
+def road_quarter_inner():
+    """A quarter on a road's inside corner: plain gravel with a small curved notch of verge at its North-West corner."""
+    m, mat = Mesh(), Materials()
+    box(m, mat("gravel_edge"), -Q, 0, -Q, Q, ROAD_TOP, Q, mat_top=mat("gravel"))
+    # The notch follows the curve the outer corner of the cell beyond draws, so the verge runs on unbroken.
+    corner = (-Q, -Q)
+    arc = _arc(EDGE, corner, 0.0, 0.5 * math.pi)
+    _slab(m, mat("gravel_edge"), mat("gravel_edge"), [corner] + arc, VERGE_TOP)
+    return m, mat.mats
 
 
-def road_corner():
-    """A corner, open North and East."""
-    return _road("NE")
+def road_pebbles():
+    """A few pebbles, scattered over road cells by the game."""
+    m, mat = Mesh(), Materials()
+    for x, z, w in ((-0.08, 0.02, 0.05), (0.07, -0.06, 0.04), (0.02, 0.09, 0.035)):
+        box(m, mat("gravel_edge"), x - w, ROAD_TOP, z - w * 0.8, x + w, ROAD_TOP + 0.012, z + w * 0.8)
+    return m, mat.mats
 
 
-def road_tee():
-    """A tee, open North, East, and South."""
-    return _road("NES")
-
-
-def road_cross():
-    """A crossing, open on every edge."""
-    return _road("NESW")
+def road_icon():
+    """The build menu's picture of a road: two 2-wide roads crossing in a 6 x 6 square, drawn from the quarters."""
+    pieces = {"road_quarter_open": road_quarter_open, "road_quarter_edge": road_quarter_edge,
+              "road_quarter_outer": road_quarter_outer, "road_quarter_inner": road_quarter_inner}
+    cells = {(x, z) for x in range(6) for z in range(6) if x in (2, 3) or z in (2, 3)}
+    out, mats = Mesh(), {}
+    for piece, x, z, yaw in quarter_pieces(cells):
+        m, piece_mats = pieces[piece]()
+        mats.update(piece_mats)
+        c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        turned = Mesh()
+        turned.tris = [(mt,) + tuple((p[0] * c + p[2] * s_ + x - 3, p[1], -p[0] * s_ + p[2] * c + z - 3) for p in (a, b, d))
+                       for mt, a, b, d in m.tris]
+        out.extend(turned)
+    return out, mats
 
 
 DECK = 0.14
@@ -1625,9 +1672,9 @@ BUILDINGS = {"refinery": refinery,
              "concrete_mixer": concrete_mixer, "brine_well": brine_well,
              "semiconductor_fab": semiconductor_fab, "enrichment_plant": enrichment_plant, "solar_array": solar_array,
              "battery_bank": battery_bank, "fission_reactor": fission_reactor,
-             "research_lab": research_lab, "road_patch": road_patch, "road_end": road_end,
-             "road_straight": road_straight, "road_corner": road_corner, "road_tee": road_tee,
-             "road_cross": road_cross, "bridge_deck": bridge_deck, "bridge_ramp": bridge_ramp,
+             "research_lab": research_lab, "road_quarter_open": road_quarter_open,
+             "road_quarter_edge": road_quarter_edge, "road_quarter_outer": road_quarter_outer,
+             "road_quarter_inner": road_quarter_inner, "road_pebbles": road_pebbles, "road_icon": road_icon, "bridge_deck": bridge_deck, "bridge_ramp": bridge_ramp,
              "bridge_pier": bridge_pier}
 
 

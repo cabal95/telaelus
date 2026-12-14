@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://caia08ce22fs4"
-path="res://.godot/imported/road_cross.glb-eefab2d06da283b770c485aff278f0ea.scn"
+uid="uid://b4g23a0k11eqp"
+path="res://.godot/imported/road_pebbles.glb-b0f536568f97e1eddab34c10cbde1277.scn"
 
 [deps]
 
-source_file="res://assets/models/infrastructure/road_cross.glb"
-dest_files=["res://.godot/imported/road_cross.glb-eefab2d06da283b770c485aff278f0ea.scn"]
+source_file="res://assets/models/infrastructure/road_pebbles.glb"
+dest_files=["res://.godot/imported/road_pebbles.glb-b0f536568f97e1eddab34c10cbde1277.scn"]
 
 [params]
 

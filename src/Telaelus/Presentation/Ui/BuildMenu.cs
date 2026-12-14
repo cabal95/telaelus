@@ -299,11 +299,11 @@ public partial class BuildMenu : Dialog
         _builder.SelectLine(tool);
     }
 
-    /// <summary>The cost of one tile of a line tool on plain ground (a road on Grass; a bridge).</summary>
+    /// <summary>The cost of one brush stamp or tile of a line tool on plain ground (a road's 2 x 2 patch on Grass; a bridge tile).</summary>
     public static IReadOnlyList<ResourceAmount> TileCost(LineTool tool)
     {
         return tool == LineTool.Road
-            ? Simulation.RoadTileCostWith(0)
+            ? Simulation.RoadCostWith(4, 0)
             : Simulation.BridgeTileCost;
     }
 

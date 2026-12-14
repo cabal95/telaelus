@@ -99,7 +99,7 @@ public static class StateSnapshot
             ["timeOfDay"] = Round(sim.TimeOfDay),
             ["daylight"] = Round(sim.Daylight),
             ["research"] = Research(sim),
-            ["roads"] = new JsonArray(sim.RoadTiles.OrderBy(t => t.Z).ThenBy(t => t.X).Select(t => (JsonNode)Pair(t.X, t.Z)).ToArray()),
+            ["roads"] = new JsonArray(sim.RoadCells.OrderBy(c => c.Z).ThenBy(c => c.X).Select(c => (JsonNode)Pair(c.X, c.Z)).ToArray()),
             ["bridges"] = new JsonArray(sim.Bridges.Select(b => (JsonNode)new JsonObject
             {
                 ["tiles"] = new JsonArray(b.Tiles.Select(t => (JsonNode)Pair(t.X, t.Z)).ToArray()),

@@ -290,9 +290,12 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   lattice segment 2 high that stacks, `crane_cab` the slewing top with its operator cab, apex, and
   a counter-jib with its counterweight toward -X, `crane_jib` a 2-long lattice segment along +X
   from the cab's pivot at 0.6 high, `crane_hook` a trolley and a hook block on a 3-long cable).
-- Infrastructure (`assets/models/infrastructure/`, 2 x 2 tiles): road pieces are a gravel slab 0.03
-  high with a darker verge along each closed edge and three pebbles at the same spots on every
-  piece (patch, end, straight, corner, tee, crossing, authored open North first, then East); a
+- Infrastructure (`assets/models/infrastructure/`): roads are drawn in quarter cells (0.5 x 0.5), a
+  gravel slab 0.03 high with a darker verge 0.16 wide along the road's outline: open, an edge
+  (verge along one side), an outer corner (the slab and its verge curving round the corner on a
+  radius of half a cell, so road ends and corners read as curves), and an inside corner (a small
+  curved notch of verge), authored for the North-West quarter, with a few pebbles scattered over
+  some cells and `road_icon` (two roads crossing) for the build menu; bridges are 2 x 2 tiles: a
   bridge deck is planks across a span running North-South 0.14 up, on two stringers, with a rail on
   three posts along each side; the ramp slopes it down to the North; a pier is two piles into the
   water under a cross beam.

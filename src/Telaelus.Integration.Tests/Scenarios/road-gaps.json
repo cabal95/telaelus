@@ -1,0 +1,36 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "road-gaps",
+  "description": "Roads painted on any cell: the Road tool aimed at one cell of a 2-cell gap between two Silos off the even grid lays the road down the gap, and one click over a one-cell gap between two road ends closes it for 1 Stone.",
+  "steps": [
+    { "newGame": {} },
+    { "initMap": {} },
+    { "seedStockpile": { "type": "Stone", "amount": 100 } },
+    { "comment": "Two Silos with a gap at x 27..28 between them.", "placeBuilding": { "type": "Silo", "anchor": [21, 20] } },
+    { "placeBuilding": { "type": "Silo", "anchor": [29, 20] } },
+    { "comment": "Two road ends with a one-cell gap at x 50.", "placeRoad": { "from": [40, 10], "to": [48, 10] } },
+    { "placeRoad": { "from": [51, 10], "to": [58, 10] } },
+    { "comment": "The camera over the gap, zoomed out so both ends of the drag are well inside the window.", "teleportPlayer": { "x": 36, "z": 24 } },
+    { "cameraZoom": { "size": 44 } },
+    { "wait": 2 },
+
+    { "press": "B" },
+    { "wait": 2 },
+    { "clickUi": { "id": "buildMenu/Road" } },
+    { "wait": 2 },
+    { "comment": "Aimed down the gap's left cell: the brush at x 26..27 would hit the left Silo, so the stroke fits one cell over.", "aimDrag": { "from": [27.3, 12.2], "to": [27.3, 34.2] } },
+    { "wait": 2 },
+    { "comment": "x 27..28 from z 11 to 34: 48 cells, 24 Stone. Cells list by row: row 10 holds the two road ends' 19 cells, so row 11 starts at index 19, at x 27.", "expect": "roads[19]", "equals": [27, 11] },
+    { "expect": "roads[85]", "exists": true },
+    { "expect": "roads[86]", "exists": false },
+    { "expect": "stockpile.Stone", "equals": 76 },
+
+    { "comment": "One click over the gap: one column is paved already, so two new cells for 1 Stone.", "aimDrag": { "from": [50, 11], "to": [50, 11] } },
+    { "wait": 2 },
+    { "expect": "stockpile.Stone", "equals": 75 },
+    { "expect": "roads[87]", "exists": true },
+    { "expect": "roads[88]", "exists": false },
+    { "wait": 10 },
+    { "screenshot": "gaps" }
+  ]
+}

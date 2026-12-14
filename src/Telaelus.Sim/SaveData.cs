@@ -21,7 +21,12 @@ public sealed class SaveData
     public int ShipsLaunched { get; set; }
     public float TimeOfDay { get; set; }
     public ResearchData Research { get; set; } = new();
-    public List<int[]> RoadTiles { get; set; } = new();
+    /// <summary>The paved road cells, each [x, z], by row.</summary>
+    public List<int[]> RoadCells { get; set; } = new();
+
+    /// <summary>An older save's 2 x 2 road tiles (corner cells), read only; each loads as its four cells.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<int[]>? RoadTiles { get; set; }
     public List<BridgeData> Bridges { get; set; } = new();
     public float[] Player { get; set; } = new float[3];
     /// <summary>The map cell sight was last revealed from (it reveals again only on entering another), or null.</summary>

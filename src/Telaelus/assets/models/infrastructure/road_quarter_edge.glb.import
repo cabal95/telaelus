@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://1s5wl3464lf1"
-path="res://.godot/imported/road_tee.glb-deb3b41e2fd4091950d2439703d8bf38.scn"
+uid="uid://elr6mhp88b6l"
+path="res://.godot/imported/road_quarter_edge.glb-bda7ac3eac57075d3d9eca353cb58d75.scn"
 
 [deps]
 
-source_file="res://assets/models/infrastructure/road_tee.glb"
-dest_files=["res://.godot/imported/road_tee.glb-deb3b41e2fd4091950d2439703d8bf38.scn"]
+source_file="res://assets/models/infrastructure/road_quarter_edge.glb"
+dest_files=["res://.godot/imported/road_quarter_edge.glb-bda7ac3eac57075d3d9eca353cb58d75.scn"]
 
 [params]
 

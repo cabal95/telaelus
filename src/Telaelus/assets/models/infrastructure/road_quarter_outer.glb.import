@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://qw787fjnrpsu"
-path="res://.godot/imported/road_patch.glb-ae620defc6345bc452de25aa3a67ba3b.scn"
+uid="uid://vn4svlxnnadh"
+path="res://.godot/imported/road_quarter_outer.glb-9a043dc6206a7d9e5027ed742ad9e4bd.scn"
 
 [deps]
 
-source_file="res://assets/models/infrastructure/road_patch.glb"
-dest_files=["res://.godot/imported/road_patch.glb-ae620defc6345bc452de25aa3a67ba3b.scn"]
+source_file="res://assets/models/infrastructure/road_quarter_outer.glb"
+dest_files=["res://.godot/imported/road_quarter_outer.glb-9a043dc6206a7d9e5027ed742ad9e4bd.scn"]
 
 [params]
 

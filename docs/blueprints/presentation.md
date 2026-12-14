@@ -106,10 +106,14 @@ planned multiplayer feasible.
   place, see Construction scenes below), `TruckViews` (a truck model
   per truck, placed at its sim position each frame and turned smoothly toward its heading, with the
   carried resource's item model on its bed, at 0.7 scale, while loaded), `RoadViews` (rebuilt
-  when `RoadVersion` changes: each road tile the piece from `assets/models/infrastructure/` whose
-  open edges match the neighbouring road or bridge tiles (patch, end, straight, corner, tee,
-  crossing), turned in quarter turns; each bridge tile a deck along its span, its end tiles a ramp
-  turned with its low end to the land, and every other tile a pier), `SiteViews` (a marker on
+  when `RoadVersion` changes: each road cell drawn as four quarter pieces from
+  `assets/models/infrastructure/`, each picked from the cells beside its two outer edges and the
+  one diagonal to it, with bridge cells counting as road (`QuarterPiece`: open when all three are
+  paved, an inside corner's notch when only the diagonal is not, an edge's verge along the side
+  that is not, a rounded outer corner when neither side is), turned in quarter turns, all drawn
+  with one multimesh per piece, and pebbles on about a third of the cells at spots fixed by the
+  cell; each bridge tile a deck along its span, its end tiles a ramp turned with its low end to
+  the land, and every other tile a pier), `SiteViews` (a marker on
   each explored worked-out cell with no field or building on it, `worked_out_oil` for Crude Oil and
   `worked_out_pit` otherwise; and each explored motherlode as `motherlode_base` with twelve of its
   yields' field models round its ring, shared out by its shares, at 1.3 scale),
@@ -282,8 +286,8 @@ ui-style.md. There is no text HUD; the screen holds:
   buildings (never the HQ), each level of a leveled family its own cell in its level's tier
   ("Drill Rig" in Tier 2, `buildMenu/DrillRig`, a cell's id being its name without spaces), by
   name, and on Tier 1 the Road and Bridge cells sorted in among them
-  (pictures drawn from `road_cross` and `bridge_deck` as UI icons, in color when one tile is
-  affordable on plain ground, grayscale when not; a hover names the tool and its price; clicking
+  (pictures drawn from `road_icon` and `bridge_deck` as UI icons, in color when a 2 x 2 road patch or
+  one bridge tile is affordable on plain ground, grayscale when not; a hover names the tool and its price; clicking
   one closes the menu and selects that line tool, buildings.md). A building's cell shows its
   picture and name, in full color when affordable and in grayscale when not. A level whose tier is
   open but whose research is not done (a level 1 too, when research unlocks it, as Sand Collection
