@@ -42,7 +42,7 @@ terrain.md; the deposits it places are in resources.md.
   reports each new chunk.
 - A generated chunk's deposits are added to the field list as it is generated.
 - `new Simulation()` builds the test map; `new Simulation(WorldSettings.Generated(seed))` a
-  generated world on the starter planet. `Debug.ResetToEmptyMap(fog)` and
+  generated world on the starter planet. `Debug.ResetToEmptyMap(fog, size)` and
   `Debug.ResetToGeneratedWorld(seed)` replace the whole world (clearing fields, buildings, the
   stockpile, launches, what is explored, and which resources are discovered) and put the player
   at the new spawn.

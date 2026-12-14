@@ -24,7 +24,8 @@ ship from a Shipyard, which closes the on-planet loop.
 - Each type has a `BuildingDef` (in `BuildingDefs`): a display name, a footprint in fine cells
   (width along X, depth along Z when facing North), a cost, a speed, and for an extractor, the
   deposit types it works (`Works`; a building is an extractor when the list is not empty) and its
-  work radius. It also has its `StorageRole` (None, Hq, Silo, ClassStore with the class it
+  base work radius (`WorkRadius`; the radius it works now is `Simulation.WorkRadius(def)`, the base
+  widened by the reach research part, research.md). It also has its `StorageRole` (None, Hq, Silo, ClassStore with the class it
   `StoresClass`, or Warehouse), the `CargoPool` it adds, whether it is `Permanent` (cannot be
   switched off or destroyed), whether it is `Buildable` (placed by the player; the world places
   the HQ), its `Network` role (None, Anchor, Hub, or Relay; `IsHub` for any but None, with `IsAnchor`,
@@ -39,11 +40,11 @@ ship from a Shipyard, which closes the on-planet loop.
 
   | Type        | Footprint | Cost                       | Works                             | Work radius |
   |-------------|-----------|----------------------------|-----------------------------------|-------------|
-  | Lumber Camp | 6 x 6     | 10 Wood                    | Wood                              | 7 units     |
-  | Mine        | 6 x 6     | 25 Wood, 15 Stone          | Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore | 7 units     |
-  | Sand Pit    | 6 x 6     | 20 Wood, 10 Stone          | Sand                              | 7 units     |
+  | Lumber Camp | 6 x 6     | 10 Wood                    | Wood                              | 14 units    |
+  | Mine        | 6 x 6     | 25 Wood, 15 Stone          | Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore | 14 units    |
+  | Sand Pit    | 6 x 6     | 20 Wood, 10 Stone          | Sand                              | 14 units    |
   | Smelter     | 8 x 8     | 40 Stone, 15 Wood          |                                   |             |
-  | Oil Well    | 6 x 6     | 25 Iron, 20 Stone, 10 Wood | Crude Oil                         | 4 units     |
+  | Oil Well    | 6 x 6     | 25 Iron, 20 Stone, 10 Wood | Crude Oil                         | 8 units     |
   | Refinery    | 8 x 8     | 40 Iron, 30 Stone, 20 Wood |                                   |             |
 
   The storage buildings (what each adds is in resources.md):
@@ -100,21 +101,21 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
 | Building | Tier | Size | Build cost | Draws | Supplies | Burns | Makes |
 |---|---|---|---|---|---|---|---|
-| Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 7, speed 1, gather time x2) |
-| Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 1.75, gather time x2) |
-| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 20 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 9, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
-| Sand Pit | 1 | 6 x 6 | 20 Wood, 10 Stone |  |  |  | works Sand (radius 7, speed 1) |
-| Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 7, speed 1, gather time x2) |
-| Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 9, speed 1.75, gather time x2) |
-| Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 9, speed 2.15, gather time x2) |
+| Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 14, speed 1, gather time x2) |
+| Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 18, speed 1.75, gather time x2) |
+| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 20 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 18, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
+| Sand Pit | 1 | 6 x 6 | 20 Wood, 10 Stone |  |  |  | works Sand (radius 14, speed 1) |
+| Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 14, speed 1, gather time x2) |
+| Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 18, speed 1.75, gather time x2) |
+| Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 18, speed 2.15, gather time x2) |
 | Smelter | 1 | 8 x 8 | 40 Stone, 15 Wood |  |  | fuel: Coal, Charcoal, Wood | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s) |
 | Steel Mill | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 15 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s) |
 | Electric Smelter | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 30 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s)<br>2 Bauxite → 1 Aluminum (20 s)<br>1 Quartz + 1 Coal or Charcoal → 1 Silicon (15 s)<br>2 Titanium Ore → 1 Titanium (20 s) |
 | Refinery | 2 | 8 x 8 | 40 Iron, 30 Stone, 20 Wood | 20 Power, 2 Water |  |  | 1 Crude Oil → 1 Kerosene (8 s) |
-| Oil Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood |  |  |  | works Crude Oil (radius 4, speed 1) |
-| Oil Rig | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 30 Steel | 10 Power |  |  | works Crude Oil (radius 4, speed 1.75) |
-| Deep Well | 3 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 4, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
-| HQ | 1 | 10 x 16 | placed by the world |  |  |  | network anchor: covers 80, 4 hub slots within 100 units<br>raises storage limits |
+| Oil Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood |  |  |  | works Crude Oil (radius 8, speed 1) |
+| Oil Rig | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 30 Steel | 10 Power |  |  | works Crude Oil (radius 8, speed 1.75) |
+| Deep Well | 3 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 8, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
+| HQ | 1 | 10 x 16 | placed by the world |  |  |  | network anchor: covers 80, 4 hub slots within 180 units<br>raises storage limits |
 | Silo | 1 | 6 x 6 | 30 Wood |  |  |  | raises storage limits |
 | Stockyard | 1 | 6 x 6 | 40 Wood, 20 Iron |  |  |  | raises storage limits |
 | Tank Farm | 2 | 6 x 6 | 30 Iron, 20 Stone |  |  |  | raises storage limits |
@@ -156,7 +157,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Battery Bank | 3 | 6 x 6 | 20 Battery, 20 Steel, 10 Concrete |  | stores 9000 Power |  |  |
 | Fission Reactor | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 30 Water | 400 Power | fuel: Fuel Rod |  |
 | Research Lab | 1 | 8 x 8 | 40 Stone, 30 Wood, 30 Iron | 10 Power |  |  | research |
-| Outpost | 2 | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass |  |  |  | network anchor: covers 40, 3 hub slots within 80 units |
+| Outpost | 2 | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass |  |  |  | network anchor: covers 40, 3 hub slots within 150 units |
 
 ### Placement state: anchor and facing
 
@@ -226,11 +227,11 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
   | Family | Level 1 | Level 2 | Level 3 |
   |---|---|---|---|
-  | Mine | Mine (tier 1): unpowered, radius 7, 100% | Drill Rig (2): 10 Power, radius 9, +75%, adds Rare Earths, Uranium Ore, Crystals | Deep Mine (3): 20 Power, +115%, deep (below) |
-  | Lumber Camp | Lumber Camp (1): radius 7, 100% | Lumber Mill (2): 5 Power, radius 9, +75% | Advanced Lumber Mill (3): 10 Power, +115% |
+  | Mine | Mine (tier 1): unpowered, radius 14, 100% | Drill Rig (2): 10 Power, radius 18, +75%, adds Rare Earths, Uranium Ore, Crystals | Deep Mine (3): 20 Power, +115%, deep (below) |
+  | Lumber Camp | Lumber Camp (1): radius 14, 100% | Lumber Mill (2): 5 Power, radius 18, +75% | Advanced Lumber Mill (3): 10 Power, +115% |
   | Water Pump | Water Pump (1): 4 Water | Pumping Station (2): 5 Power, 10 Water | Advanced Pumping Station (3): 10 Power, 16 Water |
   | Sand Collector | Sand Collector (2): 5 Power, 1 Sand every 16 s | Sand Sifter (2): 10 Power, every 12 s | Sand Dredge (3): 15 Power, every 8 s |
-  | Oil Well | Oil Well (2): radius 4, 100% | Oil Rig (2): 10 Power, +75% | Deep Well (3): 15 Power, +115%, deep (below) |
+  | Oil Well | Oil Well (2): radius 8, 100% | Oil Rig (2): 10 Power, +75% | Deep Well (3): 15 Power, +115%, deep (below) |
   | Smelter | Smelter (1): burns fuel; Iron, Copper | Steel Mill (2): 15 Power, no fuel; adds Steel | Electric Smelter (2): 30 Power; adds Aluminum, Silicon, Titanium |
   | Kiln | Charcoal Kiln (1): Charcoal | Cement Kiln (1): burns fuel; adds Cement | Tile Kiln (3): 20 Power, no fuel; adds Ceramic Tile |
   | Small Hub | Small Hub (1): covers 32 | Medium Hub (3): covers 44 | Large Hub (4): covers 56 |
@@ -302,8 +303,8 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
   | | Footprint | Cost | Coverage | Hub reach | Hub slots | Link |
   |---|---|---|---|---|---|---|
-  | HQ | 10 x 16 | placed by the world | 80 | 100 | 4 | |
-  | Outpost | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass | 40 | 80 | 3 | |
+  | HQ | 10 x 16 | placed by the world | 80 | 180 | 4 | |
+  | Outpost | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass | 40 | 150 | 3 | |
   | Small Hub | 4 x 4 | 60 Stone, 40 Lumber | 32 | | | |
   | Medium Hub (level 2) | 4 x 4 | 100 Stone, 65 Lumber, 10 Steel | 44 | | | |
   | Large Hub (level 3) | 4 x 4 | 150 Stone, 95 Lumber, 30 Steel, 10 Copper | 56 | | | |
@@ -312,7 +313,9 @@ Recipes marked "(capacity only)" use only the Water they draw.
   A hub level's cost is its total; upgrading pays the difference (Levels). The Outpost and the
   Relay are tier 2, unlocked by the Outposts project; Medium and Large Hubs come from the Medium
   Hubs and Large Hubs projects (research.md). With Small Hubs the HQ's home area reaches about
-  130 units from its center (100 + 32), and about 155 with Large Hubs.
+  210 units from its center (180 + 32), and about 235 with Large Hubs. The farthest Small Hub
+  leaves a gap of about 68 units between its coverage and the HQ's (78 at an Outpost), so a ring of
+  far hubs is islands, not a solid area.
 
 - **Links.** Relays link to anchors and to other Relays when the distance between centers is at
   most the larger link radius (anchors have none, so 180). Anchors never link to each other, and
@@ -394,8 +397,8 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
 | Consumer | Footprint | Cost | Draws | Speed | Works | Buffer |
 |---|---|---|---|---|---|---|
-| Lumber Mill (Lumber Camp level 2) | 6 x 6 | 30 Wood, 20 Iron | 5 Power | +75% | Wood, radius 9 | 40 |
-| Drill Rig (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power | +75% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 9 | 40 |
+| Lumber Mill (Lumber Camp level 2) | 6 x 6 | 30 Wood, 20 Iron | 5 Power | +75% | Wood, radius 18 | 40 |
+| Drill Rig (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power | +75% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 18 | 40 |
 | Refinery | 8 x 8 | as above | 20 Power, 2 Water (its cooling) |  |  |  |
 
 - Early power is small on purpose: Water Wheels and Burner Generators keep a starting base going,
@@ -679,8 +682,8 @@ And seven buildings, all processors:
 | Sand Collector (level 1) | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 2; 5 Power | OnSand | 1 Sand every 16 s; buffer 40 |
 | Sand Sifter (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 2; 10 Power | OnSand | 1 Sand every 12 s; buffer 40 |
 | Sand Dredge (level 3) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 3; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
-| Deep Well (Oil Well level 3) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 3; 15 Power | Standard | Live Crude Oil in radius 4 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
-| Deep Mine (Mine level 3) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 20 Power | Standard | The Drill Rig's fields in radius 9 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
+| Deep Well (Oil Well level 3) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 3; 15 Power | Standard | Live Crude Oil in radius 8 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
+| Deep Mine (Mine level 3) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 20 Power | Standard | The Drill Rig's fields in radius 18 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
 
 - **The Forester's plot:** placed, it plants a Wood field of 150 on the map cell its footprint wraps
   (`ResourceField.Owner` is the Forester, `Growing` with `GrowLeft` 180 s). Growth advances at its

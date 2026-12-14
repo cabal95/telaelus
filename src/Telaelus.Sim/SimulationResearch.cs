@@ -69,9 +69,22 @@ public sealed partial class Simulation
     // Each family's research part, worked out once and kept until a project completes or research resets.
     private readonly Dictionary<BuildingType, (ResearchProject From, float Bonus)?> _researchBonus = new();
 
+    // The reach part, worked out once and kept until a project completes or research resets.
+    private float? _reachPart;
+
+    /// <summary>The reach research part every extractor's work radius gains: the largest complete reach project's, or 0.</summary>
+    public float ReachPart => _reachPart ??= _researched.Select(project => ResearchDefs.For(project).Reaches).DefaultIfEmpty(0f).Max();
+
+    /// <summary>The work radius an extractor of this definition has now: its own, widened by the reach research part.</summary>
+    public float WorkRadius(BuildingDef def)
+    {
+        return def.WorkRadius * (1f + ReachPart);
+    }
+
     private void ResearchedChanged()
     {
         _researchBonus.Clear();
+        _reachPart = null;
     }
 
     public ResearchState StateOf(ResearchProject project)

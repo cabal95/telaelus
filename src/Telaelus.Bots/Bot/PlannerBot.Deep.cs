@@ -252,7 +252,7 @@ public sealed partial class PlannerBot
         {
             (int x, int z, int width, int depth) = Footprint(def, spot);
             bool borders = x - 1 <= site.MaxX && x + width >= site.MinX && z - 1 <= site.MaxZ && z + depth >= site.MinZ;
-            return borders && Sim.FieldsInRange(center, def.WorkRadius, def.Works).Count == 0;
+            return borders && Sim.FieldsInRange(center, Sim.WorkRadius(def), def.Works).Count == 0;
         }
         float radius = (site.MaxX - site.MinX + 1) / 2f + Math.Max(def.Width, def.Depth) + 2f;
         var request = new PlaceRequest(site.Center, radius, Accept, Field: site.Motherlode, BesideCell: site.Motherlode is null ? (site.MapX, site.MapZ) : null);

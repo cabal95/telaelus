@@ -238,7 +238,7 @@ public static class BuildingDefs
         ResourceType.Limestone,
         ResourceType.Sulfur,
         ResourceType.TitaniumOre
-    }, 7f)
+    }, 14f)
     {
         GatherTimeFactor = 2f,
         OutputBuffer = 20f
@@ -250,7 +250,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.Sand
-    }, 7f)
+    }, 14f)
     {
         OutputBuffer = 20f
     };
@@ -261,7 +261,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.Wood
-    }, 7f)
+    }, 14f)
     {
         GatherTimeFactor = 2f,
         OutputBuffer = 20f
@@ -275,7 +275,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.CrudeOil
-    }, 4f)
+    }, 8f)
     {
         Tier = 2,
         OutputBuffer = 20f
@@ -290,7 +290,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.CrudeOil
-    }, 4f)
+    }, 8f)
     {
         Tier = 2,
         Speed = 1.75f,
@@ -340,7 +340,7 @@ public static class BuildingDefs
         Buildable = false,
         Network = NetworkRole.Anchor,
         CoverageRadius = 80f,
-        HubReach = 100f,
+        HubReach = 180f,
         HubSlots = 4,
         PadOffset = 6.6f
     };
@@ -355,7 +355,7 @@ public static class BuildingDefs
         Tier = 2,
         Network = NetworkRole.Anchor,
         CoverageRadius = 40f,
-        HubReach = 80f,
+        HubReach = 150f,
         HubSlots = 3,
         PadOffset = 2.6f
     };
@@ -481,7 +481,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.Wood
-    }, 9f)
+    }, 18f)
     {
         GatherTimeFactor = 2f,
         Tier = 2,
@@ -501,7 +501,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.Wood
-    }, 9f)
+    }, 18f)
     {
         GatherTimeFactor = 2f,
         Tier = 3,
@@ -531,7 +531,7 @@ public static class BuildingDefs
         ResourceType.RareEarths,
         ResourceType.UraniumOre,
         ResourceType.Crystals
-    }, 9f)
+    }, 18f)
     {
         GatherTimeFactor = 2f,
         Tier = 2,
@@ -721,7 +721,7 @@ public static class BuildingDefs
     }, new[]
     {
         ResourceType.CrudeOil
-    }, 4f)
+    }, 8f)
     {
         Tier = 3,
         Speed = 2.15f,
@@ -757,7 +757,7 @@ public static class BuildingDefs
         ResourceType.RareEarths,
         ResourceType.UraniumOre,
         ResourceType.Crystals
-    }, 9f)
+    }, 18f)
     {
         GatherTimeFactor = 2f,
         Tier = 3,

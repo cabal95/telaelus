@@ -11,7 +11,8 @@ namespace Telaelus.Bots.Tests;
 /// <summary>
 /// World 32, bot seed 5, at 11.5 h, before it stalled: the Deep Well the plan wants for Crude Oil has
 /// no spot beside the Salt Dome motherlode, and every Coal field is beyond the network, so a Mine for
-/// Coal reaches out earlier in each think.
+/// Coal reaches out earlier in each think. With the HQ's hub reach at 180, a live Crude Oil field
+/// comes within a hub's reach, so the plan sources Crude Oil from an Oil Well there instead.
 /// </summary>
 public class DeepWellStallTests
 {
@@ -46,12 +47,12 @@ public class DeepWellStallTests
             Time = 41402
         };
         var bot = new PlannerBot(Goal.Parse("launch"), context);
-        bool Placed() => sim.Buildings.Any(b => b.Def.Name == "Deep Well");
+        bool Placed() => sim.Buildings.Any(b => b.Type == BuildingType.OilWell);
         Assert.False(Placed());
 
-        // Without it, an hour of "no spot for Deep Well" beside the Salt Dome.
+        // Once, an hour of "no spot for Deep Well" beside the Salt Dome.
         Play(sim, bot, context, recorder, 3600, Placed);
 
-        Assert.Contains(recorder.Log!, line => line.EndsWith("place Deep Well at 75,87 (works Crude Oil from the worked-out Crude Oil (pays))"));
+        Assert.Contains(recorder.Log!, line => line.EndsWith("place Oil Well at 110,-98 (step Oil Well)"));
     }
 }

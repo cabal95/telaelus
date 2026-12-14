@@ -134,7 +134,7 @@ pausing it and stepping frame by frame.
   2; the Water Wheel only on a bank facing river channel (not still water, not across the river),
   supplying 5 online; a wheel across the river in an older save removed on load with its whole
   cost back and one `BuildingsRemoved` event.
-- `NetworkTests`: a hub linking to an anchor within its reach and never to another hub; hub slots
+- `NetworkTests` (on a 64-cell empty map, wide enough to pass the HQ's 180 hub reach): a hub linking to an anchor within its reach and never to another hub; hub slots
   filling in placing order, a freed slot going to the next; a hub under construction holding its
   slot; placing a hub with no free slot refused; Network Expansion adding two slots at every
   anchor; an Outpost coming online only through a Relay, with its hubs; a Relay never linking a
@@ -195,7 +195,8 @@ pausing it and stepping frame by frame.
   built; construction (and an upgrade's level to go back to) survives a save.
 - `BuildingSizeTests`: every building is a 6 x 6, 8 x 8, or 10 x 10 square or one of the four
   custom sizes (HQ 10 x 16, Shipyard 12 x 20, Small Hub and Relay 4 x 4); a 6 x 6 Mine reaches a
-  field 4 cells past its wall but not one 8 past.
+  field 8 cells past its wall but not one 12 past; Extended Reach I and II widening a built Mine's
+  work radius to 17.5 and 21, so it takes up the farther field.
 - `BuildingTableTests`: buildings.md's "At a glance" table matches one rebuilt from
   `BuildingDefs` and `Recipes` (the failure prints the table as it should read).
 - `BuildingDescriptionTests`: every buildable building has a description under 80 characters

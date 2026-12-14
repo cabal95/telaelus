@@ -1099,7 +1099,7 @@ public sealed partial class Simulation
         Vector3 center = building.Position;
         ResourceField? best = null;
         float bestDistance = float.MaxValue;
-        foreach (ResourceField field in FieldsInRange(center, building.Def.WorkRadius, building.Def.Works))
+        foreach (ResourceField field in FieldsInRange(center, WorkRadius(building.Def), building.Def.Works))
         {
             float distance = DistanceToField(center, field);
             if (distance < bestDistance)

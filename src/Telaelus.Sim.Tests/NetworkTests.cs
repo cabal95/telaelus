@@ -4,13 +4,13 @@ namespace Telaelus.Sim.Tests;
 
 public class NetworkTests
 {
-    // The empty map (96 x 96 fine cells) has its HQ anchored at (84, 2), 10 x 16: its center is
-    // (89, 10), its coverage 80, its hub reach 100, and it has 4 hub slots. A Small Hub (4 x 4)
-    // covers 32; an Outpost (8 x 8) covers 40, reaches hubs 80 away, and has 3 slots; a Relay links 180.
+    // A wide empty map (64 map cells, 256 x 256 fine cells) has its HQ anchored at (84, 2), 10 x 16:
+    // its center is (89, 10), its coverage 80, its hub reach 180, and it has 4 hub slots. A Small Hub
+    // (4 x 4) covers 32; an Outpost (8 x 8) covers 40, reaches hubs 150 away, and has 3 slots; a Relay links 180.
     private static Simulation EmptyMap()
     {
         var sim = new Simulation();
-        sim.Debug.ResetToEmptyMap();
+        sim.Debug.ResetToEmptyMap(size: 64);
         return sim;
     }
 
@@ -25,10 +25,10 @@ public class NetworkTests
     {
         Simulation sim = EmptyMap();
         Building hq = SimTestHelpers.Hq(sim);
-        // Center (20, 80): 98.3 from the HQ's, inside its 100 reach.
-        Building near = HubAt(sim, 20, 80);
-        // Center (4, 92): 118 from the HQ's, past its reach, though only 20 from the near hub.
-        Building far = HubAt(sim, 4, 92);
+        // Center (20, 176): 179.8 from the HQ's, inside its 180 reach.
+        Building near = HubAt(sim, 20, 176);
+        // Center (4, 188): 197.3 from the HQ's, past its reach, though only 20 from the near hub.
+        Building far = HubAt(sim, 4, 188);
 
         Assert.True(near.Online);
         Assert.Same(hq, near.Anchor);
@@ -109,11 +109,11 @@ public class NetworkTests
     {
         Simulation sim = EmptyMap();
         Building hq = SimTestHelpers.Hq(sim);
-        // Center (6, 86): 112 from the HQ's, past its coverage; anchors never link to each other directly.
-        Building outpost = sim.Debug.PlaceBuilding(BuildingType.Outpost, 2, 82, Facing.North);
-        // Center (20, 94) is past the HQ's reach (108.7), inside the Outpost's 80.
-        Building hub = HubAt(sim, 20, 94);
-        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 12, 70, Facing.North);
+        // Center (6, 184): 192.8 from the HQ's, past its coverage; anchors never link to each other directly.
+        Building outpost = sim.Debug.PlaceBuilding(BuildingType.Outpost, 2, 180, Facing.North);
+        // Center (20, 200) is past the HQ's reach (202), inside the Outpost's 150.
+        Building hub = HubAt(sim, 20, 200);
+        Building smelter = sim.Debug.PlaceBuilding(BuildingType.Smelter, 12, 168, Facing.North);
         Assert.False(outpost.Online);
         Assert.False(hub.Online);
         Assert.Equal("its Outpost is not linked to the HQ", sim.NetworkProblem(hub));
@@ -139,8 +139,8 @@ public class NetworkTests
     public void ARelay_NeverLinksAHub()
     {
         Simulation sim = EmptyMap();
-        Building far = HubAt(sim, 4, 92);
-        sim.Debug.PlaceBuilding(BuildingType.Relay, 8, 88, Facing.North);
+        Building far = HubAt(sim, 4, 188);
+        sim.Debug.PlaceBuilding(BuildingType.Relay, 8, 184, Facing.North);
 
         Assert.False(far.Online);
     }
@@ -150,11 +150,11 @@ public class NetworkTests
     {
         Simulation sim = EmptyMap();
         Building hq = SimTestHelpers.Hq(sim);
-        Building outpost = sim.Debug.PlaceBuilding(BuildingType.Outpost, 2, 82, Facing.North);
+        Building outpost = sim.Debug.PlaceBuilding(BuildingType.Outpost, 2, 180, Facing.North);
         sim.Debug.PlaceBuilding(BuildingType.Relay, 50, 50, Facing.North);
-        // Both are nearer the Outpost; the first is also in the HQ's reach (98.3), the second is not.
-        Building shared = HubAt(sim, 20, 80);
-        Building remote = HubAt(sim, 4, 94);
+        // Both are nearer the Outpost; the first is also in the HQ's reach (157.8), the second is not (208).
+        Building shared = HubAt(sim, 40, 160);
+        Building remote = HubAt(sim, 4, 200);
         Assert.Same(outpost, shared.Anchor);
         Assert.Same(outpost, remote.Anchor);
 
@@ -436,7 +436,7 @@ public class NetworkTests
         Assert.False(sim.WouldBeOnline(BuildingType.Smelter, 4, 84, Facing.North));
         Assert.True(sim.WouldBeOnline(BuildingType.SmallHub, 30, 6, Facing.North));
         Assert.Same(hq, sim.WouldJoin(BuildingType.SmallHub, 30, 6, Facing.North));
-        Assert.False(sim.WouldBeOnline(BuildingType.SmallHub, 2, 90, Facing.North));
+        Assert.False(sim.WouldBeOnline(BuildingType.SmallHub, 2, 188, Facing.North));
         Assert.True(sim.WouldBeOnline(BuildingType.Relay, 50, 50, Facing.North));
         Assert.False(sim.WouldBeOnline(BuildingType.Outpost, 2, 82, Facing.North));
     }

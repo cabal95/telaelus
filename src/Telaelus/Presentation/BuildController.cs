@@ -221,7 +221,7 @@ public partial class BuildController : Node3D
 
         if (def.IsExtractor)
         {
-            ShowWorkArea(g.Center, def.WorkRadius, def.Works);
+            ShowWorkArea(g.Center, _sim.WorkRadius(def), def.Works);
         }
         else
         {
@@ -255,7 +255,7 @@ public partial class BuildController : Node3D
         (int width, int depth) = def.Footprint(facing);
         Vector3 center = def.Center(anchorX, anchorZ, facing);
         int fieldsInRange = def.IsExtractor
-            ? _sim.FieldsInRange(center, def.WorkRadius, def.Works).Count
+            ? _sim.FieldsInRange(center, _sim.WorkRadius(def), def.Works).Count
             : 0;
         return new GhostInfo(
             anchorX,

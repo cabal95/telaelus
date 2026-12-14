@@ -108,8 +108,8 @@ public class CollectorNetworkTests
     {
         BuildingDef hq = BuildingDefs.For(BuildingType.Hq);
         BuildingDef outpost = BuildingDefs.For(BuildingType.Outpost);
-        Assert.Equal((80f, 100f, 4), (hq.CoverageRadius, hq.HubReach, hq.HubSlots));
-        Assert.Equal((40f, 80f, 3), (outpost.CoverageRadius, outpost.HubReach, outpost.HubSlots));
+        Assert.Equal((80f, 180f, 4), (hq.CoverageRadius, hq.HubReach, hq.HubSlots));
+        Assert.Equal((40f, 150f, 3), (outpost.CoverageRadius, outpost.HubReach, outpost.HubSlots));
         Assert.Equal(new[] { 32f, 44f, 56f }, new[] { 1, 2, 3 }.Select(level => BuildingDefs.For(BuildingType.SmallHub, level).CoverageRadius));
         Assert.Equal(180f, BuildingDefs.For(BuildingType.Relay).LinkRadius);
         Assert.Equal(0f, hq.LinkRadius);

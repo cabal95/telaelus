@@ -22,8 +22,9 @@ storage only by hand or by truck.
   unlocks if it is a level project (`UnlocksLevel`, a type and level; `ResearchDefs.UnlockingLevel`
   finds it), the family and research part if it is a speed project (`Speeds`), for a transfer
   project the raw resources it carries (`Transfers`), the building types it unlocks itself
-  (`UnlocksBuildings`; `ResearchDefs.UnlockingBuilding` finds it), and for a network project the
-  hub slots it adds to every anchor (`HubSlots`).
+  (`UnlocksBuildings`; `ResearchDefs.UnlockingBuilding` finds it), for a network project the
+  hub slots it adds to every anchor (`HubSlots`), and for a reach project the part it widens every
+  extractor's work radius by (`Reaches`).
 
 | Project | Tier | Work | Fee | Prerequisites | Place | Unlocks or transfers |
 |---|---|---|---|---|---|---|
@@ -93,6 +94,18 @@ because they will later gain prerequisites of their own.)
   section to the next; the Oil Well's has a row of its own (row 9), since its level projects
   span the same tiers. The Rock Crusher's is one step (Better Crushing, a cycle from 30 s to 20 s)
   on a row of its own (row 11).
+- **Reach projects** widen every extractor's work radius (buildings.md), at every level, level 1
+  included: two steps, the second needing the first and replacing its part, as a speed chain does.
+  `Simulation.ReachPart` is the largest complete step's part (0 with none), and
+  `Simulation.WorkRadius(def)` is the definition's radius times 1 plus that part, read live, so
+  built extractors work the wider area as soon as a step completes. Each is described as
+  "Extractors work fields 25% farther away, at every level." (the second "..., in place of Extended
+  Reach I's 25%.") and shows the Mine's level 1 picture. They sit on a row of their own (row 12).
+
+  | Project | Tier | Work | Fee | Prerequisites | Place | Widens |
+  |---|---|---|---|---|---|---|
+  | Extended Reach I | 2 | 900 s | 40 Iron, 20 Copper | none | column 0, row 12 | work radius +25% |
+  | Extended Reach II | 3 | 1500 s | 40 Steel, 30 Concrete | Extended Reach I | column 0, row 12 | work radius +50% |
 
 ### Tiers
 

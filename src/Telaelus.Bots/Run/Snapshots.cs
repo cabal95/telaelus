@@ -97,7 +97,7 @@ public sealed class SnapshotTaker
         }
     };
 
-    /// <summary>Per deposit, the largest work radius of any extractor level that works it.</summary>
+    /// <summary>Per deposit, the largest base work radius of any extractor level that works it (before reach research).</summary>
     private static readonly Dictionary<ResourceType, float> WorkReach = BuildingDefs.AllLevels()
         .Select(key => BuildingDefs.For(key.Type, key.Level))
         .SelectMany(def => def.Works.Select(type => (Type: type, def.WorkRadius)))
@@ -150,12 +150,12 @@ public sealed class SnapshotTaker
             {
                 AddField(fields, region, field);
             }
-            float reach = WorkReach.GetValueOrDefault(field.Type);
+            float reach = WorkReach.GetValueOrDefault(field.Type) * (1f + sim.ReachPart);
             if (covering.Any(b => Simulation.DistanceToField(b.Position, field) <= b.Def.CoverageRadius + reach))
             {
                 AddField(fields, "inRange", field);
             }
-            if (extractors.Any(b => b.Def.Works.Contains(field.Type) && Simulation.DistanceToField(b.Position, field) <= b.Def.WorkRadius))
+            if (extractors.Any(b => b.Def.Works.Contains(field.Type) && Simulation.DistanceToField(b.Position, field) <= sim.WorkRadius(b.Def)))
             {
                 AddField(fields, "worked", field);
             }

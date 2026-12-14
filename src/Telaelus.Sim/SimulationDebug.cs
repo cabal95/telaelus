@@ -31,13 +31,15 @@ public sealed partial class Simulation
         /// <summary>
         /// Resets to the bounded empty map: all-grass Grassland with no features, no
         /// fields or buildings, an empty stockpile, no launches, and the player at the
-        /// map center. With fog, only the cells around the player start explored.
+        /// map center. With fog, only the cells around the player start explored. Its size is in map
+        /// cells (see <see cref="WorldSettings.EmptySize"/>).
         /// </summary>
-        public void ResetToEmptyMap(bool fog = false)
+        public void ResetToEmptyMap(bool fog = false, int size = 24)
         {
             _sim.ResetWorld(WorldSettings.Empty with
             {
-                Fog = fog
+                Fog = fog,
+                EmptySize = size
             });
             _sim.MapChanged?.Invoke();
         }

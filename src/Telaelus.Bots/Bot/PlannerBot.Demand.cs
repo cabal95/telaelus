@@ -186,7 +186,7 @@ public sealed partial class PlannerBot
             PlaceRequest request = ExtractorRequest(camp, plot) with
             {
                 // A growing plot is no field in range yet, so only the reach is checked.
-                Accept = (_, center) => Simulation.DistanceToField(center, plot) <= camp.Def.WorkRadius
+                Accept = (_, center) => Simulation.DistanceToField(center, plot) <= Sim.WorkRadius(camp.Def)
             };
             BuildAt(camp, request, "cuts a Forester's plot");
             return;
@@ -207,7 +207,7 @@ public sealed partial class PlannerBot
     private bool WorkedBeside(Building forester)
     {
         return Sim.Buildings.Any(b => b.Def.IsExtractor && b.Def.Works.Contains(ResourceType.Wood)
-            && b.Position.DistanceTo(forester.Position) <= b.Def.WorkRadius + ForesterReach);
+            && b.Position.DistanceTo(forester.Position) <= Sim.WorkRadius(b.Def) + ForesterReach);
     }
 
     /// <summary>From a Forester's center to the far side of its plot (the map cell its footprint wraps).</summary>
@@ -1119,7 +1119,8 @@ public sealed partial class PlannerBot
         BuildingDef forester = BuildingDefs.For(BuildingType.Forester);
         BuildingDef camp = BuildingDefs.For(BuildingType.LumberCamp);
         float half = Simulation.FineCellsPerMapCell / 2f;
-        int reach = (int)camp.WorkRadius + camp.Width;
+        float campRadius = Sim.WorkRadius(camp);
+        int reach = (int)campRadius + camp.Width;
         for (int x = spot.X - reach; x <= spot.X + forester.Width + reach; x++)
         {
             for (int z = spot.Z - reach; z <= spot.Z + forester.Depth + reach; z++)
@@ -1134,7 +1135,7 @@ public sealed partial class PlannerBot
                 Vector3 at = camp.Center(x, z, Facing.North);
                 float dx = Math.Max(Math.Abs(at.X - center.X) - half, 0f);
                 float dz = Math.Max(Math.Abs(at.Z - center.Z) - half, 0f);
-                if (dx * dx + dz * dz <= camp.WorkRadius * camp.WorkRadius)
+                if (dx * dx + dz * dz <= campRadius * campRadius)
                 {
                     return true;
                 }
@@ -1489,14 +1490,14 @@ public sealed partial class PlannerBot
         BuildingDef def = key.Def;
         bool Accept(Spot spot, Vector3 center)
         {
-            if (Simulation.DistanceToField(center, field) > def.WorkRadius)
+            if (Simulation.DistanceToField(center, field) > Sim.WorkRadius(def))
             {
                 return false;
             }
             // The extractor works the nearest field in its radius: it must be this one's type.
             ResourceField? nearest = null;
             float best = float.MaxValue;
-            foreach (ResourceField other in Sim.FieldsInRange(center, def.WorkRadius, def.Works))
+            foreach (ResourceField other in Sim.FieldsInRange(center, Sim.WorkRadius(def), def.Works))
             {
                 float d = Simulation.DistanceToField(center, other);
                 if (d < best)
@@ -1507,7 +1508,7 @@ public sealed partial class PlannerBot
             }
             return nearest is not null && nearest.Type == field.Type;
         }
-        return new PlaceRequest(field.Center, def.WorkRadius + Math.Max(def.Width, def.Depth), Accept, Field: field);
+        return new PlaceRequest(field.Center, Sim.WorkRadius(def) + Math.Max(def.Width, def.Depth), Accept, Field: field);
     }
 
     // ---- What stands ------------------------------------------------------------------------
@@ -1535,7 +1536,7 @@ public sealed partial class PlannerBot
             }
             ResourceField? nearest = null;
             float best = float.MaxValue;
-            foreach (ResourceField field in Sim.FieldsInRange(building.Position, building.Def.WorkRadius, building.Def.Works))
+            foreach (ResourceField field in Sim.FieldsInRange(building.Position, Sim.WorkRadius(building.Def), building.Def.Works))
             {
                 float d = Simulation.DistanceToField(building.Position, field);
                 if (d < best)

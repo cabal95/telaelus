@@ -101,7 +101,7 @@ the app, tested by `src/Telaelus.Bots.Tests`.
     (the largest need in a class decides the count). The Cargo pool's need is the largest Cargo
     any one of those batches takes together; over the HQ's pool it needs the fewest Warehouses.
     Silos are never chosen.
-  - Material Transfer, Depots, hubs, roads, and speed research are never in the closure.
+  - Material Transfer, Depots, hubs, roads, and speed and reach research are never in the closure.
 - **Quantities**: demand is the goal's amounts, plus each needed building's cost times its count,
   plus each needed project's fee. It flows down the made items in topological order (consumers
   first): an item's total is summed from all its demand, turned into whole cycles of its maker's
@@ -620,8 +620,9 @@ report that vary from run to run, and are outside the digest.
 minutes after (`run --snapshot-minutes <n>` sets another interval), and when it ends (whatever the outcome), and the runner writes them as JSON
 Lines (one compact object per line) to `runs/<world>-<bot>.snapshots.jsonl`. They let a run that
 went wrong be read back instead of replayed with probes. Fields are counted in regions, where `R`
-is the largest work radius of any extractor level that works the field's type and distances run
-from a building's center to the field's nearest edge:
+is the largest base work radius of any extractor level that works the field's type and distances run
+from a building's center to the field's nearest edge (`inRange` and `worked` widen `R` by the reach
+research part, though the bot never researches it):
 
 | Region | A field is in it when |
 |---|---|
@@ -629,7 +630,7 @@ from a building's center to the field's nearest edge:
 | `hqHubs` | within the HQ's hub reach + the Large Hub's coverage (56) + `R`: what hubs at the HQ could reach |
 | `outposts` | within a built Outpost's hub reach + 56 + `R` |
 | `inRange` | within the coverage of an online building that covers ground + `R`: an extractor placed in the network now could work it |
-| `worked` | within the work radius of a built extractor of its type, on or off |
+| `worked` | within the work radius (`Simulation.WorkRadius`) of a built extractor of its type, on or off |
 
 Only generated chunks hold fields, so a region past them counts what is generated. A snapshot
 holds `t` (game seconds), `tier`, `progress` and `steps`, `blocker`, `task` (the player's, such as

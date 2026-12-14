@@ -348,7 +348,7 @@ public sealed partial class Simulation
         var yields = new HashSet<ResourceType>(OutputChoices(building));
         if (building.Def.IsExtractor)
         {
-            foreach (ResourceField field in FieldsInRange(building.Position, building.Def.WorkRadius, building.Def.Works))
+            foreach (ResourceField field in FieldsInRange(building.Position, WorkRadius(building.Def), building.Def.Works))
             {
                 yields.Add(field.Type);
             }

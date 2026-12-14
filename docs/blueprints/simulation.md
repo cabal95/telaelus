@@ -23,7 +23,8 @@ and mirrors it onto nodes.
 
 - `Simulation.Debug` (a `DebugTools` instance) holds setup operations the normal game never
   performs: `ResetToEmptyMap` (all Grassland grass with no features, no fields, buildings,
-  stockpile, or launches, player at the map center), `SetTerrain` (throws if the cell's feature
+  stockpile, or launches, player at the map center; 24 map cells across, or up to 64 with `size`, which
+  only the default round-trips through a save), `SetTerrain` (throws if the cell's feature
   cannot sit on the new terrain), `SetBiome`, `SetFeature` (a River needs a flow, other features
   take none; throws on terrain that cannot take a feature or on a field), `PlaceField` (amount
   optional, defaulting to the biome's; throws on a feature cell), `SetFieldAmount` (0 or less removes the field),

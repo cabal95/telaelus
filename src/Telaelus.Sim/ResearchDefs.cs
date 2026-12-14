@@ -39,7 +39,9 @@ public enum ResearchProject
     LargeHubs,
     NetworkExpansion1,
     NetworkExpansion2,
-    BetterCrushing
+    BetterCrushing,
+    ExtendedReach1,
+    ExtendedReach2
 }
 
 /// <summary>Where a project stands for the player.</summary>
@@ -98,6 +100,12 @@ public sealed record ResearchDef(
 
     /// <summary>A network project's hub slots, added to every anchor's (see Simulation.SlotsOf); 0 for any other project.</summary>
     public int HubSlots { get; init; }
+
+    /// <summary>
+    /// A reach project's part (0.25 or 0.5) added to every extractor's work radius, or 0. The
+    /// largest complete project's part counts, never a sum.
+    /// </summary>
+    public float Reaches { get; init; }
 }
 
 public static class ResearchDefs
@@ -448,6 +456,21 @@ public static class ResearchDefs
             Array.Empty<ResearchProject>(),
             0,
             11),
+        [ResearchProject.ExtendedReach1] = ReachProject("Extended Reach I", 0.25f, 2, 900f, new ResourceAmount[]
+            {
+                new(ResourceType.Iron, 40f),
+                new(ResourceType.Copper, 20f)
+            },
+            Array.Empty<ResearchProject>()),
+        [ResearchProject.ExtendedReach2] = ReachProject("Extended Reach II", 0.5f, 3, 1500f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Concrete, 30f)
+            },
+            new[]
+            {
+                ResearchProject.ExtendedReach1
+            }),
         [ResearchProject.Outposts] = new ResearchDef(
             "Outposts",
             "Unlocks the Outpost, a remote base for hubs where trucks unload, and the Relay, which links it home.",
@@ -546,6 +569,21 @@ public static class ResearchDefs
         {
             Tier = tier,
             Speeds = (family, bonus)
+        };
+    }
+
+    // A project that widens every extractor's work radius; a second step replaces the first's part.
+    private static ResearchDef ReachProject(string name, float bonus, int tier, float work, IReadOnlyList<ResourceAmount> fee,
+        IReadOnlyList<ResearchProject> needs)
+    {
+        string percent = $"{bonus * 100f:0}%";
+        string description = needs.Count == 0
+            ? $"Extractors work fields {percent} farther away, at every level."
+            : $"Extractors work fields {percent} farther away, at every level, in place of {name[..^1]}'s 25%.";
+        return new ResearchDef(name, description, work, fee, needs, 0, 12)
+        {
+            Tier = tier,
+            Reaches = bonus
         };
     }
 

@@ -354,7 +354,7 @@ ui-style.md. There is no text HUD; the screen holds:
      "Iron Ore 12 / 20"; hidden once it holds nothing and every resource the collector may yield,
      from its fields in range or its output choices, goes straight to storage under Material
      Transfer: `Simulation.UsesBuffer`), and a network building's Reach (to one decimal place: an
-     anchor's "covers 80, hubs within 100", a Relay's "covers 4.5, links 180", a hub's "covers 32").
+     anchor's "covers 80, hubs within 180", a Relay's "covers 4.5, links 180", a hub's "covers 32").
   5. **Progress bar** toward the next unit or through the cycle, with no label: extractors,
      collectors, and processors (a queueing processor only while it has an order or a cycle).
   6. **Sections**, each under a section heading and only when it has something:

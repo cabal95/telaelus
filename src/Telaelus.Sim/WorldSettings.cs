@@ -21,11 +21,11 @@ public enum WorldKind
 /// </summary>
 public sealed record WorldSettings(WorldKind Kind, int Seed, PlanetDef? Planet)
 {
-    /// <summary>The size of a bounded world in map cells: 16 for the test map, 24 for the empty map; 0 for a generated world.</summary>
+    /// <summary>The size of a bounded world in map cells: 16 for the test map, <see cref="EmptySize"/> for the empty map; 0 for a generated world.</summary>
     public int BoundedSize => Kind switch
     {
         WorldKind.TestMap => 16,
-        WorldKind.Empty => 24,
+        WorldKind.Empty => EmptySize,
         _ => 0
     };
 
@@ -43,6 +43,12 @@ public sealed record WorldSettings(WorldKind Kind, int Seed, PlanetDef? Planet)
             Fog = true
         };
     }
+
+    /// <summary>
+    /// The empty map's size in map cells: 24, or up to a chunk's width (64) for a test that needs
+    /// more room. Only the default round-trips through a save.
+    /// </summary>
+    public int EmptySize { get; init; } = 24;
 
     /// <summary>Whether the world starts hidden and is revealed as the player sees it.</summary>
     public bool Fog { get; init; }

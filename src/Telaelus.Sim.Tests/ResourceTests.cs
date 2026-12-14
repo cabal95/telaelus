@@ -161,10 +161,10 @@ public class ResourceTests
     public void OilWell_PumpsCrudeOil_FromBesideItsSeep()
     {
         // Oil Well anchored at (12, 6), center (15, 9): the seep at map cell (3, 3) is 3 away,
-        // the one at (5, 2) is 5 away, beyond its 4-unit radius.
+        // the one at (6, 2) is 9 away, beyond its 8-unit radius.
         Simulation sim = EmptyMap();
         ResourceField near = sim.Debug.PlaceField(ResourceType.CrudeOil, 3, 3);
-        sim.Debug.PlaceField(ResourceType.CrudeOil, 5, 2);
+        sim.Debug.PlaceField(ResourceType.CrudeOil, 6, 2);
         Building well = SimTestHelpers.PlaceOnline(sim, BuildingType.OilWell, 12, 6);
         sim.Debug.PlaceBuilding(BuildingType.TankFarm, 40, 40, Facing.North);
 

@@ -405,6 +405,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612131241-spare-wanted-fuel](completed/2612131241-spare-wanted-fuel.md): burners move off a wanted fuel deposit no extractor works (Coal for Steel) onto another fuel in stock, so hand-harvested Coal goes to Steel; the four "no spot for" stalls reach, 383 of 384 in the big run, +0.16 h per run.
 - [2612131304-deep-no-spot-reach-flag](completed/2612131304-deep-no-spot-reach-flag.md): a deep site with no spot is set aside unless its own search reaches out, not another build's earlier in the think; ends the Deep Well stall in world 32, 384 of 384 in the big run.
 - [2612131554-natural-spawn-biome](completed/2612131554-natural-spawn-biome.md): the HQ stands on its spawn region's own biome (any but Ocean and Swamp), with no Grassland safe zone; the bot pumps from far shores through an Outpost and falls back to Charcoal when Coal stays beyond the network; 384 of 384 in the big run, median 13.2 h to 12.8 h.
+- [2612141042-collector-and-hub-reach](completed/2612141042-collector-and-hub-reach.md): extractor work radii double, with Extended Reach I and II widening them 25% and 50%; the HQ takes hubs to 180 and an Outpost to 150; 384 of 384 in the big run, median 12.8 h to 11.5 h.
 
 ## Adding a changeset
 

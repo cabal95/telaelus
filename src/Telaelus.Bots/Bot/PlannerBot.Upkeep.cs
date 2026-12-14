@@ -361,7 +361,7 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            float work = BuildingDefs.For(Makers.ExtractorFor(deposit).Type).WorkRadius;
+            float work = Sim.WorkRadius(BuildingDefs.For(Makers.ExtractorFor(deposit).Type));
             if (Known.Fields(deposit).Any(f => f.Field.Workable && Simulation.DistanceToField(outpost.Position, f.Field) <= reach + work))
             {
                 return true;
@@ -428,7 +428,7 @@ public sealed partial class PlannerBot
             // A Forester's plot regrows after each cutting: the extractor beside it waits for it.
             bool dead = Sim.BuildingStatusOf(building).IdleReason == "No fields in range"
                 && !Sim.Buildings.Any(f => f.Type == BuildingType.Forester
-                    && f.Position.DistanceTo(building.Position) <= building.Def.WorkRadius + ForesterReach);
+                    && f.Position.DistanceTo(building.Position) <= Sim.WorkRadius(building.Def) + ForesterReach);
             if (!dead)
             {
                 _deadSince.Remove(building.Id);

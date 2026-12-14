@@ -734,7 +734,7 @@ public partial class BuildingDetail : Dialog
         float progress = 0f;
         if (def.IsExtractor)
         {
-            List<ResourceField> fields = _sim.FieldsInRange(building.Position, def.WorkRadius, def.Works);
+            List<ResourceField> fields = _sim.FieldsInRange(building.Position, _sim.WorkRadius(def), def.Works);
             string inRange = fields.Count == 0
                 ? "none"
                 : string.Join(", ", def.Works
