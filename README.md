@@ -67,7 +67,8 @@ You need:
 - Godot 4.7.2, .NET edition.
 - The .NET SDK 9.0.200 or later. The projects target .NET 8, but the solution file needs SDK 9.
 
-Copy `tools.template.json` to `tools.json` and set the Godot path for your machine. Then:
+Put Godot on your `PATH` as `godot` (and its console build as `godot_console`). To use a different
+executable instead, copy `tools.template.json` to `tools.json` and set its path there. Then:
 
 ```bash
 dotnet build Telaelus.slnx -c Debug

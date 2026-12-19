@@ -19,17 +19,19 @@ There are two kinds of spec:
 
 ## Local tool paths
 
-Machine-specific tool paths (such as the Godot editor executable) live in `tools.json` at the
-repo root. This file is git-ignored and differs per machine.
+Tools run by name from `PATH` by default: `godot` (the Godot editor) and `godot_console` (its
+console build). An optional, git-ignored `tools.json` at the repo root (copied from
+`tools.template.json`) overrides any of them per machine.
 
-- To find a tool's path, read `tools.json` and use the value there.
-- If `tools.json` does not exist, do NOT guess paths or search the filesystem for the tool.
-  Tell the user to copy `tools.template.json` to `tools.json` and fill in their paths, then
-  wait for them before continuing.
+- If `tools.json` exists and sets a tool (`godot.editor`, `godot.console`), use that value.
+  Otherwise use the default command name.
+- If a default command is not found, do NOT guess paths or search the filesystem for the tool.
+  Tell the user to put it on `PATH` or set it in `tools.json`, then wait for them before
+  continuing.
 
 ## Building and running (Godot C#)
 
-Use the Godot editor path from `tools.json` wherever `<godot.editor>` appears below.
+`<godot.editor>` below means `godot`, or `godot.editor` from `tools.json` when that is set.
 
 `src/` holds one folder per C# project, plus `src/asset-factory` (asset source and generators, not
 a C# project; see [docs/asset-pipeline.md](docs/asset-pipeline.md)). The Godot project root is `src/Telaelus` (that is where
@@ -42,6 +44,11 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
 - After adding a C# script or asset under `src/Telaelus`, run `<godot.editor> --headless --path
   src/Telaelus --import` (a headless project scan and import that quits in seconds) and commit the
   `.uid` files it creates with the script, so they do not appear later when the editor opens.
+- Launching the game from the command line does not import; only the editor and the import
+  command do. The integration tests and the stress script import first on their own. Before a run
+  you start by hand (a scenario, the live channel, the splash or demo-save render) after a pull
+  that adds or changes assets, run `<godot.editor> --headless --path src/Telaelus --import` (about
+  2 s when nothing changed, so running it every time is fine).
 - Asset factory tools (generator, `.glb` exporter, preview renderer) run in a private Python
   environment: `python src/asset-factory/setup_env.py` once per machine, then
   `src/asset-factory/.venv/Scripts/python src/asset-factory/tools/<tool>.py`. See

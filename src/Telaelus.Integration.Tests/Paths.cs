@@ -13,8 +13,8 @@ internal static class Paths
     public static string ScenarioDir => Path.Combine(RepoRoot, "src", "Telaelus.Integration.Tests", "Scenarios");
 
     /// <summary>
-    /// The Godot editor path: the GODOT_EDITOR environment variable if set, otherwise
-    /// godot.editor from tools.json at the repo root.
+    /// The Godot editor command: the GODOT_EDITOR environment variable if set, otherwise
+    /// godot.editor from tools.json at the repo root if present, otherwise "godot" from PATH.
     /// </summary>
     public static string GodotEditor()
     {
@@ -34,9 +34,7 @@ internal static class Paths
             }
         }
 
-        throw new InvalidOperationException(
-            "No Godot editor path. Copy tools.template.json to tools.json at the repo root and set godot.editor, "
-            + "or set the GODOT_EDITOR environment variable.");
+        return "godot";
     }
 
     private static string FindRepoRoot()

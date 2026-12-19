@@ -15,7 +15,7 @@ is saved as summary.json, with how many runs left C# references to Godot objects
 crash's precondition, "Leaked unsafe reference" in stderr) and the distinct crash signatures (the .NET "Fatal error" or unhandled
 exception lines and the first stack frames from stderr).
 
-Usage (from the repo root; the Godot path comes from tools.json):
+Usage (from the repo root; Godot is `godot` on PATH unless tools.json overrides it):
     python src/Telaelus.Integration.Tests/tools/stress_scenarios.py trucks --runs 100 --jobs 4 --dumps
     python src/Telaelus.Integration.Tests/tools/stress_scenarios.py --all --runs 5 --jobs 4
     python src/Telaelus.Integration.Tests/tools/stress_scenarios.py trucks --runs 20 --exit-garbage 20000
@@ -28,6 +28,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -48,10 +49,32 @@ NAMED_CODES = {
 
 
 def godot_path():
+    """The Godot editor command: godot.editor from tools.json if set, otherwise "godot" from PATH."""
     tools = REPO / "tools.json"
-    if not tools.exists():
-        sys.exit("tools.json is missing: copy tools.template.json to tools.json and fill in the Godot path.")
-    return json.loads(tools.read_text(encoding="utf-8"))["godot"]["editor"]
+    if tools.exists():
+        editor = json.loads(tools.read_text(encoding="utf-8")).get("godot", {}).get("editor")
+        if editor:
+            return editor
+    return "godot"
+
+
+def import_project(godot):
+    """Imports the project headless once, so assets changed since this machine last imported are
+    converted before any run loads them (launching the game does not import; only the editor does).
+    The Windows editor prints nothing when its output is redirected, so Godot's log file is what a
+    failure shows."""
+    print("importing the project...", flush=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        log = Path(tmp) / "import.log"
+        command = [godot, "--headless", "--log-file", str(log), "--path", str(REPO / "src" / "Telaelus"), "--import"]
+        try:
+            result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+            failure = f"Godot exited {result.returncode}" if result.returncode != 0 else None
+        except subprocess.TimeoutExpired:
+            failure = "timed out after 300 s"
+        if failure:
+            tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-20:]) if log.exists() else "(Godot wrote no log)"
+            sys.exit(f"importing the project failed: {failure}\n{tail}")
 
 
 def scenario_files(names, run_all):
@@ -172,6 +195,7 @@ def main():
 
     godot = godot_path()
     files = scenario_files(args.scenarios, args.all)
+    import_project(godot)
     root = REPO / "test-output" / "stress" / datetime.now().strftime("%y%m%d-%H%M%S")
     root.mkdir(parents=True)
     print(f"{len(files)} scenario(s) x {args.runs} runs, {args.jobs} at once -> {root}")

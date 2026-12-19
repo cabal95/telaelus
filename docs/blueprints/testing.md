@@ -541,6 +541,10 @@ pausing it and stepping frame by frame.
 
 - Windowed, with screenshots: `<godot.editor> --path src/Telaelus --fixed-fps 30 --resolution
   1280x720 -- --scenario=<file> [--output=<dir>] [--no-screenshots]`.
+- **Import first.** Launching the game does not import assets; only the editor and
+  `<godot.editor> --headless --path src/Telaelus --import` do. A run started by hand after a pull
+  that adds or changes assets needs that import first, or a model whose converted file is missing
+  fails to load. The import takes about 2 s when nothing changed.
 - Headless, state only: `<godot.editor> --headless --path src/Telaelus --fixed-fps 30 --
   --scenario=<file> [--output=<dir>]`. Headless implies `--no-screenshots`, which turns each
   `screenshot` into a `snapshot`. A headless window is 64 x 64 and ignores `--resolution`, so
@@ -609,7 +613,8 @@ pausing it and stepping frame by frame.
 - **`src/Telaelus.Integration.Tests/tools/stress_scenarios.py`** runs scenarios many times to catch
   intermittent failures: `python src/Telaelus.Integration.Tests/tools/stress_scenarios.py <names...>
   [--all] [--runs N] [--jobs J] [--timeout S] [--dumps] [--dump-type 1-4] [--exit-garbage N]
-  [--keep-ok]` (Godot from `tools.json`). Each run is the headless launch the integration tests
+  [--keep-ok]` (Godot is `godot.editor` from `tools.json` if set, else `godot` on `PATH`). It
+  imports the project once before its runs, and stops with Godot's exit and log if that fails. Each run is the headless launch the integration tests
   use, in its own folder under `test-output/stress/<yyMMdd-HHmmss>/`.
 - **Classes:** ok (exit 0, report passed), failed (the scenario failed: its report's exit code),
   shutdown (the report passed, then the process died), crash (died before its report), timeout.
@@ -643,8 +648,11 @@ pausing it and stepping frame by frame.
   `test-output/integration/`, and a 60 s timeout. It passes on exit code 0; a failure message
   gives the exit code, the report's message, the run folder, and the end of stderr.
 - **Godot path:** the `GODOT_EDITOR` environment variable, else `godot.editor` in `tools.json` at
-  the repo root (found by walking up to `Telaelus.slnx`); with neither, the test fails with setup
-  instructions.
+  the repo root (found by walking up to `Telaelus.slnx`), else `godot` from `PATH`.
+- **Import first:** the `ProjectImport` class fixture imports the project headless (`--import`,
+  with Godot's output in a log file) once, before the first scenario: about 2 s when nothing
+  changed, up to 5 minutes allowed for a fresh clone. If it exits non-zero or times out, every
+  scenario fails with its exit and the end of its log.
 - **In CI:** the GitHub workflow's test job runs the sim tests and these on Linux, with
   `GODOT_EDITOR` set to the editor `ci/export.py setup` downloads (builds.md).
 - **Schema checks:** `ScenarioSchemaTests`, in the same project but without launching Godot,

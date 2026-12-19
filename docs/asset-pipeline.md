@@ -98,7 +98,7 @@ with any Python 3; `preview.py` needs the environment.
 |------|-------|----------|
 | Python 3 | on `PATH` | creating the environment |
 | Asset factory environment | `src/asset-factory/.venv` | generating, exporting, preview renders |
-| Godot | `godot.editor` in `tools.json` | engine-accurate preview check (opens a window) |
+| Godot | `godot` on `PATH`, or `godot.editor` in `tools.json` | engine-accurate preview check (opens a window) |
 
 ## Source format
 

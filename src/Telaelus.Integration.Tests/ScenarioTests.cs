@@ -14,9 +14,15 @@ namespace Telaelus.Integration.Tests;
 /// game. Each row is a plain string (the file name), so xUnit lists one test per
 /// file in Test Explorer and in dotnet test output.
 /// </summary>
-public class ScenarioTests
+public class ScenarioTests : IClassFixture<ProjectImport>
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>Takes the import fixture so xUnit imports the project before the first scenario.</summary>
+    public ScenarioTests(ProjectImport import)
+    {
+        _ = import;
+    }
 
     public static IEnumerable<object[]> ScenarioFiles()
     {
