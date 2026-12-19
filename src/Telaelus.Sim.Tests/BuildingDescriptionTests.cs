@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Telaelus.Sim.Planets.Buildings;
 
 namespace Telaelus.Sim.Tests;
 

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Nodes;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
 
 namespace Telaelus.Survey;
 

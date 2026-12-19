@@ -28,6 +28,12 @@ if (ready) {
 }
 ```
 
+- **Namespace matches folder** in `src/Telaelus.Sim`: a file's namespace is the project's root
+  namespace plus its folder path (`Planets/Surface/Chunk.cs` is in `Telaelus.Sim.Planets.Surface`).
+  (IDE0130 at error severity, via `dotnet_style_namespace_match_folder = true`.) The other
+  projects follow the same rule by hand. A new folder, and so a new namespace, is added when a
+  domain or a clear family of types needs one, not for every few files.
+
 ## Conventions (followed by hand; not analyzer-enforced)
 
 - **Object, collection, and array initializers are always multi-line**, one member per line,

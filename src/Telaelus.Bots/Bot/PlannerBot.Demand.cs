@@ -3,7 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Telaelus.Bots.Planning;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Research;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Bots.Bot;
 
@@ -868,7 +872,7 @@ public sealed partial class PlannerBot
                 };
         // Beside water, an online spot by any of the cells comes before reaching out to the nearest,
         // as the circles around the HQ find an online spot anywhere in them first.
-        bool onlineFirst = key.Def.Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver && searches.Count > 1
+        bool onlineFirst = key.Def.Placement is Telaelus.Sim.Planets.Buildings.Placement.FacingWater or Telaelus.Sim.Planets.Buildings.Placement.FacingRiver && searches.Count > 1
             && searches.All(search => search.BesideCell is not null);
         if (onlineFirst)
         {
@@ -1056,10 +1060,10 @@ public sealed partial class PlannerBot
     {
         switch (key.Def.Placement)
         {
-            case Telaelus.Sim.Placement.OnSand:
+            case Telaelus.Sim.Planets.Buildings.Placement.OnSand:
                 Explore(ResourceType.Sand);
                 break;
-            case Telaelus.Sim.Placement.FacingWater:
+            case Telaelus.Sim.Planets.Buildings.Placement.FacingWater:
                 Explore(ResourceType.Water);
                 break;
         }
@@ -1068,13 +1072,13 @@ public sealed partial class PlannerBot
     private IEnumerable<PlaceRequest> SearchesFor(BuildingKey key)
     {
         Vector3 home = Hq.Position;
-        if (key.Def.Placement == Telaelus.Sim.Placement.OnSand && Sim.World.Fog)
+        if (key.Def.Placement == Telaelus.Sim.Planets.Buildings.Placement.OnSand && Sim.World.Fog)
         {
             return BesideSearches(Known.Sand);
         }
         // A pump looks beside the water the player has seen within the widest radius, not across
         // whole circles of land, then beside shores farther out that the network covers already.
-        if (key.Def.Placement == Telaelus.Sim.Placement.FacingWater && Sim.World.Fog)
+        if (key.Def.Placement == Telaelus.Sim.Planets.Buildings.Placement.FacingWater && Sim.World.Fog)
         {
             float near = SpecialRadii[^1];
             List<PlaceRequest> searches = BesideSearches(Known.Water.TakeWhile(cell => cell.Distance <= near)).ToList();
@@ -1091,11 +1095,11 @@ public sealed partial class PlannerBot
                 return searches;
             }
         }
-        if (key.Def.Placement == Telaelus.Sim.Placement.FacingRiver)
+        if (key.Def.Placement == Telaelus.Sim.Planets.Buildings.Placement.FacingRiver)
         {
             return RiverSearches();
         }
-        bool special = key.Def.Placement != Telaelus.Sim.Placement.Standard;
+        bool special = key.Def.Placement != Telaelus.Sim.Planets.Buildings.Placement.Standard;
         IEnumerable<float> radii = special ? SpecialRadii : GeneralRadii;
         Func<Spot, Vector3, bool>? accept = AcceptFor(key);
         return radii.Select(radius => new PlaceRequest(home, radius, accept));

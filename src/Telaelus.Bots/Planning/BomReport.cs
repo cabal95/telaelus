@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Telaelus.Sim;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Bots.Planning;
 

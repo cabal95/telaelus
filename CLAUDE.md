@@ -82,7 +82,7 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
 - Run the game: `<godot.editor> --path src/Telaelus` (it opens on the loading screen, then the main menu)
 - Re-render the splash image after changing `src/Telaelus/scenes/Town.tscn`: `<godot.editor> --path
   src/Telaelus -- --render-splash` (windowed; writes `src/Telaelus/assets/ui/splash.png`)
-- Rewrite the demo save after changing `src/Telaelus.Sim/DemoTown.cs`: `<godot.editor> --path
+- Rewrite the demo save after changing `src/Telaelus.Sim/Planets/Generation/DemoTown.cs`: `<godot.editor> --path
   src/Telaelus --resolution 1280x720 -- --write-demo-save` (windowed; writes
   `src/Telaelus/assets/saves/demo.save` and `demo.png`)
 - Survey a world's fields around its spawn (biome mix and field counts per chunk; `--find` lists
@@ -134,6 +134,11 @@ mirrors it onto nodes. The project reference runs one way (the game references t
 compiler stops the sim from depending on presentation code. Keep game logic in the sim and rendering/input in the presentation. This separation is
 what makes the planned co-op multiplayer feasible. See the "Architecture Posture" section of
 [docs/game-plan.md](docs/game-plan.md).
+
+Inside the sim, each folder is one namespace (enforced by IDE0130), and code any context can use
+(the root, `Resources`) never names `Telaelus.Sim.Planets` (enforced by `SeamTests`). Planet code
+goes under `Planets/`; see "Code layout" in
+[docs/blueprints/simulation.md](docs/blueprints/simulation.md).
 
 ## Code style
 

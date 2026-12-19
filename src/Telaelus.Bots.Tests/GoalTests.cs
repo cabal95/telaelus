@@ -1,5 +1,6 @@
 using System;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Bots.Tests;
 

@@ -1,5 +1,10 @@
 using System;
 using System.Linq;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Sim.Tests;
 

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Telaelus.Presentation.Ui;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Resources;
 using Godot;
 
 namespace Telaelus.Presentation;
@@ -50,7 +52,7 @@ public partial class DisplayStandViews : Node3D
     public static bool HasStand(Building building)
     {
         return building.Recipes.Count > 1
-            || (building.Def.ProduceSeconds > 0f && (building.SiteMotherlode is not null || building.Def.Placement == Telaelus.Sim.Placement.BesideMountain));
+            || (building.Def.ProduceSeconds > 0f && (building.SiteMotherlode is not null || building.Def.Placement == Telaelus.Sim.Planets.Buildings.Placement.BesideMountain));
     }
 
     public void Sync(Simulation sim, double delta)

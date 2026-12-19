@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
 using Godot;
 
 namespace Telaelus.Presentation;

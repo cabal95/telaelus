@@ -2,6 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Research;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
+using Telaelus.Sim.Saves;
 
 namespace Telaelus.Sim.Tests;
 

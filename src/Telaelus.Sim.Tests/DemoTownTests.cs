@@ -1,4 +1,9 @@
 using System.Linq;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Research;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Sim.Tests;
 

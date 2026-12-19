@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Telaelus.Presentation.Ui;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Resources;
 using Godot;
 
 namespace Telaelus.Presentation;

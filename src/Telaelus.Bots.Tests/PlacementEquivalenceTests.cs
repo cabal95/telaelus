@@ -4,7 +4,10 @@ using System.IO;
 using System.Linq;
 using Godot;
 using Telaelus.Bots.Bot;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Saves;
 using Placement = Telaelus.Bots.Bot.Placement;
 
 namespace Telaelus.Bots.Tests;
@@ -156,7 +159,7 @@ public class PlacementEquivalenceTests
         public static Spot? Find(Simulation sim, BotRandom random, BuildingType type, Vector3 center, float radius,
             bool requireOnline, Func<Spot, Vector3, bool>? accept)
         {
-            if (BuildingDefs.For(type).Placement != Telaelus.Sim.Placement.OnSand
+            if (BuildingDefs.For(type).Placement != Telaelus.Sim.Planets.Buildings.Placement.OnSand
                 && Search(sim, random, type, center, radius, requireOnline, accept, avoidSand: true) is Spot clear)
             {
                 return clear;
@@ -188,7 +191,7 @@ public class PlacementEquivalenceTests
             int reach = (int)MathF.Ceiling(radius) + Math.Max(def.Width, def.Depth);
             int cx = (int)MathF.Floor(center.X);
             int cz = (int)MathF.Floor(center.Z);
-            foreach (Facing facing in def.Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver ? AllFacings : Facings)
+            foreach (Facing facing in def.Placement is Telaelus.Sim.Planets.Buildings.Placement.FacingWater or Telaelus.Sim.Planets.Buildings.Placement.FacingRiver ? AllFacings : Facings)
             {
                 (int width, int depth) = def.Footprint(facing);
                 for (int x = cx - reach; x <= cx + reach; x++)

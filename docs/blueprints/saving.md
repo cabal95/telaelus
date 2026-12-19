@@ -12,7 +12,7 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
 ### What a save holds
 
 - **The sim's whole state** (`Simulation.Save()` to a `SaveData`, `Simulation.Load(SaveData)`, and
-  `Simulation.FromSave(SaveData)` for a new sim; `src/Telaelus.Sim/SaveData.cs` and
+  `Simulation.FromSave(SaveData)` for a new sim; `src/Telaelus.Sim/Planets/SaveData.cs` and
   `SimulationSave.cs`):
   - the world settings (kind, seed, planet, fog) and every generated chunk in full (its terrain,
     biome, feature, river flow, and explored layers as byte arrays), plus where the fog was last
@@ -51,7 +51,7 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
 
 ### The format
 
-- `SaveFormat` (`src/Telaelus.Sim/SaveFormat.cs`) writes a `SaveFile` as gzip-compressed JSON
+- `SaveFormat` (`src/Telaelus.Sim/Saves/SaveFormat.cs`) writes a `SaveFile` as gzip-compressed JSON
   (`System.Text.Json`, enums by name): a `SaveHeader` (the save version, the game's version
   (`AppRoot.GameVersion`, the build's version from the git tags), the save time, play time in game seconds, the world seed, ships
   launched, and buildings), the sim's `SaveData`, and the presentation's object.

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Research;
+using Telaelus.Sim.Resources;
 using Godot;
 
 namespace Telaelus.Presentation.Ui;

@@ -1,6 +1,8 @@
 using Godot;
 using Telaelus.Bots.Bot;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Surface;
 
 namespace Telaelus.Bots.Tests;
 

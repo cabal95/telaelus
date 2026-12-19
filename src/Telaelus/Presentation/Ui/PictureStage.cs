@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Surface;
 using Godot;
 
 namespace Telaelus.Presentation.Ui;

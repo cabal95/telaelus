@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Bots.Bot;
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Telaelus.Bots.Bot;
-using Telaelus.Sim;
+using Telaelus.Sim.Saves;
 
 namespace Telaelus.Bots.Run;
 

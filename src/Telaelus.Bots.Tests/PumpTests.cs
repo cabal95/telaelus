@@ -5,7 +5,13 @@ using System.Linq;
 using Godot;
 using Telaelus.Bots.Bot;
 using Telaelus.Bots.Run;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Research;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
+using Telaelus.Sim.Saves;
 
 namespace Telaelus.Bots.Tests;
 

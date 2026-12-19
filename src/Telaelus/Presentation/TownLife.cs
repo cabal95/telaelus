@@ -17,7 +17,7 @@ public partial class TownLife : Node3D
     public bool Alive { get; set; } = true;
 
     [Export]
-    public float TimeOfDay { get; set; } = Telaelus.Sim.Simulation.StartTimeOfDay;
+    public float TimeOfDay { get; set; } = Telaelus.Sim.Planets.Simulation.StartTimeOfDay;
 
     private DirectionalLight3D? _sun;
     private Camera3D? _camera;
@@ -46,7 +46,7 @@ public partial class TownLife : Node3D
             }
             return;
         }
-        TimeOfDay = (TimeOfDay + (float)(delta / Telaelus.Sim.Simulation.DayLength)) % 1f;
+        TimeOfDay = (TimeOfDay + (float)(delta / Telaelus.Sim.Planets.Simulation.DayLength)) % 1f;
         if (_follow is not null)
         {
             _follow.Progress += TruckSpeed * (float)delta;
@@ -62,7 +62,7 @@ public partial class TownLife : Node3D
         }
         if (_sun is not null)
         {
-            DayLight.Apply(_sun, TimeOfDay, Telaelus.Sim.PlanetDefs.Starter.Day);
+            DayLight.Apply(_sun, TimeOfDay, Telaelus.Sim.Planets.PlanetDefs.Starter.Day);
         }
     }
 }

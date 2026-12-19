@@ -11,13 +11,42 @@ and mirrors it onto nodes.
 
 ### Project and dependencies
 
-- The simulation is the `Telaelus.Sim` class library in `src/Telaelus.Sim` (namespace `Telaelus.Sim`). It
+- The simulation is the `Telaelus.Sim` class library in `src/Telaelus.Sim` (laid out in folders,
+  one namespace each; see "Code layout" below). It
   references only the `GodotSharp` package, for Godot's math types (`Vector2`, `Vector3`,
   `Mathf`); that package version matches the Godot.NET.Sdk version of the game project.
 - The game project (`src/Telaelus/Telaelus.csproj`) references `Telaelus.Sim`; `Telaelus.Sim` never references
   the game, so the compiler keeps the sim free of presentation code.
 - The sim may use Godot math types only (`Vector2`, `Vector3`, `Mathf`), never engine objects.
   The unit test project checks this (see testing.md).
+
+### Code layout
+
+Each folder under `src/Telaelus.Sim/` is one namespace: `Telaelus.Sim` plus the folder path. Code
+any context can use (resources, saves, the clock) is apart from code only a planet uses.
+
+| Folder (namespace) | Holds |
+|---|---|
+| (root) `Telaelus.Sim` | `SimClock`, the fixed-step clock |
+| `Resources` | Resource types and their rules: `ResourceType`, `ResourceDefs`, `ResourceAmount`, `ResourceStorage` |
+| `Saves` | The save file: `SaveFormat`, `SaveFile`, `SaveHeader` |
+| `Planets` | One planet's simulation and its units: the `Simulation` partial class (all its `Simulation*.cs` files), `Player`, `PlayerIntent`, `Truck`, `SimEvent`, `SaveData` (one planet's saved state), `PlanetDef`, `DayCycle` |
+| `Planets/Buildings` | Buildings, production, and the network's capacities: `Building`, `BuildingDefs`, `BuildingType`, `BuildingStatus`, `CapacityType` (and `Placement`), `CraftOrder`, `HoldOrder`, `Recipe`, `Recipes` |
+| `Planets/Surface` | The ground: `Chunk`, `TerrainType`, `TerrainDefs`, `BiomeType`, `BiomeDefs`, `MapFeature`, `RiverShape`, `Facing`, `ResourceField`, `MotherlodeDefs` |
+| `Planets/Generation` | Making a planet's world: `WorldGenerator`, `Noise`, `WorldSettings`, `DemoTown` |
+| `Planets/Research` | A planet's research tree: `ResearchDefs` (research is per planet) |
+
+- **Namespace matches folder.** `.editorconfig` sets IDE0130 to error for `src/Telaelus.Sim`, so a
+  file whose namespace does not match its folder fails `dotnet build`.
+- **Shared code never names planets.** The root folder and every top-level folder but `Planets`
+  and `Saves` never refer to `Telaelus.Sim.Planets`; `SeamTests` checks it (see testing.md). Space
+  code, in its own top-level folder, falls under the same check, so a planet sim and a space sim
+  cannot depend on each other. A session layer that owns both goes in its own namespace, exempt
+  from the check like `Saves`.
+- Sibling namespaces may use each other (a `Building` holds a `ResourceField`, and a field names
+  the building working it). Code in a child namespace sees its parents' types without a `using`.
+- Files that use the sim name the namespaces they use with `using` lines; no project has global
+  usings for the sim.
 
 ### Debug surface and map changes
 

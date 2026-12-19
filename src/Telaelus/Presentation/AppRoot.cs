@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Telaelus.Presentation.Ui;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Saves;
 using Telaelus.Testing;
 using Godot;
 

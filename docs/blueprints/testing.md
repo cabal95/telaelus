@@ -41,6 +41,9 @@ pausing it and stepping frame by frame.
   any Godot type outside that allow-list. This matters because actually *running* engine code
   outside the engine does not fail a test cleanly: it crashes the test host with an access
   violation and the whole run is reported as aborted.
+- Shared sim code never names the planet namespace (see "Code layout" in simulation.md).
+  `SeamTests` reads every `.cs` file under `src/Telaelus.Sim`, skips the `Planets` and `Saves`
+  folders, strips comments and strings, and fails, naming the files, if the word `Planets` is left.
 
 ### Setup
 
@@ -331,7 +334,7 @@ pausing it and stepping frame by frame.
   surviving a save.
 - Sim tests that need a processor working queue an order large enough for the test
   (`SimTestHelpers.Order`).
-- `SeamTests`: the seam rule above.
+- `SeamTests`: the seam rules above (Godot math types only; shared code never names planets).
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios

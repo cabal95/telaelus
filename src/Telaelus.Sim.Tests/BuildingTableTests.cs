@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Sim.Tests;
 

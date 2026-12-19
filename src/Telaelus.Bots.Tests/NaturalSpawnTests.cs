@@ -4,7 +4,8 @@ using System.IO;
 using System.Linq;
 using Telaelus.Bots.Bot;
 using Telaelus.Bots.Run;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Saves;
 
 namespace Telaelus.Bots.Tests;
 

@@ -1,5 +1,5 @@
 using Telaelus.Presentation.Ui;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
 using Godot;
 
 namespace Telaelus.Presentation;

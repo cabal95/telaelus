@@ -15,3 +15,9 @@ dotnet_diagnostic.IDE0011.severity = warning
 # hand-followed convention (see docs/code-style.md).
 csharp_new_line_before_open_brace = all
 dotnet_diagnostic.IDE0055.severity = warning
+
+# The sim's namespaces match its folders (Telaelus.Sim plus the folder path); a file in the wrong
+# place fails the build. See docs/code-style.md.
+[src/Telaelus.Sim/**.cs]
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = error

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
 
 namespace Telaelus.Bots.Bot;
 

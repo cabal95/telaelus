@@ -145,13 +145,13 @@ public static class ModelLibrary
     /// The yaw that turns a piece authored toward North so it faces <paramref name="edge"/>.
     /// A positive yaw about Y turns North toward West.
     /// </summary>
-    public static float EdgeYaw(Telaelus.Sim.Facing edge)
+    public static float EdgeYaw(Telaelus.Sim.Planets.Surface.Facing edge)
     {
         return edge switch
         {
-            Telaelus.Sim.Facing.North => 0f,
-            Telaelus.Sim.Facing.West => 90f,
-            Telaelus.Sim.Facing.South => 180f,
+            Telaelus.Sim.Planets.Surface.Facing.North => 0f,
+            Telaelus.Sim.Planets.Surface.Facing.West => 90f,
+            Telaelus.Sim.Planets.Surface.Facing.South => 180f,
             _ => 270f
         };
     }

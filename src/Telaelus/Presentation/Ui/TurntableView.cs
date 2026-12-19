@@ -1,4 +1,4 @@
-using Telaelus.Sim;
+using Telaelus.Sim.Planets.Buildings;
 using Godot;
 
 namespace Telaelus.Presentation.Ui;

@@ -1,5 +1,5 @@
 using System;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets.Surface;
 
 namespace Telaelus.Presentation;
 

@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Telaelus.Presentation.Ui;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
 using Godot;
 
 namespace Telaelus.Presentation;
@@ -922,7 +925,7 @@ public partial class BuildController : Node3D
 
     private static bool MustFaceWater(BuildingType type)
     {
-        return BuildingDefs.For(type).Placement is Telaelus.Sim.Placement.FacingWater or Telaelus.Sim.Placement.FacingRiver;
+        return BuildingDefs.For(type).Placement is Telaelus.Sim.Planets.Buildings.Placement.FacingWater or Telaelus.Sim.Planets.Buildings.Placement.FacingRiver;
     }
 
     /// <summary>
@@ -931,7 +934,7 @@ public partial class BuildController : Node3D
     /// </summary>
     private IEnumerable<Facing> WaterFacings(BuildingType type)
     {
-        bool riverOnly = BuildingDefs.For(type).Placement == Telaelus.Sim.Placement.FacingRiver;
+        bool riverOnly = BuildingDefs.For(type).Placement == Telaelus.Sim.Planets.Buildings.Placement.FacingRiver;
         for (int step = 0; step < 4; step++)
         {
             Facing candidate = Facings[((int)Facing + step) % 4];

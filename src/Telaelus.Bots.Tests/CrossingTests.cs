@@ -1,6 +1,9 @@
 using Telaelus.Bots.Bot;
 using Telaelus.Bots.Run;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Bots.Tests;
 

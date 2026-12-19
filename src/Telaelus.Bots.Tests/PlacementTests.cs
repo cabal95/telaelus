@@ -1,7 +1,11 @@
 using Godot;
 using Telaelus.Bots.Bot;
-using Telaelus.Sim;
-using SimPlacement = Telaelus.Sim.Placement;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
+using SimPlacement = Telaelus.Sim.Planets.Buildings.Placement;
 
 namespace Telaelus.Bots.Tests;
 

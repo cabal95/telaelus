@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Telaelus.Bots.Run;
-using Telaelus.Sim;
+using Telaelus.Sim.Resources;
 
 namespace Telaelus.Bots.Tests;
 

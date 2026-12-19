@@ -3,7 +3,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Telaelus.Bots.Bot;
 using Telaelus.Bots.Run;
-using Telaelus.Sim;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Resources;
+using Telaelus.Sim.Saves;
 
 namespace Telaelus.Bots.Tests;
 
