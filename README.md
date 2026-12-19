@@ -65,7 +65,8 @@ It is single-player for now, built so co-op multiplayer can come later.
 You need:
 
 - Godot 4.7.2, .NET edition.
-- The .NET SDK 9.0.200 or later. The projects target .NET 8, but the solution file needs SDK 9.
+- The .NET SDK 10.0 or later. The projects target .NET 8, but the solution file and the test runner
+  need SDK 10.
 
 Put Godot on your `PATH` as `godot` (and its console build as `godot_console`). To use a different
 executable instead, copy `tools.template.json` to `tools.json` and set its path there. Then:

@@ -410,6 +410,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612141340-truck-dispatch-allocations](completed/2612141340-truck-dispatch-allocations.md): truck dispatch and the extractor step stop allocating every tick, with play unchanged; a 48-world batch takes 137 s against 161 s before the reach and split changes.
 - [2612141509-roads-as-cells](completed/2612141509-roads-as-cells.md): roads become paved cells painted by a 2 x 2 brush on any cell, so a road fits any 2-cell gap and strokes cross, merge, and mend misaligned joins; each cell is drawn from four quarter pieces by its neighbors.
 - [2612191530-godot-from-path-and-auto-import](completed/2612191530-godot-from-path-and-auto-import.md): Godot runs as `godot` and `godot_console` from PATH unless `tools.json` overrides it, and the integration tests and the stress script import the project before their first run, so assets changed by a pull are converted first.
+- [2612191610-xunit-v3-and-package-updates](completed/2612191610-xunit-v3-and-package-updates.md): the test projects move to xunit.v3 4.0.4 on the Microsoft Testing Platform with tests in a class running in parallel (sim 15 s to 5.5 s, bots 102 s to 57 s, integration 66 s to 20 s), and MinVer 8.0.0, JsonSchema.Net 9.7.3, and CI on SDK 10.
 
 ## Adding a changeset
 

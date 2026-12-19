@@ -17,10 +17,11 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
-          # net8.0 for the projects; 9.0 to read Telaelus.slnx.
+          # net8.0 for the projects; 10.0 to read Telaelus.slnx and run the tests on the
+          # Microsoft Testing Platform (global.json).
           dotnet-version: |
             8.0.x
-            9.0.x
+            10.0.x
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -62,7 +63,7 @@ jobs:
         with:
           dotnet-version: |
             8.0.x
-            9.0.x
+            10.0.x
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

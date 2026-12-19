@@ -37,8 +37,9 @@ console build). An optional, git-ignored `tools.json` at the repo root (copied f
 a C# project; see [docs/asset-pipeline.md](docs/asset-pipeline.md)). The Godot project root is `src/Telaelus` (that is where
 `project.godot` and `Telaelus.csproj` live), so Godot commands take `--path src/Telaelus`. The
 simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Telaelus.csproj`.
-`Telaelus.slnx` at the repo root lists every project; building it needs .NET SDK 9.0.200 or later
-(older SDKs cannot read `.slnx`), while each project still targets net8.0.
+`Telaelus.slnx` at the repo root lists every project; building and testing need .NET SDK 10.0 or
+later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Platform, chosen in
+`global.json`), while each project still targets net8.0.
 
 - Build without the editor: `dotnet build Telaelus.slnx -c Debug`
 - After adding a C# script or asset under `src/Telaelus`, run `<godot.editor> --headless --path
@@ -56,7 +57,8 @@ simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Tel
   kept preview in `src/asset-factory/previews/` (its own sheet, plus its family overview such as
   `items.png`), committed with the model; see "Kept previews" there.
 - Run the sim unit tests: `dotnet test src/Telaelus.Sim.Tests` (engine-free; must pass before a
-  changeset is stamped Implemented)
+  changeset is stamped Implemented). Pick tests with `--filter-class` or `--filter-method` (for
+  example `--filter-class "*TruckBalanceTests"`); see [docs/blueprints/testing.md](docs/blueprints/testing.md).
 - Run the integration tests: `dotnet test src/Telaelus.Integration.Tests` (each JSON scenario in
   `src/Telaelus.Integration.Tests/Scenarios/` runs headless as its own test; must pass when a change
   touches presentation or input)

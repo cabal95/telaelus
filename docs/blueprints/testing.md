@@ -3,7 +3,7 @@
 ## Overview
 
 Automated tests guard behavior that already works, at two levels. **Sim unit tests** test the
-simulation in a plain xUnit project that runs without the engine. **Scenarios** are JSON files
+simulation in a plain xunit.v3 project that runs without the engine. **Scenarios** are JSON files
 that drive the real game (setup, injected input, waits, screenshots, expectations); kept
 scenarios run headless as **integration tests**, one test per file. Both gate a changeset before
 it is stamped Implemented (see `docs/development.md`). The **live control channel** accepts the
@@ -14,12 +14,24 @@ pausing it and stepping frame by frame.
 
 ### Sim unit tests
 
-- **Project:** `src/Telaelus.Sim.Tests/Telaelus.Sim.Tests.csproj`, net8.0, xUnit, with a
+- **Project:** `src/Telaelus.Sim.Tests/Telaelus.Sim.Tests.csproj`, net8.0, xunit.v3, with a
   `ProjectReference` to `Telaelus.Sim`. It is listed in `Telaelus.slnx` and sits beside the Godot project,
   so Godot never imports it.
 - **Engine-free:** `Telaelus.Sim` uses only Godot's math types from the `GodotSharp` package, which
   are plain managed structs, so the tests need no Godot install, window, or editor.
-- **Run:** `dotnet test src/Telaelus.Sim.Tests`. The suite takes well under a second to execute.
+- **Run:** `dotnet test src/Telaelus.Sim.Tests`. The suite takes about 5 s.
+- **Test runner:** the three test projects (sim, bots, integration) are xunit.v3 test executables
+  (`OutputType` `Exe`) on the Microsoft Testing Platform. `global.json` at the repo root sets
+  `dotnet test` to that platform's mode, which needs the .NET SDK 10.0 or later; Visual Studio and
+  Rider run the projects in Test Explorer directly.
+- **Parallel:** each test project's `AssemblyInfo.cs` sets `[assembly: Parallelization(Mode =
+  ParallelMode.All)]` (from `Xunit.v3` and `Xunit.Sdk`), so tests in the same class, and the rows of
+  one theory, run in parallel with each other, one thread per CPU thread. A test shares nothing
+  mutable with another: each builds its own `Simulation` or bot run, and shared statics are
+  read-only tables, `Lazy<T>`, or thread-safe caches.
+- **Picking tests:** `--filter-class` and `--filter-method` take names with `*` wildcards (for
+  example `dotnet test src/Telaelus.Sim.Tests --filter-class "*TruckBalanceTests"`); the VSTest
+  form `--filter "FullyQualifiedName~TruckBalanceTests"` also works.
 
 ### The seam rule
 
@@ -640,12 +652,15 @@ pausing it and stepping frame by frame.
 
 ### Integration tests
 
-- **Project:** `src/Telaelus.Integration.Tests/`, xUnit, separate from the engine-free sim tests. A
+- **Project:** `src/Telaelus.Integration.Tests/`, xunit.v3, separate from the engine-free sim tests. A
   `ProjectReference` to `Telaelus.csproj` with `ReferenceOutputAssembly="false"` builds the game first.
 - **One test per file:** `ScenarioTests.Scenario` is a `[Theory]` over the file names in
   `Scenarios/*.json`, so each file is its own test in Test Explorer and `dotnet test`.
+- **Parallel:** the scenarios run in parallel, at most 4 Godot processes at once (`MaxThreads = 4`
+  in the project's `AssemblyInfo.cs`, matching the stress script's 4 jobs), after the one import.
+  The suite takes about 20 s.
 - Each test runs Godot headless with `--fixed-fps 30`, an output folder under
-  `test-output/integration/`, and a 60 s timeout. It passes on exit code 0; a failure message
+  `test-output/integration/`, and a 60 s timeout (or until the test run is cancelled). It passes on exit code 0; a failure message
   gives the exit code, the report's message, the run folder, and the end of stderr.
 - **Godot path:** the `GODOT_EDITOR` environment variable, else `godot.editor` in `tools.json` at
   the repo root (found by walking up to `Telaelus.slnx`), else `godot` from `PATH`.
