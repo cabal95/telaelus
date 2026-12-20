@@ -4,7 +4,8 @@ Source and tooling for the game's generated 3D assets. Not a C# project, and not
 Godot (the Godot project is `src/Telaelus`).
 
 - `models/<folder>/`: generated `.obj` and `.mtl` files, in the same folders as the game's models
-  (`buildings`, `character`, `icons`, `infrastructure`, `items`, `nature`, `terrain`, `units`). These
+  (`buildings`, `character`, `construction`, `icons`, `infrastructure`, `items`, `nature`, `ships`,
+  `terrain`, `units`). These
   are the source of truth.
 - `previews/<folder>/`: kept sample sheets (game camera angle, two more yaws, and a top-down view);
   overviews that show a whole family sit at the top of `previews/`.

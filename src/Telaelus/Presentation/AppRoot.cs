@@ -8,6 +8,13 @@ using Godot;
 
 namespace Telaelus.Presentation;
 
+/// <summary>Where a new game starts: on the planet (the game as played), or in space (temporary, for testing the space work).</summary>
+public enum GameStart
+{
+    Planet,
+    Space
+}
+
 /// <summary>
 /// The main scene's root (scenes/App.tscn): the app's stages. It starts on the loading screen, which
 /// runs the one-time startup work (every model loaded once, then the resource icons, building and
@@ -198,7 +205,7 @@ public partial class AppRoot : Node
         {
             Name = "MainMenu"
         };
-        _menu.NewGameRequested += () => NewGame(null);
+        _menu.NewGameRequested += start => NewGame(null, start: start);
         _menu.LearnToPlayRequested += () => NewGame(null, trainer: true);
         _menu.LoadRequested += name =>
         {
@@ -221,14 +228,15 @@ public partial class AppRoot : Node
 
     /// <summary>
     /// Goes into a new game, from the menu or replacing the game in play: a new world from the seed (or
-    /// <see cref="ReadSeed"/>), with the trainer running from its first step when <paramref name="trainer"/>.
+    /// <see cref="ReadSeed"/>), with the trainer running from its first step when <paramref name="trainer"/>,
+    /// starting where <paramref name="start"/> says (else <see cref="ReadStart"/>).
     /// </summary>
-    public GameRoot NewGame(int? seed, bool trainer = false)
+    public GameRoot NewGame(int? seed, bool trainer = false, GameStart? start = null)
     {
-        return StartGame(seed ?? ReadSeed(), null, trainer);
+        return StartGame(seed ?? ReadSeed(), null, trainer, start ?? ReadStart());
     }
 
-    private GameRoot StartGame(int? seed, SaveFile? save, bool trainer = false)
+    private GameRoot StartGame(int? seed, SaveFile? save, bool trainer = false, GameStart start = GameStart.Planet)
     {
         ClearStage();
         var game = new GameRoot
@@ -238,6 +246,7 @@ public partial class AppRoot : Node
         game.Initialize(this, seed ?? 0, save, Icons, BuildingPictures, FieldPictures);
         game.AskTrainer = save is null && !UserSettings.TestRun && !UserSettings.TrainerAsked;
         game.StartTrainer = save is null && trainer;
+        game.StartInSpace = save is null && start == GameStart.Space;
         AddChild(game);
         Game = game;
         Current = Stage.Game;
@@ -374,6 +383,19 @@ public partial class AppRoot : Node
             scenario |= arg.StartsWith("--scenario=");
         }
         return scenario ? ScenarioSeed : (int)(GD.Randi() & 0x7FFFFFFF);
+    }
+
+    /// <summary>Where a new game starts by default: in space with <c>--start=space</c> after the <c>--</c> separator, else on the planet.</summary>
+    public static GameStart ReadStart()
+    {
+        foreach (string arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg == "--start=space")
+            {
+                return GameStart.Space;
+            }
+        }
+        return GameStart.Planet;
     }
 
     /// <summary>Every model under a folder (recursively), as ModelLibrary paths ("buildings/hq").</summary>

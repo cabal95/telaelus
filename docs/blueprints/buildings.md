@@ -4,7 +4,7 @@
 
 Buildings are placed on the fine grid and run the production chain that turns raw resources into
 fuel and then into ship parts. Building the ship's parts and its fuel lets the player launch a
-ship from a Shipyard, which closes the on-planet loop.
+ship from a Shipyard, which closes the on-planet loop and flies the ship into space (space.md).
 
 ## Current state
 
@@ -915,14 +915,23 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
 - `BuildingAt(x, z)` finds the building covering a fine cell, and `BuildingById(id)` finds one by
   id.
 
-### Ship launch (win condition)
+### Ship launch
 
 - The ship bill, `Simulation.LaunchCost`, is 4 Hull Sections, 1 Engine, 1 Control Module, 500
-  Rocket Fuel, and 200 Liquid Oxygen. `LaunchBillMet` is true when storage holds all of it.
+  Rocket Fuel, and 200 Liquid Oxygen.
+- **Landed ships.** `ShipsLanded` counts ships parked on the planet (saved; 0 in older saves). A
+  landing (`LandShip`, from the session; space.md) adds one. With a ship landed the next launch is
+  a relaunch (`NextLaunchIsRelaunch`) and costs only its fuel, `RelaunchCost` (500 Rocket Fuel and
+  200 Liquid Oxygen); otherwise it costs the whole bill. `NextLaunchCost` is the one that applies,
+  and `LaunchBillMet` is true when storage holds all of it. A save with launches but no landed
+  ship (from before ships flew) has no ship to relaunch, so its next launch takes the whole bill.
 - A ship launches from a Shipyard: `LaunchShipyard` is the first switched-on, online Shipyard, or
-  null. `CanLaunchShip` is true when the bill is met and there is one. `TryLaunchShip` consumes the
-  bill and increments `ShipsLaunched`. The player launches with the Launch ship button in a Shipyard's panel
-  (presentation.md), enabled while that Shipyard is switched on and online and the bill is met. This is the current win that closes the initial loop.
+  null. `CanLaunchShip` is true when the next launch's cost is met and there is one.
+  `TryLaunchShip` consumes that cost, increments `ShipsLaunched`, parks one fewer ship on a
+  relaunch, and raises `ShipLaunched`. The first launch is the bot goal `launch` (bots.md).
+- The player launches with the Launch ship (or Relaunch ship) button in a Shipyard's panel
+  (presentation.md), enabled while that Shipyard is switched on and online and the cost is met. It
+  launches through the session, which flies the ship into the home system (space.md).
 
 ### Rendering and interaction
 

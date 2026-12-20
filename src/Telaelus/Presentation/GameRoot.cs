@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Collections.Generic;
+using Telaelus.Presentation.Space;
 using Telaelus.Presentation.Ui;
 using Telaelus.Sim;
 using Telaelus.Sim.Planets;
@@ -7,20 +8,35 @@ using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Generation;
 using Telaelus.Sim.Resources;
 using Telaelus.Sim.Saves;
+using Telaelus.Sim.Sessions;
+using Telaelus.Sim.Space;
 using Telaelus.Testing;
 using Godot;
 
 namespace Telaelus.Presentation;
 
 /// <summary>
-/// One game, created by <see cref="AppRoot"/> for New Game or a loaded save. It owns the simulation
-/// and the presentation, reads input into per-tick intent, steps the sim on a fixed clock (standing
-/// still while the game menu or a save or load dialog is open), mirrors sim state onto visible
-/// nodes, and autosaves every <see cref="AutosaveSeconds"/> of play.
+/// One game, created by <see cref="AppRoot"/> for New Game or a loaded save. It owns the session (the
+/// home planet's sim and the home system's) and the presentation, reads input into per-tick intent,
+/// steps the session on a fixed clock (standing still while the game menu or a save or load dialog
+/// is open), mirrors the context the player is in onto visible nodes (the planet's views, or the
+/// space view), and autosaves every <see cref="AutosaveSeconds"/> of play.
 /// </summary>
 public partial class GameRoot : Node3D
 {
+    private Session _session = null!;
     private Simulation _sim = null!;
+    private SpaceView _spaceView = null!;
+    private FlightHud _flightHud = null!;
+    private ScreenFade _fade = null!;
+    private WorldEnvironment _environment = null!;
+    private Godot.Environment _planetEnvironment = null!;
+    private readonly List<CanvasItem> _planetOverlays = new();
+    private readonly List<Node3D> _planetNodes = new();
+    private readonly Dictionary<GodotObject, bool> _shownBeforeSpace = new();
+    private Vector2 _mouseLook;
+    private bool _throttleZero;
+    private Location? _shownLocation;
     private readonly SimClock _clock = new(30.0); // 30 Hz simulation tick
 
     private PlayerView _playerView = null!;
@@ -61,6 +77,8 @@ public partial class GameRoot : Node3D
 
     // Read-only access for the testing code (scenario runner and live channel).
     public Simulation Sim => _sim;
+    public Session Session => _session;
+    public SpaceView SpaceView => _spaceView;
     public CameraRig Camera => _camera;
     public BuildController Builder => _buildController;
     public ResourceFieldViews FieldViews => _fieldViews;
@@ -88,6 +106,9 @@ public partial class GameRoot : Node3D
 
     /// <summary>Whether a new game starts the trainer at once, without asking (the main menu's Learn to Play).</summary>
     public bool StartTrainer { get; set; }
+
+    /// <summary>Whether a new game starts in space, with the ship at the launch point (temporary, for testing the space work).</summary>
+    public bool StartInSpace { get; set; }
     public InventoryPanel Inventory => _inventory;
     public ResearchTree ResearchTree => _researchTree;
     public FieldDetail FieldDetail => _fieldDetail;
@@ -134,8 +155,13 @@ public partial class GameRoot : Node3D
 
     public override void _Ready()
     {
-        _sim = _save is SaveFile save ? Simulation.FromSave(save.Sim) : new Simulation(WorldSettings.Generated(_seed));
+        _session = _save is SaveFile save ? Session.FromSave(save.Sim, save.Session)
+            : StartInSpace ? Session.NewInSpace(_seed)
+            : Session.NewOnPlanet(_seed);
+        _sim = _session.Planet;
+        _session.Happened += OnSessionEvent;
         BuildWorld();
+        BuildSpace();
         _trainer = new Trainer(this);
         _notifications.StepCloseRequested += AskStopTrainer;
         if (_save is SaveFile loaded)
@@ -163,9 +189,10 @@ public partial class GameRoot : Node3D
             AskStartTrainer();
         }
         _save = null;
+        ShowLocation();
     }
 
-    /// <summary>The game as a save: its header, the sim's state, and the pins and zoom.</summary>
+    /// <summary>The game as a save: its header, the planet's and the session's state, and the pins and zoom.</summary>
     public SaveFile MakeSave()
     {
         return new SaveFile
@@ -181,6 +208,7 @@ public partial class GameRoot : Node3D
                 Buildings = _sim.Buildings.Count
             },
             Sim = _sim.Save(),
+            Session = _session.Save(),
             Presentation = new System.Text.Json.Nodes.JsonObject
             {
                 ["pins"] = new System.Text.Json.Nodes.JsonArray(_pins.Pinned.Select(t => (System.Text.Json.Nodes.JsonNode)t.ToString()).ToArray()),
@@ -313,32 +341,60 @@ public partial class GameRoot : Node3D
             System.GC.WaitForPendingFinalizers();
         }
         Telaelus.Testing.ShutdownTrace.Mark("GameRoot: finalizers done");
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+        _session.Dispose();
     }
 
     public override void _Process(double delta)
     {
         // A modal takes all input, so the world reads none.
         bool worldInput = !_dialogs.CapturesWorldInput;
+        bool inSpace = _session.Location == Location.Space;
         _sim.Intent = new PlayerIntent
         {
-            Harvest = worldInput && Input.IsPhysicalKeyPressed(Key.E)
+            Harvest = !inSpace && worldInput && Input.IsPhysicalKeyPressed(Key.E)
         };
 
         // The game menu and the save and load dialogs stand the game still.
         bool paused = _dialogs.Current?.PausesGame == true;
         int steps = paused ? 0 : _clock.Advance(delta);
+        if (inSpace && steps > 0)
+        {
+            _session.System.Intent = ReadShipIntent(worldInput);
+        }
         _simWatch.Restart();
         double before = PlayTime;
         for (int i = 0; i < steps; i++)
         {
-            _sim.Step(_clock.FixedDelta);
+            _session.Step(_clock.FixedDelta);
             PlayTime += _clock.FixedDelta;
+        }
+        if (steps > 0)
+        {
+            _throttleZero = false;
         }
         if (steps > 0 && System.Math.Floor(PlayTime / AutosaveSeconds) > System.Math.Floor(before / AutosaveSeconds))
         {
             App.Autosave();
         }
         _perf.SimMs = _simWatch.Elapsed.TotalMilliseconds;
+
+        ShowLocation();
+        if (_session.Location == Location.Space)
+        {
+            Input.MouseMode = _dialogs.Current is null && DisplayServer.GetName() != "headless"
+                ? Input.MouseModeEnum.Captured
+                : Input.MouseModeEnum.Visible;
+            _spaceView.Sync(_clock.Alpha, (float)delta);
+            _flightHud.Refresh(_session.System);
+            // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
+            ShowHappened();
+            _notifications.Paused = true;
+            _notifications.Covered = true;
+            _dialogs.PanelTop = TopBar.Height;
+            _dialogs.PlacementTip.HideTip();
+            return;
+        }
 
         _playerView.UpdateFrom(_sim.Player.Position, _sim.Player.Heading, delta);
         _walkMarker.Sync(_sim.Player, delta);
@@ -434,6 +490,11 @@ public partial class GameRoot : Node3D
         {
             OpenGameMenu();
             GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_session.Location == Location.Space)
+        {
+            FlightInput(@event);
             return;
         }
         // A press over the world with the right button, or the left with Ctrl, drags the map, or
@@ -589,6 +650,156 @@ public partial class GameRoot : Node3D
         _dialogs.PlacementTip.ShowAt(point, _buildController.PlacementLines(), _dialogs.UiSize);
     }
 
+    // ---- Space -----------------------------------------------------------------
+
+    /// <summary>The space view, its HUD, and the fade between the planet and space; hidden while on the planet.</summary>
+    private void BuildSpace()
+    {
+        _spaceView = new SpaceView
+        {
+            Name = "SpaceView",
+            Visible = false
+        };
+        _spaceView.Initialize(_session.System);
+        AddChild(_spaceView);
+        _flightHud = new FlightHud
+        {
+            Name = "FlightHud",
+            Visible = false
+        };
+        AddChild(_flightHud);
+        _fade = new ScreenFade
+        {
+            Name = "ScreenFade"
+        };
+        AddChild(_fade);
+        _buildingDetail.LaunchShip = _session.TryLaunch;
+        _planetNodes.AddRange(new Node3D[]
+        {
+            _terrainView, _light, _fieldViews, _buildingViews, _truckViews, _siteViews, _roadViews, _standViews,
+            _playerView, _walkMarker, _pointer, _network, _buildController
+        });
+        // Notifications are covered in space instead (they show and hide themselves).
+        _planetOverlays.AddRange(new CanvasItem[] { _topBar, _hint, _minimap });
+    }
+
+    /// <summary>A launch or a landing: the view changes behind a fade, with any panel closed.</summary>
+    private void OnSessionEvent(SessionEvent e)
+    {
+        if (_dialogs.Current is { Kind: DialogKind.Panel } panel)
+        {
+            _dialogs.Close(panel);
+        }
+        _buildController.Cancel();
+        _mouseLook = Vector2.Zero;
+        ShowLocation();
+        _fade.FadeFromBlack();
+    }
+
+    /// <summary>Shows the planet's nodes and UI or the space view, when the player's location has changed since last shown.</summary>
+    private void ShowLocation()
+    {
+        Location location = _session.Location;
+        if (_shownLocation == location)
+        {
+            return;
+        }
+        _shownLocation = location;
+        bool inSpace = location == Location.Space;
+        foreach (Node3D node in _planetNodes)
+        {
+            Remember(node, node.Visible, inSpace);
+            node.Visible = !inSpace && _shownBeforeSpace.GetValueOrDefault(node, true);
+        }
+        foreach (CanvasItem overlay in _planetOverlays)
+        {
+            Remember(overlay, overlay.Visible, inSpace);
+            overlay.Visible = !inSpace && _shownBeforeSpace.GetValueOrDefault(overlay, true);
+        }
+        _buildController.ProcessMode = inSpace ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+        _environment.Environment = inSpace ? _spaceView.Environment : _planetEnvironment;
+        _spaceView.Visible = inSpace;
+        _flightHud.Visible = inSpace;
+        if (inSpace)
+        {
+            _spaceView.Activate();
+        }
+        else
+        {
+            _camera.MakeCurrent();
+            _camera.SetTarget(_sim.Player.Position);
+            Input.MouseMode = Input.MouseModeEnum.Visible;
+        }
+    }
+
+    /// <summary>Keeps whether a planet node showed as the player left for space, to restore it on landing.</summary>
+    private void Remember(GodotObject item, bool visible, bool leaving)
+    {
+        if (leaving)
+        {
+            _shownBeforeSpace[item] = visible;
+        }
+    }
+
+    /// <summary>Flight input that arrives as events: the mouse turns the ship, V switches the view, L lands, X stops.</summary>
+    private void FlightInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
+        {
+            _mouseLook += motion.Relative;
+        }
+        else if (@event is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            switch (key.PhysicalKeycode)
+            {
+                case Key.V:
+                    _spaceView.Outside = !_spaceView.Outside;
+                    break;
+                case Key.L:
+                    _session.TryLand();
+                    break;
+                case Key.X:
+                    _throttleZero = true;
+                    break;
+                case Key.F3:
+                    _debug.Shown = !_debug.Shown;
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Mouse look: turn rate (full deflection) per pixel of mouse motion in a frame.</summary>
+    private const float MouseTurn = 0.02f;
+
+    /// <summary>The ship's intent from the held keys and the mouse motion since the last step.</summary>
+    private ShipIntent ReadShipIntent(bool worldInput)
+    {
+        Vector2 look = _mouseLook * MouseTurn;
+        _mouseLook = Vector2.Zero;
+        if (!worldInput)
+        {
+            return new ShipIntent
+            {
+                ThrottleZero = _throttleZero
+            };
+        }
+        static float Axis(Key negative, Key positive)
+        {
+            return (Input.IsPhysicalKeyPressed(positive) ? 1f : 0f) - (Input.IsPhysicalKeyPressed(negative) ? 1f : 0f);
+        }
+        return new ShipIntent
+        {
+            ThrottleChange = Axis(Key.S, Key.W),
+            ThrottleZero = _throttleZero,
+            Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.C, Key.Space)),
+            // Mouse (or the arrow keys) pitch and yaw; Q and E roll.
+            Turn = new Vector3(
+                Mathf.Clamp(-look.Y + Axis(Key.Down, Key.Up), -1f, 1f),
+                Mathf.Clamp(-look.X + Axis(Key.Right, Key.Left), -1f, 1f),
+                Axis(Key.E, Key.Q))
+        };
+    }
+
     private void BuildWorld()
     {
         _perf = new PerfMonitor
@@ -623,16 +834,18 @@ public partial class GameRoot : Node3D
         // The look is one sun and no ambient light: a face turned from the sun reads near black
         // (art-style.md). Without an environment the Mobile renderer adds ambient fill, so the
         // world has one with ambient light off.
-        AddChild(new WorldEnvironment
+        _planetEnvironment = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.ClearColor,
+            AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
+            TonemapMode = Godot.Environment.ToneMapper.Linear
+        };
+        _environment = new WorldEnvironment
         {
             Name = "Environment",
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.ClearColor,
-                AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
-                TonemapMode = Godot.Environment.ToneMapper.Linear
-            }
-        });
+            Environment = _planetEnvironment
+        };
+        AddChild(_environment);
 
         _fieldViews = new ResourceFieldViews
         {

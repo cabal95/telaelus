@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Telaelus.Sim.Planets;
+using Telaelus.Sim.Sessions;
 
 namespace Telaelus.Sim.Saves;
 
@@ -22,11 +23,15 @@ public sealed class SaveHeader
     public int Buildings { get; set; }
 }
 
-/// <summary>A whole save file: its header, the sim's state, and the presentation's own part (pins, zoom).</summary>
+/// <summary>
+/// A whole save file: its header, the home planet's state, the session's (where the player is and
+/// the home system; absent in older saves), and the presentation's own part (pins, zoom).
+/// </summary>
 public sealed class SaveFile
 {
     public SaveHeader Header { get; set; } = new();
     public SaveData Sim { get; set; } = new();
+    public SessionSaveData? Session { get; set; }
     public JsonObject? Presentation { get; set; }
 }
 

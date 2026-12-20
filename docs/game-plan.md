@@ -378,7 +378,7 @@ To avoid the classic "huge game, never ships" trap, we define milestones as play
 - A ship entity that consumes the fuel you produced.
 - A win/continue condition tied to keeping it fueled. This closes the first real game loop.
 
-### Part B, Milestone 1: First flight
+### Part B, Milestone 1: First flight (done)
 
 - Launch the ship, appear in the home system, fly it in 3D, and land back on the planet.
 - Proves the session layer, the planet-to-space handoff, and a save that holds a planet and a

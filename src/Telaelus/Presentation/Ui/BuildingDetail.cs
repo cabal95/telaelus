@@ -247,7 +247,7 @@ public partial class BuildingDetail : Dialog
     /// the first); null for any other building. For the snapshot.
     /// </summary>
     public (IReadOnlyList<string> Bill, string Button, bool Enabled, string? Note, string? Ships)? Launch => _launchBox.Visible
-        ? (_billRows.Select(r => r.Amount.Text).ToList(), _launch.Text, !_launch.Disabled,
+        ? (_billRows.Where(r => r.Amount.GetParent<Control>().Visible).Select(r => r.Amount.Text).ToList(), _launch.Text, !_launch.Disabled,
             _launchNote.Visible ? _launchNote.Text : null, _shipsLaunched.Visible ? _shipsLaunched.Text : null)
         : null;
 
@@ -1362,6 +1362,7 @@ public partial class BuildingDetail : Dialog
     /// The Shipyard's Ship launch section: the bill (have / need, short amounts in the short color),
     /// the Launch ship button, enabled only while this Shipyard is switched on and online and the
     /// whole bill is in storage, with why not under it, and the ships launched once there is one.
+    /// With a ship landed the button reads Relaunch ship and the bill shows only its fuel.
     /// </summary>
     private void RefreshLaunch(Building building)
     {
@@ -1370,8 +1371,13 @@ public partial class BuildingDetail : Dialog
         {
             return;
         }
+        // A landed ship relaunches for its fuel: only the fuel rows show.
+        bool relaunch = _sim.NextLaunchIsRelaunch;
+        _launch.Text = relaunch ? "Relaunch ship" : "Launch ship";
         foreach ((ResourceType type, float need, TextureRect icon, Label amount) in _billRows)
         {
+            bool shown = !relaunch || Simulation.RelaunchCost.Any(c => c.Type == type);
+            amount.GetParent<Control>().Visible = shown;
             icon.Texture ??= _icons.For(type);
             int have = HudOverlay.Whole(_sim, type);
             amount.Text = $"{have} / {(int)need}";
@@ -1379,7 +1385,7 @@ public partial class BuildingDetail : Dialog
         }
         string? why = !building.Enabled ? "This Shipyard is switched off"
             : !building.Online ? "This Shipyard is offline"
-            : !_sim.LaunchBillMet ? "Needs the whole bill in storage"
+            : !_sim.LaunchBillMet ? (relaunch ? "Needs the fuel in storage" : "Needs the whole bill in storage")
             : null;
         _launch.Disabled = why is not null;
         _launchNote.Visible = why is not null;
@@ -1392,9 +1398,19 @@ public partial class BuildingDetail : Dialog
     {
         if (Building is Building building && building.Enabled && building.Online)
         {
-            _sim.TryLaunchShip();
+            if (LaunchShip is not null)
+            {
+                LaunchShip();
+            }
+            else
+            {
+                _sim.TryLaunchShip();
+            }
         }
     }
+
+    /// <summary>What the Launch ship button does: the game's session launches and flies the ship; without one, the planet only counts it.</summary>
+    public System.Func<bool>? LaunchShip { get; set; }
 
     private void OnSellTruck()
     {

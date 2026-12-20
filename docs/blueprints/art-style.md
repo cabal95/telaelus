@@ -337,6 +337,16 @@ Emissive materials glow at half their base color. Mountains keep their own stone
 - Pieces that attach to one edge or corner (transition strips and corners) are authored for the
   North edge or the North-West corner and turned into place.
 
+### Ships
+
+- Ships (`ship_gen.py`, `assets/models/ships/`) are in meters, nose toward -Z, up +Y, with their
+  origin at the center of the hull (the sim's body center), not the base: they fly, and never
+  stand on a cell. The Scout is about 5.7 x 2.8 x 10, a gray hull with blue accents and orange
+  engine glows.
+- A ship's cockpit is its own model in the same frame as the ship, around the pilot's eye
+  (`ShipDef.EyePoint`; space.md): a seat frame, canopy struts, and a console, all within about
+  1.4 of the eye, low-poly and flat-colored like everything else.
+
 ### Character
 
 - The player is a colonist in an orange work suit (`character_gen.py`), about 1.4 tall, authored

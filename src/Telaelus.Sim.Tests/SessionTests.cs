@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using Godot;
+using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Surface;
+using Telaelus.Sim.Resources;
+using Telaelus.Sim.Saves;
+using Telaelus.Sim.Sessions;
+using Telaelus.Sim.Space;
+
+namespace Telaelus.Sim.Tests;
+
+/// <summary>The session: launching, flying, landing, relaunching, starting in space, and saves.</summary>
+public class SessionTests
+{
+    private const double Tick = 1.0 / 30.0;
+
+    /// <summary>A session on the empty test map with a Shipyard and the whole ship bill in storage.</summary>
+    private static Session ReadyToLaunch(out Building shipyard)
+    {
+        var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
+        foreach (ResourceAmount cost in Simulation.LaunchCost)
+        {
+            sim.Debug.SeedStockpile(cost.Type, cost.Amount);
+        }
+        shipyard = sim.Debug.PlaceBuilding(BuildingType.Shipyard, 44, 12, Facing.North);
+        return new Session(sim);
+    }
+
+    private static void IntoLandingZone(Session session)
+    {
+        StarSystem system = session.System;
+        system.MoveShip(system.PlanetCenter + new Vector3(0f, system.PlanetRadius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
+    }
+
+    private static bool StandsBeside(Simulation sim, Building building)
+    {
+        int x = (int)Mathf.Floor(sim.Player.Position.X);
+        int z = (int)Mathf.Floor(sim.Player.Position.Z);
+        bool inRing = x >= building.AnchorX - 1 && x <= building.AnchorX + building.Width
+            && z >= building.AnchorZ - 1 && z <= building.AnchorZ + building.Depth;
+        bool inside = x >= building.AnchorX && x < building.AnchorX + building.Width
+            && z >= building.AnchorZ && z < building.AnchorZ + building.Depth;
+        return inRing && !inside;
+    }
+
+    [Fact]
+    public void Launch_TakesTheBill_AndPutsTheShipAtTheLaunchPoint()
+    {
+        using Session session = ReadyToLaunch(out _);
+        var events = new List<SessionEvent>();
+        session.Happened += events.Add;
+
+        Assert.True(session.TryLaunch());
+
+        Assert.Equal(Location.Space, session.Location);
+        Assert.Equal(1, session.Planet.ShipsLaunched);
+        Assert.Equal(0f, SimTestHelpers.Stock(session.Planet, ResourceType.HullSection));
+        Assert.NotNull(session.System.Ship);
+        Assert.Equal(SystemGenerator.LaunchPoint, session.System.Ship!.Position);
+        Assert.Equal(new[] { SessionEvent.Launched }, events);
+    }
+
+    [Fact]
+    public void OnlyTheContextThePlayerIsIn_Steps()
+    {
+        using Session session = ReadyToLaunch(out _);
+        float timeOfDay = session.Planet.TimeOfDay;
+
+        session.Step(Tick);
+        Assert.NotEqual(timeOfDay, session.Planet.TimeOfDay);
+        Assert.Equal(0, session.System.Ticks);
+
+        session.TryLaunch();
+        timeOfDay = session.Planet.TimeOfDay;
+        for (int i = 0; i < 30; i++)
+        {
+            session.Step(Tick);
+        }
+        Assert.Equal(timeOfDay, session.Planet.TimeOfDay);
+        Assert.Equal(30, session.System.Ticks);
+    }
+
+    [Fact]
+    public void Landing_NeedsTheLandingZone_ThenParksTheShip_BesideTheShipyard()
+    {
+        using Session session = ReadyToLaunch(out Building shipyard);
+        session.Planet.Debug.TeleportPlayer(10f, 10f);
+        session.TryLaunch();
+
+        Assert.False(session.CanLand);
+        Assert.False(session.TryLand());
+
+        IntoLandingZone(session);
+        Assert.True(session.TryLand());
+
+        Assert.Equal(Location.Planet, session.Location);
+        Assert.Null(session.System.Ship);
+        Assert.Equal(1, session.Planet.ShipsLanded);
+        Assert.True(StandsBeside(session.Planet, shipyard), $"player at {session.Planet.Player.Position}");
+    }
+
+    [Fact]
+    public void ALandedShip_RelaunchesForItsFuelOnly()
+    {
+        using Session session = ReadyToLaunch(out _);
+        session.TryLaunch();
+        IntoLandingZone(session);
+        session.TryLand();
+
+        Assert.True(session.Planet.NextLaunchIsRelaunch);
+        Assert.False(session.CanLaunch);
+        foreach (ResourceAmount cost in Simulation.RelaunchCost)
+        {
+            session.Planet.Debug.SeedStockpile(cost.Type, cost.Amount);
+        }
+        Assert.True(session.TryLaunch());
+
+        Assert.Equal(2, session.Planet.ShipsLaunched);
+        Assert.Equal(0, session.Planet.ShipsLanded);
+        Assert.Equal(0f, SimTestHelpers.Stock(session.Planet, ResourceType.RocketFuel));
+        Assert.Equal(Location.Space, session.Location);
+    }
+
+    [Fact]
+    public void AGameStartedInSpace_HasAPlanetWithOnlyItsHq_AndLandsBesideIt()
+    {
+        using Session session = Session.NewInSpace(5);
+
+        Assert.Equal(Location.Space, session.Location);
+        Assert.Equal(0, session.Planet.ShipsLaunched);
+        Assert.Single(session.Planet.Buildings);
+        Building hq = session.Planet.Buildings[0];
+        Assert.Equal(BuildingType.Hq, hq.Type);
+        Assert.Equal(SystemGenerator.LaunchPoint, session.System.Ship!.Position);
+
+        IntoLandingZone(session);
+        Assert.True(session.TryLand());
+        Assert.True(StandsBeside(session.Planet, hq), $"player at {session.Planet.Player.Position}");
+        Assert.Equal(1, session.Planet.ShipsLanded);
+    }
+
+    [Fact]
+    public void ASaveInSpace_LoadsInSpace_WithTheSameShip()
+    {
+        using Session session = ReadyToLaunch(out _);
+        session.TryLaunch();
+        session.System.Intent = new ShipIntent { ThrottleChange = 1f, Turn = new Vector3(0.3f, 0.5f, 0f) };
+        for (int i = 0; i < 45; i++)
+        {
+            session.Step(Tick);
+        }
+        Ship flown = session.System.Ship!;
+
+        SaveFile file = SaveFormat.Read(SaveFormat.Write(new SaveFile
+        {
+            Sim = session.Planet.Save(),
+            Session = session.Save(),
+            Header = new SaveHeader
+            {
+                SaveVersion = SaveFormat.Version
+            }
+        }));
+        using Session loaded = Session.FromSave(file.Sim, file.Session);
+
+        Assert.Equal(Location.Space, loaded.Location);
+        Ship ship = loaded.System.Ship!;
+        Assert.Equal(flown.Position, ship.Position);
+        Assert.True(flown.Rotation.IsEqualApprox(ship.Rotation));
+        Assert.Equal(flown.Velocity, ship.Velocity);
+        Assert.Equal(flown.Throttle, ship.Throttle);
+        Assert.Equal(1, loaded.Planet.ShipsLaunched);
+
+        // Landing after the load still stands the character by the Shipyard it left from.
+        IntoLandingZone(loaded);
+        Assert.True(loaded.TryLand());
+        Assert.Equal(1, loaded.Planet.ShipsLanded);
+    }
+
+    [Fact]
+    public void ASaveWithoutASessionSection_LoadsOnThePlanet()
+    {
+        using Session session = ReadyToLaunch(out _);
+        SaveFile file = SaveFormat.Read(SaveFormat.Write(new SaveFile
+        {
+            Sim = session.Planet.Save(),
+            Header = new SaveHeader
+            {
+                SaveVersion = SaveFormat.Version
+            }
+        }));
+
+        using Session loaded = Session.FromSave(file.Sim, file.Session);
+
+        Assert.Null(file.Session);
+        Assert.Equal(Location.Planet, loaded.Location);
+        Assert.Null(loaded.System.Ship);
+        Assert.Equal(0, loaded.Planet.ShipsLanded);
+    }
+}

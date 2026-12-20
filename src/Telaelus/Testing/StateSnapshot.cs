@@ -101,6 +101,8 @@ public static class StateSnapshot
             ["unlockedTier"] = sim.UnlockedTier,
             ["unlockedBuildings"] = Unlocked(sim),
             ["shipsLaunched"] = sim.ShipsLaunched,
+            ["shipsLanded"] = sim.ShipsLanded,
+            ["space"] = Space(root),
             ["timeOfDay"] = Round(sim.TimeOfDay),
             ["daylight"] = Round(sim.Daylight),
             ["research"] = Research(sim),
@@ -111,6 +113,28 @@ public static class StateSnapshot
                 ["alongX"] = b.AlongX
             }).ToArray())
         };
+    }
+
+    /// <summary>
+    /// Where the player is and, in space, the ship: altitude above the planet's surface (m), speed and
+    /// throttle (m/s), whether it can land, and the view.
+    /// </summary>
+    private static JsonObject Space(GameRoot root)
+    {
+        Telaelus.Sim.Sessions.Session session = root.Session;
+        var space = new JsonObject
+        {
+            ["location"] = session.Location.ToString()
+        };
+        if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
+        {
+            space["altitude"] = Math.Round(session.System.Altitude, 1);
+            space["speed"] = Math.Round(ship.Velocity.Length(), 1);
+            space["throttle"] = Math.Round(ship.Throttle, 1);
+            space["canLand"] = session.CanLand;
+            space["view"] = root.SpaceView.Outside ? "outside" : "cockpit";
+        }
+        return space;
     }
 
     /// <summary>The running project and each project's state, progress (game seconds), and whether its fee is paid.</summary>

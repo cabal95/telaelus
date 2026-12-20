@@ -27,11 +27,19 @@ planned multiplayer feasible.
     behind it (`assets/ui/blur.gdshader`: the screen texture at mip 2.5, mixed 27.5% toward the panel
     tint). At the left third, from 30% down and 48 units in: the title ("Telaelus", twice `TitleSize`) and the
     buttons, 44 units tall, left aligned, `BodySize` + 4: **Continue** (shown when there is a
-    loadable save; it loads the newest), **New Game** (Enter does the same), **Learn to Play** (a
+    loadable save; it loads the newest), **New Game** (Enter does the same; it shows the start
+    choice below), **Learn to Play** (a
     new game with the trainer running from its first step, without the question), **Load Game**
     (disabled with no saves; it shows the save list (`SaveList`, as in the load dialog) under a
     "Load Game" title in place of the buttons, with Back), **Demo** (shown when the demo save is in
     the game; it loads it, saving.md), and **Quit**. Options is planned before Quit. Escape does nothing on the menu.
+  - **The start choice (temporary, for testing the space work):** New Game shows, in place of the
+    buttons as Load Game shows its list, a "New Game" title and **On the planet** (Enter picks it),
+    **In space**, and **Back**. Either starts a new game (`AppRoot.NewGame(seed, start:)` with a
+    `GameStart`); In space starts with the ship at the launch point over a new world (space.md,
+    `Session.NewInSpace`). The command line's `--start=space` (`AppRoot.ReadStart`) does the same
+    for a new game started without a choice (a scenario's `newGame`, or the live channel). Learn to
+    Play, Continue, Load Game, and Demo start where the game is.
     The game's version sits in the bottom-left corner, `BodySize` in `TextDim`
     (`AppRoot.VersionLabel`): "v0.2.0" for a release, "v0.2.1-dev.5 (3b42f27)" for a development
     build. `AppRoot.GameVersion` ("0.2.1-dev.5") and `AppRoot.GameCommit` ("3b42f27") are read
@@ -58,11 +66,23 @@ planned multiplayer feasible.
 - **The demo save:** `<godot.editor> --path src/Telaelus -- --write-demo-save` (windowed) loads as
   usual, then opens the demo town as a game, lets it draw for 30 frames, writes
   `assets/saves/demo.save` and its thumbnail, and quits (`DemoSaveWriter`; saving.md).
-- `GameRoot` (one per game) builds the world in code and owns the `Simulation` and `SimClock`.
-- Each `_Process(delta)`: read input into `PlayerIntent` (camera-relative move, held `E` harvest),
-  advance the clock and step the simulation, then sync the views from read-only simulation state.
-  `_UnhandledInput` handles mouse-wheel zoom.
-- `GameRoot` exposes the sim, camera, build controller, and field views read-only for the testing
+- `GameRoot` (one per game) builds the world in code and owns the `Session` (the home planet's
+  `Simulation` and the home system's `StarSystem`; space.md) and the `SimClock`. `GameRoot.Sim` is
+  the home planet's `Simulation`.
+- Each `_Process(delta)`: read input into `PlayerIntent` (camera-relative move, held `E` harvest)
+  or, in space, `ShipIntent` (space.md, "Controls"), advance the clock and step the session (which
+  steps only the context the player is in), then sync the views of that context from read-only
+  simulation state. `_UnhandledInput` handles mouse-wheel zoom on the planet and flight keys in
+  space.
+- **Two contexts.** On the planet the planet's views and UI show; in space they are hidden and not
+  synced, and the space view and its HUD show instead (`SpaceView`, `FlightHud`; space.md) with the
+  space environment swapped in. The planet's notifications are covered and held in space, so a
+  launch's toast waits for the landing. A launch or a landing (`Session.Happened`) closes any open
+  panel, cancels build mode, switches the context, and fades in from black over 0.6 s
+  (`ScreenFade`). On landing the planet's nodes show again as they were left, and the camera goes
+  to the character. The Shipyard's Launch button launches through the session
+  (`BuildingDetail.LaunchShip`).
+- `GameRoot` exposes the sim, session, space view, camera, build controller, and field views read-only for the testing
   code. `AppRoot` attaches a `ScenarioRunner` when the command line has `--scenario`, or a
   `ControlChannel` when it has `--control-port` (debug builds only, processed after the game each
   frame; see
@@ -364,11 +384,13 @@ ui-style.md. There is no text HUD; the screen holds:
      collectors, and processors (a queueing processor only while it has an order or a cycle).
   6. **Sections**, each under a section heading and only when it has something:
      - **Launch** (a Shipyard): a Launch ship button (`buildingDetail/launch`), enabled only while
-       this Shipyard is switched on and online and the whole ship bill (`Simulation.LaunchCost`)
-       is in storage, calling `TryLaunchShip`; under it why not ("Needs the whole bill in
-       storage", "This Shipyard is offline", "This Shipyard is switched off"); "Ships launched: n"
-       once one has; then a row per bill entry with its icon, name, and "have / need", in `Short`
-       until met. It comes first, so it shows without scrolling. There is no key for it.
+       this Shipyard is switched on and online and the next launch's cost (`NextLaunchCost`;
+       buildings.md) is in storage, launching through the session (`LaunchShip`, which flies the
+       ship; space.md); under it why not ("Needs the whole bill in storage", or "Needs the fuel in
+       storage" for a relaunch, "This Shipyard is offline", "This Shipyard is switched off");
+       "Ships launched: n" once one has; then a row per cost entry with its icon, name, and
+       "have / need", in `Short` until met. With a ship landed the button reads "Relaunch ship"
+       and only the fuel rows show. It comes first, so it shows without scrolling. There is no key for it.
      - **Production** (processors): a Recipe dropdown (`buildingDetail/recipe`) when the building
        has several recipes. On a queueing processor (buildings.md) it chooses what to queue,
        starting on the recipe the building runs; on the three that run without a queue it calls

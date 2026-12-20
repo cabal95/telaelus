@@ -55,6 +55,10 @@ on-screen character and camera.
   the player walking into it as it clears.
 - Teleporting (`Debug.TeleportPlayer`), a world reset, and loading a save stop a walk; a walk is
   not saved.
+- **After a landing** (`Simulation.LandShip(shipyardId)`, from the session; space.md) the walk
+  stops and the player stands on the walkable cell beside the Shipyard the ship launched from
+  (`IsBeside`) nearest the middle of its front, or beside the HQ when that Shipyard is gone or the
+  game started in space.
 - Walkability (see terrain.md) blocks water, lava, mountains, river channels, resource fields (all
   their fine cells, until depleted), and buildings.
 

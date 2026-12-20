@@ -13,11 +13,12 @@ and mirrors it onto nodes.
 
 - The simulation is the `Telaelus.Sim` class library in `src/Telaelus.Sim` (laid out in folders,
   one namespace each; see "Code layout" below). It
-  references only the `GodotSharp` package, for Godot's math types (`Vector2`, `Vector3`,
-  `Mathf`); that package version matches the Godot.NET.Sdk version of the game project.
+  references the `GodotSharp` package, for Godot's math types (`Vector2`, `Vector3`, `Quaternion`,
+  `Mathf`), whose version matches the Godot.NET.Sdk version of the game project, and
+  `Box3D.LargeWorlds`, the physics engine of space (space.md), which needs `AllowUnsafeBlocks`.
 - The game project (`src/Telaelus/Telaelus.csproj`) references `Telaelus.Sim`; `Telaelus.Sim` never references
   the game, so the compiler keeps the sim free of presentation code.
-- The sim may use Godot math types only (`Vector2`, `Vector3`, `Mathf`), never engine objects.
+- The sim may use Godot math types only (`Vector2`, `Vector3`, `Quaternion`, `Mathf`), never engine objects.
   The unit test project checks this (see testing.md).
 
 ### Code layout
@@ -30,6 +31,8 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 | (root) `Telaelus.Sim` | `SimClock`, the fixed-step clock |
 | `Resources` | Resource types and their rules: `ResourceType`, `ResourceDefs`, `ResourceAmount`, `ResourceStorage` |
 | `Saves` | The save file: `SaveFormat`, `SaveFile`, `SaveHeader` |
+| `Sessions` | The session that owns the home planet and the home system and steps the one the player is in: `Session`, `Location`, `SessionEvent`, `SessionSaveData` (space.md) |
+| `Space` | One solar system's simulation: `StarSystem`, `SystemGenerator`, `Ship`, `ShipDef`, `ShipIntent`, `Rock`, `SpacePos`, `SpacePhysics` (the only file that names Box3D), `SpaceSaveData` (space.md) |
 | `Planets` | One planet's simulation and its units: the `Simulation` partial class (all its `Simulation*.cs` files), `Player`, `PlayerIntent`, `Truck`, `SimEvent`, `SaveData` (one planet's saved state), `PlanetDef`, `DayCycle` |
 | `Planets/Buildings` | Buildings, production, and the network's capacities: `Building`, `BuildingDefs`, `BuildingType`, `BuildingStatus`, `CapacityType` (and `Placement`), `CraftOrder`, `HoldOrder`, `Recipe`, `Recipes` |
 | `Planets/Paths` | Paths over a planet's fine cells: `WalkGraph` (the search and long-trip legs), `WalkRegions`, `PathTiles`, `PathGoal`, `Cells`, and `IWalkGround` (what the graph asks of the planet) |
@@ -41,11 +44,11 @@ any context can use (resources, saves, the clock) is apart from code only a plan
   planet's ground, and tells it when cells change. The graph never sees the `Simulation`.
 - **Namespace matches folder.** `.editorconfig` sets IDE0130 to error for `src/Telaelus.Sim`, so a
   file whose namespace does not match its folder fails `dotnet build`.
-- **Shared code never names planets.** The root folder and every top-level folder but `Planets`
-  and `Saves` never refer to `Telaelus.Sim.Planets`; `SeamTests` checks it (see testing.md). Space
-  code, in its own top-level folder, falls under the same check, so a planet sim and a space sim
-  cannot depend on each other. A session layer that owns both goes in its own namespace, exempt
-  from the check like `Saves`.
+- **Shared code never names planets.** The root folder and every top-level folder but `Planets`,
+  `Saves`, and `Sessions` never refer to `Telaelus.Sim.Planets`; `SeamTests` checks it (see
+  testing.md). Space code falls under the same check, and planet code never names `Space` or
+  `Sessions`, so a planet sim and a space sim cannot depend on each other. Space code never names
+  `Sessions` either: `Sessions` alone names both contexts.
 - Sibling namespaces may use each other (a `Building` holds a `ResourceField`, and a field names
   the building working it). Code in a child namespace sees its parents' types without a `using`.
 - Files that use the sim name the namespaces they use with `using` lines; no project has global
@@ -72,9 +75,11 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 
 ### Ownership and the loop
 
-- `GameRoot` (presentation, one per game, created on New Game; presentation.md) owns a single
-  `Simulation` and a `SimClock`. Each rendered frame it
-  reads input into intent, advances the clock, steps the simulation zero or more times, then syncs
+- `GameRoot` (presentation, one per game, created on New Game; presentation.md) owns a
+  `Session` and a `SimClock`. The session owns the home planet's `Simulation` and the home
+  system's `StarSystem`, and `Session.Step` steps only the one the player is in; the other stands
+  still (space.md). Each rendered frame `GameRoot`
+  reads input into intent, advances the clock, steps the session zero or more times, then syncs
   the views.
 - `SimClock` runs a fixed tick of **30 Hz**. It accumulates real frame time and releases it in
   fixed `1/30 s` steps, clamping the backlog to 8 steps so a stall cannot trigger a runaway
@@ -117,9 +122,11 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 ### Input: intent and commands
 
 - Continuous, per-tick input is a `PlayerIntent` struct the presentation sets before each step:
-  `Harvest` (held).
+  `Harvest` (held). In space it is a `ShipIntent` on the `StarSystem` (throttle, strafe, and turn;
+  space.md).
 - Discrete actions are command methods on the simulation that the presentation calls on an event:
   `TryPlaceBuilding`, `TryCancelConstruction`, `TryLaunchShip`, `WalkTo` and `StopWalking` (player.md). They validate and apply, returning success.
+  The session's `TryLaunch` and `TryLand` move the player between the planet and space (space.md).
 - The simulation never reads devices; it only reads intent and receives commands. This seam is what
   makes the planned co-op multiplayer feasible.
 

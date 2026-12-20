@@ -5,10 +5,14 @@
     <RootNamespace>Telaelus.Sim</RootNamespace>
     <!-- Run code-style (IDE*) analyzers, configured in .editorconfig, during build. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Box3D's bindings are its C API one to one, with pointers (Space/SpacePhysics.cs only). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <!-- Godot math types only (Vector2, Vector3, Mathf). Keep in step with the
          Godot.NET.Sdk version in ../Telaelus/Telaelus.csproj. -->
     <PackageReference Include="GodotSharp" Version="4.7.2" />
+    <!-- Space physics: Box3D built with double-precision positions (docs/blueprints/space.md). -->
+    <PackageReference Include="Box3D.LargeWorlds" Version="0.1.0.20261216" />
   </ItemGroup>
 </Project>

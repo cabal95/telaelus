@@ -10,7 +10,9 @@ namespace Telaelus.Presentation.Ui;
 /// little over the whole window, with the menu at the left: the title and the buttons, Continue (when
 /// there is a save; it loads the newest), New Game, Load Game (disabled with no saves; it shows the
 /// saves to load in place of the buttons), Demo (the demo save shipped with the game, when it is
-/// there), and Quit (Options is planned before it). Enter starts a new game.
+/// there), and Quit (Options is planned before it). New Game (or Enter) first asks where to start, in
+/// place of the buttons: On the planet (Enter picks it), In space (temporary, for testing the space
+/// work), or Back.
 /// </summary>
 public partial class MainMenu : Node
 {
@@ -23,7 +25,7 @@ public partial class MainMenu : Node
     /// <summary>The version label's text (for the snapshot).</summary>
     public string? VersionText => _version?.Text;
 
-    public event Action? NewGameRequested;
+    public event Action<GameStart>? NewGameRequested;
     public event Action? DemoRequested;
     public event Action? LearnToPlayRequested;
     public event Action? QuitRequested;
@@ -33,12 +35,15 @@ public partial class MainMenu : Node
 
     private VBoxContainer _column = null!;
     private VBoxContainer _loadPanel = null!;
+    private VBoxContainer _startPanel = null!;
+    private readonly List<Button> _startButtons = new();
     private SaveList _saves = null!;
     private Label _problem = null!;
 
     /// <summary>The buttons as shown, top to bottom, for the snapshot (the enabled ones, while the buttons show).</summary>
     public IReadOnlyList<string> ButtonTexts => _column.Visible
         ? _buttons.Where(b => b.Visible && !b.Disabled).Select(b => b.Text).ToList()
+        : _startPanel.Visible ? _startButtons.Select(b => b.Text).ToList()
         : new List<string>();
 
     /// <summary>The saves listed while Load Game shows them, else null, for the snapshot.</summary>
@@ -113,7 +118,7 @@ public partial class MainMenu : Node
             }
         });
         continueButton.Visible = newest is not null;
-        AddButton(column, "New Game", () => NewGameRequested?.Invoke());
+        AddButton(column, "New Game", ShowStart);
         AddButton(column, "Learn to Play", () => LearnToPlayRequested?.Invoke());
         Button load = AddButton(column, "Load Game", ShowLoad);
         load.Disabled = saves.Count == 0;
@@ -156,6 +161,44 @@ public partial class MainMenu : Node
             _column.Visible = true;
         };
         _loadPanel.AddChild(back);
+        BuildStartPanel(layer.Root);
+    }
+
+    /// <summary>The start choice, in place of the buttons, as Load Game shows its list.</summary>
+    private void BuildStartPanel(Control root)
+    {
+        _startPanel = new VBoxContainer
+        {
+            Visible = false,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _startPanel.AnchorLeft = 0f;
+        _startPanel.AnchorRight = 1f / 3f;
+        _startPanel.AnchorTop = 0.3f;
+        _startPanel.AnchorBottom = 1f;
+        _startPanel.OffsetLeft = 48f;
+        _startPanel.OffsetRight = -48f;
+        _startPanel.AddThemeConstantOverride("separation", UiTheme.Padding);
+        root.AddChild(_startPanel);
+        _startPanel.AddChild(UiTheme.MakeLabel("New Game", UiTheme.TitleSize * 2));
+        _startPanel.AddChild(new Control
+        {
+            CustomMinimumSize = new Vector2(0f, UiTheme.Padding),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
+        _startButtons.Add(AddButton(_startPanel, "On the planet", () => NewGameRequested?.Invoke(GameStart.Planet), track: false));
+        _startButtons.Add(AddButton(_startPanel, "In space", () => NewGameRequested?.Invoke(GameStart.Space), track: false));
+        _startButtons.Add(AddButton(_startPanel, "Back", () =>
+        {
+            _startPanel.Visible = false;
+            _column.Visible = true;
+        }, track: false));
+    }
+
+    private void ShowStart()
+    {
+        _column.Visible = false;
+        _startPanel.Visible = true;
     }
 
     /// <summary>Shows why a save could not be loaded, under the list.</summary>
@@ -172,7 +215,7 @@ public partial class MainMenu : Node
         _loadPanel.Visible = true;
     }
 
-    private Button AddButton(VBoxContainer column, string text, Action pressed)
+    private Button AddButton(VBoxContainer column, string text, Action pressed, bool track = true)
     {
         var button = new Button
         {
@@ -185,7 +228,10 @@ public partial class MainMenu : Node
         button.AddThemeFontSizeOverride("font_size", UiTheme.BodySize + 4);
         button.Pressed += pressed;
         column.AddChild(button);
-        _buttons.Add(button);
+        if (track)
+        {
+            _buttons.Add(button);
+        }
         return button;
     }
 
@@ -194,7 +240,14 @@ public partial class MainMenu : Node
         if (@event is InputEventKey { Pressed: true, Echo: false } key && key.PhysicalKeycode is Key.Enter or Key.KpEnter)
         {
             GetViewport().SetInputAsHandled();
-            NewGameRequested?.Invoke();
+            if (_startPanel.Visible)
+            {
+                NewGameRequested?.Invoke(GameStart.Planet);
+            }
+            else if (_column.Visible)
+            {
+                ShowStart();
+            }
         }
     }
 }

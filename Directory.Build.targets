@@ -1,0 +1,11 @@
+<Project>
+  <!-- Box3D's package ships its debug native build (box3dd) beside the release one (box3d). The
+       bindings only load box3d, so no project copies box3dd to its output or into an export.
+       See docs/blueprints/space.md. -->
+  <Target Name="DropBox3DDebugNative" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('box3dd')) Or $([System.String]::Copy('%(Filename)').StartsWith('libbox3dd'))" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('box3dd')) Or $([System.String]::Copy('%(Filename)').StartsWith('libbox3dd'))" />
+    </ItemGroup>
+  </Target>
+</Project>

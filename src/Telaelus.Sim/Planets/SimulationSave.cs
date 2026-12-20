@@ -38,6 +38,7 @@ public sealed partial class Simulation
                 Fog = World.Fog
             },
             ShipsLaunched = ShipsLaunched,
+            ShipsLanded = ShipsLanded,
             TimeOfDay = TimeOfDay,
             Player = Floats(Player.Position),
             RevealedFrom = _revealedFrom is (int rx, int rz) ? new[] { rx, rz } : null,
@@ -330,6 +331,7 @@ public sealed partial class Simulation
         _discovered.Clear();
         _discovered.UnionWith(data.Discovered);
         ShipsLaunched = data.ShipsLaunched;
+        ShipsLanded = data.ShipsLanded;
         TimeOfDay = data.TimeOfDay;
         ActiveResearch = data.Research.Active;
         foreach (ResearchProgressData p in data.Research.Projects)

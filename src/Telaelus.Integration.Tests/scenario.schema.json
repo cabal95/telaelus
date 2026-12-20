@@ -58,6 +58,9 @@
         { "$ref": "#/definitions/queueCraft" },
         { "$ref": "#/definitions/setTimeOfDay" },
         { "$ref": "#/definitions/newGame" },
+        { "$ref": "#/definitions/launch" },
+        { "$ref": "#/definitions/land" },
+        { "$ref": "#/definitions/moveShip" },
         { "$ref": "#/definitions/saveGame" },
         { "$ref": "#/definitions/loadGame" },
         { "$ref": "#/definitions/loadDemo" },
@@ -300,7 +303,45 @@
           "additionalProperties": false,
           "properties": {
             "seed": { "type": "integer" },
-            "trainer": { "type": "boolean", "description": "Start the trainer at once from its first step, as the main menu's Learn to Play does." }
+            "trainer": { "type": "boolean", "description": "Start the trainer at once from its first step, as the main menu's Learn to Play does." },
+            "start": { "enum": ["Planet", "Space"], "description": "Where the game starts, as the main menu's New Game choice (default Planet, or Space with --start=space)." }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "launch": {
+      "description": "Launch the ship as the Shipyard's Launch ship button does: the next launch's cost leaves storage and the ship appears at the launch point in space. Fails when it cannot launch.",
+      "type": "object",
+      "required": ["launch"],
+      "additionalProperties": false,
+      "properties": {
+        "launch": { "type": "object", "additionalProperties": false },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "land": {
+      "description": "Land the ship as L does. Fails when the ship is not in the landing zone.",
+      "type": "object",
+      "required": ["land"],
+      "additionalProperties": false,
+      "properties": {
+        "land": { "type": "object", "additionalProperties": false },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "moveShip": {
+      "description": "Debug: put the ship at an altitude (m above the planet's surface) straight over the planet's center, level and at rest, keeping its throttle.",
+      "type": "object",
+      "required": ["moveShip"],
+      "additionalProperties": false,
+      "properties": {
+        "moveShip": {
+          "type": "object",
+          "required": ["altitude"],
+          "additionalProperties": false,
+          "properties": {
+            "altitude": { "type": "number" }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

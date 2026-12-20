@@ -290,6 +290,34 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>Launches the ship as the Shipyard's Launch ship button does; throws when it cannot launch.</summary>
+    public StepOutcome Launch()
+    {
+        if (!_root.Session.TryLaunch())
+        {
+            throw new System.InvalidOperationException("cannot launch: the next launch's cost or an online Shipyard is missing");
+        }
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Lands the ship as L does; throws when it cannot land.</summary>
+    public StepOutcome Land()
+    {
+        if (!_root.Session.TryLand())
+        {
+            throw new System.InvalidOperationException($"cannot land: the ship is not in the landing zone (altitude {_root.Session.System.Altitude:F0} m)");
+        }
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Debug: puts the ship at an altitude straight above the planet's center, level and at rest, keeping its throttle.</summary>
+    public StepOutcome MoveShip(float altitude)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        system.MoveShip(system.PlanetCenter + new Vector3(0f, system.PlanetRadius + altitude, 0f), Quaternion.Identity, Vector3.Zero);
+        return StepOutcome.Ok;
+    }
+
     public StepOutcome TeleportPlayer(float x, float z)
     {
         _root.Sim.Debug.TeleportPlayer(x, z);
@@ -380,10 +408,10 @@ public sealed class CommandExecutor
     /// with the trainer running as the main menu's Learn to Play starts it when <paramref name="trainer"/>;
     /// the next command runs a frame later.
     /// </summary>
-    public StepOutcome NewGame(int? seed, bool trainer = false)
+    public StepOutcome NewGame(int? seed, bool trainer = false, GameStart? start = null)
     {
         ClearInput();
-        _app.NewGame(seed ?? AppRoot.ScenarioSeed, trainer);
+        _app.NewGame(seed ?? AppRoot.ScenarioSeed, trainer, start);
         _waitFrames = 1;
         return StepOutcome.Ok;
     }

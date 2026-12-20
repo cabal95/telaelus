@@ -1,0 +1,129 @@
+using Godot;
+
+namespace Telaelus.Sim.Space;
+
+/// <summary>A ship type's numbers. Ship types differ in these, never in the flight model.</summary>
+public sealed record ShipDef
+{
+    public required string Name { get; init; }
+
+    /// <summary>The fastest the ship flies, and the throttle's top (m/s).</summary>
+    public required float TopSpeed { get; init; }
+
+    /// <summary>Thrust along the nose, forward or braking (m/s²).</summary>
+    public required float ForwardAccel { get; init; }
+
+    /// <summary>Thrust sideways and up or down (m/s²).</summary>
+    public required float SideAccel { get; init; }
+
+    /// <summary>The sideways and vertical speed the strafe controls ask for at full deflection (m/s).</summary>
+    public required float StrafeSpeed { get; init; }
+
+    /// <summary>Pitch and yaw rate at full deflection (rad/s).</summary>
+    public required float TurnRate { get; init; }
+
+    /// <summary>Roll rate at full deflection (rad/s).</summary>
+    public required float RollRate { get; init; }
+
+    /// <summary>How fast a turn rate is reached or stopped (rad/s²).</summary>
+    public required float AngularAccel { get; init; }
+
+    /// <summary>Half the hull box's size (m): x across, y up, z along (the nose is -z).</summary>
+    public required Vector3 HalfExtents { get; init; }
+
+    /// <summary>The hull's density (kg/m³).</summary>
+    public required float Density { get; init; }
+
+    /// <summary>The pilot's eye in the ship's frame (m), where the cockpit camera sits.</summary>
+    public required Vector3 EyePoint { get; init; }
+
+    /// <summary>Seconds for a held throttle control to move the throttle over its whole range.</summary>
+    public float ThrottleSweepSeconds { get; init; } = 2f;
+
+    /// <summary>The first ship: small and quick.</summary>
+    public static readonly ShipDef Scout = new()
+    {
+        Name = "Scout",
+        TopSpeed = 500f,
+        ForwardAccel = 60f,
+        SideAccel = 36f,
+        StrafeSpeed = 100f,
+        TurnRate = 1.6f,
+        RollRate = 2.4f,
+        AngularAccel = 6f,
+        HalfExtents = new Vector3(3f, 1.5f, 5f),
+        Density = 80f,
+        EyePoint = new Vector3(0f, 0.6f, -2.5f)
+    };
+}
+
+/// <summary>
+/// The pilot's input for one tick, set by the presentation before each step. Axes are the ship's
+/// own: x right, y up, -z forward.
+/// </summary>
+public struct ShipIntent
+{
+    /// <summary>Held throttle up (1) or down (-1).</summary>
+    public float ThrottleChange;
+
+    /// <summary>A press that sets the throttle to zero.</summary>
+    public bool ThrottleZero;
+
+    /// <summary>Sideways (x) and vertical (y) speed asked for, each -1 to 1.</summary>
+    public Vector2 Strafe;
+
+    /// <summary>Turn rate asked for: x pitch, y yaw, z roll, each -1 to 1.</summary>
+    public Vector3 Turn;
+}
+
+/// <summary>
+/// The player's ship while it is in space: its pose, motion, and throttle, with the pose before the
+/// last step for drawing between ticks.
+/// </summary>
+public sealed class Ship
+{
+    internal int Body { get; init; }
+
+    public required ShipDef Def { get; init; }
+
+    public SpacePos Position { get; internal set; }
+    public Quaternion Rotation { get; internal set; } = Quaternion.Identity;
+    public SpacePos PreviousPosition { get; internal set; }
+    public Quaternion PreviousRotation { get; internal set; } = Quaternion.Identity;
+
+    /// <summary>World velocity (m/s).</summary>
+    public Vector3 Velocity { get; internal set; }
+
+    /// <summary>World angular velocity (rad/s).</summary>
+    public Vector3 Spin { get; internal set; }
+
+    /// <summary>The forward speed the ship holds, 0 up to its top speed (m/s).</summary>
+    public float Throttle { get; internal set; }
+
+    /// <summary>Speed along the nose (m/s; negative when drifting backward).</summary>
+    public float ForwardSpeed => -(Rotation.Inverse() * Velocity).Z;
+
+    /// <summary>The direction the nose points, in world axes.</summary>
+    public Vector3 Forward => Rotation * Vector3.Forward;
+}
+
+/// <summary>One rock of an asteroid field. Static rocks never move; dynamic ones drift when hit.</summary>
+public sealed class Rock
+{
+    internal int Body { get; init; }
+
+    /// <summary>Its place in the system's rock list, stable for a seed (saves name rocks by it).</summary>
+    public required int Index { get; init; }
+
+    /// <summary>The hull's points in the rock's own frame: an icosahedron's 12 vertices, stretched.</summary>
+    public required Vector3[] Points { get; init; }
+
+    public required bool Dynamic { get; init; }
+
+    public SpacePos Position { get; internal set; }
+    public Quaternion Rotation { get; internal set; } = Quaternion.Identity;
+    public SpacePos PreviousPosition { get; internal set; }
+    public Quaternion PreviousRotation { get; internal set; } = Quaternion.Identity;
+    public Vector3 Velocity { get; internal set; }
+    public Vector3 Spin { get; internal set; }
+}

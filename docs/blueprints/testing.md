@@ -35,15 +35,19 @@ pausing it and stepping frame by frame.
 
 ### The seam rule
 
-- The sim may use Godot math types only: `Vector2`, `Vector3`, and `Mathf`. Any engine object
+- The sim may use Godot math types only: `Vector2`, `Vector3`, `Quaternion`, and `Mathf`. Any engine object
   (anything derived from `GodotObject`) needs the native engine.
 - `SeamTests` reads `Telaelus.Sim.dll`'s metadata and fails, naming the type, if the sim references
   any Godot type outside that allow-list. This matters because actually *running* engine code
   outside the engine does not fail a test cleanly: it crashes the test host with an access
   violation and the whole run is reported as aborted.
 - Shared sim code never names the planet namespace (see "Code layout" in simulation.md).
-  `SeamTests` reads every `.cs` file under `src/Telaelus.Sim`, skips the `Planets` and `Saves`
-  folders, strips comments and strings, and fails, naming the files, if the word `Planets` is left.
+  `SeamTests` reads every `.cs` file under `src/Telaelus.Sim`, skips the `Planets`, `Saves`, and
+  `Sessions` folders, strips comments and strings, and fails, naming the files, if the word
+  `Planets` is left.
+- Planet code never names space or sessions, and space code never names sessions (simulation.md):
+  the same reading fails on `Sim.Space` or `Sessions` under `Planets`, and on `Sessions` under
+  `Space`. Only `Sessions` names both contexts.
 
 ### Setup
 
@@ -230,7 +234,7 @@ pausing it and stepping frame by frame.
   debug placement, and every building having a cost and every deposit a gather time.
 - `EventTests`: `Happened` raised once per first discovery, per completed project, and per launch; a blackout raised once, and again only
   after the capacity was back to normal; nothing from a new world or a load.
-- `LaunchTests`: the launch needing the whole ship bill and an online Shipyard, consuming the bill
+- `LaunchTests`: the first launch needing the whole ship bill and an online Shipyard, consuming the bill
   and counting the ship, and an end-to-end run on the empty map from placed fields through the
   refining chain (Refineries, Electrolyzers on each gas, Fuel Plants) to the launch's Rocket Fuel
   and Liquid Oxygen, hauling by hand.
@@ -340,7 +344,19 @@ pausing it and stepping frame by frame.
   surviving a save.
 - Sim tests that need a processor working queue an order large enough for the test
   (`SimTestHelpers.Order`).
-- `SeamTests`: the seam rules above (Godot math types only; shared code never names planets).
+- `SeamTests`: the seam rules above (Godot math types only; shared code never names planets;
+  planets never name space or sessions; space never names sessions).
+- `SpaceFlightTests` (space.md): the launch point 20 km above the surface; a set throttle holding
+  its speed; strafing settling to zero sideways speed once released; turning stopping once
+  released; a turn past a right angle at 250 m/s keeping the speed, with the path following the
+  nose; speed never past top speed; a ship flown into the planet stopping on its surface; a
+  small rock moved by the ship hitting it; systems created on parallel threads; a body 1e8 m out
+  keeping its precision; the same seed giving the same rocks, with the field 30 km ahead.
+- `SessionTests` (space.md): a launch taking the bill and putting the ship at the launch point;
+  only the current context stepping; landing failing outside the zone and, inside it, parking the
+  ship and standing the character beside the Shipyard; a relaunch taking only the fuel; a game
+  started in space (only the HQ, no launch counted) landing beside the HQ; a save in space
+  round-tripping through `SaveFormat`; a save with no session loading on the planet.
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios
@@ -368,7 +384,11 @@ pausing it and stepping frame by frame.
     does; a queueing processor refuses it), `queueCraft` `{ anchor, recipe, count }` (queues an
     order at the processor at that anchor, as its Craft button does; fails when it does not queue
     or its queue is full),
-    `newGame` `{ seed?, trainer? }` (see above; `trainer: true` starts it as Learn to Play does), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
+    `newGame` `{ seed?, trainer?, start? }` (see above; `trainer: true` starts it as Learn to Play does;
+    `start: "Space"` starts it in space as the New Game choice does), `launch` (`{}`; launches as the
+    Shipyard's button does; fails when it cannot), `land` (`{}`; lands as L does; fails outside the
+    landing zone), `moveShip` `{ altitude }` (debug: the ship straight over the planet's center at
+    that altitude in meters, level and at rest, keeping its throttle), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
     dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next command runs
     once the loaded game is in play; fails when the save cannot be loaded), `loadDemo` (`{}`;
     loads the demo save, as the menu's Demo does), `setTimeOfDay` (a number from 0 up to 1, 0.5 midday), `placeRoad` and `placeBridge`
@@ -531,7 +551,9 @@ pausing it and stepping frame by frame.
   `paid`); `roads` (each road cell, by row); `bridges` (each span's `tiles` and
   `alongX`); `discovered` (the discovered resources' type names, in enum
   order); `unlockedTier` (1 to 4); `unlockedBuildings` (type names, in enum order); and
-  `shipsLaunched`. New checks are added as snapshot fields.
+  `shipsLaunched` and `shipsLanded`; and `space` (`location`, `Planet` or `Space`, and while a
+  ship is in space its `altitude` above the surface, `speed`, `throttle`, `canLand`, and `view`,
+  `cockpit` or `outside`; space.md). New checks are added as snapshot fields.
 - **Input injection:** keys and mouse buttons go through `Input.ParseInputEvent` followed by
   `Input.FlushBufferedEvents()`, so they are delivered in the current frame (Godot otherwise
   buffers them until its next flush). Every injected event's C# wrapper is disposed once it is

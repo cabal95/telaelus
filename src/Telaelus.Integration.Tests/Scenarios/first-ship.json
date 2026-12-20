@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "first-ship",
-  "description": "The first ship: a Fabricator makes Hull Plate from Steel, its display stand shows the part and changes with its recipe; once a Shipyard stands, its panel shows the ship bill short and Launch ship disabled; with the whole bill in storage the ship shows on its pad and the panel's Launch ship launches it.",
+  "description": "The first ship: a Fabricator makes Hull Plate from Steel, its display stand shows the part and changes with its recipe; once a Shipyard stands, its panel shows the ship bill short and Launch ship disabled; with the whole bill in storage the ship shows on its pad and the panel's Launch ship launches it into space; landed back beside the Shipyard, the panel offers Relaunch ship for the fuel alone.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -51,9 +51,20 @@
     { "clickUi": { "id": "buildingDetail/launch" } },
     { "wait": 2 },
     { "expect": "shipsLaunched", "equals": 1 },
-    { "expect": "ui.launch.bill", "equals": ["0 / 4", "0 / 1", "0 / 1", "0 / 500", "0 / 200"] },
-    { "expect": "ui.launch.ships", "equals": "Ships launched: 1" },
-    { "expect": "ui.launch.enabled", "equals": false },
-    { "screenshot": "launched" }
+    { "comment": "The launch flies the ship: the panel closes and the view is space.", "expect": "space.location", "equals": "Space" },
+    { "expect": "ui.open", "equals": null },
+    { "screenshot": "launched" },
+    { "moveShip": { "altitude": 5000 } },
+    { "wait": 1 },
+    { "press": "L" },
+    { "wait": 2 },
+    { "expect": "space.location", "equals": "Planet" },
+    { "expect": "shipsLanded", "equals": 1 },
+    { "aimAt": { "world": [71, 24] } },
+    { "wait": 1 },
+    { "click": {} },
+    { "wait": 2 },
+    { "comment": "A landed ship relaunches for its fuel: only the fuel rows show.", "expect": "ui.launch", "equals": { "bill": ["0 / 500", "0 / 200"], "button": "Relaunch ship", "enabled": false, "note": "Needs the fuel in storage", "ships": "Ships launched: 1" } },
+    { "screenshot": "relaunch" }
   ]
 }

@@ -24,6 +24,7 @@ src/asset-factory/
     building_gen.py  building models, and the road and bridge pieces
     roads.py         road cells to quarter pieces (the game's RoadViews rule), for road_icon and the town scene
     unit_gen.py      unit models (the truck), exported to assets/models/units/
+    ship_gen.py      ship models (the Scout and its cockpit), exported to assets/models/ships/
     character_gen.py the animated player character, exported straight to assets/models/character/
     resource_gen.py  resource field models (the deposits), and site models (worked-out markers, the motherlode base)
     item_gen.py      resource item models (the UI's resource icons) and icon models, exported to assets/models/icons/
@@ -51,14 +52,15 @@ gen.py  ->  models/<folder>/<name>.obj + .mtl  ->  preview.py (PNG)  ->  review 
 A model's name is `<folder>/<name>`, the same from generator to game: the folder says what kind of
 model it is and the name which one, with no kind prefix in the file name (`items/iron_ore`,
 `icons/moon`, `nature/iron_ore_a`, `buildings/hq`). The folders are `buildings`, `character`,
-`construction`, `icons`, `infrastructure`, `items`, `nature`, `terrain`, and `units`.
+`construction`, `icons`, `infrastructure`, `items`, `nature`, `ships`, `terrain`, and `units`.
 
 - Generators write by that name: `Mesh.write("items/iron_ore", ...)` writes
   `models/items/iron_ore.obj` and `.mtl` (it refuses a name with no folder). `building_gen.py`
   writes `buildings/` and its road and bridge pieces `infrastructure/`; `item_gen.py` `items/` and
   `icons/`; `resource_gen.py` `nature/`; `terrain_gen.py` and `gen.py`'s mountains `terrain/`;
-  `character_gen.py` `character/`; `unit_gen.py` `units/`; `construction_gen.py` the construction
-  scene pieces `construction/` (sizes and placement rules in that folder's README).
+  `character_gen.py` `character/`; `unit_gen.py` `units/`; `ship_gen.py` `ships/`;
+  `construction_gen.py` the construction scene pieces `construction/` (sizes and placement rules
+  in that folder's README).
   `construction_scene.py` lays the pieces out as the game does and renders a scene's four stages
   side by side (`construction_scene.py <scaffold|crane> W D out.png`), for the kept stage sheets.
 - The game loads a model by the same name through `ModelLibrary` (`"icons/moon"`), never by a bare
@@ -104,7 +106,8 @@ with any Python 3; `preview.py` needs the environment.
 
 Generators write Wavefront `.obj` plus a sibling `.mtl`. Rules every generator follows:
 
-- **Y is up.** The origin is the center of the model's base, resting on y=0.
+- **Y is up.** The origin is the center of the model's base, resting on y=0. Ships are the
+  exception: they have no ground, so a ship's origin is its center (see the `ships` README).
 - **Units are world units.** 1 map cell is 4 x 4 units; see the in-game README for the scale of
   each asset class (ore about 0.8 tall, trees about 2.5, buildings about 1, terrain tiles 4 x 4).
 - **Counter-clockwise front faces** (the OBJ and glTF convention). The Godot preview renderer
@@ -203,7 +206,8 @@ previews in the same commit:
   shows every variant.
 - **Its family overview,** where one exists, at the top of `previews/`: `previews/items.png` (every resource item, in
   `ResourceType` order, `--each 8 --size 160 --colors 256`), `previews/building_levels.png` (each
-  leveled building family's `<family>_1` to `_3` as a row, `--each 3 --size 300 --colors 256`), and
+  leveled building family's `<family>_1` to `_3` as a row, `--each 3 --size 300 --colors 256`),
+  `previews/ships.png` (every ship model, in `SHIPS` order, `--each 2 --size 300 --colors 256`), and
   the terrain arrangements (`arrangement_<name>.png`, see below). Rerender the whole overview so it always shows every
   model of the family. The construction pieces' overview is their stage sheets,
   `previews/construction/scaffold_6x6.png` and `crane_8x8.png` (stages 1 to 4, from

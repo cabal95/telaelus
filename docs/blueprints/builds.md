@@ -2,7 +2,7 @@
 
 ## Overview
 
-Playable builds are exported for Windows (x64 and arm64) and macOS (universal) by one script,
+Playable builds are exported for Windows (x64 and arm64) and macOS (Apple Silicon) by one script,
 `ci/export.py`, which runs the same on a developer machine and in GitHub Actions. The workflow
 tests every push and pull request and exports builds as downloadable artifacts for release tags
 and manual runs.
@@ -38,7 +38,13 @@ and manual runs.
 | --- | --- | --- |
 | Windows x64 | Windows Desktop, x86_64 | `Telaelus.exe` (the `.pck` embedded) and `data_Telaelus_windows_x86_64/` |
 | Windows arm64 | Windows Desktop, arm64 | `Telaelus.exe` and `data_Telaelus_windows_arm64/` |
-| macOS | macOS, universal | `Telaelus.zip` holding `Telaelus.app`, with .NET data for x86_64 and arm64 |
+| macOS | macOS, arm64 | `Telaelus.zip` holding `Telaelus.app`, with .NET data for arm64 |
+
+- **macOS is Apple Silicon only** (`binary_format/architecture="arm64"`): the physics engine,
+  Box3D.LargeWorlds (space.md), has no Intel Mac build. The Intel gap is accepted (game-plan.md).
+- **Box3D's debug native is left out.** The package ships a release library (`box3d`) and a debug
+  one with asserts (`box3dd`) that nothing loads; `Directory.Build.targets` at the repo root drops
+  `box3dd` from every project's output, so no build or export carries it.
 
 - Release exports leave out the debug-only scenario runner and control channel
   (`OS.IsDebugBuild`).
@@ -50,7 +56,7 @@ and manual runs.
 - Every preset includes `assets/saves/*.save` (`include_filter`): the demo save (saving.md), a file
   Godot does not import and would otherwise leave out.
 - The project imports both S3TC/BPTC textures (`rendering/textures/vram_compression/import_s3tc_bptc`,
-  which x86_64 macOS needs) and ETC2/ASTC textures (`import_etc2_astc`, which arm64 macOS needs).
+  which the Windows builds need) and ETC2/ASTC textures (`import_etc2_astc`, which arm64 macOS needs).
   Both are set explicitly: Godot's defaults follow the machine running the editor (an x64 editor
   leaves ETC2/ASTC off, an ARM64 one turns it on), so an unset value passes on an ARM64 machine
   and fails on GitHub's x64 runner.

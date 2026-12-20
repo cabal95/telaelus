@@ -1,0 +1,29 @@
+newmtl hull_dark
+Kd 0.580 0.600 0.640
+
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+
+newmtl panel_dark
+Kd 0.240 0.260 0.300
+
+newmtl screen
+Kd 0.300 0.780 0.860
+Ke 0.150 0.390 0.430
+
+newmtl led
+Kd 0.400 0.950 0.500
+Ke 0.200 0.475 0.250
+
+newmtl hull
+Kd 0.800 0.820 0.840
+
+newmtl band_blue
+Kd 0.240 0.460 0.820
+
+newmtl rubber
+Kd 0.300 0.300 0.320
+
+newmtl rubber_light
+Kd 0.480 0.480 0.520
+

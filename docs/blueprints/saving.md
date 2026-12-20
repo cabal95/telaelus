@@ -34,7 +34,7 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   - every truck (id, Depot, bay, state, position, heading, cargo, target, timer, and its path with
     the point it is heading for), and the collectors trucks found unreachable (without when: a
     loaded entry waits a full retry delay);
-  - the stockpile, discovered resources, ships launched, the time of day,
+  - the stockpile, discovered resources, ships launched and landed (`ShipsLanded`; 0 when absent), the time of day,
     research (active project, progress, paid fees, completed), road cells (`RoadCells`; an older
     save's 2 x 2 `RoadTiles` load as their four cells) and bridges, the player's
     position, the id counters, and the last capacity readings.
@@ -45,6 +45,11 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
 - **Not saved:** the player's held actions (harvesting, collecting by hand), which stop on load.
 - **Chunks are saved in full,** not regenerated from the seed, so a save survives changes to the
   world generator.
+- **The session's part** (`SaveFile.Session`, a `SessionSaveData`; absent in older saves, which
+  load on the planet): where the player is, the Shipyard the ship launched from, and the home
+  system's state (its seed, the ship in space, and the dynamic rocks). A loaded system continues
+  from the same poses, but not bit-for-bit as the unsaved one would, since the physics contact
+  cache is not saved. space.md has the detail.
 - **The presentation's part:** the pinned resources, the camera's zoom, and the trainer's step
   (0-based, or null with the trainer off; a loaded save resumes it), as a JSON object beside the
   sim's.
@@ -54,7 +59,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
 - `SaveFormat` (`src/Telaelus.Sim/Saves/SaveFormat.cs`) writes a `SaveFile` as gzip-compressed JSON
   (`System.Text.Json`, enums by name): a `SaveHeader` (the save version, the game's version
   (`AppRoot.GameVersion`, the build's version from the git tags), the save time, play time in game seconds, the world seed, ships
-  launched, and buildings), the sim's `SaveData`, and the presentation's object.
+  launched, and buildings), the sim's `SaveData` (the home planet), the session's
+  `SessionSaveData`, and the presentation's object.
 - **Versioned:** the header's `SaveVersion` is the save's version; a file without one is version 0
   (every save from before save versions, which had a `FormatVersion` instead, now ignored).
   `SaveFormat.Version` is 3 (the building sizes), and the game and the demo writer write it. A save that cannot be read

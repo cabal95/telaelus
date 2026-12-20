@@ -60,8 +60,11 @@ public sealed partial class Simulation
     /// <summary>Whether the harvest target's resource has no room in storage, so harvesting it does nothing.</summary>
     public bool HarvestBlocked => HarvestTarget is ResourceField target && !HasRoom(target.Type, Mathf.Min(target.Amount, 1f));
 
-    /// <summary>How many ships have been launched (the initial win condition).</summary>
+    /// <summary>How many ships have been launched (the bot goal "launch" is the first).</summary>
     public int ShipsLaunched { get; private set; }
+
+    /// <summary>Ships that landed here and stand ready to relaunch for their fuel.</summary>
+    public int ShipsLanded { get; private set; }
 
     /// <summary>Seconds in a day and night.</summary>
     public const float DayLength = 600f;
@@ -92,6 +95,13 @@ public sealed partial class Simulation
         new(ResourceType.HullSection, 4f),
         new(ResourceType.Engine, 1f),
         new(ResourceType.ControlModule, 1f),
+        new(ResourceType.RocketFuel, 500f),
+        new(ResourceType.LiquidOxygen, 200f)
+    };
+
+    /// <summary>What relaunching a landed ship takes from storage: the fuel part of the bill.</summary>
+    public static readonly IReadOnlyList<ResourceAmount> RelaunchCost = new ResourceAmount[]
+    {
         new(ResourceType.RocketFuel, 500f),
         new(ResourceType.LiquidOxygen, 200f)
     };
@@ -762,21 +772,30 @@ public sealed partial class Simulation
         return building;
     }
 
-    // ---- Ship launch (initial win condition) -----------------------------
+    // ---- Ship launch and landing -------------------------------------------
 
-    /// <summary>Whether storage holds the whole ship bill.</summary>
-    public bool LaunchBillMet => HasAll(LaunchCost);
+    /// <summary>Whether the next launch is a landed ship's relaunch (fuel only) rather than a new ship (the whole bill).</summary>
+    public bool NextLaunchIsRelaunch => ShipsLanded > 0;
+
+    /// <summary>What the next launch takes from storage: the fuel with a ship landed here, else the whole bill.</summary>
+    public IReadOnlyList<ResourceAmount> NextLaunchCost => NextLaunchIsRelaunch ? RelaunchCost : LaunchCost;
+
+    /// <summary>Whether storage holds what the next launch takes.</summary>
+    public bool LaunchBillMet => HasAll(NextLaunchCost);
 
     /// <summary>The Shipyard a ship launches from: the first switched-on, online one, or null.</summary>
     public Building? LaunchShipyard => _buildings.Find(b => b.Type == BuildingType.Shipyard && b.Enabled && b.Online);
 
-    /// <summary>A launch needs the whole ship bill in storage and a Shipyard to launch from.</summary>
+    /// <summary>A launch needs its cost in storage (<see cref="NextLaunchCost"/>) and a Shipyard to launch from.</summary>
     public bool CanLaunchShip()
     {
         return LaunchBillMet && LaunchShipyard is not null;
     }
 
-    /// <summary>Consume the launch cost and record a launched ship. The initial win.</summary>
+    /// <summary>
+    /// Takes the next launch's cost and records a launched ship: a landed ship relaunches for its
+    /// fuel (one fewer stands here), otherwise a new ship takes the whole bill.
+    /// </summary>
     public bool TryLaunchShip()
     {
         if (!CanLaunchShip())
@@ -784,13 +803,61 @@ public sealed partial class Simulation
             return false;
         }
 
-        foreach (ResourceAmount cost in LaunchCost)
+        bool relaunch = NextLaunchIsRelaunch;
+        foreach (ResourceAmount cost in NextLaunchCost)
         {
             AddToStockpile(cost.Type, -cost.Amount);
+        }
+        if (relaunch)
+        {
+            ShipsLanded--;
         }
         ShipsLaunched++;
         Raise(new SimEvent(SimEventKind.ShipLaunched));
         return true;
+    }
+
+    /// <summary>
+    /// A ship lands: it stands here ready to relaunch, and the character stands beside the Shipyard
+    /// it launched from (by id), or beside the HQ when that Shipyard is gone or none was named.
+    /// Held actions stop, as on a load.
+    /// </summary>
+    public void LandShip(int? shipyardId)
+    {
+        ShipsLanded++;
+        StopWalking();
+        Building? at = shipyardId is int id ? _buildings.Find(b => b.Id == id && b.Type == BuildingType.Shipyard) : null;
+        at ??= _buildings.Find(b => b.Def.Storage == StorageRole.Hq);
+        if (at is not null && SpotBeside(at) is Vector3 spot)
+        {
+            Player.Position = spot;
+        }
+    }
+
+    /// <summary>The walkable cell beside a building's footprint nearest the middle of its front, as a cell center; null when none.</summary>
+    private Vector3? SpotBeside(Building building)
+    {
+        Vector3 front = building.Position + FrontOf(building) * (Mathf.Max(building.Width, building.Depth) * 0.5f + 0.5f);
+        Vector3? best = null;
+        float bestDistance = float.MaxValue;
+        for (int x = building.AnchorX - 1; x <= building.AnchorX + building.Width; x++)
+        {
+            for (int z = building.AnchorZ - 1; z <= building.AnchorZ + building.Depth; z++)
+            {
+                if (!IsBeside(building, x, z) || !PlayerCanWalk(x, z))
+                {
+                    continue;
+                }
+                Vector3 center = CellCenter(x, z);
+                float distance = center.DistanceSquaredTo(front);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = center;
+                }
+            }
+        }
+        return best;
     }
 
     // ---- Resource fields -------------------------------------------------

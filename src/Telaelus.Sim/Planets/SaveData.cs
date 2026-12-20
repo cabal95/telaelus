@@ -24,6 +24,8 @@ public sealed class SaveData
     public List<AmountData> Stockpile { get; set; } = new();
     public List<ResourceType> Discovered { get; set; } = new();
     public int ShipsLaunched { get; set; }
+    /// <summary>Ships landed here, ready to relaunch (absent in older saves: 0).</summary>
+    public int ShipsLanded { get; set; }
     public float TimeOfDay { get; set; }
     public ResearchData Research { get; set; } = new();
     /// <summary>The paved road cells, each [x, z], by row.</summary>

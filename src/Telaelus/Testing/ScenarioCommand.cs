@@ -179,7 +179,19 @@ public sealed class ScenarioCommand
                         ? (int)Number(sd, "seed")
                         : null;
                     bool trainer = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("trainer", out JsonElement tr) && tr.GetBoolean();
-                    return e => e.NewGame(seed, trainer);
+                    Telaelus.Presentation.GameStart? start = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("start", out JsonElement st)
+                        ? ParseEnum<Telaelus.Presentation.GameStart>(st)
+                        : null;
+                    return e => e.NewGame(seed, trainer, start);
+                }
+            case "launch":
+                return e => e.Launch();
+            case "land":
+                return e => e.Land();
+            case "moveShip":
+                {
+                    float altitude = (float)Number(Required(arg, "altitude"), "altitude");
+                    return e => e.MoveShip(altitude);
                 }
             case "saveGame":
                 {
