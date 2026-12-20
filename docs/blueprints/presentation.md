@@ -279,6 +279,7 @@ ui-style.md. There is no text HUD; the screen holds:
 - **Debug overlay** (`DebugOverlay`, F3, hidden at start): the world line for exploring (for
   example `seed 1234   Highlands / Rock   chunk (1, -2)   cell (87, -101)`) and the performance
   line (see Performance below), in the top-left corner below the top bar, behind everything else.
+  In space the world line describes the system instead (`GameRoot.SpaceDebugLine`; space.md).
 - **Field detail panel** (`FieldDetail`, a panel): opened by clicking a resource field outside
   build mode (see resources.md). Its title is the resource's name ("Iron Ore"). Below it, a still
   180-unit picture of a full field of that deposit from `FieldPictures`, which draws one at

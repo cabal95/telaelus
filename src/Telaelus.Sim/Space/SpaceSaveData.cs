@@ -13,7 +13,10 @@ public sealed class SpaceSaveData
     /// <summary>The ship, when it is in space; null when it is not.</summary>
     public ShipSaveData? Ship { get; set; }
 
-    /// <summary>Every dynamic rock's pose and motion, by its index.</summary>
+    /// <summary>The cruise drive while charging or cruising; null when off (and in older saves).</summary>
+    public CruiseSaveData? Cruise { get; set; }
+
+    /// <summary>Every dynamic rock's pose and motion, by its index (Field A's first, then each other field's).</summary>
     public List<BodySaveData> Rocks { get; set; } = new();
 }
 

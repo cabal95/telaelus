@@ -131,7 +131,7 @@ public class SpaceFlightTests
     {
         using StarSystem system = Launched(out Ship ship);
         // 300 m up, nose straight down at the surface, already at top speed.
-        SpacePos above = system.PlanetCenter + new Vector3(0f, system.PlanetRadius + 300f, 0f);
+        SpacePos above = system.Home.Center + new Vector3(0f, system.Home.Radius + 300f, 0f);
         Quaternion noseDown = new(Vector3.Right, -MathF.PI / 2f);
         Fly(system, new ShipIntent { ThrottleChange = 1f }, ShipDef.Scout.ThrottleSweepSeconds);
         system.MoveShip(above, noseDown, noseDown * Vector3.Forward * ShipDef.Scout.TopSpeed);

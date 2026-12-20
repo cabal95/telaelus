@@ -31,7 +31,7 @@ public class SessionTests
     private static void IntoLandingZone(Session session)
     {
         StarSystem system = session.System;
-        system.MoveShip(system.PlanetCenter + new Vector3(0f, system.PlanetRadius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.Home.Center + new Vector3(0f, system.Home.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
     }
 
     private static bool StandsBeside(Simulation sim, Building building)

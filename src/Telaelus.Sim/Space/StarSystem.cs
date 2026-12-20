@@ -5,10 +5,10 @@ using Godot;
 namespace Telaelus.Sim.Space;
 
 /// <summary>
-/// One solar system's simulation: a physics world with the system's planet and rocks, and the
+/// One solar system's simulation: a physics world with the system's planets and rocks, and the
 /// player's ship while it is in space. It flies the ship from <see cref="Intent"/> with flight
-/// assist always on. Its contents come from a seed (<see cref="SystemGenerator"/>). See
-/// docs/blueprints/space.md.
+/// assist always on, or with the cruise drive (<see cref="Cruise"/>). Its contents come from a
+/// seed (<see cref="SystemGenerator"/>). See docs/blueprints/space.md.
 /// </summary>
 public sealed class StarSystem : IDisposable
 {
@@ -25,8 +25,21 @@ public sealed class StarSystem : IDisposable
     public StarSystem(int seed)
     {
         Seed = seed;
-        _physics.AddStaticSphere(PlanetCenter, PlanetRadius);
-        foreach (RockSpec spec in SystemGenerator.Rocks(seed))
+        Layout = SystemGenerator.Layout(seed);
+        foreach (PlanetBody planet in Layout.PlanetBodies)
+        {
+            _physics.AddStaticSphere(planet.Center, planet.Radius);
+        }
+        // Field A's rocks first, so a rock's index stays what it was before the other fields existed.
+        foreach (AsteroidField field in Layout.Fields)
+        {
+            AddRocks(field);
+        }
+    }
+
+    private void AddRocks(AsteroidField field)
+    {
+        foreach (RockSpec spec in SystemGenerator.Rocks(Seed, field))
         {
             int body = _physics.AddHull(spec.Position, spec.Rotation, spec.Points, 30f, spec.Dynamic, spec.Velocity, spec.Spin);
             if (body < 0)
@@ -37,6 +50,7 @@ public sealed class StarSystem : IDisposable
             {
                 Body = body,
                 Index = _rocks.Count,
+                Field = field.Index,
                 Points = spec.Points,
                 Dynamic = spec.Dynamic,
                 Position = spec.Position,
@@ -57,10 +71,19 @@ public sealed class StarSystem : IDisposable
     /// <summary>The seed the system's contents come from.</summary>
     public int Seed { get; }
 
+    /// <summary>The planets, fields, and points of interest.</summary>
+    public SystemLayout Layout { get; }
+
     public SpacePos StarPosition => SystemGenerator.StarPosition;
-    public SpacePos PlanetCenter => SystemGenerator.PlanetCenter;
-    public float PlanetRadius => SystemGenerator.PlanetRadius;
+    public IReadOnlyList<PlanetBody> PlanetBodies => Layout.PlanetBodies;
+    public IReadOnlyList<PointOfInterest> Points => Layout.Points;
+
+    /// <summary>The starter planet, the only one a ship lands on for now.</summary>
+    public PlanetBody Home => Layout.PlanetBodies[0];
     public IReadOnlyList<Rock> Rocks => _rocks;
+
+    /// <summary>The cruise drive's state.</summary>
+    public CruiseDrive Cruise { get; } = new();
 
     /// <summary>The player's ship while it is in this system; null otherwise.</summary>
     public Ship? Ship { get; private set; }
@@ -71,11 +94,78 @@ public sealed class StarSystem : IDisposable
     /// <summary>Ticks stepped since the system was made or loaded.</summary>
     public long Ticks { get; private set; }
 
-    /// <summary>The ship's height above the planet's surface (m); NaN without a ship.</summary>
-    public double Altitude => Ship is Ship ship ? SpacePos.Distance(ship.Position, PlanetCenter) - PlanetRadius : double.NaN;
+    /// <summary>The planet whose surface is nearest the ship (Home without a ship).</summary>
+    public PlanetBody NearestPlanet => Ship is Ship ship ? NearestPlanetTo(ship.Position) : Home;
 
-    /// <summary>Whether the ship can land: within <see cref="LandingAltitude"/> of the surface, at any speed.</summary>
-    public bool InLandingZone => Ship is not null && Altitude <= LandingAltitude;
+    /// <summary>The ship's height above the nearest planet's surface (m); NaN without a ship.</summary>
+    public double Altitude => Ship is Ship ship ? AltitudeOver(NearestPlanet, ship.Position) : double.NaN;
+
+    /// <summary>
+    /// Whether the ship can land: within <see cref="LandingAltitude"/> of Home's surface, at any
+    /// speed, and not cruising. No other planet has a landing zone yet.
+    /// </summary>
+    public bool InLandingZone => Ship is not null && Cruise.State != CruiseState.Cruising && NearestPlanet.Home && Altitude <= LandingAltitude;
+
+    /// <summary>
+    /// What stops the cruise drive engaging here: the planet whose surface is within
+    /// <see cref="LandingAltitude"/>, or the field whose arrival sphere the ship is in; null when
+    /// nothing does (or there is no ship).
+    /// </summary>
+    public PointOfInterest? CruiseBlocker
+    {
+        get
+        {
+            if (Ship is not Ship ship)
+            {
+                return null;
+            }
+            foreach (PointOfInterest point in Points)
+            {
+                bool blocks = point.Kind switch
+                {
+                    PointKind.Planet => AltitudeOver(point.Planet!, ship.Position) <= LandingAltitude,
+                    PointKind.Field => SpacePos.Distance(ship.Position, point.Center) < point.ArrivalRadius,
+                    _ => false
+                };
+                if (blocks)
+                {
+                    return point;
+                }
+            }
+            return null;
+        }
+    }
+
+    public static double AltitudeOver(PlanetBody planet, SpacePos at) => SpacePos.Distance(at, planet.Center) - planet.Radius;
+
+    private PlanetBody NearestPlanetTo(SpacePos at)
+    {
+        PlanetBody nearest = Home;
+        double best = double.MaxValue;
+        foreach (PlanetBody planet in PlanetBodies)
+        {
+            double altitude = AltitudeOver(planet, at);
+            if (altitude < best)
+            {
+                best = altitude;
+                nearest = planet;
+            }
+        }
+        return nearest;
+    }
+
+    /// <summary>The point of interest for a planet or field name ("III", "Field B", "Star").</summary>
+    public PointOfInterest? Point(string name)
+    {
+        foreach (PointOfInterest point in Points)
+        {
+            if (string.Equals(point.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return point;
+            }
+        }
+        return null;
+    }
 
     /// <summary>Puts a ship at the launch point, level and at rest with the throttle at zero.</summary>
     public Ship PlaceShipAtLaunch(ShipDef def)
@@ -99,6 +189,7 @@ public sealed class StarSystem : IDisposable
     /// <summary>Takes the ship out of the system (it landed).</summary>
     public void RemoveShip()
     {
+        Cruise.Stop();
         if (Ship is Ship ship)
         {
             _physics.Remove(ship.Body);
@@ -106,15 +197,45 @@ public sealed class StarSystem : IDisposable
         }
     }
 
-    /// <summary>Advances the system one tick: flies the ship, steps the physics, and reads back every moving body.</summary>
+    /// <summary>Advances the system one tick: flies or cruises the ship, steps the physics, and reads back every moving body.</summary>
     public void Step(float dt)
     {
         if (Ship is Ship ship)
         {
-            Fly(ship, dt);
+            if (Intent.Cruise)
+            {
+                PressCruise(ship);
+            }
+            if (Cruise.State == CruiseState.Charging && Cruise.Charge(dt))
+            {
+                if (CruiseBlocker is null)
+                {
+                    Cruise.Begin(ship, Points);
+                    _physics.SetVelocity(ship.Body, Vector3.Zero);
+                    _physics.SetSpin(ship.Body, Vector3.Zero);
+                }
+                else
+                {
+                    Cruise.Stop();
+                }
+            }
+            if (Cruise.State == CruiseState.Cruising)
+            {
+                // Out of the physics: the drive moves the ship, which collides with nothing.
+                bool arrived = Cruise.Step(ship, Points, dt);
+                _physics.SetPose(ship.Body, ship.Position, ship.Rotation);
+                if (arrived)
+                {
+                    DropOut(ship);
+                }
+            }
+            else
+            {
+                Fly(ship, dt);
+            }
         }
         _physics.Step(dt, SubSteps);
-        if (Ship is Ship flown)
+        if (Ship is Ship flown && Cruise.State != CruiseState.Cruising)
         {
             ReadBack(flown);
         }
@@ -127,6 +248,37 @@ public sealed class StarSystem : IDisposable
             rock.Spin = _physics.GetSpin(rock.Body);
         }
         Ticks++;
+    }
+
+    /// <summary>C: engages the cruise drive (when nothing blocks it), cancels its charge, or turns it off.</summary>
+    private void PressCruise(Ship ship)
+    {
+        switch (Cruise.State)
+        {
+            case CruiseState.Off:
+                if (CruiseBlocker is null)
+                {
+                    Cruise.StartCharge();
+                }
+                break;
+            case CruiseState.Charging:
+                Cruise.Stop();
+                break;
+            case CruiseState.Cruising:
+                DropOut(ship);
+                break;
+        }
+    }
+
+    /// <summary>Ends a cruise: the ship returns to the physics at the throttle's speed along its nose, with no spin.</summary>
+    private void DropOut(Ship ship)
+    {
+        Cruise.Stop();
+        ship.Velocity = ship.Forward * ship.Throttle;
+        ship.Spin = Vector3.Zero;
+        _physics.SetPose(ship.Body, ship.Position, ship.Rotation);
+        _physics.SetVelocity(ship.Body, ship.Velocity);
+        _physics.SetSpin(ship.Body, Vector3.Zero);
     }
 
     /// <summary>
@@ -208,8 +360,10 @@ public sealed class StarSystem : IDisposable
     /// </summary>
     private Vector3 KeepAboveSurface(Ship ship, Vector3 velocity)
     {
-        double distance = SpacePos.Distance(ship.Position, PlanetCenter);
-        Vector3 up = (ship.Position - PlanetCenter).Normalized();
+        PlanetBody planet = NearestPlanetTo(ship.Position);
+        SpacePos center = planet.Center;
+        double distance = SpacePos.Distance(ship.Position, center);
+        Vector3 up = CruiseDrive.Direction(center, ship.Position);
         Vector3 h = ship.Def.HalfExtents;
         float reach = 0f;
         for (int corner = 0; corner < 8; corner++)
@@ -217,13 +371,13 @@ public sealed class StarSystem : IDisposable
             Vector3 local = new((corner & 1) == 0 ? -h.X : h.X, (corner & 2) == 0 ? -h.Y : h.Y, (corner & 4) == 0 ? -h.Z : h.Z);
             reach = Mathf.Max(reach, (ship.Rotation * local).Dot(-up));
         }
-        double floor = PlanetRadius + reach;
+        double floor = planet.Radius + reach;
         if (distance >= floor)
         {
             return velocity;
         }
         double scale = floor / distance;
-        SpacePos c = PlanetCenter;
+        SpacePos c = center;
         SpacePos p = ship.Position;
         ship.Position = new SpacePos(c.X + (p.X - c.X) * scale, c.Y + (p.Y - c.Y) * scale, c.Z + (p.Z - c.Z) * scale);
         float inward = velocity.Dot(up);
@@ -273,7 +427,10 @@ public sealed class StarSystem : IDisposable
                 Type = ship.Def.Name,
                 Throttle = ship.Throttle
             };
-            Fill(data.Ship, 0, ship.Position, ship.Rotation, ship.Velocity, ship.Spin);
+            // Cruising, the ship is out of the physics: its velocity is the drive's, not saved as motion.
+            Vector3 velocity = Cruise.State == CruiseState.Cruising ? Vector3.Zero : ship.Velocity;
+            Fill(data.Ship, 0, ship.Position, ship.Rotation, velocity, ship.Spin);
+            data.Cruise = Cruise.Save();
         }
         foreach (Rock rock in _dynamicRocks)
         {
@@ -308,6 +465,10 @@ public sealed class StarSystem : IDisposable
         {
             (SpacePos position, Quaternion rotation, Vector3 velocity, Vector3 spin) = Read(ship);
             system.PlaceShip(ShipDef.Scout, position, rotation, velocity, spin, Mathf.Clamp(ship.Throttle, 0f, ShipDef.Scout.TopSpeed));
+            if (data.Cruise is CruiseSaveData cruise)
+            {
+                system.Cruise.Load(cruise, system.Points);
+            }
         }
         return system;
     }

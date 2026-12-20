@@ -61,6 +61,7 @@
         { "$ref": "#/definitions/launch" },
         { "$ref": "#/definitions/land" },
         { "$ref": "#/definitions/moveShip" },
+        { "$ref": "#/definitions/aimShip" },
         { "$ref": "#/definitions/advanceSpaceTime" },
         { "$ref": "#/definitions/saveGame" },
         { "$ref": "#/definitions/loadGame" },
@@ -348,8 +349,25 @@
         "comment": { "$ref": "#/definitions/comment" }
       }
     },
+    "aimShip": {
+      "description": "Debug: turn the ship's nose to a point of interest by name (\"II\", \"Field B\", \"Star\", \"Home\"), at rest where it is, keeping its throttle. Fails on the planet or for an unknown name.",
+      "type": "object",
+      "required": ["aimShip"],
+      "additionalProperties": false,
+      "properties": {
+        "aimShip": {
+          "type": "object",
+          "required": ["at"],
+          "additionalProperties": false,
+          "properties": {
+            "at": { "type": "string", "minLength": 1 }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
     "moveShip": {
-      "description": "Debug: put the ship at an altitude (m above the planet's surface) straight over the planet's center, level and at rest, keeping its throttle.",
+      "description": "Debug: put the ship at an altitude (m above Home's surface) straight over Home's center, level and at rest, keeping its throttle.",
       "type": "object",
       "required": ["moveShip"],
       "additionalProperties": false,

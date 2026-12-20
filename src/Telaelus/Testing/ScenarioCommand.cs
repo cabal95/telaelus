@@ -193,6 +193,11 @@ public sealed class ScenarioCommand
                     float seconds = (float)Number(Required(arg, "seconds"), "seconds");
                     return e => e.AdvanceSpaceTime(seconds);
                 }
+            case "aimShip":
+                {
+                    string at = Label(Required(arg, "at"), "aimShip");
+                    return e => e.AimShip(at);
+                }
             case "moveShip":
                 {
                     float altitude = (float)Number(Required(arg, "altitude"), "altitude");

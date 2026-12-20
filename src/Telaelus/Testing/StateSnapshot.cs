@@ -135,7 +135,26 @@ public static class StateSnapshot
             space["throttle"] = Math.Round(ship.Throttle, 1);
             space["canLand"] = session.CanLand;
             space["view"] = root.SpaceView.Outside ? "outside" : "cockpit";
+            space["nearest"] = session.System.NearestPlanet.Name;
+            Telaelus.Sim.Space.CruiseDrive cruise = session.System.Cruise;
+            space["cruise"] = new JsonObject
+            {
+                ["state"] = Camel(cruise.State.ToString()),
+                ["chargeLeft"] = Math.Round(cruise.ChargeLeft, 2),
+                ["speed"] = Math.Round(cruise.Speed),
+                ["locked"] = cruise.Locked?.Name,
+                ["blockedBy"] = session.System.CruiseBlocker?.Name,
+                // What the HUD shows as the lock the charge would take, and how stretched the dust is (0 to 1).
+                ["aimed"] = root.FlightHud.Aimed?.Name,
+                ["streak"] = Math.Round(root.SpaceView.Streak, 2)
+            };
         }
+        var points = new JsonArray();
+        foreach (Telaelus.Sim.Space.PointOfInterest point in session.System.Points)
+        {
+            points.Add(point.Label);
+        }
+        space["points"] = points;
         return space;
     }
 

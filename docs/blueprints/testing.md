@@ -352,6 +352,20 @@ pausing it and stepping frame by frame.
   nose; speed never past top speed; a ship flown into the planet stopping on its surface; a
   small rock moved by the ship hitting it; systems created on parallel threads; a body 1e8 m out
   keeping its precision; the same seed giving the same rocks, with the field 30 km ahead.
+- `SystemGeneratorTests` (space.md): the same seed making the same system; Field A's rocks
+  exactly as the generator drew them before the system grew (values pinned from commit b748b6c);
+  over 400 seeds, Home first, where it always was, and the only Home; 0 to 5 rolled planets, every
+  kind, and systems with no landable rolled planet; orbits in range, in order, and 25% apart, with
+  each kind's sizes and the tilt; 2 to 4 fields and no arrival spheres overlapping but Field A's
+  inside Home's; only Home having a landing zone, with the altitude from the nearest planet.
+- `CruiseDriveTests` (space.md): no engaging in the landing zone or inside a field; a 3 s charge
+  the ship flies through, cancelled by a press; cruising ignoring turns, strafes, and the
+  throttle; the speed rule each tick over two minutes; a lock at 2.5° and none at 4°; locked
+  trips from the launch point to every planet with a clear path (seeds 2, 3, 5, 8) arriving at the
+  sphere with the nose on its limb in under 5 minutes; the nose level until the planet covers
+  12°, then pitching up a little each tick; a path through a field dropping out there; a press
+  dropping out to the throttle's speed; a save mid-cruise loading mid-cruise and finishing the
+  same trip.
 - `SessionTests` (space.md): a launch taking the bill and putting the ship at the launch point;
   only the current context stepping; landing failing outside the zone and, inside it, parking the
   ship and standing the character beside the Shipyard; a relaunch taking only the fuel; a game
@@ -392,8 +406,10 @@ pausing it and stepping frame by frame.
     `newGame` `{ seed?, trainer?, start? }` (see above; `trainer: true` starts it as Learn to Play does;
     `start: "Space"` starts it in space as the New Game choice does), `launch` (`{}`; launches as the
     Shipyard's button does; fails when it cannot), `land` (`{}`; lands as L does; fails outside the
-    landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude }` (debug: the ship straight over the planet's center at
-    that altitude in meters, level and at rest, keeping its throttle), `advanceSpaceTime`
+    landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude }` (debug: the ship straight over Home's center at
+    that altitude in meters, level and at rest, keeping its throttle), `aimShip` `{ at }` (debug:
+    turns the ship's nose to a point of interest by name, "II", "Field B", or "Star", at rest
+    where it is, keeping its throttle; fails on the planet or for an unknown name), `advanceSpaceTime`
     `{ seconds }` (debug: steps the game in space for that much game time within one frame, the
     ship flying as set; fails on the planet), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
     dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next command runs
@@ -559,9 +575,11 @@ pausing it and stepping frame by frame.
   `alongX`); `discovered` (the discovered resources' type names, in enum
   order); `unlockedTier` (1 to 4); `unlockedBuildings` (type names, in enum order); and
   `shipsLaunched` and `shipsLanded`; and `space` (`location`, `Planet` or `Space`, and while a
-  ship is in space its `altitude` above the surface, `speed`, `throttle`, `canLand`, and `view`,
-  `cockpit` or `outside`; space.md), with `away` (game seconds since the player left the planet,
-  0 on it); and in `ui`, `awaySummary` (the summary's row texts while it is open, else null). New
+  ship is in space its `altitude` above the nearest planet's surface, `speed`, `throttle`,
+  `canLand`, `view` (`cockpit` or `outside`), `nearest` (that planet's name), and `cruise`
+  (`state`, `off`, `charging`, or `cruising`; `chargeLeft`; `speed`; `locked`; `blockedBy`; the
+  HUD's `aimed`; and `streak`, 0 to 1); space.md), with `away` (game seconds since the player
+  left the planet, 0 on it) and `points` (each point of interest's label, in order); and in `ui`, `awaySummary` (the summary's row texts while it is open, else null). New
   checks are added as snapshot fields.
 - **Input injection:** keys and mouse buttons go through `Input.ParseInputEvent` followed by
   `Input.FlushBufferedEvents()`, so they are delivered in the current frame (Godot otherwise
@@ -797,7 +815,11 @@ pausing it and stepping frame by frame.
   `first-flight` (a launch from a placed Shipyard putting the ship 20 km up in the cockpit view;
   the throttle climbing and holding; V switching views; in the landing zone, L landing it beside
   the Shipyard), `space-start` (a new game in space over a planet with only its HQ, no launch
-  counted; landing beside the HQ), `away-time` (5 minutes in space leaving the planet still; the
+  counted; landing beside the HQ), `cruise` (seed 1's points of interest; aimed at II, a gas
+  giant 2 million km out, C charging for 3 s and locking it; held W doing nothing while
+  cruising; the streaks at half strength or more after 90 s; dropped out 30 km above II with the
+  streaks gone; C dropping out by hand on the way to Field B; Home's landing zone blocking the
+  drive), `away-time` (5 minutes in space leaving the planet still; the
   landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
   after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
   and 5 minutes catching up only the cap, the summary closed by Escape),

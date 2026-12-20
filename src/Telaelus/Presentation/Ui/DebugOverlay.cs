@@ -59,13 +59,14 @@ public partial class DebugOverlay : UiLayer
         return label;
     }
 
-    public void Refresh(Simulation sim, PerfMonitor perf)
+    /// <summary>Updates the lines; in space, <paramref name="worldLine"/> stands in for the planet's world line.</summary>
+    public void Refresh(Simulation sim, PerfMonitor perf, string? worldLine = null)
     {
         if (!Shown)
         {
             return;
         }
-        _world.Text = WorldLine(sim);
+        _world.Text = worldLine ?? WorldLine(sim);
 
         // The frame's headline time against the budget (green under 50%, yellow to 80%, red
         // above): the larger of the CPU and GPU times (see PerfMonitor). Then the CPU time and

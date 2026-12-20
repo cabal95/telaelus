@@ -24,6 +24,26 @@ public partial class SpaceView : Node3D
     /// <summary>The dust cube's side (m): motes fixed in space, wrapped around the ship, so speed shows away from rocks.</summary>
     private const float DustCube = 400f;
 
+    /// <summary>A mote's size (m): the box's side, and a streak's width.</summary>
+    private const float MoteSize = 0.25f;
+
+    /// <summary>Far bodies are drawn this far out along their direction, scaled to the same angle: in front of the stars.</summary>
+    private const float FarBodyDistance = SkyDistance * 0.9f;
+
+    /// <summary>The fewest radians a far planet covers (about 2 pixels at 720 lines), so its marker always has something under it.</summary>
+    private const float MinPlanetAngle = 0.0036f;
+
+    /// <summary>Cruise speeds the streaks and the blue shift span: none at the slowest, full at this (m/s).</summary>
+    private const double FullStreakSpeed = 1e8;
+
+    /// <summary>A full streak's length (m), and how fast the dust seems to rush past while cruising (m/s).</summary>
+    private const float StreakLength = 40f;
+    private const float StreakRush = 1_800f;
+
+    /// <summary>How long the flash at engaging and dropping out lasts (s), and the streaks' fade after a drop-out.</summary>
+    private const float FlashSeconds = 0.2f;
+    private const float StreakFadeSeconds = 0.5f;
+
     /// <summary>The chase camera's place behind and above the ship, in the ship's frame (m).</summary>
     private static readonly Vector3 ChaseOffset = new(0f, 4.5f, 22f);
 
@@ -33,7 +53,7 @@ public partial class SpaceView : Node3D
 
     /// <summary>The sun's strength: soft beside the ambient fill (<see cref="Environment"/>).</summary>
     private const float SunEnergy = 0.6f;
-    private MeshInstance3D _planet = null!;
+    private readonly List<(PlanetBody Planet, MeshInstance3D Node)> _planets = new();
     private MeshInstance3D _sunDisc = null!;
     private Node3D _shipModel = null!;
     private Node3D _cockpit = null!;
@@ -42,6 +62,21 @@ public partial class SpaceView : Node3D
     private Vector3[] _dustPoints = Array.Empty<Vector3>();
     private readonly List<(Rock Rock, MeshInstance3D Node)> _rocks = new();
     private Quaternion _chase = Quaternion.Identity;
+    private Vector3[] _starDirections = Array.Empty<Vector3>();
+    private StandardMaterial3D _dustMaterial = null!;
+    private ColorRect _flash = null!;
+    private float _flashLeft;
+    private float _streak;
+    private bool _starsTinted;
+    private CruiseState _shownCruise;
+    private SpacePos _dustAnchor;
+    private readonly Random _shake = new(11);
+
+    private static readonly Color DustColor = new(0.55f, 0.56f, 0.62f);
+    private static readonly Color StreakColor = new(0.78f, 0.86f, 1f);
+    private static readonly Color StarColor = new(0.85f, 0.88f, 0.95f);
+    private static readonly Color AheadTint = new(0.55f, 0.72f, 1f);
+    private static readonly Color BehindTint = new(1f, 0.62f, 0.5f);
 
     /// <summary>
     /// The look of space: a near-black background, and an ambient fill strong enough that a surface
@@ -61,8 +96,14 @@ public partial class SpaceView : Node3D
     /// <summary>Whether the outside (chase) view is shown instead of the cockpit.</summary>
     public bool Outside { get; set; }
 
-    /// <summary>The camera in use, for the testing code.</summary>
+    /// <summary>The camera in use, for the testing code and the HUD's markers.</summary>
     public Camera3D Camera => _camera;
+
+    /// <summary>Where the scene's origin is in the system this frame (the ship, drawn between ticks).</summary>
+    public SpacePos Anchor { get; private set; }
+
+    /// <summary>The streaks' strength this frame, 0 to 1 (for the snapshot).</summary>
+    public float Streak => _streak;
 
     /// <summary>Builds the nodes for a system's bodies. Call once, before the view enters the tree.</summary>
     public void Initialize(StarSystem system)
@@ -106,27 +147,26 @@ public partial class SpaceView : Node3D
         };
         AddChild(_sunDisc);
 
-        _planet = new MeshInstance3D
+        // One unit sphere, scaled to each planet each frame.
+        var sphere = new SphereMesh
         {
-            Name = "Planet",
-            Mesh = new SphereMesh
-            {
-                Radius = system.PlanetRadius,
-                Height = system.PlanetRadius * 2f,
-                RadialSegments = 160,
-                Rings = 80
-            },
-            MaterialOverride = new StandardMaterial3D
-            {
-                AlbedoColor = new Color(0.34f, 0.43f, 0.30f),
-                Roughness = 1f,
-                RimEnabled = true,
-                Rim = 0.6f,
-                RimTint = 0.2f
-            },
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            Radius = 1f,
+            Height = 2f,
+            RadialSegments = 160,
+            Rings = 80
         };
-        AddChild(_planet);
+        foreach (PlanetBody planet in system.Layout.PlanetBodies)
+        {
+            var node = new MeshInstance3D
+            {
+                Name = "Planet " + planet.Name,
+                Mesh = sphere,
+                MaterialOverride = PlanetMaterial(planet),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            AddChild(node);
+            _planets.Add((planet, node));
+        }
 
         foreach (Rock rock in system.Rocks)
         {
@@ -140,6 +180,70 @@ public partial class SpaceView : Node3D
         }
         BuildStars();
         BuildDust();
+
+        var flashLayer = new CanvasLayer
+        {
+            Name = "CruiseFlash",
+            Layer = 4
+        };
+        AddChild(flashLayer);
+        _flash = new ColorRect
+        {
+            Color = Colors.White,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false
+        };
+        _flash.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        flashLayer.AddChild(_flash);
+    }
+
+    /// <summary>A planet's look from space by its kind.</summary>
+    private static StandardMaterial3D PlanetMaterial(PlanetBody planet)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = planet.Kind switch
+            {
+                PlanetKind.Barren => new Color(0.46f, 0.41f, 0.35f),
+                PlanetKind.Ice => new Color(0.80f, 0.86f, 0.93f),
+                PlanetKind.Molten => new Color(0.16f, 0.11f, 0.10f),
+                PlanetKind.GasGiant => Colors.White,
+                _ => new Color(0.34f, 0.43f, 0.30f)
+            },
+            Roughness = 1f,
+            RimEnabled = true,
+            Rim = 0.6f,
+            RimTint = 0.2f
+        };
+        if (planet.Kind == PlanetKind.GasGiant)
+        {
+            // Bands by latitude: a gradient from pole to pole, tan or teal by the planet's number.
+            bool teal = planet.Index % 2 == 0;
+            Color a = teal ? new Color(0.30f, 0.58f, 0.60f) : new Color(0.74f, 0.62f, 0.44f);
+            Color b = teal ? new Color(0.48f, 0.74f, 0.72f) : new Color(0.58f, 0.46f, 0.32f);
+            var gradient = new Gradient();
+            gradient.RemovePoint(1);
+            gradient.SetColor(0, a);
+            for (int band = 1; band < 9; band++)
+            {
+                gradient.AddPoint(band / 9f, band % 2 == 0 ? a : b);
+            }
+            material.AlbedoTexture = new GradientTexture2D
+            {
+                Gradient = gradient,
+                FillFrom = new Vector2(0f, 0f),
+                FillTo = new Vector2(0f, 1f),
+                Width = 4,
+                Height = 256
+            };
+        }
+        if (planet.Kind == PlanetKind.Molten)
+        {
+            material.EmissionEnabled = true;
+            material.Emission = new Color(1f, 0.38f, 0.12f);
+            material.EmissionEnergyMultiplier = 0.35f;
+        }
+        return material;
     }
 
     /// <summary>Makes this view's camera the one drawn.</summary>
@@ -175,7 +279,18 @@ public partial class SpaceView : Node3D
             _camera.Transform = new Transform3D(new Basis(shipRotation), shipRotation * ship.Def.EyePoint);
         }
 
-        _planet.Position = _system.PlanetCenter - anchor;
+        Anchor = anchor;
+        CruiseDrive cruise = _system.Cruise;
+        if (cruise.State == CruiseState.Charging && !Outside)
+        {
+            // The charge shakes the cockpit, more as it nears its end.
+            float strength = 0.015f + 0.06f * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds);
+            _camera.Position += new Vector3(_shake.NextSingle() - 0.5f, _shake.NextSingle() - 0.5f, 0f) * strength;
+        }
+        foreach ((PlanetBody planet, MeshInstance3D node) in _planets)
+        {
+            PlaceFar(node, planet.Center, planet.Radius, anchor);
+        }
         Vector3 toStar = (_system.StarPosition - anchor).Normalized();
         _sunDisc.Position = _camera.Position + toStar * SkyDistance;
         _sun.Basis = Basis.LookingAt(-toStar, Mathf.Abs(toStar.Y) > 0.99f ? Vector3.Forward : Vector3.Up);
@@ -183,11 +298,116 @@ public partial class SpaceView : Node3D
 
         foreach ((Rock rock, MeshInstance3D node) in _rocks)
         {
+            // Only rocks within the far plane are drawn; a far field shows by its marker.
+            node.Visible = SpacePos.Distance(rock.Position, anchor) < Far;
+            if (!node.Visible)
+            {
+                continue;
+            }
             SpacePos at = rock.Dynamic ? SpacePos.Lerp(rock.PreviousPosition, rock.Position, alpha) : rock.Position;
             Quaternion rotation = rock.Dynamic ? rock.PreviousRotation.Slerp(rock.Rotation, alpha).Normalized() : rock.Rotation;
             node.Transform = new Transform3D(new Basis(rotation), at - anchor);
         }
-        MoveDust(anchor);
+        ShowCruise(cruise, anchor, delta);
+    }
+
+    /// <summary>
+    /// Places a sphere: at its true offset while its limb is within the far plane, else along its
+    /// direction at <see cref="FarBodyDistance"/>, scaled by the same factor as its distance, so it
+    /// covers the same angle (and at least <see cref="MinPlanetAngle"/>). Directions are worked out in doubles: the offset can be 1e10 m.
+    /// </summary>
+    private static void PlaceFar(MeshInstance3D node, SpacePos center, float radius, SpacePos anchor)
+    {
+        double distance = SpacePos.Distance(center, anchor);
+        double limb = Math.Sqrt(Math.Max(0, distance * distance - (double)radius * radius));
+        if (limb < Far * 0.9)
+        {
+            node.Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * radius), center - anchor);
+            return;
+        }
+        // Scaled as a whole toward the camera (radius over distance kept), so the drawn sphere
+        // covers the same angle and never reaches the camera however near the planet is. (Sized
+        // by the tangent of the angle instead, it outgrew its distance past 45° and swallowed the
+        // camera: the planet vanished on approach.)
+        Vector3 direction = CruiseDrive.Direction(anchor, center);
+        float scaled = Mathf.Max((float)(radius / distance) * FarBodyDistance, Mathf.Sin(MinPlanetAngle) * FarBodyDistance);
+        node.Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * scaled), direction * FarBodyDistance);
+    }
+
+    /// <summary>
+    /// The cruise look: dust stretched into streaks along the heading, the stars ahead tinted blue
+    /// and behind red, both by the speed; a white flash at engaging and dropping out, after which
+    /// the streaks shrink back to dust.
+    /// </summary>
+    private void ShowCruise(CruiseDrive cruise, SpacePos anchor, float delta)
+    {
+        bool cruising = cruise.State == CruiseState.Cruising;
+        if (cruise.State != _shownCruise)
+        {
+            bool engaged = cruising;
+            bool droppedOut = _shownCruise == CruiseState.Cruising;
+            if (engaged || droppedOut)
+            {
+                _flashLeft = FlashSeconds;
+            }
+            _shownCruise = cruise.State;
+        }
+        _flashLeft = Mathf.Max(0f, _flashLeft - delta);
+        _flash.Visible = _flashLeft > 0f;
+        _flash.Modulate = new Color(1f, 1f, 1f, 0.85f * _flashLeft / FlashSeconds);
+
+        float target = cruising ? (float)Math.Clamp(Math.Log(cruise.Speed / CruiseDrive.MinSpeed) / Math.Log(FullStreakSpeed / CruiseDrive.MinSpeed), 0, 1) : 0f;
+        // At engaging the streaks snap to their length; after a drop-out they shrink over half a second.
+        _streak = cruising ? Mathf.Max(target, 0.15f) : Mathf.MoveToward(_streak, 0f, delta / StreakFadeSeconds);
+        Vector3 heading = cruising ? cruise.Heading : (_streak > 0f ? _lastHeading : Vector3.Forward);
+        if (cruising)
+        {
+            _lastHeading = heading;
+            // The dust rushes past at a speed that reads, not the true one (a thousand km a frame would be noise).
+            _dustOffset += StreakRush * (0.3f + _streak) * delta;
+        }
+        else
+        {
+            _dustOffset = 0;
+            _dustAnchor = anchor;
+        }
+        SpacePos dustAt = new(
+            _dustAnchor.X + heading.X * _dustOffset,
+            _dustAnchor.Y + heading.Y * _dustOffset,
+            _dustAnchor.Z + heading.Z * _dustOffset);
+        MoveDust(cruising ? dustAt : anchor, heading, _streak);
+        _dustMaterial.AlbedoColor = DustColor.Lerp(StreakColor, _streak);
+        TintStars(heading, _streak);
+    }
+
+    private Vector3 _lastHeading = Vector3.Forward;
+    private double _dustOffset;
+
+    /// <summary>Tints the stars within about 40° of the heading toward blue and those behind toward red, by the streak strength.</summary>
+    private void TintStars(Vector3 heading, float strength)
+    {
+        if (strength <= 0f)
+        {
+            if (_starsTinted)
+            {
+                for (int i = 0; i < _starDirections.Length; i++)
+                {
+                    _stars.Multimesh.SetInstanceColor(i, StarColor);
+                }
+                _starsTinted = false;
+            }
+            return;
+        }
+        float edge = Mathf.Cos(Mathf.DegToRad(40f));
+        for (int i = 0; i < _starDirections.Length; i++)
+        {
+            float along = _starDirections[i].Dot(heading);
+            float ahead = Mathf.Clamp((along - edge) / (1f - edge), 0f, 1f);
+            float behind = Mathf.Clamp((-along - edge) / (1f - edge), 0f, 1f);
+            Color color = StarColor.Lerp(AheadTint, ahead * strength * 0.7f).Lerp(BehindTint, behind * strength * 0.6f);
+            _stars.Multimesh.SetInstanceColor(i, color);
+        }
+        _starsTinted = true;
     }
 
     private static StandardMaterial3D Unshaded(Color color)
@@ -240,6 +460,7 @@ public partial class SpaceView : Node3D
         var multi = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            UseColors = true,
             Mesh = new SphereMesh
             {
                 Radius = 1_400f,
@@ -249,16 +470,21 @@ public partial class SpaceView : Node3D
             },
             InstanceCount = 1500
         };
+        _starDirections = new Vector3[multi.InstanceCount];
         for (int i = 0; i < multi.InstanceCount; i++)
         {
             Vector3 d = new Vector3(random.NextSingle() * 2 - 1, random.NextSingle() * 2 - 1, random.NextSingle() * 2 - 1).Normalized();
+            _starDirections[i] = d;
             multi.SetInstanceTransform(i, new Transform3D(Basis.Identity, d * SkyDistance));
+            multi.SetInstanceColor(i, StarColor);
         }
+        StandardMaterial3D starMaterial = Unshaded(Colors.White);
+        starMaterial.VertexColorUseAsAlbedo = true;
         _stars = new MultiMeshInstance3D
         {
             Name = "Stars",
             Multimesh = multi,
-            MaterialOverride = Unshaded(new Color(0.85f, 0.88f, 0.95f)),
+            MaterialOverride = starMaterial,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         AddChild(_stars);
@@ -277,28 +503,39 @@ public partial class SpaceView : Node3D
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             Mesh = new BoxMesh
             {
-                Size = new Vector3(0.25f, 0.25f, 0.25f)
+                Size = new Vector3(MoteSize, MoteSize, MoteSize)
             },
             InstanceCount = _dustPoints.Length
         };
+        _dustMaterial = Unshaded(DustColor);
         _dust = new MultiMeshInstance3D
         {
             Name = "Dust",
             Multimesh = multi,
-            MaterialOverride = Unshaded(new Color(0.55f, 0.56f, 0.62f)),
+            MaterialOverride = _dustMaterial,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         AddChild(_dust);
     }
 
-    /// <summary>Places each mote at its point in space, wrapped into the dust cube centered on the ship.</summary>
-    private void MoveDust(SpacePos anchor)
+    /// <summary>
+    /// Places each mote at its point in space, wrapped into the dust cube centered on the ship,
+    /// stretched along the heading into a streak by the streak strength (0: a plain mote).
+    /// </summary>
+    private void MoveDust(SpacePos anchor, Vector3 heading, float streak)
     {
+        Basis basis = Basis.Identity;
+        if (streak > 0f)
+        {
+            Vector3 up = Mathf.Abs(heading.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
+            float length = MoteSize + streak * StreakLength;
+            basis = Basis.LookingAt(heading, up) * Basis.FromScale(new Vector3(1f, 1f, length / MoteSize));
+        }
         for (int i = 0; i < _dustPoints.Length; i++)
         {
             Vector3 p = _dustPoints[i];
             var offset = new Vector3((float)Wrap(p.X - anchor.X), (float)Wrap(p.Y - anchor.Y), (float)Wrap(p.Z - anchor.Z));
-            _dust.Multimesh.SetInstanceTransform(i, new Transform3D(Basis.Identity, offset));
+            _dust.Multimesh.SetInstanceTransform(i, new Transform3D(basis, offset));
         }
     }
 

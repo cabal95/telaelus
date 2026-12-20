@@ -335,7 +335,23 @@ public sealed class CommandExecutor
     public StepOutcome MoveShip(float altitude)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
-        system.MoveShip(system.PlanetCenter + new Vector3(0f, system.PlanetRadius + altitude, 0f), Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.Home.Center + new Vector3(0f, system.Home.Radius + altitude, 0f), Quaternion.Identity, Vector3.Zero);
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Debug: turns the ship's nose to a point of interest by name ("II", "Field B", "Star"), at rest where it is, keeping its throttle.</summary>
+    public StepOutcome AimShip(string at)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        if (system.Ship is not Telaelus.Sim.Space.Ship ship)
+        {
+            throw new System.InvalidOperationException("aimShip needs the ship in space");
+        }
+        Telaelus.Sim.Space.PointOfInterest point = system.Point(at)
+            ?? throw new System.InvalidOperationException($"aimShip: no point of interest named \"{at}\" (there are {string.Join(", ", System.Linq.Enumerable.Select(system.Points, p => p.Name))})");
+        Vector3 direction = Telaelus.Sim.Space.CruiseDrive.Direction(ship.Position, point.Center);
+        Vector3 up = Mathf.Abs(direction.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
+        system.MoveShip(ship.Position, Basis.LookingAt(direction, up).GetRotationQuaternion(), Vector3.Zero);
         return StepOutcome.Ok;
     }
 

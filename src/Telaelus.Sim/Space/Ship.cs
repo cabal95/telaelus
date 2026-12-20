@@ -74,6 +74,9 @@ public struct ShipIntent
 
     /// <summary>Turn rate asked for: x pitch, y yaw, z roll, each -1 to 1.</summary>
     public Vector3 Turn;
+
+    /// <summary>A press of the cruise control: engage, cancel the charge, or drop out.</summary>
+    public bool Cruise;
 }
 
 /// <summary>
@@ -114,6 +117,9 @@ public sealed class Rock
 
     /// <summary>Its place in the system's rock list, stable for a seed (saves name rocks by it).</summary>
     public required int Index { get; init; }
+
+    /// <summary>The field it belongs to (its index in the layout's fields).</summary>
+    public required int Field { get; init; }
 
     /// <summary>The hull's points in the rock's own frame: an icosahedron's 12 vertices, stretched.</summary>
     public required Vector3[] Points { get; init; }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Godot;
 using Telaelus.Presentation.Ui;
 using Telaelus.Sim.Space;
@@ -5,9 +7,10 @@ using Telaelus.Sim.Space;
 namespace Telaelus.Presentation.Space;
 
 /// <summary>
-/// The flight overlay: a reticle at the center, and along the bottom (over the cockpit's console)
-/// the speed, the throttle as a bar with the target marked, the altitude above the planet's surface,
-/// "L: Land" in the landing zone, and the controls.
+/// The flight overlay: a reticle at the center; a marker on every point of interest with its name
+/// and distance (at the screen's edge when off screen); and along the bottom (over the cockpit's
+/// console) the speed, the throttle as a bar with the target marked, the altitude above the nearest
+/// planet, "L: Land" in the landing zone, the cruise drive's line, and the controls.
 /// </summary>
 public partial class FlightHud : UiLayer
 {
@@ -22,6 +25,20 @@ public partial class FlightHud : UiLayer
     private ColorRect _bar = null!;
     private ColorRect _fill = null!;
     private ColorRect _target = null!;
+    private Label _cruise = null!;
+    private ColorRect _charge = null!;
+    private ColorRect _chargeFill = null!;
+    private readonly List<(PointOfInterest Point, Control Box, ColorRect Dot, Label Text)> _markers = new();
+
+    private const float MarkerDot = 8f;
+    private const float EdgeMargin = 28f;
+
+    /// <summary>The band along the bottom kept clear of markers: the cruise and Land lines, the readouts, and the controls.</summary>
+    private const float BottomBand = 215f;
+    private const float ChargeWidth = 60f;
+
+    /// <summary>The point of interest the drive would lock if the charge ended now, for the snapshot; null when none.</summary>
+    public PointOfInterest? Aimed { get; private set; }
 
     public override void _Ready()
     {
@@ -32,7 +49,7 @@ public partial class FlightHud : UiLayer
         _altitude = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _land = UiTheme.MakeLabel("L: Land", UiTheme.TitleSize, UiTheme.Accent);
         _controls = UiTheme.MakeLabel(
-            "W/S throttle   X stop   A/D strafe   Space/C up and down   Mouse turn   Q/E roll   V view   Esc menu",
+            "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Q/E roll   C cruise   V view   Esc menu",
             UiTheme.SmallSize, UiTheme.TextDim);
         _bar = new ColorRect
         {
@@ -49,7 +66,20 @@ public partial class FlightHud : UiLayer
             Color = UiTheme.Accent,
             Size = new Vector2(3f, BarHeight + 8f)
         };
-        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _land, _controls, _bar })
+        _cruise = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
+        _charge = new ColorRect
+        {
+            Color = UiTheme.Cell,
+            Size = new Vector2(ChargeWidth, 4f),
+            Visible = false
+        };
+        _chargeFill = new ColorRect
+        {
+            Color = UiTheme.Accent,
+            Size = new Vector2(0f, 4f)
+        };
+        _charge.AddChild(_chargeFill);
+        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _land, _cruise, _controls, _bar, _charge })
         {
             control.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (control is Label label)
@@ -65,22 +95,34 @@ public partial class FlightHud : UiLayer
         _bar.AddChild(_target);
     }
 
-    /// <summary>Updates the readouts from the system's ship.</summary>
-    public void Refresh(StarSystem system)
+    /// <summary>Updates the readouts from the system's ship, and the markers from the view's camera.</summary>
+    public void Refresh(StarSystem system, SpaceView view)
     {
         if (system.Ship is not Ship ship)
         {
             return;
         }
+        CruiseDrive cruise = system.Cruise;
+        Aimed = cruise.State == CruiseState.Cruising ? null : AimedAt(system, ship);
+        PlaceMarkers(system, view);
         Vector2 size = UiSize;
         float bottom = size.Y - 24f;
         Place(_controls, size.X / 2f, bottom);
         Place(_land, size.X / 2f, bottom - 120f);
         _land.Visible = system.InLandingZone;
 
-        _speed.Text = $"Speed {ship.Velocity.Length():F0} m/s";
+        double speed = cruise.State == CruiseState.Cruising ? cruise.Speed : ship.Velocity.Length();
+        _speed.Text = "Speed " + SpeedText(speed);
         double altitude = system.Altitude;
-        _altitude.Text = altitude >= 10_000 ? $"Altitude {altitude / 1000:F0} km" : altitude >= 1_000 ? $"Altitude {altitude / 1000:F1} km" : $"Altitude {altitude:F0} m";
+        PlanetBody nearest = system.NearestPlanet;
+        _altitude.Text = "Altitude " + DistanceText(altitude) + (nearest.Home ? "" : $" ({nearest.Name})");
+
+        Place(_cruise, size.X / 2f, bottom - 150f);
+        _cruise.Text = CruiseText(system, cruise);
+        _cruise.AddThemeColorOverride("font_color", cruise.State == CruiseState.Off && system.CruiseBlocker is not null ? UiTheme.TextDim : UiTheme.Text);
+        _charge.Visible = cruise.State == CruiseState.Charging;
+        _charge.Position = new Vector2(size.X / 2f - ChargeWidth / 2f, size.Y / 2f - 30f);
+        _chargeFill.Size = new Vector2(ChargeWidth * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds), 4f);
         Place(_speed, size.X / 2f - BarWidth / 2f - 90f, bottom - 60f);
         Place(_altitude, size.X / 2f + BarWidth / 2f + 90f, bottom - 60f);
         _bar.Position = new Vector2(size.X / 2f - BarWidth / 2f, bottom - 64f);
@@ -88,6 +130,174 @@ public partial class FlightHud : UiLayer
         _fill.Size = new Vector2(BarWidth * Mathf.Clamp(Mathf.Max(ship.ForwardSpeed, 0f) / top, 0f, 1f), BarHeight);
         _target.Position = new Vector2(BarWidth * Mathf.Clamp(ship.Throttle / top, 0f, 1f) - 1.5f, -4f);
         Place(_reticle, size.X / 2f, size.Y / 2f + 10f);
+    }
+
+    /// <summary>The cruise drive's line: how to engage it, what stops it, the charge, or the trip.</summary>
+    private string CruiseText(StarSystem system, CruiseDrive cruise)
+    {
+        switch (cruise.State)
+        {
+            case CruiseState.Charging:
+                return Aimed is PointOfInterest aimed ? $"Cruise: charging, to {aimed.Name}" : "Cruise: charging";
+            case CruiseState.Cruising:
+                string to = cruise.Locked is PointOfInterest locked ? $" to {locked.Name}" : "";
+                return $"Cruise {SpeedText(cruise.Speed)}{to}   C: Drop out";
+            default:
+                if (system.CruiseBlocker is PointOfInterest blocker)
+                {
+                    return $"Too close to {blocker.Name} to cruise";
+                }
+                return Aimed is PointOfInterest target ? $"C: Cruise to {target.Name}" : "C: Cruise";
+        }
+    }
+
+    /// <summary>
+    /// The point the drive would lock: the nearest the nose within the lock angle, of those the
+    /// ship is outside (the sim's rule, shown before the charge ends).
+    /// </summary>
+    private static PointOfInterest? AimedAt(StarSystem system, Ship ship)
+    {
+        PointOfInterest? aimed = null;
+        float best = CruiseDrive.LockAngle;
+        foreach (PointOfInterest point in system.Points)
+        {
+            if (SpacePos.Distance(ship.Position, point.Center) < point.ArrivalRadius)
+            {
+                continue;
+            }
+            float angle = ship.Forward.AngleTo(CruiseDrive.Direction(ship.Position, point.Center));
+            if (angle <= best)
+            {
+                best = angle;
+                aimed = point;
+            }
+        }
+        return aimed;
+    }
+
+    /// <summary>A marker on each point of interest: where it is on screen, or pinned to the edge toward it.</summary>
+    private void PlaceMarkers(StarSystem system, SpaceView view)
+    {
+        if (_markers.Count == 0)
+        {
+            foreach (PointOfInterest point in system.Points)
+            {
+                var box = new Control
+                {
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                };
+                var dot = new ColorRect
+                {
+                    Size = new Vector2(MarkerDot, MarkerDot),
+                    Position = new Vector2(-MarkerDot / 2f, -MarkerDot / 2f),
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                };
+                Label text = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
+                text.MouseFilter = Control.MouseFilterEnum.Ignore;
+                text.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.06f, 0.05f));
+                text.AddThemeConstantOverride("outline_size", 4);
+                box.AddChild(dot);
+                box.AddChild(text);
+                Root.AddChild(box);
+                Root.MoveChild(box, 0);
+                _markers.Add((point, box, dot, text));
+            }
+        }
+        Camera3D camera = view.Camera;
+        SpacePos eye = view.Anchor + camera.Position;
+        Vector2 size = UiSize;
+        Vector2 middle = size / 2f;
+        PointOfInterest? locked = system.Cruise.Locked;
+        float bottomEdge = size.Y - BottomBand;
+        var spots = new List<(Control Box, Label Text, Vector2 At)>();
+        foreach ((PointOfInterest point, Control box, ColorRect dot, Label text) in _markers)
+        {
+            Vector3 direction = CruiseDrive.Direction(eye, point.Center);
+            Vector3 world = camera.GlobalPosition + direction * 1_000f;
+            Vector3 local = camera.GlobalBasis.Inverse() * direction;
+            Vector2 at;
+            bool onScreen = false;
+            if (!camera.IsPositionBehind(world))
+            {
+                at = ToUi(camera.UnprojectPosition(world));
+                onScreen = at.X >= EdgeMargin && at.X <= size.X - EdgeMargin && at.Y >= EdgeMargin && at.Y <= bottomEdge;
+            }
+            else
+            {
+                at = middle + new Vector2(local.X, -local.Y).Normalized() * size.Length();
+            }
+            if (!onScreen)
+            {
+                // Pinned to the edge of the marker area on the line from the middle toward it.
+                Vector2 toward = at - middle;
+                float room = toward.Y > 0f ? bottomEdge - middle.Y : middle.Y - EdgeMargin;
+                float scale = Mathf.Min(
+                    toward.X == 0f ? float.MaxValue : Mathf.Abs((middle.X - EdgeMargin) / toward.X),
+                    toward.Y == 0f ? float.MaxValue : Mathf.Abs(room / toward.Y));
+                at = middle + toward * Mathf.Min(scale, 1f);
+            }
+            bool highlighted = point == locked || point == Aimed;
+            Color color = highlighted ? UiTheme.Accent : onScreen ? UiTheme.Text : UiTheme.TextDim;
+            dot.Color = color;
+            double distance = point.Planet is PlanetBody planet
+                ? StarSystem.AltitudeOver(planet, eye)
+                : SpacePos.Distance(eye, point.Center);
+            text.Text = $"{point.Label}\n{DistanceText(Math.Max(0, distance))}";
+            text.AddThemeColorOverride("font_color", color);
+            text.HorizontalAlignment = HorizontalAlignment.Center;
+            Vector2 min = text.GetCombinedMinimumSize();
+            text.Size = min;
+            box.Position = at;
+            spots.Add((box, text, at));
+        }
+        // Each marker's text sits below its dot (above it at the bottom), kept on screen. Placed from the top down, a text
+        // that would touch one above it (or a dot) moves down past it, so no two overlap.
+        spots.Sort((a, b) => a.At.Y.CompareTo(b.At.Y));
+        var placed = new List<Rect2>();
+        foreach ((Control _, Label _, Vector2 at) in spots)
+        {
+            placed.Add(new Rect2(at - new Vector2(MarkerDot, MarkerDot) / 2f, new Vector2(MarkerDot, MarkerDot)));
+        }
+        foreach ((Control box, Label text, Vector2 at) in spots)
+        {
+            Vector2 min = text.Size;
+            // Above the dot when below it would reach into the bottom band.
+            float top = at.Y + 8f + min.Y > bottomEdge ? at.Y - 8f - min.Y : at.Y + 8f;
+            var rect = new Rect2(new Vector2(Mathf.Clamp(at.X - min.X / 2f, 4f, size.X - min.X - 4f), top), min);
+            for (int tries = 0; tries < 12; tries++)
+            {
+                int hit = placed.FindIndex(r => r.Intersects(rect));
+                if (hit < 0)
+                {
+                    break;
+                }
+                rect.Position = new Vector2(rect.Position.X, placed[hit].End.Y + 2f);
+            }
+            placed.Add(rect);
+            text.Position = rect.Position - at;
+        }
+    }
+
+    /// <summary>A distance as the HUD reads it: meters below 10 km, km with separators below a million km, then "1.4M km".</summary>
+    public static string DistanceText(double meters)
+    {
+        if (meters < 10_000)
+        {
+            return $"{meters:F0} m";
+        }
+        double km = meters / 1_000;
+        return km < 1_000_000 ? $"{km:N0} km" : $"{km / 1_000_000:F1}M km";
+    }
+
+    /// <summary>A speed: m/s at flight speeds, then km/s, then "1.2M km/s".</summary>
+    public static string SpeedText(double metersPerSecond)
+    {
+        if (metersPerSecond < 10_000)
+        {
+            return $"{metersPerSecond:F0} m/s";
+        }
+        double km = metersPerSecond / 1_000;
+        return km < 1_000_000 ? $"{km:N0} km/s" : $"{km / 1_000_000:F1}M km/s";
     }
 
     /// <summary>Centers a label on a point (its baseline near y).</summary>

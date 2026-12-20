@@ -37,6 +37,7 @@ public partial class GameRoot : Node3D
     private readonly Dictionary<GodotObject, bool> _shownBeforeSpace = new();
     private Vector2 _mouseLook;
     private bool _throttleZero;
+    private bool _cruisePress;
     private Location? _shownLocation;
     private AwaySummary _awaySummary = null!;
 
@@ -100,6 +101,7 @@ public partial class GameRoot : Node3D
     /// <summary>Whether a landing's catch-up is running: the game takes no input and nothing steps.</summary>
     public bool CatchingUp => _catchingUp;
     public SpaceView SpaceView => _spaceView;
+    public FlightHud FlightHud => _flightHud;
     public CameraRig Camera => _camera;
     public BuildController Builder => _buildController;
     public ResourceFieldViews FieldViews => _fieldViews;
@@ -405,6 +407,7 @@ public partial class GameRoot : Node3D
         if (steps > 0)
         {
             _throttleZero = false;
+            _cruisePress = false;
         }
         if (steps > 0 && System.Math.Floor(PlayTime / AutosaveSeconds) > System.Math.Floor(before / AutosaveSeconds))
         {
@@ -419,13 +422,14 @@ public partial class GameRoot : Node3D
                 ? Input.MouseModeEnum.Captured
                 : Input.MouseModeEnum.Visible;
             _spaceView.Sync(_clock.Alpha, (float)delta);
-            _flightHud.Refresh(_session.System);
+            _flightHud.Refresh(_session.System, _spaceView);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
             ShowHappened();
             _notifications.Paused = true;
             _notifications.Covered = true;
             _dialogs.PanelTop = TopBar.Height;
             _dialogs.PlacementTip.HideTip();
+            _debug.Refresh(_sim, _perf, SpaceDebugLine());
             return;
         }
 
@@ -860,7 +864,26 @@ public partial class GameRoot : Node3D
         }
     }
 
-    /// <summary>Flight input that arrives as events: the mouse turns the ship, V switches the view, L lands, X stops.</summary>
+    /// <summary>
+    /// The debug overlay's world line in space: the seed (the system's is the world's), what the
+    /// system holds, the nearest planet and the height over it, and the cruise drive.
+    /// </summary>
+    private string SpaceDebugLine()
+    {
+        StarSystem system = _session.System;
+        PlanetBody nearest = system.NearestPlanet;
+        CruiseDrive cruise = system.Cruise;
+        string drive = cruise.State switch
+        {
+            CruiseState.Cruising => $"cruising {FlightHud.SpeedText(cruise.Speed)}" + (cruise.Locked is PointOfInterest locked ? $" to {locked.Name}" : ""),
+            CruiseState.Charging => $"charging {cruise.ChargeLeft:F1} s",
+            _ => "cruise off"
+        };
+        return $"seed {system.Seed}   {system.Layout.PlanetBodies.Count} planets, {system.Layout.Fields.Count} fields   " +
+            $"nearest {nearest.Name} ({PlanetKinds.Name(nearest.Kind)}) {FlightHud.DistanceText(system.Altitude)}   {drive}";
+    }
+
+    /// <summary>Flight input that arrives as events: the mouse turns the ship, V switches the view, L lands, X stops, C works the cruise drive.</summary>
     private void FlightInput(InputEvent @event)
     {
         if (@event is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
@@ -879,6 +902,9 @@ public partial class GameRoot : Node3D
                     break;
                 case Key.X:
                     _throttleZero = true;
+                    break;
+                case Key.C:
+                    _cruisePress = true;
                     break;
                 case Key.F3:
                     _debug.Shown = !_debug.Shown;
@@ -899,7 +925,8 @@ public partial class GameRoot : Node3D
         {
             return new ShipIntent
             {
-                ThrottleZero = _throttleZero
+                ThrottleZero = _throttleZero,
+                Cruise = _cruisePress
             };
         }
         static float Axis(Key negative, Key positive)
@@ -910,7 +937,8 @@ public partial class GameRoot : Node3D
         {
             ThrottleChange = Axis(Key.S, Key.W),
             ThrottleZero = _throttleZero,
-            Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.C, Key.Space)),
+            Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.Ctrl, Key.Space)),
+            Cruise = _cruisePress,
             // Mouse (or the arrow keys) pitch and yaw; Q and E roll.
             Turn = new Vector3(
                 Mathf.Clamp(-look.Y + Axis(Key.Down, Key.Up), -1f, 1f),

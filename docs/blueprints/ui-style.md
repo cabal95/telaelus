@@ -198,7 +198,7 @@ The two kinds place themselves:
 - **Debug overlay** (`DebugOverlay`): F3 toggles it; it starts hidden. Two lines of outlined text
   (readable over bright ground) in the top-left corner below the top bar: the world line (the
   seed or the bounded map's name, the biome and terrain under the player, their chunk and map
-  cell) and the performance line, colored by headroom (see presentation.md). It never takes the
+  cell; in space, the system's line instead) and the performance line, colored by headroom (see presentation.md). It never takes the
   mouse.
 
 ### Patterns
