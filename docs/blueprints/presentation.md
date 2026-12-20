@@ -672,6 +672,17 @@ ui-style.md. There is no text HUD; the screen holds:
   plane at thousands, the whole view fell in one coarse split, and thin shadows (a pole's) blinked
   on and off as the sun turned. The directional shadow map is 8192 (`directional_shadow/size`), so
   shadow edges step finely as the sun turns.
+- **Reduced shadows on Qualcomm under Direct3D 12** (`ShadowQuality`, decided once at startup by
+  `AppRoot`). Qualcomm's D3D12 driver draws an 8192 (or 6144) shadow map as a checkerboard of lit
+  and shadowed squares in some views (seed 1 at 7:30 with the HQ centered); Vulkan draws it
+  correctly on the same GPU, so the fault is the driver's. When the driver is `d3d12` and the
+  adapter's vendor or name contains "Qualcomm" or "Adreno" (Godot names the vendor "Unknown" under
+  D3D12 there), the shadow map is 4096 (`RenderingServer.DirectionalShadowAtlasSetSize`, keeping
+  the 16-bit setting) and shadows let a third of the sun through instead of a fifth
+  (`DayLight.ReducedShadowOpacity` 0.67), so their coarser edges draw the eye less. The game's
+  command line overrides the check: `--shadows=reduced` on any machine, `--shadows=full` on an
+  affected one. The debug overlay's renderer then reads `Mobile D3D12, reduced shadows`, as does
+  a scenario report's `renderer`.
 - **No mesh LOD** (`mesh_lod/lod_change/threshold_pixels` 0). Godot picks an imported mesh's
   simplified levels by how large it looks to each view, and the sun's shadow view is far larger
   than the camera's, so the shadow pass drew simplified models: zoomed out, the HQ's comms tower

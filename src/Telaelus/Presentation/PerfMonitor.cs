@@ -55,7 +55,7 @@ public partial class PerfMonitor : Node
     /// <summary>Whether the GPU time is a timestamp measurement (every renderer but Compatibility).</summary>
     public bool GpuMeasured { get; private set; }
 
-    /// <summary>The renderer and its driver, as "Mobile D3D12".</summary>
+    /// <summary>The renderer and its driver, as "Mobile D3D12", and ", reduced shadows" when <see cref="ShadowQuality.Reduced"/>.</summary>
     public string Renderer { get; private set; } = "";
 
     /// <summary>The time spent in simulation steps this frame, set by the game root.</summary>
@@ -95,7 +95,7 @@ public partial class PerfMonitor : Node
             "opengl3" or "opengl3_angle" or "opengl3_es" => "OpenGL",
             _ => driver
         };
-        Renderer = $"{methodName} {driverName}";
+        Renderer = $"{methodName} {driverName}" + (ShadowQuality.Reduced ? ", reduced shadows" : "");
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             if (arg == "--uncapped")

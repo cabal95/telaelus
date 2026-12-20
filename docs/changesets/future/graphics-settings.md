@@ -90,5 +90,9 @@ and integrated GPUs stay on Mobile.
 
 - Whether the space mode needs Forward+ at all (decide once its look is designed).
 - Vulkan or Direct3D 12 as the Windows default for Forward+ on desktop GPUs (measure both).
+- A shadow quality setting should take over the reduced shadows on Qualcomm under D3D12
+  (presentation.md), with them as its default there. Vulkan draws the 8192 shadow map correctly
+  on the Adreno, but a short run there took about twice the frame time of D3D12 (GPU 4.1 ms
+  against 2.3 ms); measure properly before offering it.
 - Whether settings live in their own panel or a modal, and how they reach the panel (a key, a
   menu).

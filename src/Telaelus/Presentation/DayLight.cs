@@ -9,7 +9,7 @@ namespace Telaelus.Presentation;
 /// midday and warm when low. By night it is a dim blue moonlight held at the midday angle. Through
 /// dawn and dusk its direction and color blend between the two by the daylight, so nothing jumps.
 /// Its shadows are slightly blurred (with the project's soft shadow filter) so their edges glide as
-/// it turns, and let a fifth of the sun through, so what they cover still shows. There is no ambient light (art-style.md).
+/// it turns, and let a fifth of the sun through (a third with reduced shadows, ShadowQuality), so what they cover still shows. There is no ambient light (art-style.md).
 /// </summary>
 public static class DayLight
 {
@@ -34,6 +34,9 @@ public static class DayLight
     /// <summary>How much of the sun a shadow blocks: a fifth gets through, so the ground and walls under it still show.</summary>
     public const float ShadowOpacity = 0.8f;
 
+    /// <summary>The shadow opacity with reduced shadows (<see cref="ShadowQuality"/>): a third gets through, so their coarser edges draw the eye less.</summary>
+    public const float ReducedShadowOpacity = 0.67f;
+
     public static void Apply(DirectionalLight3D light, float timeOfDay, DayCycle day)
     {
         float daylight = day.DaylightAt(timeOfDay);
@@ -50,7 +53,7 @@ public static class DayLight
             Mathf.Lerp(MiddayYaw, yaw, daylight),
             0f);
         light.ShadowBlur = ShadowBlur;
-        light.ShadowOpacity = ShadowOpacity;
+        light.ShadowOpacity = ShadowQuality.Reduced ? ReducedShadowOpacity : ShadowOpacity;
         // The four shadow splits divide the camera's depth range, which the camera fits to the
         // ground in view (CameraRig.FitDepthToGround). The ground starts about 40 to 60 percent of
         // the way out, so the first split takes the empty air before it and three share the ground.

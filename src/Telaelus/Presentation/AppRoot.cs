@@ -111,6 +111,7 @@ public partial class AppRoot : Node
 
     public override void _Ready()
     {
+        ShadowQuality.Decide();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-splash") >= 0)
         {
             SetProcess(false);

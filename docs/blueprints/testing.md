@@ -624,7 +624,9 @@ pausing it and stepping frame by frame.
 ### Running a scenario
 
 - Windowed, with screenshots: `<godot.editor> --path src/Telaelus --fixed-fps 30 --resolution
-  1280x720 -- --scenario=<file> [--output=<dir>] [--no-screenshots]`.
+  1280x720 -- --scenario=<file> [--output=<dir>] [--no-screenshots]`. Add `--shadows=reduced` or
+  `--shadows=full` to choose the shadows instead of letting the machine decide (presentation.md,
+  "Reduced shadows").
 - **Import first.** Launching the game does not import assets; only the editor and
   `<godot.editor> --headless --path src/Telaelus --import` do. A run started by hand after a pull
   that adds or changes assets needs that import first, or a model whose converted file is missing
