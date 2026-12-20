@@ -46,6 +46,7 @@ public static class BuildingModels
             BuildingType.FissionReactor => "fission_reactor",
             BuildingType.ResearchLab => "research_lab",
             BuildingType.LandingPad => "landing_pad",
+            BuildingType.CargoLauncher => "cargo_launcher",
             _ => type.ToString().ToLowerInvariant()
         };
     }

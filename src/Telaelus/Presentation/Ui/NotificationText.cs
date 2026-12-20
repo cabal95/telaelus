@@ -56,6 +56,14 @@ public static class NotificationText
                     toasts.Add(new Toastable(ToastStyle.Lasting, pictures.Color(BuildingType.Shipyard), "Ship launched",
                         $"Ships launched: {sim.ShipsLaunched}"));
                     break;
+                case SimEventKind.StationCoreLaunched:
+                    toasts.Add(new Toastable(ToastStyle.Lasting, icons.For(ResourceType.StationCore), "Station deployed",
+                        "The Station Core is in orbit. Launch the ship to dock at it, or send it cargo from a Cargo Launcher."));
+                    break;
+                case SimEventKind.CargoLaunched:
+                    toasts.Add(new Toastable(ToastStyle.Brief, pictures.Color(BuildingType.CargoLauncher), "Cargo launched to the station",
+                        $"Station: {Mathf.FloorToInt(sim.Station?.StationRoom ?? 0f)} Cargo free"));
+                    break;
             }
         }
         return toasts;

@@ -40,6 +40,8 @@ public partial class GameRoot : Node3D
     private bool _cruisePress;
     private Location? _shownLocation;
     private AwaySummary _awaySummary = null!;
+    private StationPanel _stationPanel = null!;
+    private DockState _shownDock;
 
     // A landing's catch-up (Session.CatchUp) running on a background task, and how it shows.
     private bool _catchingUp;
@@ -71,6 +73,7 @@ public partial class GameRoot : Node3D
     private CameraRig _camera = null!;
     private ResourceFieldViews _fieldViews = null!;
     private BuildingViews _buildingViews = null!;
+    private PodLiftoffs _podLiftoffs = null!;
     private TruckViews _truckViews = null!;
     private SiteViews _siteViews = null!;
     private RoadViews _roadViews = null!;
@@ -108,6 +111,7 @@ public partial class GameRoot : Node3D
     public bool CatchingUp => _catchingUp || _handingOff;
     public SpaceView SpaceView => _spaceView;
     public FlightHud FlightHud => _flightHud;
+    public StationPanel StationPanel => _stationPanel;
     public CameraRig Camera => _camera;
     public BuildController Builder => _buildController;
     public ResourceFieldViews FieldViews => _fieldViews;
@@ -480,6 +484,7 @@ public partial class GameRoot : Node3D
             Input.MouseMode = _dialogs.Current is null && DisplayServer.GetName() != "headless"
                 ? Input.MouseModeEnum.Captured
                 : Input.MouseModeEnum.Visible;
+            FollowDock();
             _spaceView.Sync(_clock.Alpha, (float)delta);
             _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
@@ -704,6 +709,11 @@ public partial class GameRoot : Node3D
             {
                 _pins.AutoPin(e.Resource);
             }
+            if (e.Kind is SimEventKind.CargoLaunched or SimEventKind.StationCoreLaunched
+                && _sim.Buildings.FirstOrDefault(b => b.Id == e.BuildingId) is Building launcher)
+            {
+                _podLiftoffs.Launch(launcher);
+            }
         }
         foreach (Toastable toast in NotificationText.For(_happened, _sim, _icons, _buildingPictures))
         {
@@ -777,7 +787,7 @@ public partial class GameRoot : Node3D
         _buildingDetail.LaunchShip = _session.TryLaunch;
         _planetNodes.AddRange(new Node3D[]
         {
-            _terrainView, _light, _fieldViews, _buildingViews, _truckViews, _siteViews, _roadViews, _standViews,
+            _terrainView, _light, _fieldViews, _buildingViews, _podLiftoffs, _truckViews, _siteViews, _roadViews, _standViews,
             _playerView, _walkMarker, _pointer, _network, _buildController
         });
         // Notifications are covered in space instead (they show and hide themselves).
@@ -808,6 +818,51 @@ public partial class GameRoot : Node3D
         _mouseLook = Vector2.Zero;
         ShowLocation();
         _fade.FadeFromBlack();
+    }
+
+    /// <summary>
+    /// L in space: undocks when docked, docks when a station's berth is in reach (switching to the
+    /// outside view to watch the ship ease in), else lands. Nothing while the ship eases in or out.
+    /// </summary>
+    public bool DockOrLand()
+    {
+        StarSystem system = _session.System;
+        switch (system.Dock)
+        {
+            case DockState.Docked:
+                return system.TryUndock();
+            case DockState.Docking or DockState.Undocking:
+                return false;
+        }
+        if (system.DockableStation is not null)
+        {
+            if (!system.TryDock())
+            {
+                return false;
+            }
+            _spaceView.Outside = true;
+            return true;
+        }
+        return Land();
+    }
+
+    /// <summary>Opens the station's panel as the ship comes to rest docked (also on loading docked), and closes it as it undocks.</summary>
+    private void FollowDock()
+    {
+        DockState dock = _session.System.Dock;
+        if (dock == _shownDock)
+        {
+            return;
+        }
+        _shownDock = dock;
+        if (dock == DockState.Docked && _session.System.DockedAt is Station station)
+        {
+            _stationPanel.ShowStation(station);
+        }
+        else if (_dialogs.Current == _stationPanel)
+        {
+            _dialogs.Close(_stationPanel);
+        }
     }
 
     /// <summary>
@@ -984,7 +1039,7 @@ public partial class GameRoot : Node3D
                     _spaceView.Outside = !_spaceView.Outside;
                     break;
                 case Key.L:
-                    Land();
+                    DockOrLand();
                     break;
                 case Key.X:
                     _throttleZero = true;
@@ -1091,6 +1146,12 @@ public partial class GameRoot : Node3D
             Name = "Buildings"
         };
         AddChild(_buildingViews);
+
+        _podLiftoffs = new PodLiftoffs
+        {
+            Name = "PodLiftoffs"
+        };
+        AddChild(_podLiftoffs);
 
         _truckViews = new TruckViews
         {
@@ -1239,6 +1300,13 @@ public partial class GameRoot : Node3D
             Name = "AwaySummary"
         };
         _dialogs.Add(_awaySummary, "While you were away");
+        _stationPanel = new StationPanel
+        {
+            Name = "StationPanel",
+            Undock = () => _session.System.TryUndock()
+        };
+        _stationPanel.Initialize(_icons);
+        _dialogs.Add(_stationPanel, "Station");
         _saveDialog = new SaveDialog
         {
             Name = "SaveDialog"

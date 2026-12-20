@@ -35,16 +35,16 @@ public class ResourceTests
     }
 
     [Fact]
-    public void TheCatalog_Has63Resources_ByTier()
+    public void TheCatalog_Has64Resources_ByTier()
     {
         ILookup<int, ResourceType> byTier = Enum.GetValues<ResourceType>().ToLookup(type => ResourceDefs.For(type).Tier);
 
-        Assert.Equal(63, Enum.GetValues<ResourceType>().Length);
+        Assert.Equal(64, Enum.GetValues<ResourceType>().Length);
         Assert.Equal(17, byTier[0].Count());
         Assert.Equal(new[] { ResourceType.Iron, ResourceType.Copper, ResourceType.Glass, ResourceType.Lumber, ResourceType.Charcoal, ResourceType.Cement }, byTier[1]);
         Assert.Equal(13, byTier[2].Count());
         Assert.Equal(16, byTier[3].Count());
-        Assert.Equal(11, byTier[4].Count());
+        Assert.Equal(12, byTier[4].Count());
         Assert.Equal(Enum.GetValues<ResourceType>().OrderBy(type => ResourceDefs.For(type).Tier), Enum.GetValues<ResourceType>());
     }
 

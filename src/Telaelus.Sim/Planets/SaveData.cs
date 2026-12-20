@@ -157,6 +157,11 @@ public sealed class BuildingData
     public float Charge { get; set; }
     public ResourceType? FuelChoice { get; set; }
     public ResourceType SiloResource { get; set; }
+    /// <summary>A Cargo Launcher's manifest lines (absent: none).</summary>
+    public List<AmountData>? Manifest { get; set; }
+    /// <summary>What a Cargo Launcher has loaded (absent: nothing).</summary>
+    public List<AmountData>? Payload { get; set; }
+    public bool RepeatLaunch { get; set; }
     /// <summary>Only in older saves: an extractor's one worked field, its progress in Progress.</summary>
     public int? CurrentField { get; set; }
     /// <summary>An extractor's worked fields, one per type.</summary>

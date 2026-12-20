@@ -424,15 +424,25 @@ Two changesets, both done: "A generated system", then "Outposts".
   landing on a new planet works (a Landing Pad, with the kit's HQ), and what a planet's kind
   means on the ground (its biome mix; its day comes from its size).
 - Moved on: the cargo hold, and the kit as cargo (researched, built, and carried in the hold),
-  wait for ships to have cargo space (Milestone 4).
+  wait for ships to have cargo space (Milestone 4, "The hold and upgrades").
 
 ### Part B, Milestone 4: The station and cargo launches
 
-- Cargo launches: a planet's launch facility sends a payload to orbit with no ship flying it,
-  semi-automated, paid for in fuel.
-- A station built in orbit from launched parts, holding cargo. The ship docks there in the outside
-  view and fits upgrades (thrust, cargo space).
-- Settles: what a cargo launch costs and carries, and what the station is made of.
+Two changesets: "Station" (done), then "The hold and upgrades".
+
+- **Station:** a Cargo Launcher (tier 4) launches a Station Core made at the Shipyard, which
+  deploys as its planet's station 8 km off the launch point: one per planet, any planet, with or
+  without a base (only a base's launcher can deploy one for now). Cargo goes up only to a
+  station: the launcher loads a manifest of up to four lines (50 Cargo by hold weight) and
+  launches it by hand or on repeat, every launch 100 Rocket Fuel and 40 Liquid Oxygen, arriving
+  at once. A station holds 100 Cargo and has 50 Power, 15 drawn by the core. The ship docks at
+  its berth in the outside view (L, in range and slow) and sees its storage. See
+  [changesets/completed/2612201531-station.md](changesets/completed/2612201531-station.md).
+- **The hold and upgrades** (next): the ship's cargo hold, taking from a station, and fitting
+  upgrades (thrust, cargo space) while docked. The hold can also carry goods straight from planet
+  to planet, loaded and unloaded on the ground.
+- Settled: what a cargo launch costs and carries (100 Rocket Fuel and 40 Liquid Oxygen, up to 50
+  Cargo), and what the station is made of (a Station Core, launched whole).
 
 ### Part B, Milestone 5: Fuel and hull
 

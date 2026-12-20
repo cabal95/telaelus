@@ -53,9 +53,16 @@ public sealed class Session : IDisposable
 
     private Session(Simulation home, StarSystem system, Location location)
     {
-        _planets[0] = home;
         System = system;
         Location = location;
+        AddPlanet(0, home);
+    }
+
+    /// <summary>Holds a planet's sim, linked to its station in orbit (<see cref="StationLink"/>).</summary>
+    private void AddPlanet(int index, Simulation sim)
+    {
+        _planets[index] = sim;
+        sim.Station = new StationLink(this, index);
     }
 
     /// <summary>A session over a planet sim made elsewhere (a test map, a scenario), on the planet.</summary>
@@ -104,7 +111,7 @@ public sealed class Session : IDisposable
         loaded._leftAt[0] = session.PlanetLeftAt ?? session.Ticks;
         foreach (PlanetSaveData other in session.Planets ?? new List<PlanetSaveData>())
         {
-            loaded._planets[other.Index] = Simulation.FromSave(other.Sim);
+            loaded.AddPlanet(other.Index, Simulation.FromSave(other.Sim));
             loaded._leftAt[other.Index] = other.LeftAt ?? session.Ticks;
         }
         loaded.Current = loaded._planets.ContainsKey(session.Current) ? session.Current : 0;
@@ -243,7 +250,7 @@ public sealed class Session : IDisposable
         if (!_planets.ContainsKey(planet.Index))
         {
             Simulation sim = NewPlanet(planet);
-            _planets[planet.Index] = sim;
+            AddPlanet(planet.Index, sim);
             if (sim.UnpackOutpostKit() is null)
             {
                 sim.LandShip(null);
@@ -408,6 +415,38 @@ public sealed class Session : IDisposable
     public void Dispose()
     {
         System.Dispose();
+    }
+
+    /// <summary>
+    /// A planet's view of its station: whether the system has one over this planet, its room, and
+    /// how a launch makes or fills it. Launches during a catch-up reach the station the same way.
+    /// </summary>
+    private sealed class StationLink : IStationLink
+    {
+        private readonly Session _session;
+        private readonly int _planet;
+
+        public StationLink(Session session, int planet)
+        {
+            _session = session;
+            _planet = planet;
+        }
+
+        private Station? Station => _session.System.StationOf(_planet);
+
+        public bool HasStation => Station is not null;
+
+        public float StationRoom => Station?.Free ?? 0f;
+
+        public void DeployStation()
+        {
+            _session.System.AddStation(_session.Body(_planet));
+        }
+
+        public void Deliver(IReadOnlyList<ResourceAmount> payload)
+        {
+            Station?.Add(payload);
+        }
     }
 }
 

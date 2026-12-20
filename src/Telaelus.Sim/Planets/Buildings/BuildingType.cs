@@ -48,5 +48,6 @@ public enum BuildingType
     FissionReactor,
     ResearchLab,
     Outpost,
-    LandingPad
+    LandingPad,
+    CargoLauncher
 }

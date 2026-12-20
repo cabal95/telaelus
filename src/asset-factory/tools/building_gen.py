@@ -330,6 +330,82 @@ def landing_pad():
     return m, mat.mats
 
 
+def cargo_pod():
+    """A Cargo Launcher's payload pod, standing on its base: a white canister with a blue band, a
+    nose cone, and four fins. 0.5 wide, 1.75 tall, in cells. Its own model too, which the game lifts
+    off the launcher at each launch."""
+    m, mat = Mesh(), Materials()
+    r = 0.25
+    cylinder(m, mat("metal_dark"), (0, 0, 0), (0, 0.12, 0), r * 0.8, segs=12)
+    cylinder(m, mat("hull"), (0, 0.12, 0), (0, 1.3, 0), r, segs=12, mat_cap=mat("hull_dark"))
+    cylinder(m, mat("band_blue"), (0, 0.78, 0), (0, 0.94, 0), r + 0.01, segs=12)
+    spike(m, mat("hull_dark"), (0, 1.3, 0), (0, 1.75, 0), r, segs=12)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        cx, cz = math.cos(a), math.sin(a)
+        quad(m, mat("band_blue"), (cx * r, 0.12, cz * r), (cx * (r + 0.18), 0.04, cz * (r + 0.18)),
+             (cx * (r + 0.18), 0.4, cz * (r + 0.18)), (cx * r, 0.55, cz * r), (-cz, 0, cx))
+        quad(m, mat("band_blue"), (cx * r, 0.55, cz * r), (cx * (r + 0.18), 0.4, cz * (r + 0.18)),
+             (cx * (r + 0.18), 0.04, cz * (r + 0.18)), (cx * r, 0.12, cz * r), (cz, 0, -cx))
+    return m, mat.mats
+
+
+# Where the pod stands on the Cargo Launcher's pad, in cells from its center (the game lifts it from here).
+CARGO_POD_AT = (0.0, 0.32, 0.4)
+
+
+def cargo_launcher():
+    """A 6 x 6 Cargo Launcher: a concrete pad with a blast pit, a payload pod standing on a ring
+    between two gantry towers, a fuel tank with a blue band at the back left, and a control booth
+    with a screen at the front right. Authored at its game size."""
+    m, mat = Mesh(), Materials()
+    hx = half(6)
+    box(m, mat("stone_dark"), -hx, 0, -hx, hx, 0.06, hx, mat_top=mat("concrete"))
+    px, py, pz = CARGO_POD_AT
+    # the launch deck: a raised square with a dark blast pit and a yellow ring around the pod
+    box(m, mat("concrete_dark"), px - 1.2, 0.06, pz - 1.2, px + 1.2, py - 0.02, pz + 1.2, mat_top=mat("concrete"))
+    cylinder(m, mat("shadow"), (px, py - 0.02, pz), (px, py - 0.01, pz), 0.62, segs=16)
+    cylinder(m, mat("band_yellow"), (px, py - 0.01, pz), (px, py, pz), 0.5, segs=16)
+    cylinder(m, mat("metal_dark"), (px, py, pz), (px, py + 0.01, pz), 0.36, segs=16)
+    # hazard stripes along the deck's front edge
+    for k in range(5):
+        x = px - 1.0 + k * 0.5
+        box(m, mat("band_yellow" if k % 2 == 0 else "shadow"), x - 0.2, py - 0.02, pz - 1.2, x + 0.2, py - 0.01, pz - 1.05)
+    # the pod on the deck
+    pod, pod_mats = cargo_pod()
+    m.extend(pod.translated((px, py, pz)))
+    mat.mats.update(pod_mats)
+    # two gantry towers either side, joined by an arm at the pod's band
+    for sx in (-1, 1):
+        x = px + sx * 0.95
+        for dz in (-0.18, 0.18):
+            cylinder(m, mat("metal"), (x - 0.12, py, pz + dz), (x - 0.12, 2.35, pz + dz), 0.04, segs=5)
+            cylinder(m, mat("metal"), (x + 0.12, py, pz + dz), (x + 0.12, 2.35, pz + dz), 0.04, segs=5)
+        for y in (0.9, 1.5, 2.1):
+            box(m, mat("metal_dark"), x - 0.16, y, pz - 0.22, x + 0.16, y + 0.06, pz + 0.22)
+        box(m, mat("band_blue"), x - 0.18, 2.35, pz - 0.24, x + 0.18, 2.45, pz + 0.24)
+        cylinder(m, mat("hub_accent"), (x, 2.45, pz), (x, 2.55, pz), 0.07, segs=6)
+        box(m, mat("metal_dark"), min(x, px + sx * 0.3), 1.12, pz - 0.05, max(x, px + sx * 0.3), 1.2, pz + 0.05)
+    # the fuel tank at the back left and its pipe to the deck
+    tx, tz = -1.9, 1.7
+    cylinder(m, mat("hull_dark"), (tx, 0.06, tz), (tx, 1.35, tz), 0.62, segs=14, mat_cap=mat("hull"))
+    cylinder(m, mat("band_blue"), (tx, 0.95, tz), (tx, 1.08, tz), 0.63, segs=14)
+    cylinder(m, mat("fuel_orange"), (tx, 0.4, tz), (tx, 0.5, tz), 0.63, segs=14)
+    cylinder(m, mat("metal_dark"), (tx + 0.55, 0.22, tz), (px - 1.2, 0.22, pz + 0.6), 0.05, segs=6)
+    # the control booth at the front right, its screen facing the pad
+    bx, bz = 2.0, -1.9
+    box(m, mat("hull"), bx - 0.55, 0.06, bz - 0.5, bx + 0.55, 0.95, bz + 0.5, mat_top=mat("hull_dark"))
+    box(m, mat("screen"), bx - 0.56, 0.5, bz - 0.3, bx - 0.55, 0.78, bz + 0.3)
+    box(m, mat("band_blue"), bx - 0.56, 0.86, bz - 0.51, bx + 0.56, 0.92, bz + 0.51)
+    cylinder(m, mat("metal"), (bx + 0.3, 0.95, bz + 0.3), (bx + 0.3, 1.5, bz + 0.3), 0.03, segs=5)
+    spike(m, mat("band_red"), (bx + 0.3, 1.5, bz + 0.3), (bx + 0.3, 1.62, bz + 0.3), 0.045, segs=5)
+    # a power pole with a yellow band, as every powered building has
+    cylinder(m, mat("wood_dark"), (-2.6, 0.06, -2.6), (-2.6, 1.6, -2.6), 0.05, segs=6)
+    cylinder(m, mat("band_yellow"), (-2.6, 1.3, -2.6), (-2.6, 1.38, -2.6), 0.055, segs=6)
+    box(m, mat("wood_dark"), -2.85, 1.5, -2.63, -2.35, 1.55, -2.57)
+    return m, mat.mats
+
+
 def _hub(rings):
     """A hub mast on a square base, authored on 1 x 1 (scaled to 4 x 4): taller and with one more
     glowing ring at each level."""
@@ -1707,7 +1783,7 @@ def bridge_pier():
 BUILDINGS = {"refinery": refinery,
              "hq": hq, "silo": silo, "stockyard": stockyard, "tank_farm": tank_farm,
              "warehouse": warehouse, "vault": vault, "relay": relay, "outpost": outpost,
-             "landing_pad": landing_pad,
+             "landing_pad": landing_pad, "cargo_launcher": cargo_launcher, "cargo_pod": cargo_pod,
              "water_wheel": water_wheel, "burner_generator": burner_generator, "glassworks": glassworks,
              "depot": depot, "forester": forester, "quarry": quarry, "rock_crusher": rock_crusher, "sand_pit": sand_pit, "electrolyzer": electrolyzer, "fuel_plant": fuel_plant,
              "chemical_plant": chemical_plant, "fabricator": fabricator,

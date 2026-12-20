@@ -10,7 +10,7 @@ namespace Telaelus.Sim.Space;
 /// assist always on, or with the cruise drive (<see cref="Cruise"/>). Its contents come from a
 /// seed (<see cref="SystemGenerator"/>). See docs/blueprints/space.md.
 /// </summary>
-public sealed class StarSystem : IDisposable
+public sealed partial class StarSystem : IDisposable
 {
     /// <summary>Physics sub-steps per tick.</summary>
     public const int SubSteps = 4;
@@ -35,6 +35,7 @@ public sealed class StarSystem : IDisposable
         {
             AddRocks(field);
         }
+        _points = new List<PointOfInterest>(Layout.Points);
     }
 
     private void AddRocks(AsteroidField field)
@@ -76,7 +77,8 @@ public sealed class StarSystem : IDisposable
 
     public SpacePos StarPosition => SystemGenerator.StarPosition;
     public IReadOnlyList<PlanetBody> PlanetBodies => Layout.PlanetBodies;
-    public IReadOnlyList<PointOfInterest> Points => Layout.Points;
+    /// <summary>Every point of interest: the layout's (the star, planets, fields), then each station in the order deployed.</summary>
+    public IReadOnlyList<PointOfInterest> Points => _points;
 
     /// <summary>The starter planet, the only one a ship lands on for now.</summary>
     public PlanetBody Home => Layout.PlanetBodies[0];
@@ -196,6 +198,7 @@ public sealed class StarSystem : IDisposable
     public void RemoveShip()
     {
         Cruise.Stop();
+        EndDock();
         if (Ship is Ship ship)
         {
             _physics.Remove(ship.Body);
@@ -208,6 +211,14 @@ public sealed class StarSystem : IDisposable
     {
         if (Ship is Ship ship)
         {
+            if (Dock != DockState.None)
+            {
+                StepDock(ship, dt);
+                _physics.Step(dt, SubSteps);
+                StepRocks();
+                Ticks++;
+                return;
+            }
             if (Intent.Cruise)
             {
                 PressCruise(ship);
@@ -245,6 +256,12 @@ public sealed class StarSystem : IDisposable
         {
             ReadBack(flown);
         }
+        StepRocks();
+        Ticks++;
+    }
+
+    private void StepRocks()
+    {
         foreach (Rock rock in _dynamicRocks)
         {
             rock.PreviousPosition = rock.Position;
@@ -253,7 +270,6 @@ public sealed class StarSystem : IDisposable
             rock.Velocity = _physics.GetVelocity(rock.Body);
             rock.Spin = _physics.GetSpin(rock.Body);
         }
-        Ticks++;
     }
 
     /// <summary>C: engages the cruise drive (when nothing blocks it), cancels its charge, or turns it off.</summary>
@@ -437,7 +453,9 @@ public sealed class StarSystem : IDisposable
             Vector3 velocity = Cruise.State == CruiseState.Cruising ? Vector3.Zero : ship.Velocity;
             Fill(data.Ship, 0, ship.Position, ship.Rotation, velocity, ship.Spin);
             data.Cruise = Cruise.Save();
+            data.DockedAt = DockedAt?.Planet;
         }
+        data.Stations = SaveStations();
         foreach (Rock rock in _dynamicRocks)
         {
             var body = new BodySaveData();
@@ -451,6 +469,7 @@ public sealed class StarSystem : IDisposable
     public static StarSystem FromSave(SpaceSaveData data)
     {
         var system = new StarSystem(data.Seed);
+        system.LoadStations(data.Stations);
         foreach (BodySaveData saved in data.Rocks)
         {
             if (saved.Index < 0 || saved.Index >= system._rocks.Count || !system._rocks[saved.Index].Dynamic)
@@ -474,6 +493,10 @@ public sealed class StarSystem : IDisposable
             if (data.Cruise is CruiseSaveData cruise)
             {
                 system.Cruise.Load(cruise, system.Points);
+            }
+            if (data.DockedAt is int docked && system.StationOf(docked) is Station station)
+            {
+                system.SetDocked(station);
             }
         }
         return system;

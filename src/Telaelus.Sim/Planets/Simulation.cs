@@ -560,6 +560,10 @@ public sealed partial class Simulation
         {
             Add(refund, type, amount);
         }
+        foreach ((ResourceType type, float amount) in building.Payload)
+        {
+            Add(refund, type, amount);
+        }
         foreach (ResourceAmount truck in TruckRefund(building))
         {
             Add(refund, truck.Type, truck.Amount);
@@ -644,6 +648,10 @@ public sealed partial class Simulation
             return building.Online
                 ? new BuildingStatus(BuildingState.Working, null)
                 : new BuildingStatus(BuildingState.Idle, "Offline: stores nothing");
+        }
+        if (building.Type == BuildingType.CargoLauncher)
+        {
+            return LauncherStatus(building);
         }
         if (building.Def.Researches)
         {
@@ -1114,6 +1122,11 @@ public sealed partial class Simulation
             if (building.Def.ProduceSeconds > 0f)
             {
                 StepProducer(building, dt);
+                continue;
+            }
+            if (building.Type == BuildingType.CargoLauncher)
+            {
+                StepLauncher(building);
                 continue;
             }
             if (building.Def.IsExtractor)

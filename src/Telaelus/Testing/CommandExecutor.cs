@@ -350,6 +350,21 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>
+    /// Debug: puts the ship at an offset (m) from a point of interest's center by name ("Home
+    /// Station"), at rest with its nose toward the point, keeping its throttle.
+    /// </summary>
+    public StepOutcome MoveShipNear(string near, Vector3 offset)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        Telaelus.Sim.Space.PointOfInterest point = system.Point(near)
+            ?? throw new System.InvalidOperationException($"moveShip: no point of interest named \"{near}\" (there are {string.Join(", ", System.Linq.Enumerable.Select(system.Points, p => p.Name))})");
+        Vector3 direction = offset.LengthSquared() > 0f ? -offset.Normalized() : Vector3.Forward;
+        Vector3 up = Mathf.Abs(direction.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
+        system.MoveShip(point.Center + offset, Basis.LookingAt(direction, up).GetRotationQuaternion(), Vector3.Zero);
+        return StepOutcome.Ok;
+    }
+
     /// <summary>Debug: turns the ship's nose to a point of interest by name ("II", "Field B", "Star"), at rest where it is, keeping its throttle.</summary>
     public StepOutcome AimShip(string at)
     {

@@ -27,7 +27,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
     go to storage on load), the fuel burning and time
     left, cycle progress and the inputs it took, its worked fields and their progress (an older save's
     one current field loads as its type's worked field, with the building's progress), site, and plot, feeding state,
-    and charge). A Burner Generator saved before it grew to 4 x 4 (a width other than its own, or
+    and charge, and a Cargo Launcher's manifest, payload, and repeat setting (`Manifest`,
+    `Payload`, `RepeatLaunch`; absent in older saves and when empty)). A Burner Generator saved before it grew to 4 x 4 (a width other than its own, or
     none) grows around its old center (its anchor one cell back on each axis) when every cell of
     the 4 x 4 can be built on; otherwise it is removed and its whole cost goes to storage (past a
     limit if need be), told to the player on the first step after the load;
@@ -49,7 +50,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   load on the planet): where the player is and which planet they are on or last were, where the
   ship launched from (the planet, and its Shipyard or Landing Pad), the session's ticks and when
   the player left each planet (for the catch-up on landing), every planet other than Home (each
-  its own sim's state, as the save's `Sim` holds Home's), and the home system's state (its seed, the ship in space, and the dynamic rocks). A loaded system continues
+  its own sim's state, as the save's `Sim` holds Home's), and the home system's state (its seed, the ship in space, the dynamic rocks, every station and
+  its storage, and the station the ship is docked at). A loaded system continues
   from the same poses, but not bit-for-bit as the unsaved one would, since the physics contact
   cache is not saved. space.md has the detail.
 - **The presentation's part:** the pinned resources, the camera's zoom, and the trainer's step

@@ -392,6 +392,17 @@ pausing it and stepping frame by frame.
   ground, with the report's stock changes (rises first) and the Iron discovery; a landing after 4
   game days catching up only the cap; away time surviving a save and load in space; a game
   started in space catching up from its start.
+- `StationTests` (space.md, buildings.md "Cargo Launcher"): the Station Core's recipe and weight;
+  hold weights for every resource; the launcher's def; a launcher with no station offering only
+  the core launch (with a core and the fuel), making the planet's one station, a second core going
+  up as cargo; the station's place, body, capacity, power, and point of interest; manifest limits,
+  merging, and the return of what a change drops; loading line by line from storage; a launch
+  taking the fuel and delivering the payload; repeat launching until the station is full; switched
+  off and offline launching nothing; a planet with no session link having no station; destroying a
+  launcher refunding its payload; docking only in range, slow, and not cruising; the docking and
+  undocking eases; a docked ship ignoring the cruise drive; saving and loading stations, a docked
+  ship, and a launcher; older saves with no stations; and launches during a catch-up reaching the
+  station.
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios
@@ -424,7 +435,8 @@ pausing it and stepping frame by frame.
     Shipyard's button does; fails when it cannot), `land` (`{}`; lands as L does; fails outside the
     landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude, over? }` (debug: the ship straight over Home's center, or
     the named planet's ("III"), at that altitude in meters, level and at rest, keeping its
-    throttle; fails for an unknown planet), `aimShip` `{ at }` (debug:
+    throttle; fails for an unknown planet; or `{ near, offset? }`: at an offset `[x, y, z]` in
+    meters from a point of interest's center, "Home Station", at rest with its nose toward it), `aimShip` `{ at }` (debug:
     turns the ship's nose to a point of interest by name, "II", "Field B", or "Star", at rest
     where it is, keeping its throttle; fails on the planet or for an unknown name), `advanceSpaceTime`
     `{ seconds }` (debug: steps the game in space for that much game time within one frame, the
@@ -849,6 +861,13 @@ pausing it and stepping frame by frame.
   landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
   after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
   and 5 minutes catching up only the cap, the summary closed by Escape),
+  `station` (a Cargo Launcher's panel offering only "Launch station core", disabled without a
+  core; the core launch taking the core and fuel, a pod lifting off, and Home Station in orbit;
+  the panel turning to the manifest, two lines picked and stepped, loaded from storage at once, and
+  launched to the station; the ship launched, Home Station off the right wing, "L: Dock at Home
+  Station" within 300 m of the berth and not at 420 m; L switching to the outside view and easing
+  the ship in; the station's panel with 37 / 100 Cargo, Power 15 / 50, and the payload; Undock
+  backing out to rest and closing it),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and

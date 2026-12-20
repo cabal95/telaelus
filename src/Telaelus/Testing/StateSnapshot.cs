@@ -161,6 +161,28 @@ public static class StateSnapshot
             points.Add(point.Label);
         }
         space["points"] = points;
+        // Each station (its storage's fill and contents), whether the ship is docked or easing, and
+        // the station's panel while it shows.
+        space["stations"] = new JsonArray(session.System.Stations.Select(s => (JsonNode)new JsonObject
+        {
+            ["name"] = s.Name,
+            ["used"] = Round(s.Used),
+            ["free"] = Round(s.Free),
+            ["contents"] = new JsonArray(s.Storage.Select(a => (JsonNode)$"{ResourceDefs.For(a.Type).Name} {Math.Round(a.Amount, 1)}").ToArray())
+        }).ToArray());
+        space["dock"] = Camel(session.System.Dock.ToString());
+        space["dockedAt"] = session.System.DockedAt?.Name;
+        if (root.StationPanel.Station is not null)
+        {
+            (string storage, string power, System.Collections.Generic.IReadOnlyList<string> contents) = root.StationPanel.Shown;
+            space["stationPanel"] = new JsonObject
+            {
+                ["title"] = root.StationPanel.Station.Name,
+                ["storage"] = storage,
+                ["power"] = power,
+                ["contents"] = new JsonArray(contents.Select(c => (JsonNode)c).ToArray())
+            };
+        }
         return space;
     }
 
@@ -522,6 +544,20 @@ public static class StateSnapshot
                     ["enabled"] = launchEnabled,
                     ["note"] = launchNote,
                     ["ships"] = ships
+                }
+                : null;
+            ui["cargo"] = root.BuildingDetail.CargoShown is var (mode, cargoButton, cargoEnabled, cargoNote, cargoNeeds, manifest, payload, room, repeat)
+                ? new JsonObject
+                {
+                    ["mode"] = mode,
+                    ["button"] = cargoButton,
+                    ["enabled"] = cargoEnabled,
+                    ["note"] = cargoNote,
+                    ["needs"] = new JsonArray(cargoNeeds.Select(n => (JsonNode)n).ToArray()),
+                    ["manifest"] = new JsonArray(manifest.Select(m => (JsonNode)m).ToArray()),
+                    ["payload"] = payload,
+                    ["room"] = room,
+                    ["repeat"] = repeat
                 }
                 : null;
             var adds = new JsonObject();

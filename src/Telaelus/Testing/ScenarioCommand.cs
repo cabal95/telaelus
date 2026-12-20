@@ -198,6 +198,19 @@ public sealed class ScenarioCommand
                     string at = Label(Required(arg, "at"), "aimShip");
                     return e => e.AimShip(at);
                 }
+            case "moveShip" when arg.TryGetProperty("near", out JsonElement near):
+                {
+                    string point = Label(near, "moveShip");
+                    List<float>? offset = arg.TryGetProperty("offset", out JsonElement o)
+                        ? o.EnumerateArray().Select(v => Number(v, "offset")).ToList()
+                        : null;
+                    if (offset is not null && offset.Count != 3)
+                    {
+                        throw new FormatException("moveShip's offset must be [x, y, z]");
+                    }
+                    var by = offset is null ? Vector3.Zero : new Vector3(offset[0], offset[1], offset[2]);
+                    return e => e.MoveShipNear(point, by);
+                }
             case "moveShip":
                 {
                     float altitude = (float)Number(Required(arg, "altitude"), "altitude");

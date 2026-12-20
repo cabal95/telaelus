@@ -124,6 +124,15 @@ public sealed class Building
     /// <summary>The fuel it burns: one by name, or null for Best (the longest-burning one at hand).</summary>
     public ResourceType? FuelChoice { get; set; }
 
+    /// <summary>A Cargo Launcher's manifest: up to four lines of a resource and an amount (SimulationLauncher).</summary>
+    public List<ResourceAmount> Manifest { get; } = new();
+
+    /// <summary>What a Cargo Launcher has loaded of its manifest, waiting on its pad.</summary>
+    public Dictionary<ResourceType, float> Payload { get; } = new();
+
+    /// <summary>Whether a Cargo Launcher launches by itself whenever it can.</summary>
+    public bool RepeatLaunch { get; set; }
+
     /// <summary>A Silo's chosen Bulk resource (see Simulation.SetSiloResource).</summary>
     public ResourceType SiloResource { get; set; } = ResourceType.Wood;
 

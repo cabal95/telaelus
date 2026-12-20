@@ -102,6 +102,9 @@ public static class Recipes
     private static readonly Recipe HullSection = Make(60f, ResourceType.HullSection, (ResourceType.HullPlate, 4f), (ResourceType.SteelBeam, 2f));
     private static readonly Recipe Engine = Make(90f, ResourceType.Engine,
         (ResourceType.ThrusterAssembly, 2f), (ResourceType.FuelTank, 2f), (ResourceType.MachineParts, 4f));
+    private static readonly Recipe StationCore = Make(120f, ResourceType.StationCore,
+        (ResourceType.HullSection, 2f), (ResourceType.ControlModule, 1f), (ResourceType.LifeSupportUnit, 2f),
+        (ResourceType.SensorArray, 1f), (ResourceType.SolarCell, 15f));
 
     /// <summary>
     /// The recipes a building type runs at a level, default first; empty for one that is not a
@@ -136,7 +139,7 @@ public static class Recipes
             BuildingType.Fabricator => new[] { HullPlate, SteelBeam, AluminumFrame, MachineParts, CompositePanel, Magnet, ElectricMotor, ArmorPlate },
             BuildingType.ElectronicsWorks => new[] { CopperWire, Circuit, InsulatedCable, Battery },
             BuildingType.AssemblyPlant => new[] { ControlModule, ThrusterAssembly, FuelTank, Computer, HeatShield, LifeSupportUnit, SensorArray },
-            BuildingType.Shipyard => new[] { HullSection, Engine },
+            BuildingType.Shipyard => new[] { HullSection, Engine, StationCore },
             BuildingType.Sawmill => new[] { Lumber },
             BuildingType.ConcreteMixer => new[] { Concrete },
             BuildingType.BrineWell => new[] { Lithium },

@@ -924,6 +924,20 @@ public static class BuildingDefs
             [CapacityType.Power] = 45f
         }
     };
+    // Sends cargo (or its planet's Station Core) up to the planet's station (SimulationLauncher).
+    private static readonly BuildingDef CargoLauncher = new("Cargo Launcher", 6, 6, new ResourceAmount[]
+    {
+        new(ResourceType.SteelBeam, 20f),
+        new(ResourceType.HullPlate, 10f),
+        new(ResourceType.Circuit, 5f)
+    }, Array.Empty<ResourceType>(), 0f)
+    {
+        Tier = 4,
+        Draws = new Dictionary<CapacityType, float>
+        {
+            [CapacityType.Power] = 25f
+        }
+    };
 
     private static readonly BuildingDef Sawmill = new("Sawmill", 6, 6, new ResourceAmount[]
     {
@@ -1100,7 +1114,8 @@ public static class BuildingDefs
         [BuildingType.Fabricator] = "Makes parts such as Hull Plate and Steel Beam from metals; needs Power.",
         [BuildingType.ElectronicsWorks] = "Makes Copper Wire and Circuits from Copper and Plastic; needs Power.",
         [BuildingType.AssemblyPlant] = "Assembles advanced parts such as Control Module and Fuel Tank.",
-        [BuildingType.Shipyard] = "Builds Hull Sections and Engines, and launches your ship.",
+        [BuildingType.Shipyard] = "Builds Hull Sections, Engines, and Station Cores, and launches your ship.",
+        [BuildingType.CargoLauncher] = "Launches cargo up to this planet's station, or its Station Core to make one.",
         [BuildingType.Sawmill] = "Saws Wood into Lumber.",
         [BuildingType.ConcreteMixer] = "Mixes Cement and Sand into Concrete; needs Power and Water.",
         [BuildingType.BrineWell] = "Draws Lithium from desert salt flats; needs Power and Water.",
@@ -1226,6 +1241,7 @@ public static class BuildingDefs
             BuildingType.ResearchLab => ResearchLab,
             BuildingType.Outpost => Outpost,
             BuildingType.LandingPad => LandingPad,
+            BuildingType.CargoLauncher => CargoLauncher,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "no building definition")
         };
     }

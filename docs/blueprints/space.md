@@ -6,10 +6,11 @@ Space is the game's second context: a solar system the player flies through in a
 from the planet puts the ship in the starter system, generated from the world's seed: Home (the
 starter planet), up to five more planets, and asteroid fields. The player flies the ship in 3D
 from a cockpit, crosses the system with the cruise drive, and lands on any landable planet: back
-on Home, or on a new world, where the outpost kit sets up an HQ and a Landing Pad. This blueprint
-covers the session that owns the planets and the system, the system's generator, sim, and
-physics, the ship, its flight model and cruise drive, outposts, space saves, and the space
-views.
+on Home, or on a new world, where the outpost kit sets up an HQ and a Landing Pad. A planet's
+Cargo Launcher can put a station in orbit over it, send it cargo, and the ship can dock there.
+This blueprint covers the session that owns the planets and the system, the system's generator,
+sim, and physics, the ship, its flight model and cruise drive, outposts, stations and docking,
+space saves, and the space views.
 
 ## Current state
 
@@ -100,6 +101,12 @@ views.
   is one, else the nearest the HQ). While the ship stands on a pad, a Shipyard on that planet does
   not launch (`CanLaunchShip` is false): the ship launches from its pad. No building can be removed
   by the player yet, so a pad is never taken from under the ship.
+- **Stations.** Each planet's sim is linked to its station in orbit through a `StationLink` (an
+  `IStationLink`, buildings.md, "Cargo Launcher"), set as the session takes the sim: Home's at
+  the start, another planet's at its first landing, every one on load. It answers whether the
+  planet has a station (`System.StationOf(index)`) and its free room, deploys one
+  (`System.AddStation(body)`) on a core launch, and adds a payload to its storage. A launch during
+  a catch-up goes through the same link on the catch-up's thread, while the system stands still.
 - **The seam.** `Sessions` is the only namespace that names both `Planets` and `Space`. `Planets`
   never names `Space` or `Sessions`, `Space` never names `Planets` or `Sessions`, and `Sessions`
   is exempt from "shared code never names planets" like `Saves` (simulation.md, testing.md).
@@ -118,7 +125,7 @@ views.
   order, each a static sphere in the physics. They do not orbit.
   - **Home** is always planet 0: the Temperate starter planet, radius 200 km (`PlanetRadius`),
     1e8 m from the star along +X (`PlanetCenter`), so every flight is at a distance where double
-    precision matters. It is the only planet a ship can land on.
+    precision matters.
   - **0 to 5 rolled planets** (so 1 to 6 in all; any may be unlandable, and a system with no
     landable rolled planet is valid). Orbits spread between 1e9 and 3e10 m (`InnerOrbit`,
     `OuterOrbit`), even in the logarithm with jitter inside the middle 60% of each slot, so each
@@ -165,10 +172,12 @@ views.
   before still load with their rocks in place. Everything else is drawn from generators seeded by
   mixing the seed with a constant (`Mix`, the same on every platform).
 - **Points of interest** (`PointOfInterest`: index, name, kind, center, arrival radius): the star,
-  then every planet, then every field. A cruising ship drops out when it enters one's arrival
-  sphere:
+  then every planet, then every field (the layout's), then every station in the order deployed
+  (`PointKind.Station`, `StationOf` its planet; `StarSystem.Points` grows as one is). A cruising
+  ship drops out when it enters one's arrival sphere:
   - a planet's reaches 30 km above its surface (`PlanetArrivalAltitude`; above the landing zone)
-  - a field's is 25 km about its center (`FieldArrivalRadius`)
+  - a field's is 25 km about its center (`FieldArrivalRadius`), and a station's 25 km
+    (`Station.ArrivalRadius`)
   - the star's is 1e7 m (`StarArrivalRadius`)
 
   Field A's sphere lies inside Home's; every other pair is apart. `Label` names a rolled planet
@@ -186,7 +195,9 @@ views.
   surface itself (`KeepAboveSurface`): if any of the hull's eight corners is below it, the ship moves
   straight out until none is and loses its inward velocity. A ship flown into the planet stops on
   the surface; it does not bounce.
-- **`Step(dt)`:** take a cruise press (below); while cruising, move the ship by the drive instead
+- **`Step(dt)`:** while docking, docked, or undocking (below), move the ship along its ease or
+  hold it in the berth, step the physics, read the rocks back, and count the tick, with no flight
+  model or cruise drive. Otherwise: take a cruise press (below); while cruising, move the ship by the drive instead
   of the flight model; otherwise apply the flight model's forces; step the physics world with 4
   sub-steps; read the ship back unless cruising (keep it above the surface, then clamp its speed
   to top speed); then read the dynamic rocks back. The ship's and rocks' previous poses are kept for the views'
@@ -292,6 +303,33 @@ views.
 - **State** (`State`: Off, Charging, Cruising), `ChargeLeft`, `Heading`, `Locked`, `Speed`.
   Removing or moving the ship turns the drive off.
 
+### Stations and docking (`Station`, `StarSystemStations.cs`)
+
+- **One per planet,** any planet, kept by its planet's index, with or without a base on it
+  (`AddStation(planet)` returns the one there is). Today only a Cargo Launcher's core launch
+  deploys one (buildings.md). It is named for its planet ("Home Station", "III Station").
+- **Where:** 8 km along +X from its planet's launch point (`Station.Offset`, `CenterOver`), at the
+  same height, so a ship launched there sees it off the right wing. It does not orbit or turn.
+- **Its body:** a static sphere of 22 m (`BodyRadius`) in the physics, so the ship bumps the drum.
+  The berth, at the end of the docking arm, is 60 m along -X from the center (`BerthOffset`); a
+  docked ship rests there nose toward the drum (`BerthRotation`, facing +X). The approach point is
+  200 m along -X (`ApproachOffset`).
+- **Storage:** 100 Cargo (`Capacity`), one pool by hold weight (resources.md), kept in the order
+  first delivered (`Storage`, `Used`, `Free`, `Amount`, `Add`). Nothing takes from it yet.
+- **Power:** the core's Solar Cells supply 50 (`PowerSupply`) and the core always draws 15
+  (`CoreDraw`, `PowerDrawn`); nothing else draws it yet, and it has no day and night.
+- **Docking** (`Dock`: `None`, `Docking`, `Docked`, `Undocking`; `DockedAt`):
+  - `DockableStation`: the nearest station whose berth is within 300 m (`DockRange`) of the ship,
+    while the ship is slower than 20 m/s (`DockSpeed`), the cruise drive is off, and it is not
+    already docking.
+  - `TryDock()` stops the ship (throttle 0, at rest) and eases it into the berth over 4 s
+    (`DockSeconds`, smoothstep): along the arm through the approach point, or straight in when it
+    starts nearer the berth than that, turning to the berth's rotation the whole way
+    (`DockingPose`). Then it is `Docked`, held in the berth, with no input.
+  - `TryUndock()` (docked only) eases it 100 m (`UndockDistance`) straight back out along the arm
+    over 3 s (`UndockSeconds`, `UndockPoint`), then hands back the controls at rest, throttle 0.
+  - Removing the ship (a landing) ends any docking.
+
 ### Saves
 
 - **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, where the
@@ -309,6 +347,10 @@ views.
     locked point by index or -1, and the spheres not yet left); absent when off
   - each dynamic rock's pose, velocity, and angular velocity by index, Field A's first
     (`BodySaveData`; positions as doubles)
+  - each station (`Stations`, `StationSaveData`: its planet and its storage as
+    `CargoSaveData` type and amount), and the planet whose station the ship is docked at
+    (`DockedAt`); a save made while easing in or out loads docked. Both absent in older saves (no
+    stations)
 - **On load** the bodies are regenerated from the seed, then the saved poses and velocities
   applied. An absent section means on the planet with no ship in space.
 - **Continuation.** A loaded system continues from the same poses and velocities but not
@@ -338,6 +380,8 @@ views.
     glow, seven times the disc's radius, fading from warm to nothing.
   - each rock within the far plane, its mesh built from the sim's hull points (a far field shows
     only by its marker)
+  - each station within the far plane, its model (`ships/station`) at its offset, made the first
+    time it shows, so one deployed while the player is in space appears
   - 1500 backdrop stars
   - 1500 dust motes in a 400 m cube that wraps around the ship, so motion reads at any speed
   - **the cruise look,** by the streak strength (0 at 2,000 m/s, 1 at 1e8 m/s, on a log scale; at
@@ -357,7 +401,8 @@ views.
     model (`ships/scout_cockpit`) as its child. The cockpit sits inside the hull, so rocks never
     reach it and it needs no pass of its own.
   - **Outside:** a chase camera behind and above the ship (near plane 0.5 m), showing the Scout's
-    model (`ships/scout`). It is for looking around now, and for docking and piloted landing later.
+    model (`ships/scout`). It is for looking around, for docking (L at a berth switches to it), and for
+    piloted landing later.
   - Both have a 75° field of view and a 1,000 km far plane.
 - **`PlanetVisual`** (`Presentation/Space/PlanetVisual.cs`) draws a planet from its look, in a
   frame turned and leaned by it:
@@ -398,14 +443,16 @@ views.
   - along the bottom: speed (m/s, then km/s, then "1.2M km/s"), the throttle as a bar with its
     target marked, altitude above the nearest planet (named when not Home), the controls line,
     while in a landing zone "L: Land" (Home), "L: Land on III", or in the short color why not
-    ("No free landing pad on III"), and the cruise line: "C: Cruise", "C: Cruise to II" when
+    ("No free landing pad on III"); at a station's berth the same line reads "L: Dock at Home
+    Station", then "Docking at Home Station", "L: Undock" while docked, and "Undocking"; and the
+    cruise line: "C: Cruise", "C: Cruise to II" when
     a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
     8,343 km/s to II   C: Drop out"
   - a reticle at the center, with the charge as a small bar above it
   - **markers:** a dot on every point of interest with its label and distance below (to a
     planet's surface, else to the center): meters under 10 km, km with separators under a
     million km, then "1.4M km". One off screen or behind is pinned to the edge on the line toward
-    it, dimmed. The locked point, or the one that would lock (`Aimed`), shows in the accent
+    it, dimmed. A point added later (a station) gets its marker the next frame. The locked point, or the one that would lock (`Aimed`), shows in the accent
     color. A band along the bottom (215 UI units) is kept clear of markers, labels there go above
     their dot, and labels placed top-down move down past any they would overlap.
 - **`ScreenFade`** (`ScreenFade.cs`) fades from black over 0.6 s on a launch or a landing.
@@ -426,19 +473,28 @@ views.
   - A/D: strafe left and right; Space/Ctrl: up and down
   - the mouse (or the arrow keys): pitch and yaw; Q/E: roll
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive
-  - V: view; L: land; F3: the debug overlay, whose world line in space reads, for example,
+  - V: view; L: land, or at a station's berth dock (and undock when docked); F3: the debug overlay, whose world line in space reads, for example,
     `seed 1   3 planets, 2 fields   nearest II (Gas giant) 30 km   cruise off`
   - Escape: the game menu
 
   The mouse is captured in flight while no dialog is open; a dialog (the game menu) frees it.
+- **The station's panel** (`Ui/StationPanel.cs`, a panel dialog) opens as the ship comes to rest
+  docked, and on loading a game saved docked: the station's name as its title, "Storage 37 / 100
+  Cargo", "Power 15 / 50", what it holds (an icon, the name, and the whole amount; highest tier
+  first, then largest), and Undock. Closing it leaves the ship docked; it closes as the ship
+  undocks.
 - **Models** (asset factory, `src/asset-factory/tools/ship_gen.py`; art-style.md): the Scout
   (about 5.7 x 2.8 x 10 m) and its cockpit (a seat frame, canopy struts, and a console), both
-  centered on the ship's origin.
+  centered on the ship's origin, and the station (a white drum of radius 20 m with blue bands,
+  lit windows, and beacons on its domed ends; two solar wings out along Z, 144 m across; and a
+  docking arm along -X ending in an open berth with side rails lined with guide lights, a cradle,
+  and a collar where the ship's nose meets it), centered on the drum.
 
 ## Related
 
 - [simulation.md](simulation.md): the code layout, the loop, and the seam rules.
-- [buildings.md](buildings.md): the Shipyard, the launch and relaunch costs, the Landing Pad.
+- [buildings.md](buildings.md): the Shipyard, the launch and relaunch costs, the Landing Pad, the
+  Cargo Launcher.
 - [world-generation.md](world-generation.md): the planet defs (biome mixes, day length).
 - [saving.md](saving.md): the save file around the session section.
 - [presentation.md](presentation.md): `GameRoot`, the two contexts, and the start choice.

@@ -424,6 +424,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612201254-qualcomm-d3d12-shadows](completed/2612201254-qualcomm-d3d12-shadows.md): on a Qualcomm GPU under Direct3D 12, whose driver draws the 8192 shadow map as a checkerboard, the shadow map is 4096 and shadows let a third of the sun through; `--shadows=reduced` or `full` overrides the check, and the debug line says which.
 - [2612201343-planet-looks](completed/2612201343-planet-looks.md): planets in space are painted from three base maps per kind, colored by one of four palettes per kind nudged per planet, turned and leaned, with clouds, a glowing atmosphere, a soft terminator, close-up detail, and rings on about two in five gas giants; each planet's look is rolled from its own stream, so no system changed; `--render-planets` draws a look sheet.
 - [2612201413-sun-size](completed/2612201413-sun-size.md): the star has a radius (1,500 km) and its disc is drawn at the angle that covers from the ship, with a soft halo, so the sun grows as the ship closes in.
+- [2612201531-station](completed/2612201531-station.md): A tier 4 Cargo Launcher launches a Station Core (made at the Shipyard) to deploy its planet's station, one per planet, 8 km off the launch point with 100 Cargo of storage and 50 Power; then it loads a manifest of up to 50 Cargo and launches it there, by hand or on repeat, for 100 Rocket Fuel and 40 Liquid Oxygen. The ship docks at a station's berth (L, in range and slow) and sees its storage.
 
 ## Adding a changeset
 

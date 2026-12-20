@@ -10,11 +10,11 @@ ship from a Shipyard, which closes the on-planet loop and flies the ship into sp
 
 ### Building types and definitions
 
-- `BuildingType` has forty-two values: the leveled families **Mine**, **Lumber Camp**,
+- `BuildingType` has forty-three values: the leveled families **Mine**, **Lumber Camp**,
   **Smelter**, **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each,
   Levels below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
   **Stockyard**, **Tank Farm**, **Warehouse**, and **Vault**, the network buildings **Small Hub**
-  (three levels), **Relay**, and **Outpost**, the **Landing Pad**, the generators **Water Wheel** and **Burner
+  (three levels), **Relay**, and **Outpost**, the **Landing Pad**, the **Cargo Launcher**, the generators **Water Wheel** and **Burner
   Generator**, the **Glassworks**, the **Depot**, the renewables **Forester**, **Quarry**, and
   **Rock Crusher**, the powered refining **Electrolyzer**, **Fuel Plant**, and **Chemical Plant**,
   the parts buildings **Fabricator**, **Electronics Works**, **Assembly Plant**, and **Shipyard**,
@@ -147,7 +147,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Fabricator | 3 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 2 Steel → 1 Hull Plate (12 s)<br>3 Steel → 1 Steel Beam (15 s)<br>2 Aluminum → 1 Aluminum Frame (12 s)<br>2 Steel + 1 Rubber → 1 Machine Parts (15 s)<br>2 Carbon Fiber + 1 Aluminum → 1 Composite Panel (20 s)<br>1 Rare Earths + 1 Iron → 2 Magnet (12 s)<br>1 Steel + 2 Copper Wire + 1 Magnet → 1 Electric Motor (15 s)<br>2 Steel + 1 Titanium → 1 Armor Plate (15 s) |
 | Electronics Works | 3 | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 15 Power, 2 Water |  |  | 1 Copper → 2 Copper Wire (6 s)<br>2 Copper Wire + 1 Plastic → 1 Circuit (10 s)<br>2 Copper Wire + 1 Rubber → 2 Insulated Cable (8 s)<br>1 Lithium + 1 Copper + 1 Plastic → 1 Battery (15 s) |
 | Assembly Plant | 4 | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 30 Power |  |  | 4 Circuit + 2 Hull Plate + 2 Glass → 1 Control Module (40 s)<br>4 Titanium + 2 Machine Parts + 6 Ceramic Tile → 1 Thruster Assembly (45 s)<br>4 Aluminum Frame + 4 Composite Panel → 1 Fuel Tank (40 s)<br>2 Processor + 2 Circuit + 2 Insulated Cable → 1 Computer (40 s)<br>6 Ceramic Tile + 2 Composite Panel → 1 Heat Shield (40 s)<br>2 Electric Motor + 2 Machine Parts + 2 Glass → 1 Life Support Unit (45 s)<br>1 Processor + 2 Magnet + 2 Glass → 1 Sensor Array (40 s) |
-| Shipyard | 4 | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 45 Power |  |  | 4 Hull Plate + 2 Steel Beam → 1 Hull Section (60 s)<br>2 Thruster Assembly + 2 Fuel Tank + 4 Machine Parts → 1 Engine (90 s) |
+| Shipyard | 4 | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 45 Power |  |  | 4 Hull Plate + 2 Steel Beam → 1 Hull Section (60 s)<br>2 Thruster Assembly + 2 Fuel Tank + 4 Machine Parts → 1 Engine (90 s)<br>2 Hull Section + 1 Control Module + 2 Life Support Unit + 1 Sensor Array + 15 Solar Cell → 1 Station Core (120 s) |
 | Sawmill | 1 | 6 x 6 | 30 Wood, 20 Stone |  |  |  | 2 Wood → 1 Lumber (8 s) |
 | Concrete Mixer | 2 | 6 x 6 | 30 Iron, 20 Lumber | 5 Power, 1 Water |  |  | 1 Cement + 2 Sand → 2 Concrete (10 s) |
 | Brine Well | 2 | 6 x 6 | 30 Steel, 20 Concrete | 15 Power, 1 Water |  |  | (capacity only) → 1 Lithium (10 s) |
@@ -159,6 +159,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Research Lab | 1 | 8 x 8 | 40 Stone, 30 Wood, 30 Iron | 10 Power |  |  | research |
 | Outpost | 2 | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass |  |  |  | network anchor: covers 40, 3 hub slots within 150 units |
 | Landing Pad | 1 | 8 x 8 | 40 Stone, 20 Iron |  |  |  |  |
+| Cargo Launcher | 4 | 6 x 6 | 20 Steel Beam, 10 Hull Plate, 5 Circuit | 25 Power |  |  |  |
 
 ### Placement state: anchor and facing
 
@@ -601,7 +602,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 **Parts.** The buildings that make the ship's parts are grouped by process, not by part: the
 Fabricator forms and machines metal and composites, the Electronics Works makes wire and circuits,
 the Tile Kiln fires ceramics, the Assembly Plant assembles tier 4 parts from tier 3 ones, and the
-Shipyard builds the Hull Section and Engine. A recipe may make more than one unit (`Recipes.MakeMany`).
+Shipyard builds the Hull Section, the Engine, and the Station Core. A recipe may make more than one unit (`Recipes.MakeMany`).
 
 | Building | Footprint | Cost | Tier | Draws | Recipes (inputs to output, cycle) |
 |---|---|---|---|---|---|
@@ -609,7 +610,7 @@ Shipyard builds the Hull Section and Engine. A recipe may make more than one uni
 | Electronics Works | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 3 | 15 Power, 2 Water | 2 Copper Wire: 1 Copper, 6 s; Circuit: 2 Copper Wire, 1 Plastic, 10 s |
 | Tile Kiln (Kiln level 3) | 8 x 8 | 40 Stone, 10 Wood, 20 Iron, 20 Lumber, 20 Steel | 3 | 20 Power | the Cement Kiln's; 2 Ceramic Tile: 1 Silicon, 1 Aluminum, 15 s |
 | Assembly Plant | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 30 Power | Control Module: 4 Circuit, 2 Hull Plate, 2 Glass, 40 s; Thruster Assembly: 4 Titanium, 2 Machine Parts, 6 Ceramic Tile, 45 s; Fuel Tank: 4 Aluminum Frame, 4 Composite Panel, 40 s |
-| Shipyard | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 45 Power | Hull Section: 4 Hull Plate, 2 Steel Beam, 60 s; Engine: 2 Thruster Assembly, 2 Fuel Tank, 4 Machine Parts, 90 s |
+| Shipyard | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 4 | 45 Power | Hull Section: 4 Hull Plate, 2 Steel Beam, 60 s; Engine: 2 Thruster Assembly, 2 Fuel Tank, 4 Machine Parts, 90 s; Station Core: 2 Hull Section, 1 Control Module, 2 Life Support Unit, 1 Sensor Array, 15 Solar Cell, 120 s |
 
 - Each tier is built from the one before: the tier 3 gateways from Steel and Copper (and Stone,
   Glass), the Assembly Plant and Shipyard from tier 3 parts.
@@ -867,8 +868,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Fabricator | Makes parts such as Hull Plate and Steel Beam from metals; needs Power. |
   | Electronics Works | Makes Copper Wire and Circuits from Copper and Plastic; needs Power. |
   | Assembly Plant | Assembles advanced parts such as Control Module and Fuel Tank. |
-  | Shipyard | Builds Hull Sections and Engines, and launches your ship. |
+  | Shipyard | Builds Hull Sections, Engines, and Station Cores, and launches your ship. |
   | Landing Pad | Your ship lands here and launches from here; holds one ship. |
+  | Cargo Launcher | Launches cargo up to this planet's station, or its Station Core to make one. |
   | Sawmill | Saws Wood into Lumber. |
   | Concrete Mixer | Mixes Cement and Sand into Concrete; needs Power and Water. |
   | Brine Well | Draws Lithium from desert salt flats; needs Power and Water. |
@@ -943,6 +945,32 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   A pad's panel has the Launch ship button, enabled while the ship stands on it ("No ship on this
   pad" otherwise, or "Still being built"). Pads saved with a ship on them are listed by id
   (`SaveData.ShipPads`).
+- **The Cargo Launcher** (6 x 6, tier 4, 20 Steel Beam, 10 Hull Plate, and 5 Circuit, 25 Power;
+  placeholders) sends things up to its planet's station (space.md, "Stations";
+  `SimulationLauncher.cs`). Every launch takes `CargoLaunchCost` (100 Rocket Fuel and 40 Liquid
+  Oxygen) from storage, whatever it carries. The planet knows its station only through
+  `Simulation.Station`, an `IStationLink` the session sets (whether there is one, its free room,
+  deploying one, delivering to it), so `Planets` never names `Space`; a planet without a link (a
+  test's) has no station and can make none.
+  - **With no station** (`HasStation` false) its only action is the core launch: `TryLaunchCargo`
+    takes a Station Core and the fuel, deploys the station, and raises `StationCoreLaunched`. It
+    loads nothing meanwhile.
+  - **With one,** it launches cargo. Its **manifest** (`Building.Manifest`, set by `SetManifest`)
+    is up to `ManifestLines` (4) lines of a carriable resource and a whole amount, merged by
+    resource, together at most `PayloadCapacity` (50) Cargo of hold weight (resources.md); a
+    manifest past either limit is refused, and changing it returns to storage, in full, what the
+    pad holds that the new one does not want. While switched on and online it loads the manifest
+    into its own pad buffer (`Building.Payload`) a line at a time, in order, taking whole units as
+    storage holds them and stopping at the first line still short. `TryLaunchCargo` launches once
+    the payload is loaded, the station has room for it, and the fuel is in storage: the payload
+    leaves the buffer, reaches the station at once (`IStationLink.Deliver`), and `CargoLaunched`
+    is raised. With **Repeat** on (`SetRepeatLaunch`, `Building.RepeatLaunch`) it launches by
+    itself each tick it can. A Station Core goes up as cargo like any item.
+  - `LauncherWaitOf` says what it waits for (switched off, offline, no core, no manifest, loading,
+    the station full, the fuel), which is its idle reason ("No station: build a Station Core at a
+    Shipyard", "Loading cargo", "Station storage full"). Destroying it refunds the payload with its
+    cost. Planets pause while the player is away, so launches happen only on the planet or in its
+    catch-up on landing. Bots do not build it.
 
 ### Rendering and interaction
 
@@ -963,7 +991,10 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   the teal band, a round landing pad at the front, crates, and a short comms tower with a dish),
   Landing Pad (a raised concrete deck with a yellow touchdown ring and cross, hazard stripes along
   two edges, a glowing light at each corner, a ramp at the front, and a booth and a fuel tank off
-  the back corners; the Scout stands on it while landed there, space.md),
+  the back corners; the Scout stands on it while landed there, space.md), Cargo Launcher (a
+  concrete pad with a raised launch deck, a white payload pod with blue fins on a yellow ring
+  between two gantry towers, a banded fuel tank at the back left, a control booth with a screen at
+  the front right, blue accents, and a power pole),
   Small Hub (a short mast on a square base with a glowing hub-green ring; the Medium and Large Hub
   levels are taller, with two and three rings on a wider base), Relay (a tall lattice tower with a dish
   and the same glowing ring), Water Wheel (a stone mill house on the bank edge with a

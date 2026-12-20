@@ -68,6 +68,7 @@ public partial class SpaceView : Node3D
     private MultiMeshInstance3D _dust = null!;
     private Vector3[] _dustPoints = Array.Empty<Vector3>();
     private readonly List<(Rock Rock, MeshInstance3D Node)> _rocks = new();
+    private readonly Dictionary<Station, Node3D> _stations = new();
     private Quaternion _chase = Quaternion.Identity;
     private Vector3[] _starDirections = Array.Empty<Vector3>();
     private StandardMaterial3D _dustMaterial = null!;
@@ -291,7 +292,28 @@ public partial class SpaceView : Node3D
             Quaternion rotation = rock.Dynamic ? rock.PreviousRotation.Slerp(rock.Rotation, alpha).Normalized() : rock.Rotation;
             node.Transform = new Transform3D(new Basis(rotation), at - anchor);
         }
+        PlaceStations(anchor);
         ShowCruise(cruise, anchor, delta);
+    }
+
+    /// <summary>
+    /// Each station's model at its place (a station is fixed: it does not orbit or turn), made the
+    /// first time it shows, so a station deployed while the player is in space appears.
+    /// </summary>
+    private void PlaceStations(SpacePos anchor)
+    {
+        foreach (Station station in _system.Stations)
+        {
+            if (!_stations.TryGetValue(station, out Node3D? node))
+            {
+                node = ModelLibrary.Instance("ships/station");
+                node.Name = "Station" + station.Planet;
+                AddChild(node);
+                _stations[station] = node;
+            }
+            node.Visible = SpacePos.Distance(station.Center, anchor) < Far;
+            node.Position = station.Center - anchor;
+        }
     }
 
     /// <summary>

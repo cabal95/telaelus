@@ -74,7 +74,8 @@ public enum PointKind
 {
     Star,
     Planet,
-    Field
+    Field,
+    Station
 }
 
 /// <summary>
@@ -97,6 +98,9 @@ public sealed record PointOfInterest
 
     /// <summary>The planet, for a planet's point.</summary>
     public PlanetBody? Planet { get; init; }
+
+    /// <summary>For a station's point, its planet's index; null for any other.</summary>
+    public int? StationOf { get; init; }
 
     /// <summary>Its name with its kind, as the HUD shows it ("III, Ice"; Home and fields stand alone).</summary>
     public string Label => Planet is { Home: false } planet ? $"{Name}, {PlanetKinds.Name(planet.Kind)}" : Name;

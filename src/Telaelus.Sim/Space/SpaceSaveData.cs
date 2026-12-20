@@ -18,6 +18,26 @@ public sealed class SpaceSaveData
 
     /// <summary>Every dynamic rock's pose and motion, by its index (Field A's first, then each other field's).</summary>
     public List<BodySaveData> Rocks { get; set; } = new();
+
+    /// <summary>Every station, in the order deployed (absent in older saves: none).</summary>
+    public List<StationSaveData>? Stations { get; set; }
+
+    /// <summary>The planet whose station the ship is docked at, or null (absent: not docked).</summary>
+    public int? DockedAt { get; set; }
+}
+
+/// <summary>A station: its planet's index and its storage, in order.</summary>
+public sealed class StationSaveData
+{
+    public int Planet { get; set; }
+    public List<CargoSaveData> Storage { get; set; } = new();
+}
+
+/// <summary>An amount of a resource in a station's storage.</summary>
+public sealed class CargoSaveData
+{
+    public Telaelus.Sim.Resources.ResourceType Type { get; set; }
+    public float Amount { get; set; }
 }
 
 /// <summary>A body's pose and motion: position (3 doubles), rotation (x, y, z, w), velocity, spin.</summary>

@@ -12,7 +12,7 @@ public class PartsTests
     [InlineData(BuildingType.Fabricator, "Hull Plate,Steel Beam,Aluminum Frame,Machine Parts,Composite Panel,Magnet,Electric Motor,Armor Plate")]
     [InlineData(BuildingType.ElectronicsWorks, "Copper Wire,Circuit,Insulated Cable,Battery")]
     [InlineData(BuildingType.AssemblyPlant, "Control Module,Thruster Assembly,Fuel Tank,Computer,Heat Shield,Life Support Unit,Sensor Array")]
-    [InlineData(BuildingType.Shipyard, "Hull Section,Engine")]
+    [InlineData(BuildingType.Shipyard, "Hull Section,Engine,Station Core")]
     public void EachPartsBuilding_RunsItsRecipes(BuildingType type, string names)
     {
         Assert.Equal(names, string.Join(",", Recipes.For(type).Select(r => r.Name)));

@@ -69,5 +69,6 @@ public enum ResourceType
     LifeSupportUnit,
     SensorArray,
     HullSection,
-    Engine
+    Engine,
+    StationCore
 }

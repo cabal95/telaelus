@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Telaelus.Presentation.Ui;
 using Telaelus.Sim.Space;
@@ -10,7 +11,8 @@ namespace Telaelus.Presentation.Space;
 /// The flight overlay: a reticle at the center; a marker on every point of interest with its name
 /// and distance (at the screen's edge when off screen); and along the bottom (over the cockpit's
 /// console) the speed, the throttle as a bar with the target marked, the altitude above the nearest
-/// planet, "L: Land" in the landing zone, the cruise drive's line, and the controls.
+/// planet, "L: Land" in the landing zone ("L: Dock at Home Station" at a station's berth), the
+/// cruise drive's line, and the controls.
 /// </summary>
 public partial class FlightHud : UiLayer
 {
@@ -112,9 +114,16 @@ public partial class FlightHud : UiLayer
         float bottom = size.Y - 24f;
         Place(_controls, size.X / 2f, bottom);
         Place(_land, size.X / 2f, bottom - 120f);
+        // At a station's berth: "L: Dock at Home Station", the ease, or "L: Undock" while docked.
         // In a landing zone: "L: Land on III" (Home's reads "L: Land"), or why not.
-        _land.Visible = system.LandingPlanet is not null;
-        if (system.LandingPlanet is PlanetBody landing)
+        string? dock = DockText(system);
+        _land.Visible = dock is not null || system.LandingPlanet is not null;
+        if (dock is not null)
+        {
+            _land.Text = dock;
+            _land.AddThemeColorOverride("font_color", UiTheme.Accent);
+        }
+        else if (system.LandingPlanet is PlanetBody landing)
         {
             _land.Text = cannotLand ?? (landing.Home ? "L: Land" : $"L: Land on {landing.Name}");
             _land.AddThemeColorOverride("font_color", cannotLand is null ? UiTheme.Accent : UiTheme.Short);
@@ -139,6 +148,18 @@ public partial class FlightHud : UiLayer
         _fill.Size = new Vector2(BarWidth * Mathf.Clamp(Mathf.Max(ship.ForwardSpeed, 0f) / top, 0f, 1f), BarHeight);
         _target.Position = new Vector2(BarWidth * Mathf.Clamp(ship.Throttle / top, 0f, 1f) - 1.5f, -4f);
         Place(_reticle, size.X / 2f, size.Y / 2f + 10f);
+    }
+
+    /// <summary>The docking line: what L does at a station's berth, the ease in or out, or null away from one.</summary>
+    public static string? DockText(StarSystem system)
+    {
+        return system.Dock switch
+        {
+            DockState.Docked => "L: Undock",
+            DockState.Docking => $"Docking at {system.DockedAt?.Name}",
+            DockState.Undocking => "Undocking",
+            _ => system.DockableStation is Station station ? $"L: Dock at {station.Name}" : null
+        };
     }
 
     /// <summary>The cruise drive's line: how to engage it, what stops it, the charge, or the trip.</summary>
@@ -187,9 +208,10 @@ public partial class FlightHud : UiLayer
     /// <summary>A marker on each point of interest: where it is on screen, or pinned to the edge toward it.</summary>
     private void PlaceMarkers(StarSystem system, SpaceView view)
     {
-        if (_markers.Count == 0)
+        // A marker for each point not yet marked: all of them at first, then a station deployed since.
+        if (_markers.Count < system.Points.Count)
         {
-            foreach (PointOfInterest point in system.Points)
+            foreach (PointOfInterest point in system.Points.Skip(_markers.Count))
             {
                 var box = new Control
                 {

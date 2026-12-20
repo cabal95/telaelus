@@ -121,7 +121,8 @@ public static class ResourceDefs
         [ResourceType.LifeSupportUnit] = Refined("Life Support Unit", 4, ResourceStorage.Pooled(6f)),
         [ResourceType.SensorArray] = Refined("Sensor Array", 4, ResourceStorage.Pooled(4f)),
         [ResourceType.HullSection] = Refined("Hull Section", 4, ResourceStorage.Pooled(20f)),
-        [ResourceType.Engine] = Refined("Engine", 4, ResourceStorage.Pooled(25f))
+        [ResourceType.Engine] = Refined("Engine", 4, ResourceStorage.Pooled(25f)),
+        [ResourceType.StationCore] = Refined("Station Core", 4, ResourceStorage.Pooled(30f))
     };
 
     // The table by type number, for the lookups the sim makes every tick (null where a type has no definition).
@@ -142,6 +143,31 @@ public static class ResourceDefs
     public static readonly IReadOnlyList<ResourceType> Combustibles = Fuels
         .Where(type => type != ResourceType.FuelRod)
         .ToList();
+
+    /// <summary>
+    /// What one unit takes up in a station's storage or a cargo payload, in Cargo: a Cargo resource
+    /// its pool weight, a Bulk, Fluid, or Secure resource <see cref="RawHoldWeight"/>. Water cannot
+    /// be carried (<see cref="Carriable"/>); its weight is infinite.
+    /// </summary>
+    public static float HoldWeight(ResourceType type)
+    {
+        ResourceStorage storage = For(type).Storage;
+        return storage.Class switch
+        {
+            StorageClass.Cargo => storage.Cargo,
+            StorageClass.Unlimited => float.PositiveInfinity,
+            _ => RawHoldWeight
+        };
+    }
+
+    /// <summary>A Bulk, Fluid, or Secure unit's hold weight (Cargo).</summary>
+    public const float RawHoldWeight = 0.5f;
+
+    /// <summary>Whether a resource can go up to a station or into a hold: every one but Water (capacity, not stock).</summary>
+    public static bool Carriable(ResourceType type) => For(type).Storage.Class != StorageClass.Unlimited;
+
+    /// <summary>The hold weight of some amounts, in Cargo.</summary>
+    public static float HoldWeight(IEnumerable<ResourceAmount> amounts) => amounts.Sum(a => HoldWeight(a.Type) * a.Amount);
 
     public static ResourceDef For(ResourceType type)
     {

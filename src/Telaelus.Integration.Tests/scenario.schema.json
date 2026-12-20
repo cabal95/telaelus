@@ -36,8 +36,8 @@
     "terrain": { "enum": ["Grass", "Sand", "Snow", "Rock", "Mud", "ShallowWater", "DeepWater", "Lava", "SaltFlat"] },
     "biome": { "enum": ["Grassland", "Forest", "Highlands", "Desert", "Swamp", "Tundra", "Volcanic", "Ocean"] },
     "feature": { "enum": ["None", "Mountain", "River"] },
-    "resource": { "enum": ["Wood", "Stone", "IronOre", "CopperOre", "Coal", "CrudeOil", "Bauxite", "Limestone", "Quartz", "TitaniumOre", "Sulfur", "RareEarths", "UraniumOre", "Crystals", "Sand", "Water", "Lithium", "Iron", "RocketFuel", "Copper", "Steel", "Glass", "Lumber", "Charcoal", "Cement", "Concrete", "Kerosene", "Plastic", "Hydrogen", "LiquidOxygen", "Aluminum", "Silicon", "SulfuricAcid", "Rubber", "Titanium", "CarbonFiber", "EnrichedUranium", "HullPlate", "SteelBeam", "CopperWire", "Circuit", "InsulatedCable", "MachineParts", "SiliconWafer", "Processor", "Magnet", "ElectricMotor", "Battery", "SolarCell", "CompositePanel", "CeramicTile", "AluminumFrame", "ArmorPlate", "ControlModule", "Computer", "ThrusterAssembly", "FuelTank", "HeatShield", "FuelRod", "LifeSupportUnit", "SensorArray", "HullSection", "Engine"] },
-    "building": { "enum": ["Mine", "SandPit", "LumberCamp", "Smelter", "Refinery", "OilWell", "Hq", "Silo", "Stockyard", "TankFarm", "Warehouse", "Vault", "SmallHub", "Relay", "WaterWheel", "BurnerGenerator", "WaterPump", "SandCollector", "Glassworks", "Depot", "Forester", "Quarry", "Kiln", "RockCrusher", "Electrolyzer", "FuelPlant", "ChemicalPlant", "Fabricator", "ElectronicsWorks", "AssemblyPlant", "Shipyard", "Sawmill", "ConcreteMixer", "BrineWell", "SemiconductorFab", "EnrichmentPlant", "SolarArray", "BatteryBank", "FissionReactor", "ResearchLab"] },
+    "resource": { "enum": ["Wood", "Stone", "IronOre", "CopperOre", "Coal", "CrudeOil", "Bauxite", "Limestone", "Quartz", "TitaniumOre", "Sulfur", "RareEarths", "UraniumOre", "Crystals", "Sand", "Water", "Lithium", "Iron", "RocketFuel", "Copper", "Steel", "Glass", "Lumber", "Charcoal", "Cement", "Concrete", "Kerosene", "Plastic", "Hydrogen", "LiquidOxygen", "Aluminum", "Silicon", "SulfuricAcid", "Rubber", "Titanium", "CarbonFiber", "EnrichedUranium", "HullPlate", "SteelBeam", "CopperWire", "Circuit", "InsulatedCable", "MachineParts", "SiliconWafer", "Processor", "Magnet", "ElectricMotor", "Battery", "SolarCell", "CompositePanel", "CeramicTile", "AluminumFrame", "ArmorPlate", "ControlModule", "Computer", "ThrusterAssembly", "FuelTank", "HeatShield", "FuelRod", "LifeSupportUnit", "SensorArray", "HullSection", "Engine", "StationCore"] },
+    "building": { "enum": ["Mine", "SandPit", "LumberCamp", "Smelter", "Refinery", "OilWell", "Hq", "Silo", "Stockyard", "TankFarm", "Warehouse", "Vault", "SmallHub", "Relay", "WaterWheel", "BurnerGenerator", "WaterPump", "SandCollector", "Glassworks", "Depot", "Forester", "Quarry", "Kiln", "RockCrusher", "Electrolyzer", "FuelPlant", "ChemicalPlant", "Fabricator", "ElectronicsWorks", "AssemblyPlant", "Shipyard", "Sawmill", "ConcreteMixer", "BrineWell", "SemiconductorFab", "EnrichmentPlant", "SolarArray", "BatteryBank", "FissionReactor", "ResearchLab", "LandingPad", "CargoLauncher"] },
     "facing": { "enum": ["North", "East", "South", "West"] },
     "comment": { "type": "string", "description": "Ignored; documents the step." },
     "scenarioStep": {
@@ -367,18 +367,23 @@
       }
     },
     "moveShip": {
-      "description": "Debug: put the ship at an altitude (m above the surface) straight over a planet's center (Home's, or the one named by over: \"III\"), level and at rest, keeping its throttle.",
+      "description": "Debug: put the ship at an altitude (m above the surface) straight over a planet's center (Home's, or the one named by over: \"III\"), level and at rest, keeping its throttle. With near instead: at offset [x, y, z] m from a point of interest's center (\"Home Station\"), at rest with its nose toward it.",
       "type": "object",
       "required": ["moveShip"],
       "additionalProperties": false,
       "properties": {
         "moveShip": {
           "type": "object",
-          "required": ["altitude"],
+          "oneOf": [
+            { "required": ["altitude"], "not": { "required": ["near"] } },
+            { "required": ["near"], "not": { "anyOf": [{ "required": ["altitude"] }, { "required": ["over"] }] } }
+          ],
           "additionalProperties": false,
           "properties": {
             "altitude": { "type": "number" },
-            "over": { "type": "string" }
+            "over": { "type": "string" },
+            "near": { "type": "string" },
+            "offset": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

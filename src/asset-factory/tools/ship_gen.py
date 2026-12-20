@@ -222,7 +222,73 @@ def view_blockers(m, steps=12):
     return bad
 
 
-SHIPS = {"scout": scout, "scout_cockpit": scout_cockpit}
+def station():
+    """A station in orbit, in meters, origin at its center: a white drum (radius 20, its physics
+    body a sphere of 22) with blue bands and lit windows, domed ends, two long solar wings out along
+    Z on trusses, and a docking arm out along -X ending in an open berth at x -60 (Station.BerthOffset),
+    where the Scout rests nose toward the drum: a cradle floor, side rails with guide lights, and a
+    collar where the nose meets it. Beacons on the domes."""
+    m, mat = Mesh(), Materials()
+    # the drum and its domed ends
+    cylinder(m, mat("hull"), (0, -11, 0), (0, 11, 0), 20, segs=24, caps=False)
+    for y0, y1, r0, r1 in ((11, 15, 20, 13), (15, 17, 13, 5), (-11, -15, 20, 13), (-15, -17, 13, 5)):
+        segs = 24
+        for k in range(segs):
+            a0, a1 = 2 * math.pi * k / segs, 2 * math.pi * (k + 1) / segs
+            p = [(math.cos(a0) * r0, y0, math.sin(a0) * r0), (math.cos(a1) * r0, y0, math.sin(a1) * r0),
+                 (math.cos(a1) * r1, y1, math.sin(a1) * r1), (math.cos(a0) * r1, y1, math.sin(a0) * r1)]
+            mid = (math.cos((a0 + a1) / 2), 0.6 if y1 > y0 else -0.6, math.sin((a0 + a1) / 2))
+            quad(m, mat("hull_dark" if abs(y1) > 16 else "hull"), p[0], p[1], p[2], p[3], mid)
+    for y in (17, -17):
+        cylinder(m, mat("hull_dark"), (0, y, 0), (0, y + (0.5 if y > 0 else -0.5), 0), 5, segs=16)
+    for y in (6, -6):
+        cylinder(m, mat("band_blue"), (0, y - 0.9, 0), (0, y + 0.9, 0), 20.15, segs=24)
+    # rows of lit windows around the drum
+    for y in (2.5, -2.5):
+        for k in range(18):
+            a = 2 * math.pi * (k + 0.5) / 18
+            x, z = math.cos(a) * 20.05, math.sin(a) * 20.05
+            if x < -15 and abs(z) < 6:
+                continue  # leave the arm's root clear
+            box_q(m, mat("screen"), x - 0.6 * abs(math.sin(a)) - 0.1, y - 0.6, z - 0.6 * abs(math.cos(a)) - 0.1,
+                  x + 0.6 * abs(math.sin(a)) + 0.1, y + 0.6, z + 0.6 * abs(math.cos(a)) + 0.1)
+    # beacons on the domes
+    for y in (17.5, -17.5):
+        cylinder(m, mat("metal"), (0, y, 0), (0, y + (3 if y > 0 else -3), 0), 0.3, segs=6)
+        box_q(m, mat("nozzle_hot"), -0.6, y + (3 if y > 0 else -3.8), -0.6, 0.6, y + (3.8 if y > 0 else -3), 0.6)
+    # two solar wings out along +Z and -Z, each on a truss
+    for side in (-1, 1):
+        cylinder(m, mat("metal_dark"), (0, 0, side * 19.5), (0, 0, side * 72), 0.8, segs=8)
+        for k in range(3):
+            z0 = side * (26 + k * 15.5)
+            z1 = side * (26 + k * 15.5 + 14)
+            lo, hi = min(z0, z1), max(z0, z1)
+            box_q(m, mat("metal_dark"), -9.2, -0.35, lo - 0.2, 9.2, -0.15, hi + 0.2)
+            box_q(m, mat("solar"), -9, -0.15, lo, 9, 0.15, hi)
+            for x in (-4.5, 0, 4.5):
+                box_q(m, mat("solar_line"), x - 0.12, 0.15, lo, x + 0.12, 0.2, hi)
+    # the docking arm out along -X, a truss beam with a walkway
+    cylinder(m, mat("metal"), (-19.5, 0, 0), (-50, 0, 0), 1.6, segs=10)
+    for x in (-24, -32, -40, -48):
+        cylinder(m, mat("band_blue"), (x - 0.4, 0, 0), (x + 0.4, 0, 0), 1.7, segs=10)
+    # the collar where the docked ship's nose meets the arm
+    cylinder(m, mat("hull_dark"), (-50, 0, 0), (-53.5, 0, 0), 4.2, segs=16, mat_cap=mat("metal_dark"))
+    cylinder(m, mat("band_yellow"), (-53.0, 0, 0), (-53.6, 0, 0), 4.3, segs=16, caps=False)
+    # the berth: a cradle floor under the ship (its hull reaches 1.5 below center), two side rails
+    # outside its 3 m half-width, and guide lights along both
+    x0, x1 = -68.0, -53.5
+    box_q(m, mat("metal_dark"), x0, -3.1, -5.2, x1, -2.4, 5.2)
+    box_q(m, mat("band_yellow"), x0, -2.4, -0.25, x1, -2.35, 0.25)
+    for side in (-1, 1):
+        box_q(m, mat("metal"), x0, -2.4, side * 4.6 - 0.4, x1, 2.2, side * 4.6 + 0.4)
+        for k in range(6):
+            x = x0 + 1.0 + k * 2.5
+            box_q(m, mat("hub_accent"), x - 0.35, 2.2, side * 4.6 - 0.35, x + 0.35, 2.6, side * 4.6 + 0.35)
+        box_q(m, mat("hub_accent"), x0 - 0.5, -2.4, side * 4.6 - 0.3, x0, 2.2, side * 4.6 + 0.3)
+    return m, mat.mats
+
+
+SHIPS = {"scout": scout, "scout_cockpit": scout_cockpit, "station": station}
 
 
 def build_all():
@@ -232,6 +298,8 @@ def build_all():
         print(name, "bounds", tuple(round(v, 3) for v in lo), tuple(round(v, 3) for v in hi))
         if name == "scout":
             assert all(abs(v) <= h / 2 for v, h in zip(lo + hi, HULL + HULL)), "the scout leaves its hull"
+        elif name == "station":
+            pass
         else:
             reach = max(math.sqrt(sum(v * v for v in p)) for _, a, b, c in m.tris for p in (a, b, c))
             print(name, "reach", round(reach, 3))

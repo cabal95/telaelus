@@ -19,6 +19,12 @@ public enum SimEventKind
     /// <summary>A ship launched.</summary>
     ShipLaunched,
 
+    /// <summary>A Cargo Launcher sent its payload to the planet's station (<see cref="SimEvent.BuildingId"/>).</summary>
+    CargoLaunched,
+
+    /// <summary>A Cargo Launcher sent the Station Core up, making the planet's station (<see cref="SimEvent.BuildingId"/>).</summary>
+    StationCoreLaunched,
+
     /// <summary>
     /// A load removed buildings of a type that no longer fit their placement rule, refunding them
     /// in full (Water Wheels from before they faced rivers); <see cref="SimEvent.Count"/> says how many.
@@ -37,4 +43,5 @@ public sealed record SimEvent(SimEventKind Kind)
     public ResearchProject Project { get; init; }
     public CapacityType Capacity { get; init; }
     public int Count { get; init; }
+    public int BuildingId { get; init; }
 }

@@ -630,6 +630,28 @@ def hull_section(_rnd):
     return m.translated((0, -lowest, 0)), mat.mats
 
 
+def station_core(_rnd):
+    """A Station Core, folded for launch: a white drum with a blue band and lit windows, solar
+    wings folded flat against its sides, and a docking collar on top."""
+    m, mat = Mesh(), Materials()
+    cylinder(m, mat("hull_dark"), (0, 0, 0), (0, 0.1, 0), 0.34, segs=14)
+    cylinder(m, mat("hull"), (0, 0.1, 0), (0, 0.78, 0), 0.38, segs=14, mat_cap=mat("hull_dark"))
+    cylinder(m, mat("band_blue"), (0, 0.5, 0), (0, 0.58, 0), 0.39, segs=14)
+    for k in range(6):
+        a = 2 * math.pi * (k + 0.5) / 6
+        x, z = math.cos(a) * 0.385, math.sin(a) * 0.385
+        cylinder(m, mat("led"), (x, 0.66, z), (x * 1.02, 0.66, z * 1.02), 0.035, segs=5)
+    for side in (-1, 1):
+        x = side * 0.4
+        quad(m, mat("solar"), (x, 0.16, -0.24), (x, 0.16, 0.24), (x, 0.46, 0.24), (x, 0.46, -0.24), (side, 0, 0))
+        for y in (0.26, 0.36):
+            quad(m, mat("solar_line"), (x * 1.005, y, -0.24), (x * 1.005, y, 0.24), (x * 1.005, y + 0.012, 0.24),
+                 (x * 1.005, y + 0.012, -0.24), (side, 0, 0))
+    cylinder(m, mat("metal_dark"), (0, 0.78, 0), (0, 0.9, 0), 0.16, segs=10)
+    cylinder(m, mat("band_yellow"), (0, 0.9, 0), (0, 0.95, 0), 0.18, segs=10, mat_cap=mat("metal_dark"))
+    return m, mat.mats
+
+
 def engine(_rnd):
     """A complete engine: a tank-fed body over a large bell nozzle."""
     m, mat = Mesh(), Materials()
@@ -710,6 +732,7 @@ ITEMS = {
     "item_sensor_array": (sensor_array, 61),
     "item_hull_section": (hull_section, 62),
     "item_engine": (engine, 63),
+    "item_station_core": (station_core, 64),
 }
 
 

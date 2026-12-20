@@ -82,7 +82,10 @@ planned multiplayer feasible.
   panel, cancels build mode, switches the context, and fades in from black over 0.6 s
   (`ScreenFade`). On landing the planet's nodes show again as they were left, and the camera goes
   to the character. The Shipyard's Launch button launches through the session
-  (`BuildingDetail.LaunchShip`).
+  (`BuildingDetail.LaunchShip`). In space L docks at a station's berth (switching to the outside
+  view) and undocks when docked, else lands (`GameRoot.DockOrLand`); the station's panel
+  (`StationPanel`) opens as the ship comes to rest docked and closes as it undocks (space.md,
+  "Stations and docking").
 - **Landing and the catch-up.** L (and the scenario command `land`) lands through `GameRoot.Land`.
   When the planet owes a catch-up (space.md), `GameRoot` runs `Session.CatchUp` on a background
   task (`CatchingUp`):
@@ -166,7 +169,10 @@ planned multiplayer feasible.
   is chosen, or the collector's output; nothing while switched off) at 0.7 scale, turning slowly;
   and on every Shipyard's pad the ship as storage holds its parts: `ship_engine` once there is an
   Engine, a `ship_hull_ring` per Hull Section up to four stacked on it, and `ship_nose` once there
-  is a Control Module), `PlayerView` (the character), `CameraRig` (the orthographic follow camera, with
+  is a Control Module), `PodLiftoffs` (on a Cargo Launcher's `CargoLaunched` or
+  `StationCoreLaunched`, a `cargo_pod` lifts off where the launcher's pod stands, on a short
+  unshaded flame, rising 70 units as the square of the time over 3 s, then is gone; only a
+  picture: the payload arrived at once), `PlayerView` (the character), `CameraRig` (the orthographic follow camera, with
   `ZoomTo` for a direct size; attached it follows the player, a drag detaches it, and
   `ReturnToPlayer` slides or jumps it back; see player.md),
   `BuildController` (build-mode selection and rotation, the footprint ghost, the extractor
@@ -207,7 +213,10 @@ ui-style.md. There is no text HUD; the screen holds:
   and for a tier's unlock project a second lasting toast after it (its icon, "Tier 2 buildings and
   research are now available", "[B] to build"); a
   capacity in blackout (lasting, its icon, "Blackout: Water", "Demand 2 over supply 0"); a ship
-  launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"); buildings a
+  launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"); a station
+  deployed (lasting, the Station Core's icon, "Station deployed", what to do with it); cargo
+  launched (brief, the Cargo Launcher's picture, "Cargo launched to the station", "Station: 63
+  Cargo free"); buildings a
   load removed (lasting, their picture, "Water Wheels removed: 2", "They now stand beside a river,
   facing it. Their cost was refunded.", raised on the first step after the load). A frame's
   discoveries merge into one toast ("Discovered: Coal, Sulfur", the first one's icon, no detail). A new
@@ -419,6 +428,20 @@ ui-style.md. There is no text HUD; the screen holds:
      - **Launch** (a Landing Pad): the same Launch ship button with no cost rows (a launch from a
        pad takes nothing), enabled while the ship stands on this pad; under it why not ("No ship
        on this pad", "Still being built").
+     - **Cargo** (a Cargo Launcher; `BuildingDetailLauncher.cs`; buildings.md). With no station
+       over the planet: a "Launch station core" button (`buildingDetail/launchCargo`) and under
+       it why not ("Build a Station Core at a Shipyard first", "Needs 100 Rocket Fuel and 40
+       Liquid Oxygen", "This Cargo Launcher is offline", "... is switched off"), then a row per
+       need (Station Core, Rocket Fuel, Liquid Oxygen) with its icon and "have / need", in
+       `Short` until met. With a station: "Manifest", a row per line (a resource dropdown,
+       `buildingDetail/manifest/<i>`, listing "Empty" and every carriable resource the planet has
+       discovered; and the amount between "-" and "+" steppers that repeat while held,
+       `.../less` and `.../more`, "+" off when one more would pass 50 Cargo) and one "Empty" row
+       to add a line to while there are fewer than four (a new line starts at 10, or what fits);
+       "Loaded 20 / 37 Cargo (at most 50)"; the Launch button (`buildingDetail/launchCargo`)
+       beside a Repeat checkbox (`buildingDetail/repeat`); what it waits for ("Choose what to
+       launch", "Loading: 20 / 37 Cargo", "Station storage full", "Needs 100 Rocket Fuel"; dim
+       when loading or empty, else `Short`); "Station: 63 Cargo free"; and the fuel rows.
      - **Production** (processors): a Recipe dropdown (`buildingDetail/recipe`) when the building
        has several recipes. On a queueing processor (buildings.md) it chooses what to queue,
        starting on the recipe the building runs; on the three that run without a queue it calls

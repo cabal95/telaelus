@@ -13,8 +13,8 @@ namespace Telaelus.Presentation.Ui;
 /// The detail panel for a placed building (presentation.md): its name as the title; a turning
 /// picture of it with the status strip as a column beside it (on/off, network, capacities, charge,
 /// the fuel burning, a collector's truck); the state line; the text rows that need words; the
-/// progress bar; then its controls in sections (Launch, Production, Output, Fuel, Storage, Trucks,
-/// Research), each only when it has something; and Destroy at the bottom (asking once; a permanent
+/// progress bar; then its controls in sections (Launch, Cargo, Production, Output, Fuel, Storage,
+/// Trucks, Research), each only when it has something; and Destroy at the bottom (asking once; a permanent
 /// building, the HQ, cannot be destroyed). It refreshes every frame and closes itself when its
 /// building is gone.
 /// </summary>
@@ -271,12 +271,13 @@ public partial class BuildingDetail : Dialog
         _state.Name = "State";
         _state.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Body.AddChild(_state);
-        _rows = new StatusRows("Research", "Site", "Plot", "Eats", "In range", "Working on", "Recipe", "Buffer", "Reach");
+        _rows = new StatusRows("Research", "Site", "Plot", "In range", "Working on", "Recipe", "Buffer", "Reach");
         Body.AddChild(_rows);
         _progress = StatusRows.MakeProgressBar();
         Body.AddChild(_progress);
 
         BuildLaunch(Section("Launch"));
+        BuildCargo(Section("Cargo"));
         BuildProduction(Section("Production"));
         BuildOutput(Section("Output"));
         BuildFuel(Section("Fuel"));
@@ -731,6 +732,7 @@ public partial class BuildingDetail : Dialog
         _rows.Set("Buffer", BufferText(building));
         RefreshTrucks(building);
         RefreshLaunch(building);
+        RefreshCargo(building);
         RefreshRenewables(building);
         RefreshRecipePickers(building);
         _rows.Set("Reach", ReachText(def));
@@ -1227,8 +1229,7 @@ public partial class BuildingDetail : Dialog
 
     /// <summary>
     /// The renewables' rows and picker: a Forester's Plot ("Growing: 2:10 left", "Grown: 112 / 150
-    /// Wood", "Replanting in 18 s"), a deep building's Site, what an eating provider Eats, and the
-    /// Output picker of a collector with a choice (the Quarry, a building on a motherlode).
+    /// Wood", "Replanting in 18 s"), a deep building's Site, and the Output picker of a collector with a choice (the Quarry, a building on a motherlode).
     /// </summary>
     private void RefreshRenewables(Building building)
     {

@@ -198,12 +198,21 @@ public sealed partial class Simulation
                 Charge = d.Charge,
                 FuelChoice = d.FuelChoice,
                 SiloResource = d.SiloResource,
+                RepeatLaunch = d.RepeatLaunch,
                 Crafting = d.Crafting,
                 Progress = d.Progress,
                 OutputChoice = d.OutputChoice,
                 SiteDeposit = d.SiteDeposit,
                 PlotWait = d.PlotWait
             };
+            foreach (AmountData line in d.Manifest ?? new List<AmountData>())
+            {
+                b.Manifest.Add(new ResourceAmount(line.Type, line.Amount));
+            }
+            foreach (AmountData loaded in d.Payload ?? new List<AmountData>())
+            {
+                b.Payload[loaded.Type] = loaded.Amount;
+            }
             if (d.Paid.Count > 0)
             {
                 b.Paid.Clear();
@@ -560,6 +569,9 @@ public sealed partial class Simulation
             Charge = b.Charge,
             FuelChoice = b.FuelChoice,
             SiloResource = b.SiloResource,
+            Manifest = b.Manifest.Count > 0 ? b.Manifest.Select(a => new AmountData(a.Type, a.Amount)).ToList() : null,
+            Payload = b.Payload.Count > 0 ? Amounts(b.Payload) : null,
+            RepeatLaunch = b.RepeatLaunch,
             WorkedFields = b.WorkedFields.Values.Select(field => field.Id).ToList(),
             FieldProgress = Amounts(b.FieldProgress),
             Crafting = b.Crafting,
