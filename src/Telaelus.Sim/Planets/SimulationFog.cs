@@ -36,7 +36,7 @@ public sealed partial class Simulation
     private void MarkExplored(int mapX, int mapZ)
     {
         ExploredCount++;
-        PathCellsChanged(mapX * FineCellsPerMapCell, mapZ * FineCellsPerMapCell,
+        _walk.CellsChanged(mapX * FineCellsPerMapCell, mapZ * FineCellsPerMapCell,
             (mapX + 1) * FineCellsPerMapCell - 1, (mapZ + 1) * FineCellsPerMapCell - 1, opened: true);
         _exploredBounds = _exploredBounds is (int minX, int minZ, int maxX, int maxZ)
             ? (Math.Min(minX, mapX), Math.Min(minZ, mapZ), Math.Max(maxX, mapX), Math.Max(maxZ, mapZ))

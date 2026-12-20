@@ -32,10 +32,13 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 | `Saves` | The save file: `SaveFormat`, `SaveFile`, `SaveHeader` |
 | `Planets` | One planet's simulation and its units: the `Simulation` partial class (all its `Simulation*.cs` files), `Player`, `PlayerIntent`, `Truck`, `SimEvent`, `SaveData` (one planet's saved state), `PlanetDef`, `DayCycle` |
 | `Planets/Buildings` | Buildings, production, and the network's capacities: `Building`, `BuildingDefs`, `BuildingType`, `BuildingStatus`, `CapacityType` (and `Placement`), `CraftOrder`, `HoldOrder`, `Recipe`, `Recipes` |
+| `Planets/Paths` | Paths over a planet's fine cells: `WalkGraph` (the search and long-trip legs), `WalkRegions`, `PathTiles`, `PathGoal`, `Cells`, and `IWalkGround` (what the graph asks of the planet) |
 | `Planets/Surface` | The ground: `Chunk`, `TerrainType`, `TerrainDefs`, `BiomeType`, `BiomeDefs`, `MapFeature`, `RiverShape`, `Facing`, `ResourceField`, `MotherlodeDefs` |
 | `Planets/Generation` | Making a planet's world: `WorldGenerator`, `Noise`, `WorldSettings`, `DemoTown` |
 | `Planets/Research` | A planet's research tree: `ResearchDefs` (research is per planet) |
 
+- A `Simulation` owns one `WalkGraph`, built over a private `IWalkGround` that answers from the
+  planet's ground, and tells it when cells change. The graph never sees the `Simulation`.
 - **Namespace matches folder.** `.editorconfig` sets IDE0130 to error for `src/Telaelus.Sim`, so a
   file whose namespace does not match its folder fails `dotnet build`.
 - **Shared code never names planets.** The root folder and every top-level folder but `Planets`

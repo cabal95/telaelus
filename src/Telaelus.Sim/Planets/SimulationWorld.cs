@@ -93,7 +93,7 @@ public sealed partial class Simulation
     private void ResetWorldNow(WorldSettings settings)
     {
         _blackoutRaised.Clear();
-        PathCellsReset();
+        _walk.Reset();
         World = settings;
         ClearChunks();
         _fields.Clear();
@@ -218,7 +218,7 @@ public sealed partial class Simulation
         if (!World.Fog)
         {
             int fine = Chunk.Size * FineCellsPerMapCell;
-            PathCellsChanged(chunkX * fine, chunkZ * fine, (chunkX + 1) * fine - 1, (chunkZ + 1) * fine - 1, opened: true);
+            _walk.CellsChanged(chunkX * fine, chunkZ * fine, (chunkX + 1) * fine - 1, (chunkZ + 1) * fine - 1, opened: true);
         }
         ChunkGenerated?.Invoke(chunkX, chunkZ);
         return generated.Chunk;

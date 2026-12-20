@@ -104,6 +104,12 @@ pausing it and stepping frame by frame.
   being rare, one a chunk at most, and far from the spawn.
 - `PathTests`: a straight path on open ground; a path round a building ending beside its target;
   no path to a collector on an island; a path round slow ground when that is cheaper.
+- `WalkGraphTests`: the `WalkGraph` alone over a fake ground drawn as text (or, for the long trip,
+  built from a function): cells joined by a winding corridor share a region and a walled pocket
+  does not; opening the gap in a wall joins two regions and closing it splits them; closing a cell
+  in open ground keeps one region without a rebuild; a path takes a road where that is faster; a
+  trip past the 60,000-cell search limit arrives by legs; `NearestInRegion` breaks ties by the
+  start, then the lower z, then the lower x.
 - `TruckBalanceTests`: Stone Mines about 40 units from the HQ hauled for ten minutes: one truck
   nearly keeps up with four (at least 90%) and falls behind six, and two nearly keep up with eight,
   at least 90% since trucks unload on the HQ's pad (each run writes what it delivered).

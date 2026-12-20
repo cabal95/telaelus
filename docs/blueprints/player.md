@@ -35,7 +35,7 @@ on-screen character and camera.
   the cell it found nearest the goal. With no step to take, `WalkTo` returns false and the
   player stays. Any of these searches that runs out on a trip whose ends are joined is finished
   by legs (buildings.md, Paths), so a far click walks all the way.
-- **Walk regions** (`SimulationRegions.cs`) label every fine cell the player can walk so that two
+- **Walk regions** (`WalkRegions`, in `Planets/Paths`) label every fine cell the player can walk so that two
   cells share a region exactly when a path joins them, ignoring the search limit (steps never cut
   corners, so regions are 4-connected). Labels live per chunk, with a union-find over label
   numbers. Opening cells (exploring a map cell, a chunk generated with fog off, a building or a

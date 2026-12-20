@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Planets.Paths;
 using Telaelus.Sim.Planets.Research;
 using Telaelus.Sim.Planets.Surface;
 using Telaelus.Sim.Resources;
@@ -102,6 +103,7 @@ public sealed partial class Simulation
 
     public Simulation(WorldSettings settings)
     {
+        _walk = new WalkGraph(new WalkGround(this));
         Debug = new DebugTools(this);
         ResetWorld(settings);
     }
@@ -599,7 +601,7 @@ public sealed partial class Simulation
                 _occupied.Remove((x, z));
             }
         }
-        PathCellsChanged(building.AnchorX, building.AnchorZ, building.AnchorX + building.Width - 1, building.AnchorZ + building.Depth - 1, opened: true);
+        _walk.CellsChanged(building.AnchorX, building.AnchorZ, building.AnchorX + building.Width - 1, building.AnchorZ + building.Depth - 1, opened: true);
         RecomputeNetwork();
         TrucksOnBuildingsChanged(building, added: false);
         RenewablesOnBuildingRemoved(building);
@@ -750,7 +752,7 @@ public sealed partial class Simulation
                 _occupied.Add((x, z));
             }
         }
-        PathCellsChanged(anchorX, anchorZ, anchorX + building.Width - 1, anchorZ + building.Depth - 1, opened: false);
+        _walk.CellsChanged(anchorX, anchorZ, anchorX + building.Width - 1, anchorZ + building.Depth - 1, opened: false);
         RecomputeNetwork();
         if (built)
         {
@@ -873,7 +875,7 @@ public sealed partial class Simulation
                 seen |= IsExplored(x, z);
             }
         }
-        PathCellsChanged(field.MapX * FineCellsPerMapCell, field.MapZ * FineCellsPerMapCell,
+        _walk.CellsChanged(field.MapX * FineCellsPerMapCell, field.MapZ * FineCellsPerMapCell,
             (field.MapX + field.Size) * FineCellsPerMapCell - 1, (field.MapZ + field.Size) * FineCellsPerMapCell - 1, opened: false);
         if (seen)
         {
@@ -894,7 +896,7 @@ public sealed partial class Simulation
                 _fieldsByMapCell.Remove((x, z));
             }
         }
-        PathCellsChanged(field.MapX * FineCellsPerMapCell, field.MapZ * FineCellsPerMapCell,
+        _walk.CellsChanged(field.MapX * FineCellsPerMapCell, field.MapZ * FineCellsPerMapCell,
             (field.MapX + field.Size) * FineCellsPerMapCell - 1, (field.MapZ + field.Size) * FineCellsPerMapCell - 1, opened: true);
         if (ReferenceEquals(HarvestTarget, field))
         {

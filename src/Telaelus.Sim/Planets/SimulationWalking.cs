@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Telaelus.Sim.Planets.Paths;
 using Telaelus.Sim.Planets.Surface;
 
 namespace Telaelus.Sim.Planets;
@@ -16,6 +17,51 @@ public sealed partial class Simulation
 {
     // ExploredCount when the current path was planned: a walk that stopped short plans again once it grows.
     private int _walkPlannedAt;
+
+    // The planet's paths: the search, walk regions, and long-trip tiles, told here when cells change.
+    private readonly WalkGraph _walk;
+
+    /// <summary>What the <see cref="WalkGraph"/> reads of this planet's ground.</summary>
+    private sealed class WalkGround : IWalkGround
+    {
+        private readonly Simulation _sim;
+
+        public WalkGround(Simulation sim)
+        {
+            _sim = sim;
+        }
+
+        public bool CanWalk(int x, int z)
+        {
+            return _sim.PlayerCanWalk(x, z);
+        }
+
+        public float SpeedAt(int x, int z)
+        {
+            return _sim.CellSpeed(x, z);
+        }
+
+        public float FastestSpeed => _sim._roadCells.Count > 0 || _sim._bridgeCells.Count > 0 ? RoadSpeed : 1f;
+
+        public IEnumerable<(int MapX, int MapZ)> ExploredMapCells()
+        {
+            foreach (Chunk chunk in _sim._chunks.Values)
+            {
+                for (int lx = 0; lx < Chunk.Size; lx++)
+                {
+                    for (int lz = 0; lz < Chunk.Size; lz++)
+                    {
+                        int mapX = Chunk.Origin(chunk.ChunkX) + lx;
+                        int mapZ = Chunk.Origin(chunk.ChunkZ) + lz;
+                        if (_sim.IsExplored(mapX, mapZ))
+                        {
+                            yield return (mapX, mapZ);
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// Sends the player walking to a world point. Returns false (and stops any walk) when no step
@@ -53,39 +99,31 @@ public sealed partial class Simulation
     {
         Vector3 target = Player.Target!.Value;
         (int gx, int gz) = CellAt(target.X, target.Z);
-        PathResult result;
+        PathGoal goal;
         bool toEdge = false;
-        EnsureRegions();
         (int px, int pz) = CellAt(Player.Position.X, Player.Position.Z);
-        int home = RegionAt(px, pz);
+        int home = _walk.RegionOf(px, pz);
         var blocked = PlayerCanWalk(gx, gz) ? null : BlockedArea(gx, gz);
-        bool reachable = home == 0 || (PlayerCanWalk(gx, gz) && RegionAt(gx, gz) == home)
+        bool reachable = home == 0 || (PlayerCanWalk(gx, gz) && _walk.RegionOf(gx, gz) == home)
             || (blocked is (HashSet<long> touched, _, _, _, _) && AreaTouchesRegion(touched, home));
-        if (!reachable && NearestInRegion(home, gx, gz, px, pz) is (int nx, int nz))
+        if (!reachable && _walk.NearestInRegion(home, gx, gz, px, pz) is (int nx, int nz))
         {
             // No goal cell can be reached: walk to the reachable cell nearest the target.
             toEdge = true;
-            Func<int, int, bool> atNearest = (x, z) => x == nx && z == nz;
-            Func<int, int, float> toNearest = (x, z) => Octile(Math.Abs(x - nx), Math.Abs(z - nz));
-            result = WithLegs(FindPath(Player.Position, atNearest, toNearest, PlayerCanWalk, closest: true),
-                Player.Position, PiecesNear(nx, nz), nx, nz, atNearest, toNearest, PlayerCanWalk);
+            goal = _walk.ToCell(nx, nz);
         }
         else if (blocked is (HashSet<long> area, int minX, int minZ, int maxX, int maxZ))
         {
             toEdge = true;
-            Func<int, int, bool> beside = (x, z) => area.Contains(PathKey(x + 1, z)) || area.Contains(PathKey(x - 1, z))
-                || area.Contains(PathKey(x, z + 1)) || area.Contains(PathKey(x, z - 1));
-            Func<int, int, float> toRect = (x, z) => OctileToRect(x, z, minX - 1, minZ - 1, maxX + 1, maxZ + 1);
-            result = WithLegs(FindPath(Player.Position, beside, toRect, PlayerCanWalk, closest: true),
-                Player.Position, PiecesWhere(minX - 1, minZ - 1, maxX + 1, maxZ + 1, beside), gx, gz, beside, toRect, PlayerCanWalk);
+            Func<int, int, bool> beside = (x, z) => area.Contains(Cells.Key(x + 1, z)) || area.Contains(Cells.Key(x - 1, z))
+                || area.Contains(Cells.Key(x, z + 1)) || area.Contains(Cells.Key(x, z - 1));
+            goal = _walk.ToRect(minX - 1, minZ - 1, maxX + 1, maxZ + 1, beside, gx, gz);
         }
         else
         {
-            Func<int, int, bool> atTarget = (x, z) => x == gx && z == gz;
-            Func<int, int, float> toTarget = (x, z) => Octile(Math.Abs(x - gx), Math.Abs(z - gz));
-            result = WithLegs(FindPath(Player.Position, atTarget, toTarget, PlayerCanWalk, closest: true),
-                Player.Position, PiecesNear(gx, gz), gx, gz, atTarget, toTarget, PlayerCanWalk);
+            goal = _walk.ToCell(gx, gz);
         }
+        PathResult result = _walk.Find(Player.Position, goal, PlayerCanWalk, closest: true);
         _walkPlannedAt = ExploredCount;
         List<Vector3> path = result.Path!;
         if (result.Reached && !toEdge)
@@ -129,18 +167,18 @@ public sealed partial class Simulation
         {
             return null;
         }
-        var area = new HashSet<long>(CellKeyComparer.Instance) { PathKey(x, z) };
+        var area = new HashSet<long>(Cells.Comparer) { Cells.Key(x, z) };
         var queue = new Queue<(int X, int Z)>();
         queue.Enqueue((x, z));
         (int minX, int minZ, int maxX, int maxZ) = (x, z, x, z);
         while (queue.Count > 0)
         {
             (int cx, int cz) = queue.Dequeue();
-            foreach ((int dx, int dz) in PathSteps.AsSpan(0, 4))
+            foreach ((int dx, int dz) in Cells.Edges)
             {
                 int nx = cx + dx;
                 int nz = cz + dz;
-                if (area.Contains(PathKey(nx, nz)) || !Blocked(nx, nz))
+                if (area.Contains(Cells.Key(nx, nz)) || !Blocked(nx, nz))
                 {
                     continue;
                 }
@@ -148,7 +186,7 @@ public sealed partial class Simulation
                 {
                     return null;
                 }
-                area.Add(PathKey(nx, nz));
+                area.Add(Cells.Key(nx, nz));
                 queue.Enqueue((nx, nz));
                 (minX, minZ, maxX, maxZ) = (Math.Min(minX, nx), Math.Min(minZ, nz), Math.Max(maxX, nx), Math.Max(maxZ, nz));
             }
@@ -160,11 +198,10 @@ public sealed partial class Simulation
     {
         foreach (long key in area)
         {
-            int x = (int)(key >> 32);
-            int z = (int)(uint)key;
-            foreach ((int dx, int dz) in PathSteps.AsSpan(0, 4))
+            (int x, int z) = Cells.FromKey(key);
+            foreach ((int dx, int dz) in Cells.Edges)
             {
-                if (RegionAt(x + dx, z + dz) == region)
+                if (_walk.RegionOf(x + dx, z + dz) == region)
                 {
                     return true;
                 }

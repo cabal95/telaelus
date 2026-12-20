@@ -1,26 +1,20 @@
 using System;
 using System.Collections.Generic;
-using Godot;
 
-namespace Telaelus.Sim.Planets;
+namespace Telaelus.Sim.Planets.Paths;
 
 /// <summary>
-/// Long trips: the world is cut into square tiles, and each tile labels its walkable cells into
-/// the pieces that join inside it (4-connected, like walk regions). Pieces of neighbouring tiles
-/// that touch across a border form a coarse graph. When a plain search runs out on a trip walk
-/// regions show is reachable, a route over that graph is refined a few pieces at a time, each leg
-/// a fine search confined to its pieces and their neighbours, so no leg grows with the trip. A
-/// tile is relabelled when anything in it changes, the next time it is read. Derived, never saved.
+/// The coarse graph long trips route over: the world is cut into square tiles, and each tile labels
+/// its walkable cells into the pieces that join inside it (4-connected, like walk regions). Pieces
+/// of neighbouring tiles that touch across a border are joined. A tile is relabelled when anything
+/// in it changes, the next time it is read. Derived, never saved.
 /// </summary>
-public sealed partial class Simulation
+public sealed class PathTiles
 {
     /// <summary>A tile's side in fine cells (8 map cells).</summary>
-    private const int TileFine = 8 * FineCellsPerMapCell;
+    private const int TileFine = 8 * Simulation.FineCellsPerMapCell;
 
-    /// <summary>How many route pieces one refinement leg crosses.</summary>
-    private const int LegPieces = 3;
-
-    private sealed class PathTile
+    private sealed class Tile
     {
         public bool Dirty = true;
         public readonly int[] Labels = new int[TileFine * TileFine];
@@ -28,22 +22,30 @@ public sealed partial class Simulation
         public readonly List<(int Cells, double SumX, double SumZ, double SumCost)> Pieces = new() { default };
     }
 
-    private readonly Dictionary<(int, int), PathTile> _tiles = new();
-    private (int X, int Z, PathTile Tile)? _lastTile;
+    private readonly IWalkGround _ground;
+    private readonly Dictionary<(int, int), Tile> _tiles = new();
+    private (int X, int Z, Tile Tile)? _lastTile;
 
-    private void TilesReset()
+    public PathTiles(IWalkGround ground)
+    {
+        _ground = ground;
+    }
+
+    /// <summary>Drops every tile.</summary>
+    public void Reset()
     {
         _tiles.Clear();
         _lastTile = null;
     }
 
-    private void TilesChanged(int x0, int z0, int x1, int z1)
+    /// <summary>Marks the tiles a fine-cell rectangle touches for relabelling.</summary>
+    public void CellsChanged(int x0, int z0, int x1, int z1)
     {
         for (int tx = TileOf(x0); tx <= TileOf(x1); tx++)
         {
             for (int tz = TileOf(z0); tz <= TileOf(z1); tz++)
             {
-                if (_tiles.TryGetValue((tx, tz), out PathTile? tile))
+                if (_tiles.TryGetValue((tx, tz), out Tile? tile))
                 {
                     tile.Dirty = true;
                 }
@@ -56,26 +58,26 @@ public sealed partial class Simulation
         return (int)MathF.Floor(fine / (float)TileFine);
     }
 
-    private PathTile TileAt(int tx, int tz)
+    private Tile TileAt(int tx, int tz)
     {
-        if (_lastTile is (int lx, int lz, PathTile cached) && lx == tx && lz == tz && !cached.Dirty)
+        if (_lastTile is (int lx, int lz, Tile cached) && lx == tx && lz == tz && !cached.Dirty)
         {
             return cached;
         }
-        if (!_tiles.TryGetValue((tx, tz), out PathTile? tile))
+        if (!_tiles.TryGetValue((tx, tz), out Tile? tile))
         {
-            tile = new PathTile();
+            tile = new Tile();
             _tiles[(tx, tz)] = tile;
         }
         if (tile.Dirty)
         {
-            LabelTile(tx, tz, tile);
+            Label(tx, tz, tile);
         }
         _lastTile = (tx, tz, tile);
         return tile;
     }
 
-    private void LabelTile(int tx, int tz, PathTile tile)
+    private void Label(int tx, int tz, Tile tile)
     {
         tile.Dirty = false;
         Array.Clear(tile.Labels);
@@ -90,7 +92,7 @@ public sealed partial class Simulation
                 continue;
             }
             int x = ox + i / TileFine, z = oz + i % TileFine;
-            if (!PlayerCanWalk(x, z))
+            if (!_ground.CanWalk(x, z))
             {
                 tile.Labels[i] = -1;
                 continue;
@@ -107,8 +109,8 @@ public sealed partial class Simulation
                 cells++;
                 sumX += cx + 0.5;
                 sumZ += cz + 0.5;
-                sumCost += 1.0 / CellSpeed(cx, cz);
-                foreach ((int dx, int dz) in PathSteps.AsSpan(0, 4))
+                sumCost += 1.0 / _ground.SpeedAt(cx, cz);
+                foreach ((int dx, int dz) in Cells.Edges)
                 {
                     int lx = c / TileFine + dx, lz = c % TileFine + dz;
                     if (lx < 0 || lz < 0 || lx >= TileFine || lz >= TileFine)
@@ -120,7 +122,7 @@ public sealed partial class Simulation
                     {
                         continue;
                     }
-                    if (PlayerCanWalk(ox + lx, oz + lz))
+                    if (_ground.CanWalk(ox + lx, oz + lz))
                     {
                         tile.Labels[n] = label;
                         stack.Push(n);
@@ -151,31 +153,32 @@ public sealed partial class Simulation
     }
 
     /// <summary>The piece a fine cell belongs to, or -1 when the player cannot walk it.</summary>
-    private long PieceAt(int x, int z)
+    public long PieceAt(int x, int z)
     {
         int tx = TileOf(x), tz = TileOf(z);
-        PathTile tile = TileAt(tx, tz);
+        Tile tile = TileAt(tx, tz);
         int label = tile.Labels[(x - tx * TileFine) * TileFine + (z - tz * TileFine)];
         return label > 0 ? PieceKey(tx, tz, label) : -1;
     }
 
-    private (double X, double Z, double Cost) PieceCenter(long key)
+    /// <summary>A piece's centre and the mean cost per unit of crossing its cells.</summary>
+    public (double X, double Z, double Cost) PieceCenter(long key)
     {
         (int tx, int tz, int label) = PieceOf(key);
         var p = TileAt(tx, tz).Pieces[label];
         return (p.SumX / p.Cells, p.SumZ / p.Cells, p.SumCost / p.Cells);
     }
 
-    // The pieces of the neighbouring tiles that touch a piece across its tile's borders.
-    private void PieceNeighbours(long key, HashSet<long> into)
+    /// <summary>The pieces of the neighbouring tiles that touch a piece across its tile's borders.</summary>
+    public void PieceNeighbours(long key, HashSet<long> into)
     {
         into.Clear();
         (int tx, int tz, int label) = PieceOf(key);
         int last = TileFine - 1;
-        foreach ((int dx, int dz) in PathSteps.AsSpan(0, 4))
+        foreach ((int dx, int dz) in Cells.Edges)
         {
-            PathTile other = TileAt(tx + dx, tz + dz);
-            PathTile tile = TileAt(tx, tz);
+            Tile other = TileAt(tx + dx, tz + dz);
+            Tile tile = TileAt(tx, tz);
             for (int k = 0; k < TileFine; k++)
             {
                 (int ax, int az, int bx, int bz) = (dx, dz) switch
@@ -198,9 +201,11 @@ public sealed partial class Simulation
         }
     }
 
-    // The pieces of the walkable cells near a cell: its own, or those within two cells (a truck on
-    // its Depot's apron stands on none itself).
-    private HashSet<long> PiecesNear(int x, int z)
+    /// <summary>
+    /// The pieces of the walkable cells near a cell: its own, or those within two cells (a truck on
+    /// its Depot's apron stands on none itself).
+    /// </summary>
+    public HashSet<long> PiecesNear(int x, int z)
     {
         var pieces = new HashSet<long>();
         long own = PieceAt(x, z);
@@ -223,7 +228,8 @@ public sealed partial class Simulation
         return pieces;
     }
 
-    private HashSet<long> PiecesWhere(int x0, int z0, int x1, int z1, Func<int, int, bool> include)
+    /// <summary>The pieces of the cells in a fine-cell rectangle that pass a test.</summary>
+    public HashSet<long> PiecesWhere(int x0, int z0, int x1, int z1, Func<int, int, bool> include)
     {
         var pieces = new HashSet<long>();
         for (int x = x0; x <= x1; x++)
@@ -243,13 +249,13 @@ public sealed partial class Simulation
     /// The route over pieces from any start piece to any goal piece (start to goal, both ends
     /// included), or null when none joins them.
     /// </summary>
-    private List<long>? PieceRoute(HashSet<long> starts, HashSet<long> goals, double goalX, double goalZ)
+    public List<long>? Route(HashSet<long> starts, HashSet<long> goals, double goalX, double goalZ)
     {
-        float fastest = _roadCells.Count > 0 || _bridgeCells.Count > 0 ? RoadSpeed : 1f;
+        float fastest = _ground.FastestSpeed;
         double Estimate(long key)
         {
             (double x, double z, _) = PieceCenter(key);
-            return RegionOctile((int)Math.Abs(x - goalX), (int)Math.Abs(z - goalZ)) / fastest;
+            return Cells.Octile((int)Math.Abs(x - goalX), (int)Math.Abs(z - goalZ)) / fastest;
         }
         var cost = new Dictionary<long, double>();
         var came = new Dictionary<long, long>();
@@ -296,74 +302,5 @@ public sealed partial class Simulation
             }
         }
         return null;
-    }
-
-    /// <summary>
-    /// A plain search's result, or, when it ran out on a trip walk regions show is reachable, the
-    /// path refined leg by leg along a route over pieces (the plain result when that fails too).
-    /// </summary>
-    private PathResult WithLegs(PathResult plain, Vector3 from, HashSet<long> goalPieces, int goalX, int goalZ,
-        Func<int, int, bool> isGoal, Func<int, int, float> estimate, Func<int, int, bool> passable)
-    {
-        if (plain.Reached)
-        {
-            return plain;
-        }
-        (int sx, int sz) = CellAt(from.X, from.Z);
-        HashSet<long> starts = PiecesNear(sx, sz);
-        if (starts.Count == 0 || goalPieces.Count == 0 || PieceRoute(starts, goalPieces, goalX + 0.5, goalZ + 0.5) is not List<long> route)
-        {
-            return plain;
-        }
-        var path = new List<Vector3>();
-        Vector3 at = from;
-        int k = 0;
-        var neighbours = new HashSet<long>();
-        while (true)
-        {
-            int end = Math.Min(k + LegPieces, route.Count - 1);
-            var allowed = new HashSet<long>();
-            for (int i = k; i <= end; i++)
-            {
-                allowed.Add(route[i]);
-                PieceNeighbours(route[i], neighbours);
-                allowed.UnionWith(neighbours);
-            }
-            bool InLeg(int x, int z)
-            {
-                if (!passable(x, z))
-                {
-                    return false;
-                }
-                long piece = PieceAt(x, z);
-                return piece < 0 || allowed.Contains(piece);
-            }
-            PathResult leg;
-            if (end == route.Count - 1)
-            {
-                leg = FindPath(at, isGoal, estimate, InLeg);
-            }
-            else
-            {
-                long target = route[end];
-                (double cx, double cz, _) = PieceCenter(target);
-                leg = FindPath(at, (x, z) => PieceAt(x, z) == target,
-                    (x, z) => Octile((int)Math.Abs(x + 0.5 - cx), (int)Math.Abs(z + 0.5 - cz)), InLeg);
-            }
-            if (leg.Path is null)
-            {
-                return plain;
-            }
-            path.AddRange(leg.Path);
-            if (leg.Path.Count > 0)
-            {
-                at = leg.Path[^1];
-            }
-            if (end == route.Count - 1)
-            {
-                return new PathResult(path, true);
-            }
-            k = end;
-        }
     }
 }

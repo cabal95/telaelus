@@ -146,7 +146,7 @@ public sealed partial class Simulation
 
     private void LoadNow(SaveData data)
     {
-        PathCellsReset();
+        _walk.Reset();
         _blackoutRaised.Clear();
         _afterLoad.Clear();
         PlanetDef? planet = data.World.Planet is null ? null : PlanetDefs.Starter;

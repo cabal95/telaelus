@@ -500,7 +500,8 @@ Recipes marked "(capacity only)" use only the Water they draw.
 ### Paths
 
 - Trucks and the player path in the sim (`FindPathBeside`, `FindPathTo`, and the player's walk,
-  player.md): A* over fine cells in 8 directions
+  player.md), searched by the planet's `WalkGraph` (`Planets/Paths`, see simulation.md): A* over
+  fine cells in 8 directions
   without cutting corners, each step costing its length over the terrain speed of the cell it
   enters (`CellSpeed`: a road or bridge's 1.5, else the terrain's, so Mud and Sand cost more, a
   path goes round them when that is cheaper, and takes a road where it saves time; the estimate is
@@ -520,11 +521,12 @@ Recipes marked "(capacity only)" use only the Water they draw.
   the start cell (or, when it has none, as on a Depot's apron, of the walkable cells within 2 of
   it) against those of the goal (the cells beside the building, or the goal cell or those within 2
   of it). When both sides have regions and share none, there is no path and no search runs.
-- **Long trips** (`SimulationLegs.cs`). The world is cut into tiles of 8 by 8 map cells, each
+- **Long trips** (`PathTiles`, with the legs in `WalkGraph`). The world is cut into tiles of 8 by 8 map cells, each
   labelling its walkable cells (the player's passability) into pieces, the parts that join inside
   the tile (4-connected); pieces of neighbouring tiles sharing a border edge are joined. A tile is
   relabelled, when next read, after any change inside it that walk regions hear of; a reset or
-  load drops all tiles; they are never saved. When a search (a truck's, or any of the player's
+  load drops all tiles; they are never saved. The goal's pieces are worked out only when the
+  first search fails. When a search (a truck's, or any of the player's
   walk searches) ends without reaching its goal and its start and goal lie on pieces, an A* over
   pieces (piece centres, each step its length times the pieces' mean cell cost) finds a route,
   and the route is refined 3 pieces at a time: each leg a search confined to those pieces and
