@@ -188,6 +188,11 @@ public sealed class ScenarioCommand
                 return e => e.Launch();
             case "land":
                 return e => e.Land();
+            case "advanceSpaceTime":
+                {
+                    float seconds = (float)Number(Required(arg, "seconds"), "seconds");
+                    return e => e.AdvanceSpaceTime(seconds);
+                }
             case "moveShip":
                 {
                     float altitude = (float)Number(Required(arg, "altitude"), "altitude");

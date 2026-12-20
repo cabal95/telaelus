@@ -124,7 +124,9 @@ public static class StateSnapshot
         Telaelus.Sim.Sessions.Session session = root.Session;
         var space = new JsonObject
         {
-            ["location"] = session.Location.ToString()
+            ["location"] = session.Location.ToString(),
+            // Game seconds since the player left the planet (0 on it).
+            ["away"] = Math.Round(session.AwayTicks / (double)Telaelus.Sim.Sessions.Session.TicksPerSecond, 1)
         };
         if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
         {
@@ -273,6 +275,9 @@ public static class StateSnapshot
             }
             : null;
         ui["choice"] = root.Dialogs.Current == root.Choice ? root.Choice.Text : null;
+        ui["awaySummary"] = root.Dialogs.Current == root.AwaySummary
+            ? new JsonArray(root.AwaySummary.Lines.Select(l => (JsonNode)JsonValue.Create(l)!).ToArray())
+            : null;
         ui["playTime"] = Math.Round(root.PlayTime, 1);
         ui["unsaved"] = root.HasUnsavedProgress;
         if (root.Dialogs.Current == root.GameMenu)

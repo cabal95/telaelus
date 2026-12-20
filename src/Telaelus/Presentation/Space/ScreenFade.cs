@@ -9,6 +9,7 @@ public partial class ScreenFade : CanvasLayer
 
     private ColorRect _cover = null!;
     private float _left;
+    private bool _holding;
 
     public override void _Ready()
     {
@@ -23,9 +24,28 @@ public partial class ScreenFade : CanvasLayer
         AddChild(_cover);
     }
 
+    /// <summary>Whether the cover shows (held, or still fading).</summary>
+    public bool Covering => _cover.Visible;
+
+    /// <summary>Covers the window in black and keeps it covered until <see cref="FadeFromBlack"/> or <see cref="Release"/>.</summary>
+    public void Hold()
+    {
+        _holding = true;
+        _cover.Visible = true;
+        _cover.Modulate = Colors.White;
+    }
+
+    /// <summary>Takes the cover away at once (something else, a loading screen, now covers the window).</summary>
+    public void Release()
+    {
+        _holding = false;
+        _cover.Visible = false;
+    }
+
     /// <summary>Covers the window in black and fades it away.</summary>
     public void FadeFromBlack()
     {
+        _holding = false;
         _left = Seconds;
         _cover.Visible = true;
         _cover.Modulate = Colors.White;
@@ -33,7 +53,7 @@ public partial class ScreenFade : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (!_cover.Visible)
+        if (!_cover.Visible || _holding)
         {
             return;
         }

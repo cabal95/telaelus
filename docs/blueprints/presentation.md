@@ -33,7 +33,7 @@ planned multiplayer feasible.
     (disabled with no saves; it shows the save list (`SaveList`, as in the load dialog) under a
     "Load Game" title in place of the buttons, with Back), **Demo** (shown when the demo save is in
     the game; it loads it, saving.md), and **Quit**. Options is planned before Quit. Escape does nothing on the menu.
-  - **The start choice (temporary, for testing the space work):** New Game shows, in place of the
+  - **The start choice** (so work on the ship never has to start from nothing on the planet): New Game shows, in place of the
     buttons as Load Game shows its list, a "New Game" title and **On the planet** (Enter picks it),
     **In space**, and **Back**. Either starts a new game (`AppRoot.NewGame(seed, start:)` with a
     `GameStart`); In space starts with the ship at the launch point over a new world (space.md,
@@ -74,14 +74,36 @@ planned multiplayer feasible.
   steps only the context the player is in), then sync the views of that context from read-only
   simulation state. `_UnhandledInput` handles mouse-wheel zoom on the planet and flight keys in
   space.
-- **Two contexts.** On the planet the planet's views and UI show; in space they are hidden and not
-  synced, and the space view and its HUD show instead (`SpaceView`, `FlightHud`; space.md) with the
-  space environment swapped in. The planet's notifications are covered and held in space, so a
+- **Two contexts.** On the planet the planet's views and UI show; in space they are hidden, not
+  synced, and not processed (no planet node reads the planet sim, which a landing's catch-up steps
+  on another thread), and the space view and its HUD show instead (`SpaceView`, `FlightHud`;
+  space.md) with the space environment swapped in. The planet's notifications are covered and held in space, so a
   launch's toast waits for the landing. A launch or a landing (`Session.Happened`) closes any open
   panel, cancels build mode, switches the context, and fades in from black over 0.6 s
   (`ScreenFade`). On landing the planet's nodes show again as they were left, and the camera goes
   to the character. The Shipyard's Launch button launches through the session
   (`BuildingDetail.LaunchShip`).
+- **Landing and the catch-up.** L (and the scenario command `land`) lands through `GameRoot.Land`.
+  When the planet owes a catch-up (space.md), `GameRoot` runs `Session.CatchUp` on a background
+  task (`CatchingUp`):
+  - The screen holds black (`ScreenFade.Hold`), the mouse is freed, and the game takes no input:
+    nothing steps, no dialog opens, nothing saves.
+  - The planet's toast handler is detached, so the catch-up's events go only to its report.
+  - After 0.2 s a `LoadingScreen` titled "Landing" shows over the last space frame, its bar
+    following the catch-up.
+  - When the task is done, on the main thread, the landing finishes as any landing does (the
+    fade in from black).
+  - If the catch-up was 1 minute of game time or more (`SummaryAfterTicks`), the summary opens
+    once the fade is over.
+  - Leaving the game waits for a running catch-up before the session is disposed.
+- **"While you were away"** (`AwaySummary`, a modal that stands the game still; Close, Enter, or
+  Escape closes it) shows what the catch-up changed, never how long the player was away:
+  - Under "Stock", each resource's change as its icon, name, and "+340" (`Good`) or "-120"
+    (`Short`), from `AwayReport.StockChanges`: at most 10 rows, then "and N more".
+  - Under "What happened", the lines the notifications would have shown (`NotificationText.For`),
+    each with its icon.
+  - With neither: "Nothing changed while you were away." Toasts from before the launch, held in
+    space, show as usual after it.
 - `GameRoot` exposes the sim, session, space view, camera, build controller, and field views read-only for the testing
   code. `AppRoot` attaches a `ScenarioRunner` when the command line has `--scenario`, or a
   `ControlChannel` when it has `--control-port` (debug builds only, processed after the game each

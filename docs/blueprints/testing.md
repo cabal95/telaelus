@@ -356,7 +356,12 @@ pausing it and stepping frame by frame.
   only the current context stepping; landing failing outside the zone and, inside it, parking the
   ship and standing the character beside the Shipyard; a relaunch taking only the fuel; a game
   started in space (only the HQ, no launch counted) landing beside the HQ; a save in space
-  round-tripping through `SaveFormat`; a save with no session loading on the planet.
+  round-tripping through `SaveFormat`; a save with no session loading on the planet. Away time:
+  the session's ticks counting in both contexts; a landing after 5 minutes owing exactly those
+  ticks, standing still until `CatchUp`, then matching the same base stepped 5 minutes on the
+  ground, with the report's stock changes (rises first) and the Iron discovery; a landing after 4
+  game days catching up only the cap; away time surviving a save and load in space; a game
+  started in space catching up from its start.
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios
@@ -387,8 +392,10 @@ pausing it and stepping frame by frame.
     `newGame` `{ seed?, trainer?, start? }` (see above; `trainer: true` starts it as Learn to Play does;
     `start: "Space"` starts it in space as the New Game choice does), `launch` (`{}`; launches as the
     Shipyard's button does; fails when it cannot), `land` (`{}`; lands as L does; fails outside the
-    landing zone), `moveShip` `{ altitude }` (debug: the ship straight over the planet's center at
-    that altitude in meters, level and at rest, keeping its throttle), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
+    landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude }` (debug: the ship straight over the planet's center at
+    that altitude in meters, level and at rest, keeping its throttle), `advanceSpaceTime`
+    `{ seconds }` (debug: steps the game in space for that much game time within one frame, the
+    ship flying as set; fails on the planet), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
     dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next command runs
     once the loaded game is in play; fails when the save cannot be loaded), `loadDemo` (`{}`;
     loads the demo save, as the menu's Demo does), `setTimeOfDay` (a number from 0 up to 1, 0.5 midday), `placeRoad` and `placeBridge`
@@ -553,7 +560,9 @@ pausing it and stepping frame by frame.
   order); `unlockedTier` (1 to 4); `unlockedBuildings` (type names, in enum order); and
   `shipsLaunched` and `shipsLanded`; and `space` (`location`, `Planet` or `Space`, and while a
   ship is in space its `altitude` above the surface, `speed`, `throttle`, `canLand`, and `view`,
-  `cockpit` or `outside`; space.md). New checks are added as snapshot fields.
+  `cockpit` or `outside`; space.md), with `away` (game seconds since the player left the planet,
+  0 on it); and in `ui`, `awaySummary` (the summary's row texts while it is open, else null). New
+  checks are added as snapshot fields.
 - **Input injection:** keys and mouse buttons go through `Input.ParseInputEvent` followed by
   `Input.FlushBufferedEvents()`, so they are delivered in the current frame (Godot otherwise
   buffers them until its next flush). Every injected event's C# wrapper is disposed once it is
@@ -785,6 +794,13 @@ pausing it and stepping frame by frame.
   when its Hull Plate order is done and the Steel Beam order runs; a Shipyard's panel showing the bill short and Launch ship
   disabled with why; with the bill seeded, the ship on its pad and the button enabled; L doing
   nothing; the button launching it, the bill counting down again, and "Ships launched: 1"),
+  `first-flight` (a launch from a placed Shipyard putting the ship 20 km up in the cockpit view;
+  the throttle climbing and holding; V switching views; in the landing zone, L landing it beside
+  the Shipyard), `space-start` (a new game in space over a planet with only its HQ, no launch
+  counted; landing beside the HQ), `away-time` (5 minutes in space leaving the planet still; the
+  landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
+  after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
+  and 5 minutes catching up only the cap, the summary closed by Escape),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and

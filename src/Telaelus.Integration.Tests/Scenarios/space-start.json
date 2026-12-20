@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "space-start",
-  "description": "A new game started in space (temporary, for testing the space work): the ship is at the launch point over a new world whose planet has only its HQ, with no launch counted; landing puts the character beside the HQ.",
+  "description": "A new game started in space: the ship is at the launch point over a new world whose planet has only its HQ, with no launch counted; landing puts the character beside the HQ.",
   "steps": [
     { "newGame": { "start": "Space" } },
     { "wait": 2 },

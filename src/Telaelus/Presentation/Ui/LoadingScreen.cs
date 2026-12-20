@@ -15,6 +15,9 @@ public partial class LoadingScreen : UiLayer
     /// <summary>The picture behind the band: the splash, or a save's thumbnail while it loads.</summary>
     public Texture2D? Image { get; init; }
 
+    /// <summary>The word over the bar: "Loading", or "Landing" while a planet catches up.</summary>
+    public string Title { get; init; } = "Loading";
+
     public override void _Ready()
     {
         base._Ready();
@@ -60,7 +63,7 @@ public partial class LoadingScreen : UiLayer
         column.OffsetBottom = -24f;
         column.AddThemeConstantOverride("separation", UiTheme.Gap);
         Root.AddChild(column);
-        Label label = UiTheme.MakeLabel("Loading", UiTheme.TitleSize);
+        Label label = UiTheme.MakeLabel(Title, UiTheme.TitleSize);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(label);
         _bar = StatusRows.MakeProgressBar();

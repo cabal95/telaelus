@@ -20,22 +20,42 @@ space views.
   - `Session.NewOnPlanet(seed)`: a new generated world, on the planet.
   - `Session.NewInSpace(seed)`: the same new world (the planet with only its HQ), then the ship at
     the launch point with `Location` `Space`. No launch is counted and nothing leaves storage:
-    `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. This is the temporary start choice
+    `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. The planet counts as left at tick 0,
+    so the first landing catches up on the whole flight. This is New Game's "In space"
     (presentation.md).
   - `Session.FromSave(SaveData, SessionSaveData?)`: a loaded game. An absent session section, or
     one in space with no ship, loads on the planet.
-- **`Step(dt)`** steps the context the player is in and nothing else. The other stands still
+- **`Step(dt)`** steps the context the player is in and nothing else, and counts the tick in
+  `Ticks`, the game's own time (`TicksPerSecond` 30, `TickSeconds`). The other context stands still
   (game-plan.md, "Unvisited planets pause"): the planet's time of day, buildings, and trucks do not
   move while the player flies, and the system does not move while the player is on the planet.
-  There is no catch-up.
+  While a catch-up is owed, `Step` does nothing.
+- **Away time.** A launch records the tick the player left the planet (`PlanetLeftAt`; null on
+  the planet). `AwayTicks` is `Ticks` less that.
 - **Commands:**
   - `CanLaunch` and `TryLaunch()`: the planet's `TryLaunchShip` (buildings.md, "Ship launch")
     takes the next launch's cost; the session remembers the Shipyard it launched from
     (`LaunchShipyard`), puts the Scout at the launch point, and sets `Location` to `Space`.
-  - `CanLand` and `TryLand()`: need the ship in the landing zone (below). Landing removes the ship
-    from the system, calls the planet's `LandShip` with the Shipyard it launched from (player.md),
-    and sets `Location` to `Planet`.
-  - Each raises `Happened` (`SessionEvent.Launched` or `Landed`), which the presentation follows.
+  - `CanLand` and `TryLand()`: need the ship in the landing zone (below) and no catch-up owed.
+    Landing removes the ship from the system and sets `Location` to `Planet`. The planet then owes
+    the away time, up to the cap (`CatchUpTicks`); with nothing owed the landing finishes at once.
+  - `CatchUp(progress)`: steps the planet for the ticks owed, with no player input, collecting its
+    events and the stock before and after, then finishes the landing. Finishing calls the
+    planet's `LandShip` with the Shipyard the ship launched from (player.md) and clears
+    `PlanetLeftAt`. It runs on any one thread, and nothing else may touch the planet meanwhile.
+    The optional progress callback hears 0 to 1. It returns an `AwayReport`, or null when nothing
+    was owed.
+  - Each raises `Happened` (`SessionEvent.Launched` or `Landed`), which the presentation follows. A
+    landing with a catch-up raises `Landed` from `CatchUp`, on its thread.
+- **The catch-up cap** (`CatchUpCap`) is 3 game days: 3 x `Simulation.DayLength` (600 s), 1800 s
+  of game time, 54,000 ticks. Time away past it is lost, so a planet left for a long time does not
+  drain its fields or fill every store. Three days on the largest base of a bot batch (89
+  buildings, 10 trucks) took 1.3 s on the development laptop (arm64, Release), most of it the walk
+  regions rebuilt once after loading that save; a 40-building base took 0.15 s.
+- **`AwayReport`** (`AwayReport.cs`): `AwayTicks` and `CaughtUpTicks` (they differ when the cap cut
+  the catch-up short), `StockBefore` and `StockAfter`, the planet's `Events` during the catch-up,
+  and `StockChanges`: each resource that changed by a whole unit or more, rises first, each group
+  largest first.
 - **The seam.** `Sessions` is the only namespace that names both `Planets` and `Space`. `Planets`
   never names `Space` or `Sessions`, `Space` never names `Planets` or `Sessions`, and `Sessions`
   is exempt from "shared code never names planets" like `Saves` (simulation.md, testing.md).
@@ -138,7 +158,9 @@ space views.
 ### Saves
 
 - **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, the Shipyard
-  the ship launched from (`LaunchShipyard`), and `Space`, the system's state (`SpaceSaveData`):
+  the ship launched from (`LaunchShipyard`), the session's `Ticks` and `PlanetLeftAt` (absent in
+  older saves: 0 and none, so an older save in space lands with no catch-up), and `Space`, the
+  system's state (`SpaceSaveData`):
   - its seed
   - the ship (`ShipSaveData`) when in space: its type and throttle, with its pose, velocity, and
     angular velocity as a `BodySaveData`

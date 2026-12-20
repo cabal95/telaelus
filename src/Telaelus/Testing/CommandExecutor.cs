@@ -73,7 +73,8 @@ public sealed class CommandExecutor
     public string OutputDir => _outputDir;
 
     /// <summary>True while waiting for frames to pass, a step to finish, or a screenshot.</summary>
-    public bool Busy => _waitFrames > 0 || _stepFrames > 0 || _awaitingScreenshot;
+    // A landing's catch-up holds every command: the planet sim is stepping on another thread.
+    public bool Busy => _waitFrames > 0 || _stepFrames > 0 || _awaitingScreenshot || _app.Game?.CatchingUp == true;
 
     public bool Paused => _app.GetTree().Paused;
 
@@ -301,11 +302,31 @@ public sealed class CommandExecutor
     }
 
     /// <summary>Lands the ship as L does; throws when it cannot land.</summary>
+    /// <summary>Lands as L does; the next command waits for the planet's catch-up and the landing to finish.</summary>
     public StepOutcome Land()
     {
-        if (!_root.Session.TryLand())
+        if (!_root.Land())
         {
             throw new System.InvalidOperationException($"cannot land: the ship is not in the landing zone (altitude {_root.Session.System.Altitude:F0} m)");
+        }
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>
+    /// Debug: steps the session in space for a stretch of game time within one frame, flying as the
+    /// ship is set (for a long trip in a scenario). Throws on the planet.
+    /// </summary>
+    public StepOutcome AdvanceSpaceTime(float seconds)
+    {
+        Telaelus.Sim.Sessions.Session session = _root.Session;
+        if (session.Location != Telaelus.Sim.Sessions.Location.Space)
+        {
+            throw new System.InvalidOperationException("advanceSpaceTime needs the player in space");
+        }
+        int ticks = (int)System.Math.Round(seconds * Telaelus.Sim.Sessions.Session.TicksPerSecond);
+        for (int i = 0; i < ticks; i++)
+        {
+            session.Step(Telaelus.Sim.Sessions.Session.TickSeconds);
         }
         return StepOutcome.Ok;
     }

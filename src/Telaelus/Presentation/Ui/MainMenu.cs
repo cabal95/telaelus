@@ -11,8 +11,8 @@ namespace Telaelus.Presentation.Ui;
 /// there is a save; it loads the newest), New Game, Load Game (disabled with no saves; it shows the
 /// saves to load in place of the buttons), Demo (the demo save shipped with the game, when it is
 /// there), and Quit (Options is planned before it). New Game (or Enter) first asks where to start, in
-/// place of the buttons: On the planet (Enter picks it), In space (temporary, for testing the space
-/// work), or Back.
+/// place of the buttons: On the planet (Enter picks it), In space (so work on the ship need not
+/// start from nothing), or Back.
 /// </summary>
 public partial class MainMenu : Node
 {

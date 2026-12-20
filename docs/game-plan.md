@@ -387,9 +387,9 @@ To avoid the classic "huge game, never ships" trap, we define milestones as play
 
 Each milestone below builds only on the ones before it, and its changeset settles the questions
 listed with it. The order and the reasons for it are in
-[changesets/completed/2612192048-part-b-roadmap.md](changesets/completed/2612192013-part-b-roadmap.md).
+[changesets/completed/2612192048-part-b-roadmap.md](changesets/completed/2612192048-part-b-roadmap.md).
 
-### Part B, Milestone 2: Away time
+### Part B, Milestone 2: Away time (done)
 
 - A planet catches up when the player lands, for the time they were away up to a cap, on a
   background task behind a loading screen. A summary shows what happened while away.
@@ -397,7 +397,9 @@ listed with it. The order and the reasons for it are in
   it needs a base, the space start can use a fixed seed with a base generated on the starter
   planet.
 - Proves the session's clock and a planet stepped off the game clock.
-- Settles: the catch-up cap (a starting point: 3 game days) and what the summary holds.
+- Settled: the catch-up cap is 3 game days; the summary shows the stock that rose and fell and
+  what happened, never how long the player was away. See
+  [changesets/completed/2612200920-away-time.md](changesets/completed/2612200920-away-time.md).
 
 ### Part B, Milestone 3: A generated system
 
@@ -543,7 +545,6 @@ multiplayer actually arrives, on top of the structure above.
 ## Open Questions
 
 - Part B's questions, each settled by its milestone's changeset (see "Scope Discipline"):
-  - the catch-up cap and what the away summary holds (Milestone 2)
   - what the system generator places, the cruise drive's speed, and how landing on a new planet
     works (Milestone 3)
   - what happens when a ship is destroyed, and how fuel burns (Milestone 5)

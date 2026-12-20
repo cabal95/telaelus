@@ -82,6 +82,144 @@ public class SessionTests
         Assert.Equal(30, session.System.Ticks);
     }
 
+    /// <summary>Like <see cref="ReadyToLaunch"/>, with a Smelter working Iron Ore with Coal, so the stock moves while the player is away.</summary>
+    private static Session Smelting()
+    {
+        Session session = ReadyToLaunch(out _);
+        Simulation sim = session.Planet;
+        sim.Debug.SeedStockpile(ResourceType.IronOre, 100f);
+        sim.Debug.SeedStockpile(ResourceType.Coal, 50f);
+        SimTestHelpers.Order(sim, sim.Debug.PlaceBuilding(BuildingType.Smelter, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North));
+        return session;
+    }
+
+    private static void StepTicks(Session session, int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            session.Step(Tick);
+        }
+    }
+
+    [Fact]
+    public void TheSessionsTicks_CountInBothContexts()
+    {
+        using Session session = ReadyToLaunch(out _);
+
+        StepTicks(session, 10);
+        session.TryLaunch();
+        StepTicks(session, 20);
+
+        Assert.Equal(30, session.Ticks);
+        Assert.Equal(10, session.PlanetLeftAt);
+        Assert.Equal(20, session.AwayTicks);
+    }
+
+    [Fact]
+    public void ALandingAfterFiveMinutes_CatchesUpTheFiveMinutes_AsIfThePlanetHadRunOnItsOwn()
+    {
+        const int fiveMinutes = 5 * 60 * 30;
+        using Session away = Smelting();
+        using Session stayed = Smelting();
+        var events = new List<SessionEvent>();
+        away.Happened += events.Add;
+
+        away.TryLaunch();
+        StepTicks(away, fiveMinutes);
+        IntoLandingZone(away);
+        float timeOfDay = away.Planet.TimeOfDay;
+        Assert.True(away.TryLand());
+
+        // Landed, but the planet owes the five minutes: it waits for the catch-up, and the landing is not done.
+        Assert.Equal(Location.Planet, away.Location);
+        Assert.Equal(fiveMinutes, away.CatchUpTicks);
+        Assert.Equal(new[] { SessionEvent.Launched }, events);
+        away.Step(Tick);
+        Assert.Equal(timeOfDay, away.Planet.TimeOfDay);
+        Assert.False(away.CanLand);
+
+        float progress = 0f;
+        AwayReport report = away.CatchUp(p => progress = p)!;
+
+        Assert.Equal(1f, progress);
+        Assert.Equal(new[] { SessionEvent.Launched, SessionEvent.Landed }, events);
+        Assert.Equal(0, away.CatchUpTicks);
+        Assert.Null(away.PlanetLeftAt);
+        Assert.Equal(1, away.Planet.ShipsLanded);
+        Assert.Equal(fiveMinutes, report.AwayTicks);
+        Assert.Equal(fiveMinutes, report.CaughtUpTicks);
+
+        // The same base that never left, stepped five minutes on the ground, matches.
+        stayed.TryLaunch();
+        IntoLandingZone(stayed);
+        stayed.TryLand();
+        StepTicks(stayed, fiveMinutes);
+        Assert.Equal(stayed.Planet.TimeOfDay, away.Planet.TimeOfDay);
+        Assert.Equal(stayed.Planet.Stockpile, away.Planet.Stockpile);
+
+        // The report: Iron rose (listed first), Iron Ore and Coal fell, and the first Iron was a discovery.
+        float iron = SimTestHelpers.Stock(away.Planet, ResourceType.Iron);
+        Assert.True(iron > 0f);
+        Assert.Equal((ResourceType.Iron, iron), report.StockChanges[0]);
+        Assert.Contains(report.StockChanges, c => c.Type == ResourceType.IronOre && c.Change < 0f);
+        Assert.Contains(report.StockChanges, c => c.Type == ResourceType.Coal && c.Change < 0f);
+        Assert.Contains(report.Events, e => e.Kind == SimEventKind.Discovered && e.Resource == ResourceType.Iron);
+    }
+
+    [Fact]
+    public void ALandingAfterFourGameDays_CatchesUpOnlyTheCap()
+    {
+        int fourDays = (int)(4 * Simulation.DayLength) * Session.TicksPerSecond;
+        using Session session = ReadyToLaunch(out _);
+        session.TryLaunch();
+        StepTicks(session, fourDays);
+        IntoLandingZone(session);
+        session.TryLand();
+
+        Assert.Equal(Session.CatchUpCap, session.CatchUpTicks);
+        AwayReport report = session.CatchUp()!;
+        Assert.Equal(fourDays, report.AwayTicks);
+        Assert.Equal(54_000, report.CaughtUpTicks);
+    }
+
+    [Fact]
+    public void AwayTime_SurvivesASaveAndLoadInSpace()
+    {
+        using Session session = ReadyToLaunch(out _);
+        session.TryLaunch();
+        StepTicks(session, 300);
+
+        var file = new SaveFile
+        {
+            Sim = session.Planet.Save(),
+            Session = session.Save(),
+            Header = new SaveHeader
+            {
+                SaveVersion = SaveFormat.Version
+            }
+        };
+        SaveFile read = SaveFormat.Read(SaveFormat.Write(file));
+        using Session loaded = Session.FromSave(read.Sim, read.Session);
+        StepTicks(loaded, 300);
+        IntoLandingZone(loaded);
+        loaded.TryLand();
+
+        Assert.Equal(600, loaded.CatchUpTicks);
+    }
+
+    [Fact]
+    public void AGameStartedInSpace_CatchesUpFromItsStart()
+    {
+        using Session session = Session.NewInSpace(5);
+        StepTicks(session, 60);
+        IntoLandingZone(session);
+        session.TryLand();
+
+        Assert.Equal(60, session.CatchUpTicks);
+        Assert.NotNull(session.CatchUp());
+        Assert.Equal(1, session.Planet.ShipsLanded);
+    }
+
     [Fact]
     public void Landing_NeedsTheLandingZone_ThenParksTheShip_BesideTheShipyard()
     {
@@ -172,9 +310,12 @@ public class SessionTests
         Assert.Equal(flown.Throttle, ship.Throttle);
         Assert.Equal(1, loaded.Planet.ShipsLaunched);
 
-        // Landing after the load still stands the character by the Shipyard it left from.
+        // Landing after the load catches up the 45 ticks flown before the save, and still stands the
+        // character by the Shipyard it left from.
         IntoLandingZone(loaded);
         Assert.True(loaded.TryLand());
+        Assert.Equal(45, loaded.CatchUpTicks);
+        loaded.CatchUp();
         Assert.Equal(1, loaded.Planet.ShipsLanded);
     }
 

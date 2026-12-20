@@ -8,7 +8,7 @@ using Godot;
 
 namespace Telaelus.Presentation;
 
-/// <summary>Where a new game starts: on the planet (the game as played), or in space (temporary, for testing the space work).</summary>
+/// <summary>Where a new game starts: on the planet (the game as played), or in space (so work on the ship need not start from nothing).</summary>
 public enum GameStart
 {
     Planet,

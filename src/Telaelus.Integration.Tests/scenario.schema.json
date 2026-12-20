@@ -61,6 +61,7 @@
         { "$ref": "#/definitions/launch" },
         { "$ref": "#/definitions/land" },
         { "$ref": "#/definitions/moveShip" },
+        { "$ref": "#/definitions/advanceSpaceTime" },
         { "$ref": "#/definitions/saveGame" },
         { "$ref": "#/definitions/loadGame" },
         { "$ref": "#/definitions/loadDemo" },
@@ -321,12 +322,29 @@
       }
     },
     "land": {
-      "description": "Land the ship as L does. Fails when the ship is not in the landing zone.",
+      "description": "Land the ship as L does; the next command waits for the planet to catch up on the time away. Fails when the ship is not in the landing zone.",
       "type": "object",
       "required": ["land"],
       "additionalProperties": false,
       "properties": {
         "land": { "type": "object", "additionalProperties": false },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "advanceSpaceTime": {
+      "description": "Debug: step the game in space for a stretch of game time within one frame, the ship flying as it is set (for a long trip). Fails on the planet.",
+      "type": "object",
+      "required": ["advanceSpaceTime"],
+      "additionalProperties": false,
+      "properties": {
+        "advanceSpaceTime": {
+          "type": "object",
+          "required": ["seconds"],
+          "additionalProperties": false,
+          "properties": {
+            "seconds": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
         "comment": { "$ref": "#/definitions/comment" }
       }
     },

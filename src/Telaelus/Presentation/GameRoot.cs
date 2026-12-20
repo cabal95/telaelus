@@ -11,6 +11,7 @@ using Telaelus.Sim.Saves;
 using Telaelus.Sim.Sessions;
 using Telaelus.Sim.Space;
 using Telaelus.Testing;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Telaelus.Presentation;
@@ -37,6 +38,22 @@ public partial class GameRoot : Node3D
     private Vector2 _mouseLook;
     private bool _throttleZero;
     private Location? _shownLocation;
+    private AwaySummary _awaySummary = null!;
+
+    // A landing's catch-up (Session.CatchUp) running on a background task, and how it shows.
+    private bool _catchingUp;
+    private Task<AwayReport?>? _catchUp;
+    private volatile float _catchUpProgress;
+    private double _catchUpSeconds;
+    private LoadingScreen? _landingScreen;
+    private Texture2D? _lastSpaceFrame;
+    private AwayReport? _summaryAfterFade;
+
+    /// <summary>How long a catch-up runs in the dark before the "Landing" screen shows.</summary>
+    private const double LandingScreenAfter = 0.2;
+
+    /// <summary>The least catch-up (1 minute of game time) that shows the "While you were away" summary.</summary>
+    public const int SummaryAfterTicks = 60 * Session.TicksPerSecond;
     private readonly SimClock _clock = new(30.0); // 30 Hz simulation tick
 
     private PlayerView _playerView = null!;
@@ -78,6 +95,10 @@ public partial class GameRoot : Node3D
     // Read-only access for the testing code (scenario runner and live channel).
     public Simulation Sim => _sim;
     public Session Session => _session;
+    public AwaySummary AwaySummary => _awaySummary;
+
+    /// <summary>Whether a landing's catch-up is running: the game takes no input and nothing steps.</summary>
+    public bool CatchingUp => _catchingUp;
     public SpaceView SpaceView => _spaceView;
     public CameraRig Camera => _camera;
     public BuildController Builder => _buildController;
@@ -342,11 +363,23 @@ public partial class GameRoot : Node3D
         }
         Telaelus.Testing.ShutdownTrace.Mark("GameRoot: finalizers done");
         Input.MouseMode = Input.MouseModeEnum.Visible;
+        // A catch-up still stepping the planet must finish before the session goes.
+        _catchUp?.Wait();
         _session.Dispose();
     }
 
     public override void _Process(double delta)
     {
+        if (_catchingUp)
+        {
+            FollowCatchUp(delta);
+            return;
+        }
+        if (_summaryAfterFade is AwayReport waiting && !_fade.Covering)
+        {
+            _summaryAfterFade = null;
+            _awaySummary.Show(waiting, _sim, _icons, _buildingPictures);
+        }
         // A modal takes all input, so the world reads none.
         bool worldInput = !_dialogs.CapturesWorldInput;
         bool inSpace = _session.Location == Location.Space;
@@ -485,6 +518,11 @@ public partial class GameRoot : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_catchingUp)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (@event is InputEventKey { Pressed: true, Echo: false } escape && escape.PhysicalKeycode == Key.Escape
             && _dialogs.Current is null && !_buildController.InBuildMode)
         {
@@ -686,6 +724,11 @@ public partial class GameRoot : Node3D
     /// <summary>A launch or a landing: the view changes behind a fade, with any panel closed.</summary>
     private void OnSessionEvent(SessionEvent e)
     {
+        // A landing with a catch-up is raised on the catch-up's thread; FollowCatchUp finishes it here instead.
+        if (_catchingUp)
+        {
+            return;
+        }
         if (_dialogs.Current is { Kind: DialogKind.Panel } panel)
         {
             _dialogs.Close(panel);
@@ -696,27 +739,103 @@ public partial class GameRoot : Node3D
         _fade.FadeFromBlack();
     }
 
+    /// <summary>
+    /// Lands as L does. When the planet owes a catch-up, it runs on a background task with the
+    /// screen black (then the "Landing" screen), and the landing finishes when it is done.
+    /// </summary>
+    public bool Land()
+    {
+        if (!_session.TryLand())
+        {
+            return false;
+        }
+        if (_session.CatchUpTicks > 0)
+        {
+            StartCatchUp();
+        }
+        return true;
+    }
+
+    private void StartCatchUp()
+    {
+        _catchingUp = true;
+        // The last frame drawn is still space: it is the "Landing" screen's picture.
+        Image? frame = DisplayServer.GetName() == "headless" ? null : GetViewport().GetTexture().GetImage();
+        _lastSpaceFrame = frame is null || frame.IsEmpty() ? null : ImageTexture.CreateFromImage(frame);
+        _fade.Hold();
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+        // The catch-up's events go to the summary, not to toasts.
+        _sim.Happened -= _happened.Add;
+        _catchUpProgress = 0f;
+        _catchUpSeconds = 0.0;
+        _catchUp = Task.Run(() => _session.CatchUp(p => _catchUpProgress = p));
+    }
+
+    /// <summary>While a catch-up runs: the "Landing" screen once it takes a while, then the landing and the summary.</summary>
+    private void FollowCatchUp(double delta)
+    {
+        _catchUpSeconds += delta;
+        if (_catchUp is not { IsCompleted: true } done)
+        {
+            if (_landingScreen is null && _catchUpSeconds >= LandingScreenAfter)
+            {
+                _landingScreen = new LoadingScreen
+                {
+                    Name = "LandingScreen",
+                    Title = "Landing",
+                    Image = _lastSpaceFrame
+                };
+                AddChild(_landingScreen);
+                _fade.Release();
+            }
+            _landingScreen?.SetProgress(_catchUpProgress);
+            return;
+        }
+        AwayReport? report = done.Result;
+        _catchUp = null;
+        _catchingUp = false;
+        _sim.Happened += _happened.Add;
+        if (_landingScreen is not null)
+        {
+            RemoveChild(_landingScreen);
+            _landingScreen.QueueFree();
+            _landingScreen = null;
+        }
+        _lastSpaceFrame = null;
+        OnSessionEvent(SessionEvent.Landed);
+        if (report is not null && report.CaughtUpTicks >= SummaryAfterTicks)
+        {
+            // Opened once the planet has faded in (_Process).
+            _summaryAfterFade = report;
+        }
+    }
+
     /// <summary>Shows the planet's nodes and UI or the space view, when the player's location has changed since last shown.</summary>
     private void ShowLocation()
     {
-        Location location = _session.Location;
+        // A landing's catch-up still shows space (behind the black or the "Landing" screen).
+        Location location = _catchingUp ? Location.Space : _session.Location;
         if (_shownLocation == location)
         {
             return;
         }
         _shownLocation = location;
         bool inSpace = location == Location.Space;
+        // In space the planet's nodes neither show nor process: none reads the planet sim, which a
+        // landing's catch-up steps on another thread.
+        ProcessModeEnum process = inSpace ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
         foreach (Node3D node in _planetNodes)
         {
             Remember(node, node.Visible, inSpace);
             node.Visible = !inSpace && _shownBeforeSpace.GetValueOrDefault(node, true);
+            node.ProcessMode = process;
         }
         foreach (CanvasItem overlay in _planetOverlays)
         {
             Remember(overlay, overlay.Visible, inSpace);
             overlay.Visible = !inSpace && _shownBeforeSpace.GetValueOrDefault(overlay, true);
+            overlay.ProcessMode = process;
         }
-        _buildController.ProcessMode = inSpace ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
         _environment.Environment = inSpace ? _spaceView.Environment : _planetEnvironment;
         _spaceView.Visible = inSpace;
         _flightHud.Visible = inSpace;
@@ -756,7 +875,7 @@ public partial class GameRoot : Node3D
                     _spaceView.Outside = !_spaceView.Outside;
                     break;
                 case Key.L:
-                    _session.TryLand();
+                    Land();
                     break;
                 case Key.X:
                     _throttleZero = true;
@@ -1001,6 +1120,11 @@ public partial class GameRoot : Node3D
             Name = "ChoiceDialog"
         };
         _dialogs.Add(_choice, "");
+        _awaySummary = new AwaySummary
+        {
+            Name = "AwaySummary"
+        };
+        _dialogs.Add(_awaySummary, "While you were away");
         _saveDialog = new SaveDialog
         {
             Name = "SaveDialog"
