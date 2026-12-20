@@ -1,14 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <RootNamespace>Telaelus.Sim</RootNamespace>
     <!-- Run code-style (IDE*) analyzers, configured in .editorconfig, during build. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <!-- Godot math types only (Vector2, Vector3, Mathf). Keep in step with the
          Godot.NET.Sdk version in ../Telaelus/Telaelus.csproj. -->
     <PackageReference Include="GodotSharp" Version="4.7.2" />
+    <!-- Prototype: space physics, double-precision positions. -->
+    <PackageReference Include="Box3D.LargeWorlds" Version="0.1.0.20261216" />
   </ItemGroup>
 </Project>

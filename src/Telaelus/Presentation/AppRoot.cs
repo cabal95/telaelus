@@ -103,6 +103,13 @@ public partial class AppRoot : Node
 
     public override void _Ready()
     {
+        // PROTOTYPE (throwaway): release builds refuse a scene path, so the flight scene has a switch.
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--space-flight") >= 0)
+        {
+            SetProcess(false);
+            CallDeferred(Node.MethodName.AddChild, GD.Load<PackedScene>("res://scenes/prototype/SpaceFlight.tscn").Instantiate());
+            return;
+        }
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-splash") >= 0)
         {
             SetProcess(false);
