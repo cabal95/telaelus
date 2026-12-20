@@ -334,7 +334,7 @@ and the flight prototype's results in
   hybrid (commanding other ships while flying) are not part of phase 2; something like the hybrid
   may come much later.
 - **Systems and jumps.** Each solar system is an area flown in (planets, stations, asteroid
-  fields), with one space sim per system. Players jump between systems on a galaxy map.
+  fields), generated from a seed, with one space sim per system. Players jump between systems on a galaxy map.
 - **What you fight.** Space hazards first, then AI hostiles. PvP and boss fights are likely but
   not committed.
 - **Several planets.** The home planet is the full base of Part A. Each planet after it starts
@@ -385,8 +385,70 @@ To avoid the classic "huge game, never ships" trap, we define milestones as play
   system. The throwaway flight prototype that settled the flight style and the physics engine is
   done (branch `prototype/space-flight`).
 
-Later Part B milestones (orbital building, more planets with outpost kits, other systems, hazards
-and hostiles) are planned once First flight is playable.
+Each milestone below builds only on the ones before it, and its changeset settles the questions
+listed with it. The order and the reasons for it are in
+[changesets/completed/2612192048-part-b-roadmap.md](changesets/completed/2612192013-part-b-roadmap.md).
+
+### Part B, Milestone 2: Away time
+
+- A planet catches up when the player lands, for the time they were away up to a cap, on a
+  background task behind a loading screen. A summary shows what happened while away.
+- New Game keeps its start choice, so work on the ship never starts from nothing on the planet; if
+  it needs a base, the space start can use a fixed seed with a base generated on the starter
+  planet.
+- Proves the session's clock and a planet stepped off the game clock.
+- Settles: the catch-up cap (a starting point: 3 game days) and what the summary holds.
+
+### Part B, Milestone 3: A generated system
+
+- A system generator makes a solar system from a seed: its star, how many planets and of what
+  kinds, where they sit, and the asteroid fields and other objects between them. The home system
+  has the starter planet as its home planet; the others are generated worlds of their own kinds.
+- A cruise drive makes a trip between planets take minutes, not hours.
+- The ship has a cargo hold; its first cargo is the outpost kit.
+- Landing on a new planet never flies down through its atmosphere: from the landing zone, the
+  player comes down either on foot (the ship left in orbit) or with the ship hovering about a cell
+  above the surface. On a planet with no base, the outpost kit is the only building.
+- The outpost kit lands as a small start that extracts and launches, not a full HQ.
+- Several planets in one session, each paused while away and caught up on its own.
+- Settles: what the generator places, the cruise drive's speed and where it drops out, and which
+  way landing works.
+
+### Part B, Milestone 4: The station and cargo launches
+
+- Cargo launches: a planet's launch facility sends a payload to orbit with no ship flying it,
+  semi-automated, paid for in fuel.
+- A station built in orbit from launched parts, holding cargo. The ship docks there in the outside
+  view and fits upgrades (thrust, cargo space).
+- Settles: what a cargo launch costs and carries, and what the station is made of.
+
+### Part B, Milestone 5: Fuel and hull
+
+- The ship burns fuel from a tank (thrust and the cruise drive) and refills at a planet or the
+  station. An empty tank flies at 10% of top speed with no cruise drive, so it never strands the
+  ship.
+- Hull points: collisions cost hull by impact speed, and landing or docking repairs from Hull
+  Plates. The asteroid field becomes the first hazard.
+- Losing a ship is settled here. The leading idea for the Scout: it is not lost; its cargo drops
+  and it returns to the nearest place that can take it (a planet with an open shipyard, spaceport,
+  or launch facility, or the station) with 10% of its hull. Other ship types get their own rule
+  when added.
+- Settles: losing a ship, how fuel burns (Rocket Fuel and Liquid Oxygen apart or as a mix), and
+  what damage costs.
+
+### Part B, Milestone 6: Hostiles
+
+- AI ships on patrol, neutral until attacked.
+- A forward gun with ammunition the factory makes; the Laser Lens and Shield Emitter become
+  upgrades. Combat damage uses Milestone 5's hull.
+- Settles: where patrols fly and how a patrol answers an attack.
+
+### Later in Part B
+
+- Other systems and jumps: a galaxy map, a jump drive, and more systems from the generator.
+- New ship types built at the station: fighters, frigates, combat ships, haulers, and miners.
+- Hostiles that attack first; PvP and boss fights (likely, not committed).
+- Multiplayer, after phase 2.
 
 ## Technical Stack
 
@@ -480,8 +542,11 @@ multiplayer actually arrives, on top of the structure above.
 
 ## Open Questions
 
-- What happens when a ship is destroyed (decided once combat exists).
-- The catch-up cap, and whether the player sees what happened on a planet while away.
+- Part B's questions, each settled by its milestone's changeset (see "Scope Discipline"):
+  - the catch-up cap and what the away summary holds (Milestone 2)
+  - what the system generator places, the cruise drive's speed, and how landing on a new planet
+    works (Milestone 3)
+  - what happens when a ship is destroyed, and how fuel burns (Milestone 5)
 - Fog of war: how the map is hidden and what reveals it (character proximity, sensor
   buildings).
 
