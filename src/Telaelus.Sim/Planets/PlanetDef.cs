@@ -5,10 +5,14 @@ namespace Telaelus.Sim.Planets;
 
 /// <summary>
 /// A planet's rules: its biome mix, where each biome's weight sets its share of the planet's area
-/// (a biome's share is its weight over the sum of all weights), and its day.
+/// (a biome's share is its weight over the sum of all weights), and its day: the light's shape
+/// (<see cref="Day"/>, in hours of a 24-hour day) and how long the whole day lasts.
 /// </summary>
 public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> BiomeWeights, DayCycle Day)
 {
+    /// <summary>Seconds of game time in a day and night: <see cref="Simulation.DayLength"/> (600) on the starter planet.</summary>
+    public float DaySeconds { get; init; } = Simulation.DayLength;
+
     public float Share(BiomeType biome)
     {
         int total = 0;
@@ -20,9 +24,46 @@ public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> 
     }
 }
 
-/// <summary>The planets. Part A has one, the starter planet.</summary>
+/// <summary>
+/// The planets' biome mixes, one per landable kind of planet: the starter planet's (a Temperate
+/// world, Home), Barren's (dry and rocky: ores, little wood or water), and Ice's (cold and wet). A
+/// planet's day length is set where its def is made (<see cref="WithDay"/>), from its size.
+/// </summary>
 public static class PlanetDefs
 {
+    /// <summary>A def by its name, as saves keep it (an unknown name, as from an older save, is the starter planet's).</summary>
+    public static PlanetDef Named(string? name)
+    {
+        return name == Barren.Name ? Barren : name == Ice.Name ? Ice : Starter;
+    }
+
+    /// <summary>A def with its day lasting the given seconds (the same def when it already does).</summary>
+    public static PlanetDef WithDay(PlanetDef def, float daySeconds)
+    {
+        return def.DaySeconds == daySeconds ? def : def with
+        {
+            DaySeconds = daySeconds
+        };
+    }
+
+    public static PlanetDef Barren { get; } = new("Barren", new Dictionary<BiomeType, int>
+    {
+        [BiomeType.Grassland] = 5,
+        [BiomeType.Highlands] = 35,
+        [BiomeType.Desert] = 35,
+        [BiomeType.Tundra] = 5,
+        [BiomeType.Volcanic] = 20
+    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f));
+
+    public static PlanetDef Ice { get; } = new("Ice", new Dictionary<BiomeType, int>
+    {
+        [BiomeType.Grassland] = 5,
+        [BiomeType.Forest] = 10,
+        [BiomeType.Highlands] = 20,
+        [BiomeType.Ocean] = 25,
+        [BiomeType.Tundra] = 40
+    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f));
+
     public static PlanetDef Starter { get; } = new("Starter", new Dictionary<BiomeType, int>
     {
         [BiomeType.Grassland] = 25,

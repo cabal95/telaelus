@@ -112,6 +112,8 @@ public sealed partial class Simulation
         HarvestProgress = 0f;
         ShipsLaunched = 0;
         ShipsLanded = 0;
+        _shipPads.Clear();
+        IsOutpost = false;
         TimeOfDay = StartTimeOfDay;
         _revealedFrom = null;
         ExploredCount = 0;

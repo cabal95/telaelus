@@ -5,63 +5,106 @@
 Space is the game's second context: a solar system the player flies through in a ship. A launch
 from the planet puts the ship in the starter system, generated from the world's seed: Home (the
 starter planet), up to five more planets, and asteroid fields. The player flies the ship in 3D
-from a cockpit, crosses the system with the cruise drive, and lands back on Home. This blueprint
-covers the session that owns the planet and the system, the system's generator, sim, and
-physics, the ship, its flight model and cruise drive, space saves, and the space views.
+from a cockpit, crosses the system with the cruise drive, and lands on any landable planet: back
+on Home, or on a new world, where the outpost kit sets up an HQ and a Landing Pad. This blueprint
+covers the session that owns the planets and the system, the system's generator, sim, and
+physics, the ship, its flight model and cruise drive, outposts, space saves, and the space
+views.
 
 ## Current state
 
 ### The session (`Telaelus.Sim.Sessions`)
 
-- **`Session`** (`src/Telaelus.Sim/Sessions/Session.cs`) owns the home planet's `Simulation`
-  (`Planet`), the starter system's `StarSystem` (`System`, made from the world's seed), and
-  `Location` (`Planet` or `Space`). It is disposable: disposing it destroys the system's physics
-  world.
+- **`Session`** (`src/Telaelus.Sim/Sessions/Session.cs`) owns a planet `Simulation` per planet the
+  player has landed on (`Planets`, by the planet's index in the system: Home, 0, always; any other
+  from its first landing), the starter system's `StarSystem` (`System`, made from the world's
+  seed), and `Location` (`Planet` or `Space`). `Current` is the index of the planet the player is
+  on, or was last on while in space; `Planet` is its sim and `Home` is Home's. It is disposable:
+  disposing it destroys the system's physics world.
 - **Made by:**
   - `Session.NewOnPlanet(seed)`: a new generated world, on the planet.
   - `Session.NewInSpace(seed)`: the same new world (the planet with only its HQ), then the ship at
     the launch point with `Location` `Space`. No launch is counted and nothing leaves storage:
-    `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. The planet counts as left at tick 0,
-    so the first landing catches up on the whole flight. This is New Game's "In space"
+    `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. Home counts as left at tick 0, so the
+    first landing there catches up on the whole flight. This is New Game's "In space"
     (presentation.md).
-  - `Session.FromSave(SaveData, SessionSaveData?)`: a loaded game. An absent session section, or
-    one in space with no ship, loads on the planet.
+  - `Session.FromSave(SaveData, SessionSaveData?)`: a loaded game (Home's sim from the save's own
+    section, every other planet's from the session's). An absent session section, or one in
+    space with no ship, loads on the planet.
 - **`Step(dt)`** steps the context the player is in and nothing else, and counts the tick in
-  `Ticks`, the game's own time (`TicksPerSecond` 30, `TickSeconds`). The other context stands still
-  (game-plan.md, "Unvisited planets pause"): the planet's time of day, buildings, and trucks do not
-  move while the player flies, and the system does not move while the player is on the planet.
-  While a catch-up is owed, `Step` does nothing.
-- **Away time.** A launch records the tick the player left the planet (`PlanetLeftAt`; null on
-  the planet). `AwayTicks` is `Ticks` less that.
+  `Ticks`, the game's own time (`TicksPerSecond` 30, `TickSeconds`). Everything else stands still
+  (game-plan.md, "Unvisited planets pause"): no planet's time of day, buildings, or trucks move
+  while the player flies or stands on another planet, and the system does not move while the
+  player is on a planet. While a catch-up is owed, `Step` does nothing.
+- **Away time.** The session keeps the tick each planet was left at, for every planet the player
+  is not standing on. `PlanetLeftAt` is `Planet`'s (null while on it) and `AwayTicks` is `Ticks`
+  less that.
+- **Research is per planet.** Each planet's sim keeps its own research (research.md): a new
+  outpost starts with nothing researched, and a project completed on one planet unlocks nothing
+  on another.
 - **Commands:**
-  - `CanLaunch` and `TryLaunch()`: the planet's `TryLaunchShip` (buildings.md, "Ship launch")
-    takes the next launch's cost; the session remembers the Shipyard it launched from
-    (`LaunchShipyard`), puts the Scout at the launch point, and sets `Location` to `Space`.
-  - `CanLand` and `TryLand()`: need the ship in the landing zone (below) and no catch-up owed.
-    Landing removes the ship from the system and sets `Location` to `Planet`. The planet then owes
-    the away time, up to the cap (`CatchUpTicks`); with nothing owed the landing finishes at once.
+  - `CanLaunch` and `TryLaunch()`: from the Landing Pad the ship stands on, if it stands on one
+    (`Simulation.TryLaunchFromPad`, for nothing), else from the planet's Shipyard
+    (`TryLaunchShip`, buildings.md, "Ship launch", which takes the next launch's cost). The session
+    remembers where it launched from (`LaunchPlanet`, and `LaunchShipyard` or `LaunchPad`), puts
+    the Scout at the launch point over the planet the player was on, records the tick it left
+    that planet, and sets `Location` to `Space`.
+  - `LandingPlanet`: the planet whose landing zone the ship is in (below). `CannotLand`: why the
+    player cannot land there, or null: a planet with a base needs a free Landing Pad ("No free
+    landing pad on III"); Home always has room.
+  - `CanLand` and `TryLand()`: need the ship in a landing zone, room there, and no catch-up owed.
+    Landing removes the ship from the system, sets `Location` to `Planet` and `Current` to that
+    planet.
+    - **A planet never landed on** is generated (its world from `PlanetSeed(seed, index)` and
+      `PlanetDefOf(planet)`, below) and unpacks the outpost kit
+      (`UnpackOutpostKit`, below), with the ship on the new pad and the player beside it. Nothing
+      is owed; the landing finishes at once.
+    - **A planet with a base** owes its own time away, up to the cap (`CatchUpTicks`); with nothing
+      owed the landing finishes at once.
   - `CatchUp(progress)`: steps the planet for the ticks owed, with no player input, collecting its
-    events and the stock before and after, then finishes the landing. Finishing calls the
-    planet's `LandShip` with the Shipyard the ship launched from (player.md) and clears
-    `PlanetLeftAt`. It runs on any one thread, and nothing else may touch the planet meanwhile.
-    The optional progress callback hears 0 to 1. It returns an `AwayReport`, or null when nothing
-    was owed.
+    events and the stock before and after, then finishes the landing. It runs on any one thread,
+    and nothing else may touch the planet meanwhile. The optional progress callback hears 0 to 1.
+    It returns an `AwayReport`, or null when nothing was owed.
+  - **Finishing a landing** puts the ship down: at the Shipyard it launched from, when it launched
+    from one on this planet (the planet's `LandShip`, player.md); else on a free Landing Pad, the
+    one it launched from if that is on this planet and free, else the one nearest the HQ
+    (`LandShipOnPad`); else (Home with no free pad) beside the HQ, ready to relaunch from a
+    Shipyard for its fuel (`LandShip(null)`). It clears the planet's away tick.
   - Each raises `Happened` (`SessionEvent.Launched` or `Landed`), which the presentation follows. A
     landing with a catch-up raises `Landed` from `CatchUp`, on its thread.
-- **The catch-up cap** (`CatchUpCap`) is 3 game days: 3 x `Simulation.DayLength` (600 s), 1800 s
-  of game time, 54,000 ticks. Time away past it is lost, so a planet left for a long time does not
-  drain its fields or fill every store. Three days on the largest base of a bot batch (89
-  buildings, 10 trucks) took 1.3 s on the development laptop (arm64, Release), most of it the walk
-  regions rebuilt once after loading that save; a 40-building base took 0.15 s.
+- **The catch-up cap** (`CatchUpCap`) is 1800 s of game time (3 of Home's days, 3 x
+  `Simulation.DayLength`), 54,000 ticks, on every planet. Time away past it is lost, so a planet
+  left for a long time does not drain its fields or fill every store. Three days on the largest
+  base of a bot batch (89 buildings, 10 trucks) took 1.3 s on the development laptop (arm64,
+  Release), most of it the walk regions rebuilt once after loading that save; a 40-building base
+  took 0.15 s.
 - **`AwayReport`** (`AwayReport.cs`): `AwayTicks` and `CaughtUpTicks` (they differ when the cap cut
   the catch-up short), `StockBefore` and `StockAfter`, the planet's `Events` during the catch-up,
   and `StockChanges`: each resource that changed by a whole unit or more, rises first, each group
   largest first.
+- **A planet's world.** `PlanetSeed(seed, index)` is Home's world seed for Home and a hash of the
+  seed and the index for every other planet. `PlanetDefOf(planet)` is the planet's kind's biome
+  mix (Temperate the starter planet's, Barren, Ice; world-generation.md) with a day as long as its
+  size gives: `DaySeconds(radius)` is Home's 600 s scaled by the radius over Home's 200 km, so the
+  landable planets' days run from 360 s (120 km) to 900 s (300 km). Home keeps the starter
+  planet's def exactly.
+- **The outpost kit** (`Simulation.UnpackOutpostKit`, in `SimulationLanding.cs`) is free and
+  automatic: on the first landing on a planet, the world has already placed the HQ beside the
+  spawn (as on any new world, world-generation.md); the kit adds a Landing Pad on the nearest
+  clear ground east of the HQ (rings out from 3 cells past its east side, `CanPlace`), the ship on
+  it, and a starting stock (`KitStock`): 50 Wood and 50 Stone (half the HQ's base storage of each)
+  and 35 Iron. The planet is then an outpost (`IsOutpost`). With no spot for a pad near the HQ,
+  the ship lands beside the HQ. (Later the kit is researched, built, and carried in the hold.)
+- **Landing Pads** (buildings.md) hold one ship each: `ShipPad` (the pad the ship stands on here),
+  `HasShipOn(pad)`, and `FreePad(preferred)` (a built pad with no ship: the one named if it still
+  is one, else the nearest the HQ). While the ship stands on a pad, a Shipyard on that planet does
+  not launch (`CanLaunchShip` is false): the ship launches from its pad. No building can be removed
+  by the player yet, so a pad is never taken from under the ship.
 - **The seam.** `Sessions` is the only namespace that names both `Planets` and `Space`. `Planets`
   never names `Space` or `Sessions`, `Space` never names `Planets` or `Sessions`, and `Sessions`
   is exempt from "shared code never names planets" like `Saves` (simulation.md, testing.md).
 - **One player, one ship.** The session holds one player's location; multiplayer comes after
-  phase 2.
+  phase 2. A pad holding one ship is how a planet will limit ships then.
 
 ### The system (`Telaelus.Sim.Space`)
 
@@ -119,11 +162,13 @@ physics, the ship, its flight model and cruise drive, space saves, and the space
   Field A's sphere lies inside Home's; every other pair is apart. `Label` names a rolled planet
   with its kind ("III, Ice").
 - **The launch point** (`LaunchPoint`) is 20 km above Home's surface (`LaunchAltitude`),
-  straight out from its center along +Y, outside the landing zone. The ship starts there level
+  straight out from its center along +Y, outside the landing zone. Every planet has one the same
+  way (`LaunchPointOver(planet)`), where a launch from it starts. The ship starts there level
   (`LaunchRotation`, the identity), at rest, throttle 0.
 - **Altitude** is the height above the nearest planet's surface (`NearestPlanet`, `Altitude`).
-  **The landing zone** is Home's alone: altitude 10 km or less over Home (`LandingAltitude`), at
-  any speed, not cruising (`InLandingZone`).
+  **The landing zone** is over every landable planet (Temperate, Barren, Ice; not a gas giant or
+  a molten world): altitude 10 km or less over the nearest planet when it is landable
+  (`LandingAltitude`), at any speed, not cruising (`LandingPlanet`, `InLandingZone`).
 - **The surface is solid.** Box3D's continuous collision does not hold a fast ship against a
   planet-sized sphere, so after each physics step the sim keeps the hull above the nearest planet's
   surface itself (`KeepAboveSurface`): if any of the hull's eight corners is below it, the ship moves
@@ -237,10 +282,13 @@ physics, the ship, its flight model and cruise drive, space saves, and the space
 
 ### Saves
 
-- **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, the Shipyard
-  the ship launched from (`LaunchShipyard`), the session's `Ticks` and `PlanetLeftAt` (absent in
-  older saves: 0 and none, so an older save in space lands with no catch-up), and `Space`, the
-  system's state (`SpaceSaveData`):
+- **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, where the
+  ship launched from (`LaunchPlanet`, `LaunchShipyard`, `LaunchPad`), the session's `Ticks`, the
+  tick the player left Home (`PlanetLeftAt`, while not on Home; absent in older saves: 0 and
+  none, so an older save in space lands with no catch-up), the planet the player is on or last
+  was (`Current`), every planet but Home (`Planets`: each `PlanetSaveData` holds its index, its
+  sim's `SaveData`, and the tick the player left it; absent in older saves: Home alone; Home's sim
+  is the save's own `Sim`), and `Space`, the system's state (`SpaceSaveData`):
   - its seed
   - the ship (`ShipSaveData`) when in space: its type and throttle, with its pose, velocity, and
     angular velocity as a `BodySaveData` (cruising, its velocity is saved as zero: the drive's
@@ -298,7 +346,8 @@ physics, the ship, its flight model and cruise drive, space saves, and the space
   the debug overlay's do, to read over the planet or the sun) shows:
   - along the bottom: speed (m/s, then km/s, then "1.2M km/s"), the throttle as a bar with its
     target marked, altitude above the nearest planet (named when not Home), the controls line,
-    "L: Land" while in the landing zone, and the cruise line: "C: Cruise", "C: Cruise to II" when
+    while in a landing zone "L: Land" (Home), "L: Land on III", or in the short color why not
+    ("No free landing pad on III"), and the cruise line: "C: Cruise", "C: Cruise to II" when
     a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
     8,343 km/s to II   C: Drop out"
   - a reticle at the center, with the charge as a small bar above it
@@ -309,6 +358,18 @@ physics, the ship, its flight model and cruise drive, space saves, and the space
     color. A band along the bottom (215 UI units) is kept clear of markers, labels there go above
     their dot, and labels placed top-down move down past any they would overlap.
 - **`ScreenFade`** (`ScreenFade.cs`) fades from black over 0.6 s on a launch or a landing.
+- **Landing on another planet** hands the session to a new game. Every planet view (terrain,
+  buildings, panels, the minimap) is built for one planet's sim, so when a landing finishes on a
+  planet other than the game's (`Session.Planet` is not `GameRoot`'s sim), `GameRoot` holds the
+  screen black, stops stepping and drawing, and `AppRoot.ContinueSession` replaces it with a new
+  `GameRoot` over the same live session (`GameRoot.Continue`), as loading a save does but with no
+  file: the pins, zoom, minimap, trainer step, and play time carry over, and the away summary of
+  a catch-up, if any, opens once the planet fades in. The new game pins whatever the planet holds
+  (an outpost's kit stock) while the top bar has room. The game handing over neither disposes the
+  session nor steps it again; it counts as catching up (`CatchingUp`) until it is gone, so a
+  scenario waits for the new game.
+- **The ship on a pad.** While the ship stands on a Landing Pad, the Scout model stands on its
+  deck (`DisplayStandViews`, at 0.55 scale, nose to the pad's front).
 - **Controls** (read by `GameRoot`):
   - W/S: throttle up and down (held); X: throttle to zero
   - A/D: strafe left and right; Space/Ctrl: up and down
@@ -326,7 +387,8 @@ physics, the ship, its flight model and cruise drive, space saves, and the space
 ## Related
 
 - [simulation.md](simulation.md): the code layout, the loop, and the seam rules.
-- [buildings.md](buildings.md): the Shipyard, the launch and relaunch costs.
+- [buildings.md](buildings.md): the Shipyard, the launch and relaunch costs, the Landing Pad.
+- [world-generation.md](world-generation.md): the planet defs (biome mixes, day length).
 - [saving.md](saving.md): the save file around the session section.
 - [presentation.md](presentation.md): `GameRoot`, the two contexts, and the start choice.
 - [testing.md](testing.md): the space tests and scenarios.

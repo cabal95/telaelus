@@ -46,9 +46,10 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
 - **Chunks are saved in full,** not regenerated from the seed, so a save survives changes to the
   world generator.
 - **The session's part** (`SaveFile.Session`, a `SessionSaveData`; absent in older saves, which
-  load on the planet): where the player is, the Shipyard the ship launched from, the session's
-  ticks and when the player left the planet (for the catch-up on landing), and the home
-  system's state (its seed, the ship in space, and the dynamic rocks). A loaded system continues
+  load on the planet): where the player is and which planet they are on or last were, where the
+  ship launched from (the planet, and its Shipyard or Landing Pad), the session's ticks and when
+  the player left each planet (for the catch-up on landing), every planet other than Home (each
+  its own sim's state, as the save's `Sim` holds Home's), and the home system's state (its seed, the ship in space, and the dynamic rocks). A loaded system continues
   from the same poses, but not bit-for-bit as the unsaved one would, since the physics contact
   cache is not saved. space.md has the detail.
 - **The presentation's part:** the pinned resources, the camera's zoom, and the trainer's step

@@ -100,6 +100,48 @@ public partial class DisplayStandViews : Node3D
         }
         Prune(_stands, present, s => s.Root);
         SyncShips(sim);
+        SyncPadShips(sim);
+    }
+
+    // The Scout standing on a Landing Pad, by the pad's id.
+    private readonly Dictionary<int, Node3D> _padShips = new();
+
+    /// <summary>The ship's scale on a pad: the 10 m Scout drawn about 5.5 units long on the 6.4-unit deck.</summary>
+    public const float PadShipScale = 0.55f;
+
+    /// <summary>The height of the pad's deck, which the ship's skids rest on.</summary>
+    private const float PadDeck = 0.22f;
+
+    /// <summary>The Scout on each Landing Pad a ship stands on, nose toward the pad's front.</summary>
+    private void SyncPadShips(Simulation sim)
+    {
+        var present = new HashSet<int>();
+        foreach (Building pad in sim.Buildings)
+        {
+            if (pad.Type != BuildingType.LandingPad || !sim.HasShipOn(pad))
+            {
+                continue;
+            }
+            present.Add(pad.Id);
+            if (_padShips.ContainsKey(pad.Id))
+            {
+                continue;
+            }
+            Node3D ship = ModelLibrary.Instance("ships/scout", ModelLibrary.EdgeYaw(pad.Facing));
+            ship.Name = $"PadShip{pad.Id}";
+            ship.Scale = Vector3.One * PadShipScale;
+            // The Scout's origin is its center; its skids sit 1.5 m below it.
+            ship.Position = pad.Position + new Vector3(0f, PadDeck + 1.5f * PadShipScale, 0f);
+            AddChild(ship);
+            _padShips[pad.Id] = ship;
+        }
+        Prune(_padShips, present, s => s);
+    }
+
+    /// <summary>Whether the Scout is drawn standing on this Landing Pad (scenarios check it).</summary>
+    public bool ShowsShipOn(int padId)
+    {
+        return _padShips.ContainsKey(padId);
     }
 
     /// <summary>The ship on each Shipyard's pad, by how much of the ship bill storage holds.</summary>

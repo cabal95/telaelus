@@ -50,6 +50,12 @@ public partial class GameRoot : Node3D
     private Texture2D? _lastSpaceFrame;
     private AwayReport? _summaryAfterFade;
 
+    // A session handed over by the game before this one (a landing on another planet) and its
+    // presentation; and, in the game handing it over, that it has (so it neither steps nor disposes it).
+    private Session? _handed;
+    private System.Text.Json.Nodes.JsonObject? _handedPresentation;
+    private bool _handingOff;
+
     /// <summary>How long a catch-up runs in the dark before the "Landing" screen shows.</summary>
     private const double LandingScreenAfter = 0.2;
 
@@ -99,7 +105,7 @@ public partial class GameRoot : Node3D
     public AwaySummary AwaySummary => _awaySummary;
 
     /// <summary>Whether a landing's catch-up is running: the game takes no input and nothing steps.</summary>
-    public bool CatchingUp => _catchingUp;
+    public bool CatchingUp => _catchingUp || _handingOff;
     public SpaceView SpaceView => _spaceView;
     public FlightHud FlightHud => _flightHud;
     public CameraRig Camera => _camera;
@@ -176,9 +182,27 @@ public partial class GameRoot : Node3D
         _fieldPictures = fieldPictures;
     }
 
+    /// <summary>
+    /// Sets up a game that takes over a live session from the game before it, after a landing on
+    /// another planet: every view is built for one planet's sim, so a new planet gets a new game.
+    /// The pins, zoom, minimap, trainer step, and play time carry over, and the summary of the
+    /// landing's catch-up, if any, opens once the planet fades in.
+    /// </summary>
+    public void Continue(AppRoot app, Session session, System.Text.Json.Nodes.JsonObject? presentation, double playTime, double savedPlayTime,
+        AwayReport? summary, ResourceIcons icons, BuildingPictures buildingPictures, FieldPictures fieldPictures)
+    {
+        Initialize(app, session.Home.World.Seed, null, icons, buildingPictures, fieldPictures);
+        _handed = session;
+        _handedPresentation = presentation;
+        PlayTime = playTime;
+        SavedPlayTime = savedPlayTime;
+        _summaryAfterFade = summary;
+    }
+
     public override void _Ready()
     {
-        _session = _save is SaveFile save ? Session.FromSave(save.Sim, save.Session)
+        _session = _handed is Session handed ? handed
+            : _save is SaveFile save ? Session.FromSave(save.Sim, save.Session)
             : StartInSpace ? Session.NewInSpace(_seed)
             : Session.NewOnPlanet(_seed);
         _sim = _session.Planet;
@@ -187,7 +211,22 @@ public partial class GameRoot : Node3D
         BuildSpace();
         _trainer = new Trainer(this);
         _notifications.StepCloseRequested += AskStopTrainer;
-        if (_save is SaveFile loaded)
+        if (_handed is not null)
+        {
+            ApplyPresentation(_handedPresentation);
+            _handedPresentation = null;
+            // What this planet holds (an outpost kit's Iron) and has discovered pins itself, while there is room.
+            foreach ((ResourceType type, float amount) in _sim.Stockpile)
+            {
+                if (amount > 0f)
+                {
+                    _pins.AutoPin(type);
+                }
+            }
+            PinDiscovered(fresh: false);
+            _fade.FadeFromBlack();
+        }
+        else if (_save is SaveFile loaded)
         {
             ApplyPresentation(loaded.Presentation);
             PlayTime = loaded.Header.PlayTimeSeconds;
@@ -197,7 +236,11 @@ public partial class GameRoot : Node3D
         {
             PinDiscovered(fresh: false);
         }
-        if (_save is null && StartTrainer)
+        if (_handed is not null)
+        {
+            // A landing elsewhere: no new game questions.
+        }
+        else if (_save is null && StartTrainer)
         {
             // Learn to Play answers the first New Game's question too.
             if (!UserSettings.TestRun)
@@ -215,7 +258,10 @@ public partial class GameRoot : Node3D
         ShowLocation();
     }
 
-    /// <summary>The game as a save: its header, the planet's and the session's state, and the pins and zoom.</summary>
+    /// <summary>
+    /// The game as a save: its header (the seed is Home's; ships launched and buildings count every
+    /// planet), Home's state and the session's (every other planet's), and the pins and zoom.
+    /// </summary>
     public SaveFile MakeSave()
     {
         return new SaveFile
@@ -226,22 +272,28 @@ public partial class GameRoot : Node3D
                 GameVersion = AppRoot.GameVersion,
                 SavedAt = System.DateTime.Now.ToString("s", System.Globalization.CultureInfo.InvariantCulture),
                 PlayTimeSeconds = PlayTime,
-                Seed = _sim.World.Seed,
-                ShipsLaunched = _sim.ShipsLaunched,
-                Buildings = _sim.Buildings.Count
+                Seed = _session.Home.World.Seed,
+                ShipsLaunched = _session.Planets.Values.Sum(p => p.ShipsLaunched),
+                Buildings = _session.Planets.Values.Sum(p => p.Buildings.Count)
             },
-            Sim = _sim.Save(),
+            Sim = _session.Home.Save(),
             Session = _session.Save(),
-            Presentation = new System.Text.Json.Nodes.JsonObject
+            Presentation = MakePresentation()
+        };
+    }
+
+    /// <summary>The presentation's part of a save: the pins, zoom, trainer step, and minimap.</summary>
+    private System.Text.Json.Nodes.JsonObject MakePresentation()
+    {
+        return new System.Text.Json.Nodes.JsonObject
+        {
+            ["pins"] = new System.Text.Json.Nodes.JsonArray(_pins.Pinned.Select(t => (System.Text.Json.Nodes.JsonNode)t.ToString()).ToArray()),
+            ["zoom"] = _camera.ZoomLevel,
+            ["trainer"] = _trainer.Step,
+            ["minimap"] = new System.Text.Json.Nodes.JsonObject
             {
-                ["pins"] = new System.Text.Json.Nodes.JsonArray(_pins.Pinned.Select(t => (System.Text.Json.Nodes.JsonNode)t.ToString()).ToArray()),
-                ["zoom"] = _camera.ZoomLevel,
-                ["trainer"] = _trainer.Step,
-                ["minimap"] = new System.Text.Json.Nodes.JsonObject
-                {
-                    ["shown"] = _minimap.Shown,
-                    ["scale"] = _minimap.MapScale
-                }
+                ["shown"] = _minimap.Shown,
+                ["scale"] = _minimap.MapScale
             }
         };
     }
@@ -367,11 +419,18 @@ public partial class GameRoot : Node3D
         Input.MouseMode = Input.MouseModeEnum.Visible;
         // A catch-up still stepping the planet must finish before the session goes.
         _catchUp?.Wait();
-        _session.Dispose();
+        if (!_handingOff)
+        {
+            _session.Dispose();
+        }
     }
 
     public override void _Process(double delta)
     {
+        if (_handingOff)
+        {
+            return;
+        }
         if (_catchingUp)
         {
             FollowCatchUp(delta);
@@ -422,7 +481,7 @@ public partial class GameRoot : Node3D
                 ? Input.MouseModeEnum.Captured
                 : Input.MouseModeEnum.Visible;
             _spaceView.Sync(_clock.Alpha, (float)delta);
-            _flightHud.Refresh(_session.System, _spaceView);
+            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
             ShowHappened();
             _notifications.Paused = true;
@@ -725,12 +784,20 @@ public partial class GameRoot : Node3D
         _planetOverlays.AddRange(new CanvasItem[] { _topBar, _hint, _minimap });
     }
 
-    /// <summary>A launch or a landing: the view changes behind a fade, with any panel closed.</summary>
+    /// <summary>
+    /// A launch or a landing: the view changes behind a fade, with any panel closed. A landing on
+    /// another planet than this game's hands the session to a new game for that planet.
+    /// </summary>
     private void OnSessionEvent(SessionEvent e)
     {
         // A landing with a catch-up is raised on the catch-up's thread; FollowCatchUp finishes it here instead.
-        if (_catchingUp)
+        if (_catchingUp || _handingOff)
         {
+            return;
+        }
+        if (e == SessionEvent.Landed && _session.Planet != _sim)
+        {
+            HandOff(null);
             return;
         }
         if (_dialogs.Current is { Kind: DialogKind.Panel } panel)
@@ -758,6 +825,19 @@ public partial class GameRoot : Node3D
             StartCatchUp();
         }
         return true;
+    }
+
+    /// <summary>
+    /// Hands the session to a new game for the planet the player landed on, with the screen held
+    /// black until it fades in there. This game stops stepping and drawing at once and is freed.
+    /// </summary>
+    private void HandOff(AwayReport? summary)
+    {
+        _handingOff = true;
+        _session.Happened -= OnSessionEvent;
+        _fade.Hold();
+        System.Text.Json.Nodes.JsonObject presentation = MakePresentation();
+        Callable.From(() => App.ContinueSession(_session, presentation, PlayTime, SavedPlayTime, summary)).CallDeferred();
     }
 
     private void StartCatchUp()
@@ -806,8 +886,14 @@ public partial class GameRoot : Node3D
             _landingScreen = null;
         }
         _lastSpaceFrame = null;
+        AwayReport? summary = report is not null && report.CaughtUpTicks >= SummaryAfterTicks ? report : null;
+        if (_session.Planet != _sim)
+        {
+            HandOff(summary);
+            return;
+        }
         OnSessionEvent(SessionEvent.Landed);
-        if (report is not null && report.CaughtUpTicks >= SummaryAfterTicks)
+        if (summary is not null)
         {
             // Opened once the planet has faded in (_Process).
             _summaryAfterFade = report;

@@ -346,6 +346,15 @@ public static class BuildingDefs
         HubSlots = 4,
         PadOffset = 6.6f
     };
+    // Where a ship lands and launches on a planet with no Shipyard; it holds one ship. No power, no water, no network role.
+    private static readonly BuildingDef LandingPad = new("Landing Pad", 8, 8, new ResourceAmount[]
+    {
+        new(ResourceType.Stone, 40f),
+        new(ResourceType.Iron, 20f)
+    }, Array.Empty<ResourceType>(), 0f)
+    {
+        Tier = 1
+    };
     private static readonly BuildingDef Outpost = new("Outpost", 8, 8, new ResourceAmount[]
     {
         new(ResourceType.Steel, 60f),
@@ -1073,6 +1082,7 @@ public static class BuildingDefs
         [BuildingType.SmallHub] = "Extends the HQ's or an Outpost's network to buildings nearby.",
         [BuildingType.Relay] = "Links Outposts back to the HQ over a long distance.",
         [BuildingType.Outpost] = "A remote base for hubs, linked home by Relays; trucks unload at its pad.",
+        [BuildingType.LandingPad] = "Your ship lands here and launches from here; holds one ship.",
         [BuildingType.WaterWheel] = "Makes Power with no fuel; build it facing a river.",
         [BuildingType.BurnerGenerator] = "Makes lots of Power by burning Coal, Charcoal, or Wood.",
         [BuildingType.WaterPump] = "Supplies a little Water; build it facing water.",
@@ -1215,6 +1225,7 @@ public static class BuildingDefs
             BuildingType.FissionReactor => FissionReactor,
             BuildingType.ResearchLab => ResearchLab,
             BuildingType.Outpost => Outpost,
+            BuildingType.LandingPad => LandingPad,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "no building definition")
         };
     }

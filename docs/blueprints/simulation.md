@@ -87,7 +87,9 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 - `Simulation.Step(dt)` runs in order: move the player, update the harvest target, harvest (if
   intended), advance the time of day, then step buildings (capacity, then each building, then
   research and the transfer from collectors; research.md), then trucks.
-- **The time of day** (`TimeOfDay`, 0 to 1 over `DayLength`, 600 s; 0 midnight, 0.5 midday)
+- **The time of day** (`TimeOfDay`, 0 to 1 over the planet's day, `DaySeconds`: `DayLength`, 600 s,
+  on the starter planet, and longer or shorter on other planets by their size, space.md; 0
+  midnight, 0.5 midday)
   advances with the fixed tick, so peers agree on it, and wraps. A new or reset world starts at
   `StartTimeOfDay` 0.3 (7:12). `Daylight` (0 to 1) comes from the planet's day cycle
   (`Planet.Day.DaylightAt(TimeOfDay)`; `Simulation.Planet` is the world's planet, or

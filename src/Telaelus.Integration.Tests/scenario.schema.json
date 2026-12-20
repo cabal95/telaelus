@@ -367,7 +367,7 @@
       }
     },
     "moveShip": {
-      "description": "Debug: put the ship at an altitude (m above Home's surface) straight over Home's center, level and at rest, keeping its throttle.",
+      "description": "Debug: put the ship at an altitude (m above the surface) straight over a planet's center (Home's, or the one named by over: \"III\"), level and at rest, keeping its throttle.",
       "type": "object",
       "required": ["moveShip"],
       "additionalProperties": false,
@@ -377,7 +377,8 @@
           "required": ["altitude"],
           "additionalProperties": false,
           "properties": {
-            "altitude": { "type": "number" }
+            "altitude": { "type": "number" },
+            "over": { "type": "string" }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

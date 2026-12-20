@@ -35,10 +35,13 @@ public sealed partial class Simulation
                 Kind = World.Kind,
                 Seed = World.Seed,
                 Planet = World.Planet?.Name,
+                DaySeconds = World.Planet?.DaySeconds ?? DayLength,
                 Fog = World.Fog
             },
             ShipsLaunched = ShipsLaunched,
             ShipsLanded = ShipsLanded,
+            ShipPads = _shipPads.Count > 0 ? _shipPads.Order().ToList() : null,
+            Outpost = IsOutpost,
             TimeOfDay = TimeOfDay,
             Player = Floats(Player.Position),
             RevealedFrom = _revealedFrom is (int rx, int rz) ? new[] { rx, rz } : null,
@@ -109,9 +112,9 @@ public sealed partial class Simulation
             Projects = ResearchDefs.All.Select(p => new ResearchProgressData
             {
                 Project = p,
-                Progress = _researchProgress.GetValueOrDefault(p),
-                Paid = _researchPaid.Contains(p),
-                Complete = _researched.Contains(p)
+                Progress = _research.Progress.GetValueOrDefault(p),
+                Paid = _research.Paid.Contains(p),
+                Complete = _research.Done.Contains(p)
             }).ToList()
         };
         data.RoadCells = _roadCells.OrderBy(c => c.Z).ThenBy(c => c.X).Select(c => new[] { c.X, c.Z }).ToList();
@@ -150,7 +153,7 @@ public sealed partial class Simulation
         _walk.Reset();
         _blackoutRaised.Clear();
         _afterLoad.Clear();
-        PlanetDef? planet = data.World.Planet is null ? null : PlanetDefs.Starter;
+        PlanetDef? planet = data.World.Planet is null ? null : PlanetDefs.WithDay(PlanetDefs.Named(data.World.Planet), data.World.DaySeconds);
         World = new WorldSettings(data.World.Kind, data.World.Seed, planet)
         {
             Fog = data.World.Fog
@@ -332,21 +335,24 @@ public sealed partial class Simulation
         _discovered.UnionWith(data.Discovered);
         ShipsLaunched = data.ShipsLaunched;
         ShipsLanded = data.ShipsLanded;
+        _shipPads.Clear();
+        _shipPads.UnionWith(data.ShipPads ?? new List<int>());
+        IsOutpost = data.Outpost;
         TimeOfDay = data.TimeOfDay;
         ActiveResearch = data.Research.Active;
         foreach (ResearchProgressData p in data.Research.Projects)
         {
             if (p.Progress > 0)
             {
-                _researchProgress[p.Project] = p.Progress;
+                _research.Progress[p.Project] = p.Progress;
             }
             if (p.Paid)
             {
-                _researchPaid.Add(p.Project);
+                _research.Paid.Add(p.Project);
             }
             if (p.Complete)
             {
-                _researched.Add(p.Project);
+                _research.Done.Add(p.Project);
             }
         }
         ResearchedChanged();

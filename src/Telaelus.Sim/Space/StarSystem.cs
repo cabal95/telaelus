@@ -101,10 +101,15 @@ public sealed class StarSystem : IDisposable
     public double Altitude => Ship is Ship ship ? AltitudeOver(NearestPlanet, ship.Position) : double.NaN;
 
     /// <summary>
-    /// Whether the ship can land: within <see cref="LandingAltitude"/> of Home's surface, at any
-    /// speed, and not cruising. No other planet has a landing zone yet.
+    /// The planet whose landing zone the ship is in: the nearest planet, when it is landable and
+    /// the ship is within <see cref="LandingAltitude"/> of its surface, at any speed, and not
+    /// cruising; null otherwise.
     /// </summary>
-    public bool InLandingZone => Ship is not null && Cruise.State != CruiseState.Cruising && NearestPlanet.Home && Altitude <= LandingAltitude;
+    public PlanetBody? LandingPlanet => Ship is not null && Cruise.State != CruiseState.Cruising
+        && NearestPlanet is { Landable: true } planet && Altitude <= LandingAltitude ? planet : null;
+
+    /// <summary>Whether the ship is in a landable planet's landing zone (<see cref="LandingPlanet"/>).</summary>
+    public bool InLandingZone => LandingPlanet is not null;
 
     /// <summary>
     /// What stops the cruise drive engaging here: the planet whose surface is within
@@ -167,10 +172,11 @@ public sealed class StarSystem : IDisposable
         return null;
     }
 
-    /// <summary>Puts a ship at the launch point, level and at rest with the throttle at zero.</summary>
-    public Ship PlaceShipAtLaunch(ShipDef def)
+    /// <summary>Puts a ship at a planet's launch point (Home's by default), level and at rest with the throttle at zero.</summary>
+    public Ship PlaceShipAtLaunch(ShipDef def, PlanetBody? over = null)
     {
-        return PlaceShip(def, SystemGenerator.LaunchPoint, SystemGenerator.LaunchRotation, Vector3.Zero, Vector3.Zero, 0f);
+        SpacePos at = over is PlanetBody planet ? SystemGenerator.LaunchPointOver(planet) : SystemGenerator.LaunchPoint;
+        return PlaceShip(def, at, SystemGenerator.LaunchRotation, Vector3.Zero, Vector3.Zero, 0f);
     }
 
     /// <summary>

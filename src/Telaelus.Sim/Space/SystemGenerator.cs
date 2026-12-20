@@ -72,6 +72,9 @@ public static class SystemGenerator
     /// <summary>The launch point: straight up from the planet's center, over its spawn.</summary>
     public static SpacePos LaunchPoint => PlanetCenter + new Vector3(0f, PlanetRadius + LaunchAltitude, 0f);
 
+    /// <summary>A planet's launch point: straight up (+y) from its center, <see cref="LaunchAltitude"/> above its surface (Home's is <see cref="LaunchPoint"/>).</summary>
+    public static SpacePos LaunchPointOver(PlanetBody planet) => planet.Center + new Vector3(0f, (float)(planet.Radius + LaunchAltitude), 0f);
+
     /// <summary>A launched ship's rotation: level, nose to the horizon (-z), top away from the planet.</summary>
     public static Quaternion LaunchRotation => Quaternion.Identity;
 

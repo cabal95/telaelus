@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Generation;
 using Telaelus.Sim.Resources;
 using Telaelus.Sim.Space;
@@ -22,11 +23,12 @@ public enum SessionEvent
 }
 
 /// <summary>
-/// One game: the home planet's simulation, the home system's, and where the player is. Only the
-/// context the player is in is stepped; the other is paused (game-plan.md, "Unvisited planets
-/// pause"), and the planet catches up on the time the player was away when they land, up to
-/// <see cref="CatchUpCap"/>. The only code that names both planets and space. See
-/// docs/blueprints/space.md.
+/// One game: a planet sim per planet the player has landed on (Home always, the others from their
+/// first landing), the home system's sim, and where the player is. Only the context the player is
+/// in is stepped; every other planet is paused (game-plan.md, "Unvisited planets pause"), and
+/// catches up on the time the player was away from it when they land there, up to
+/// <see cref="CatchUpCap"/>. Each planet researches on its own. The only code that names both
+/// planets and space. See docs/blueprints/space.md.
 /// </summary>
 public sealed class Session : IDisposable
 {
@@ -36,21 +38,28 @@ public sealed class Session : IDisposable
     /// <summary>Seconds a tick.</summary>
     public const double TickSeconds = 1.0 / TicksPerSecond;
 
-    /// <summary>The most a planet catches up on landing: 3 game days (1800 s of game time).</summary>
+    /// <summary>The most a planet catches up on landing: 1800 s of game time (3 of Home's days).</summary>
     public const int CatchUpCap = (int)(3 * Simulation.DayLength) * TicksPerSecond;
 
-    private int? _launchShipyard;
+    private readonly SortedDictionary<int, Simulation> _planets = new();
 
-    private Session(Simulation planet, StarSystem system, Location location, int? launchShipyard)
+    // The tick each planet was left at, for every planet the player is not standing on.
+    private readonly Dictionary<int, long> _leftAt = new();
+
+    // Where the ship last launched from: the planet, and its Shipyard or its Landing Pad (by id).
+    private int _launchPlanet;
+    private int? _launchShipyard;
+    private int? _launchPad;
+
+    private Session(Simulation home, StarSystem system, Location location)
     {
-        Planet = planet;
+        _planets[0] = home;
         System = system;
         Location = location;
-        _launchShipyard = launchShipyard;
     }
 
     /// <summary>A session over a planet sim made elsewhere (a test map, a scenario), on the planet.</summary>
-    public Session(Simulation planet) : this(planet, new StarSystem(planet.World.Seed), Location.Planet, null)
+    public Session(Simulation planet) : this(planet, new StarSystem(planet.World.Seed), Location.Planet)
     {
     }
 
@@ -70,30 +79,53 @@ public sealed class Session : IDisposable
         session.System.PlaceShipAtLaunch(ShipDef.Scout);
         session.Location = Location.Space;
         // The planet was left at the start, so the first landing catches up on the whole flight.
-        session.PlanetLeftAt = 0;
+        session._leftAt[0] = 0;
         return session;
     }
 
     /// <summary>A game from a save; without a session section (an older save), on the planet with no ship in space.</summary>
     public static Session FromSave(SaveData planet, SessionSaveData? session)
     {
-        Simulation sim = Simulation.FromSave(planet);
+        Simulation home = Simulation.FromSave(planet);
         if (session is null)
         {
-            return new Session(sim);
+            return new Session(home);
         }
-        StarSystem system = session.Space is SpaceSaveData space ? StarSystem.FromSave(space) : new StarSystem(sim.World.Seed);
+        StarSystem system = session.Space is SpaceSaveData space ? StarSystem.FromSave(space) : new StarSystem(home.World.Seed);
         // A save in space without a ship cannot fly: it loads on the planet.
         Location location = session.Location == Location.Space && system.Ship is null ? Location.Planet : session.Location;
-        return new Session(sim, system, location, session.LaunchShipyard)
+        var loaded = new Session(home, system, location)
         {
             Ticks = session.Ticks,
-            PlanetLeftAt = location == Location.Space ? session.PlanetLeftAt : null
+            _launchPlanet = session.LaunchPlanet,
+            _launchShipyard = session.LaunchShipyard,
+            _launchPad = session.LaunchPad
         };
+        loaded._leftAt[0] = session.PlanetLeftAt ?? session.Ticks;
+        foreach (PlanetSaveData other in session.Planets ?? new List<PlanetSaveData>())
+        {
+            loaded._planets[other.Index] = Simulation.FromSave(other.Sim);
+            loaded._leftAt[other.Index] = other.LeftAt ?? session.Ticks;
+        }
+        loaded.Current = loaded._planets.ContainsKey(session.Current) ? session.Current : 0;
+        if (location == Location.Planet)
+        {
+            loaded._leftAt.Remove(loaded.Current);
+        }
+        return loaded;
     }
 
-    /// <summary>The home planet's simulation.</summary>
-    public Simulation Planet { get; }
+    /// <summary>The planet the player is on, or was last on while in space.</summary>
+    public Simulation Planet => _planets[Current];
+
+    /// <summary>Home's simulation, the starter planet (planet 0).</summary>
+    public Simulation Home => _planets[0];
+
+    /// <summary>Each planet landed on so far, by its index in the system (Home is 0).</summary>
+    public IReadOnlyDictionary<int, Simulation> Planets => _planets;
+
+    /// <summary>The index in the system of <see cref="Planet"/>.</summary>
+    public int Current { get; private set; }
 
     /// <summary>The home system's simulation.</summary>
     public StarSystem System { get; }
@@ -103,10 +135,10 @@ public sealed class Session : IDisposable
     /// <summary>Every tick the session has stepped, wherever the player was: the game's own time. A catch-up never moves it.</summary>
     public long Ticks { get; private set; }
 
-    /// <summary>The tick the player left the planet, or null while they are on it.</summary>
-    public long? PlanetLeftAt { get; private set; }
+    /// <summary>The tick the player left <see cref="Planet"/>, or null while they are on it.</summary>
+    public long? PlanetLeftAt => _leftAt.TryGetValue(Current, out long left) ? left : null;
 
-    /// <summary>Ticks since the player left the planet (0 on it).</summary>
+    /// <summary>Ticks since the player left <see cref="Planet"/> (0 on it).</summary>
     public long AwayTicks => PlanetLeftAt is long left ? Ticks - left : 0;
 
     /// <summary>Ticks the planet owes after a landing, before the player arrives; 0 when none is owed (see <see cref="CatchUp"/>).</summary>
@@ -116,7 +148,7 @@ public sealed class Session : IDisposable
     public event Action<SessionEvent>? Happened;
 
     /// <summary>
-    /// Advances the context the player is in by one tick; the other stands still. While a catch-up
+    /// Advances the context the player is in by one tick; the rest stand still. While a catch-up
     /// is owed nothing steps: the planet waits for <see cref="CatchUp"/>.
     /// </summary>
     public void Step(double dt)
@@ -136,46 +168,90 @@ public sealed class Session : IDisposable
         Ticks++;
     }
 
-    /// <summary>Whether the player can launch: on the planet, with the next launch's cost and a Shipyard.</summary>
-    public bool CanLaunch => Location == Location.Planet && Planet.CanLaunchShip();
+    /// <summary>
+    /// Whether the player can launch: on a planet, with the ship standing on a Landing Pad there, or
+    /// with the next launch's cost and a Shipyard.
+    /// </summary>
+    public bool CanLaunch => Location == Location.Planet && (Planet.ShipPad is not null || Planet.CanLaunchShip());
 
-    /// <summary>Launches from the planet's Shipyard into the home system, at the launch point.</summary>
+    /// <summary>
+    /// Launches into the home system, at the launch point over the planet the player is on: from the
+    /// Landing Pad the ship stands on (for nothing), else from the planet's Shipyard.
+    /// </summary>
     public bool TryLaunch()
     {
         if (!CanLaunch)
         {
             return false;
         }
-        int? shipyard = Planet.LaunchShipyard?.Id;
-        if (!Planet.TryLaunchShip())
+        if (Planet.ShipPad is Building pad)
         {
-            return false;
+            Planet.TryLaunchFromPad();
+            _launchPad = pad.Id;
+            _launchShipyard = null;
         }
-        _launchShipyard = shipyard;
-        System.PlaceShipAtLaunch(ShipDef.Scout);
+        else
+        {
+            int? shipyard = Planet.LaunchShipyard?.Id;
+            if (!Planet.TryLaunchShip())
+            {
+                return false;
+            }
+            _launchShipyard = shipyard;
+            _launchPad = null;
+        }
+        _launchPlanet = Current;
+        System.PlaceShipAtLaunch(ShipDef.Scout, Body(Current));
         Location = Location.Space;
-        PlanetLeftAt = Ticks;
+        _leftAt[Current] = Ticks;
         Happened?.Invoke(SessionEvent.Launched);
         return true;
     }
 
-    /// <summary>Whether the player can land: in space, within the landing zone.</summary>
-    public bool CanLand => Location == Location.Space && System.InLandingZone && CatchUpTicks == 0;
+    /// <summary>The planet whose landing zone the ship is in, or null (also on a planet).</summary>
+    public PlanetBody? LandingPlanet => Location == Location.Space ? System.LandingPlanet : null;
 
     /// <summary>
-    /// Lands the ship: it leaves the system and the player is on the planet. The planet then owes
-    /// the time they were away, up to <see cref="CatchUpCap"/> (<see cref="CatchUpTicks"/>), which
-    /// <see cref="CatchUp"/> steps before finishing the landing. With nothing owed the landing
-    /// finishes at once: the character stands beside the Shipyard it left from (or the HQ).
+    /// Why the player cannot land here, or null when they can or are not in a landing zone: a planet
+    /// with a base needs a free Landing Pad (Home always has room).
+    /// </summary>
+    public string? CannotLand => LandingPlanet is PlanetBody planet && planet.Index != 0
+        && _planets.TryGetValue(planet.Index, out Simulation? sim) && sim.FreePad(PreferredPad(planet.Index)) is null
+        ? $"No free landing pad on {planet.Name}"
+        : null;
+
+    /// <summary>Whether the player can land: in space, in a landable planet's landing zone, with room there (<see cref="CannotLand"/>).</summary>
+    public bool CanLand => LandingPlanet is not null && CannotLand is null && CatchUpTicks == 0;
+
+    /// <summary>
+    /// Lands the ship on the planet whose landing zone it is in: it leaves the system and the player
+    /// is on that planet. A planet never landed on is generated and the outpost kit unpacks there
+    /// (an HQ and a Landing Pad with the ship on it); nothing is owed. A planet with a base owes the
+    /// time the player was away from it, up to <see cref="CatchUpCap"/> (<see cref="CatchUpTicks"/>),
+    /// which <see cref="CatchUp"/> steps before finishing the landing. With nothing owed the landing
+    /// finishes at once.
     /// </summary>
     public bool TryLand()
     {
-        if (!CanLand)
+        if (!CanLand || LandingPlanet is not PlanetBody planet)
         {
             return false;
         }
         System.RemoveShip();
         Location = Location.Planet;
+        Current = planet.Index;
+        if (!_planets.ContainsKey(planet.Index))
+        {
+            Simulation sim = NewPlanet(planet);
+            _planets[planet.Index] = sim;
+            if (sim.UnpackOutpostKit() is null)
+            {
+                sim.LandShip(null);
+            }
+            _leftAt.Remove(Current);
+            Happened?.Invoke(SessionEvent.Landed);
+            return true;
+        }
         CatchUpTicks = (int)Math.Min(AwayTicks, CatchUpCap);
         if (CatchUpTicks == 0)
         {
@@ -197,16 +273,17 @@ public sealed class Session : IDisposable
         {
             return null;
         }
-        var before = new Dictionary<ResourceType, float>(Planet.Stockpile);
+        Simulation planet = Planet;
+        var before = new Dictionary<ResourceType, float>(planet.Stockpile);
         var events = new List<SimEvent>();
         Action<SimEvent> heard = events.Add;
-        Planet.Happened += heard;
+        planet.Happened += heard;
         try
         {
-            Planet.Intent = default;
+            planet.Intent = default;
             for (int i = 0; i < owed; i++)
             {
-                Planet.Step(TickSeconds);
+                planet.Step(TickSeconds);
                 if (progress is not null && i % 600 == 0)
                 {
                     progress((float)i / owed);
@@ -215,32 +292,116 @@ public sealed class Session : IDisposable
         }
         finally
         {
-            Planet.Happened -= heard;
+            planet.Happened -= heard;
         }
         progress?.Invoke(1f);
-        var report = new AwayReport(AwayTicks, owed, before, new Dictionary<ResourceType, float>(Planet.Stockpile), events);
+        var report = new AwayReport(AwayTicks, owed, before, new Dictionary<ResourceType, float>(planet.Stockpile), events);
         CatchUpTicks = 0;
         FinishLanding();
         return report;
     }
 
+    /// <summary>
+    /// The ship comes down: on the Landing Pad it launched from when that is on this planet and
+    /// free, else on Home at the Shipyard it launched from, else on a free pad (the nearest the HQ),
+    /// else (Home only) beside the HQ, ready to relaunch from a Shipyard for its fuel.
+    /// </summary>
     private void FinishLanding()
     {
-        Planet.LandShip(_launchShipyard);
-        PlanetLeftAt = null;
+        Simulation planet = Planet;
+        bool cameFromHere = _launchPlanet == Current;
+        if (cameFromHere && _launchShipyard is int shipyard)
+        {
+            planet.LandShip(shipyard);
+        }
+        else if (planet.FreePad(PreferredPad(Current)) is Building pad)
+        {
+            planet.LandShipOnPad(pad);
+        }
+        else
+        {
+            planet.LandShip(null);
+        }
+        _leftAt.Remove(Current);
         Happened?.Invoke(SessionEvent.Landed);
     }
 
-    /// <summary>The session's part of a save (the planet's is <see cref="Simulation.Save"/>).</summary>
+    // The pad the ship launched from, when it launched from this planet.
+    private int? PreferredPad(int planet) => _launchPlanet == planet ? _launchPad : null;
+
+    private PlanetBody Body(int index) => System.Layout.PlanetBodies[index];
+
+    /// <summary>
+    /// A planet's world: its own seed from the system's and its index (Home keeps the world's), and
+    /// its kind's biome mix with a day as long as its size gives (<see cref="DaySeconds"/>).
+    /// </summary>
+    private Simulation NewPlanet(PlanetBody planet)
+    {
+        return new Simulation(WorldSettings.Generated(PlanetSeed(System.Seed, planet.Index), PlanetDefOf(planet)));
+    }
+
+    /// <summary>A planet's world seed: Home's is the system's; every other planet's is hashed from it and the planet's index.</summary>
+    public static int PlanetSeed(int systemSeed, int index)
+    {
+        if (index == 0)
+        {
+            return systemSeed;
+        }
+        unchecked
+        {
+            uint h = (uint)systemSeed * 0x9E3779B1u ^ (uint)index * 0x85EBCA77u ^ 0x0D7A6E7u;
+            h ^= h >> 15;
+            h *= 0x2C1B3C6Du;
+            h ^= h >> 12;
+            return (int)(h & 0x7FFFFFFF);
+        }
+    }
+
+    /// <summary>A landable planet's rules: its kind's biome mix and its day (Home's is the starter planet's, unchanged).</summary>
+    public static PlanetDef PlanetDefOf(PlanetBody planet)
+    {
+        PlanetDef mix = planet.Kind switch
+        {
+            PlanetKind.Barren => PlanetDefs.Barren,
+            PlanetKind.Ice => PlanetDefs.Ice,
+            _ => PlanetDefs.Starter
+        };
+        return planet.Home ? PlanetDefs.Starter : PlanetDefs.WithDay(mix, DaySeconds(planet.Radius));
+    }
+
+    /// <summary>A planet's day: Home's (600 s) scaled by its radius over Home's (200 km), so larger planets turn more slowly.</summary>
+    public static float DaySeconds(double radius)
+    {
+        return (float)(Simulation.DayLength * radius / SystemGenerator.PlanetRadius);
+    }
+
+    /// <summary>The session's part of a save: Home's sim is the save's own (<see cref="Simulation.Save"/>); every other planet's is here.</summary>
     public SessionSaveData Save()
     {
+        var others = new List<PlanetSaveData>();
+        foreach ((int index, Simulation sim) in _planets)
+        {
+            if (index != 0)
+            {
+                others.Add(new PlanetSaveData
+                {
+                    Index = index,
+                    Sim = sim.Save(),
+                    LeftAt = _leftAt.TryGetValue(index, out long left) ? left : null
+                });
+            }
+        }
         return new SessionSaveData
         {
             Location = Location,
             Space = System.Save(),
+            LaunchPlanet = _launchPlanet,
             LaunchShipyard = _launchShipyard,
+            LaunchPad = _launchPad,
             Ticks = Ticks,
-            PlanetLeftAt = PlanetLeftAt
+            PlanetLeftAt = _leftAt.TryGetValue(0, out long homeLeft) ? homeLeft : null,
+            Current = Current,
+            Planets = others.Count > 0 ? others : null
         };
     }
 
@@ -250,16 +411,39 @@ public sealed class Session : IDisposable
     }
 }
 
-/// <summary>A save's session section: where the player is, the home system, and the Shipyard the ship left from.</summary>
+/// <summary>
+/// A save's session section: where the player is, the home system, where the ship launched from,
+/// and every planet but Home (whose sim is the save's own).
+/// </summary>
 public sealed class SessionSaveData
 {
     public Location Location { get; set; }
     public SpaceSaveData? Space { get; set; }
+
+    /// <summary>The planet the ship launched from (absent in older saves: Home).</summary>
+    public int LaunchPlanet { get; set; }
     public int? LaunchShipyard { get; set; }
+
+    /// <summary>The Landing Pad the ship launched from, if it did (absent: none).</summary>
+    public int? LaunchPad { get; set; }
 
     /// <summary>The session's ticks (absent in older saves: 0).</summary>
     public long Ticks { get; set; }
 
-    /// <summary>The tick the player left the planet, while in space (absent in older saves: no catch-up).</summary>
+    /// <summary>The tick the player left Home, while not on it (absent in older saves: no catch-up).</summary>
     public long? PlanetLeftAt { get; set; }
+
+    /// <summary>The planet the player is on or was last on (absent in older saves: Home).</summary>
+    public int Current { get; set; }
+
+    /// <summary>Every planet but Home (absent: Home alone).</summary>
+    public List<PlanetSaveData>? Planets { get; set; }
+}
+
+/// <summary>A planet other than Home in a save: its index in the system, its sim, and the tick the player left it (null while on it).</summary>
+public sealed class PlanetSaveData
+{
+    public int Index { get; set; }
+    public SaveData Sim { get; set; } = new();
+    public long? LeftAt { get; set; }
 }

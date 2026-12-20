@@ -413,7 +413,12 @@ ui-style.md. There is no text HUD; the screen holds:
        storage" for a relaunch, "This Shipyard is offline", "This Shipyard is switched off");
        "Ships launched: n" once one has; then a row per cost entry with its icon, name, and
        "have / need", in `Short` until met. With a ship landed the button reads "Relaunch ship"
-       and only the fuel rows show. It comes first, so it shows without scrolling. There is no key for it.
+       and only the fuel rows show. While the ship stands on a Landing Pad on this planet, the
+       button is off with "Your ship stands on a Landing Pad". It comes first, so it shows without
+       scrolling. There is no key for it.
+     - **Launch** (a Landing Pad): the same Launch ship button with no cost rows (a launch from a
+       pad takes nothing), enabled while the ship stands on this pad; under it why not ("No ship
+       on this pad", "Still being built").
      - **Production** (processors): a Recipe dropdown (`buildingDetail/recipe`) when the building
        has several recipes. On a queueing processor (buildings.md) it chooses what to queue,
        starting on the recipe the building runs; on the three that run without a queue it calls

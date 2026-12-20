@@ -1,0 +1,47 @@
+newmtl stone_dark
+Kd 0.360 0.340 0.330
+
+newmtl stone_85
+Kd 0.425 0.399 0.374
+
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+
+newmtl stone_dark_105
+Kd 0.378 0.357 0.347
+
+newmtl stone_105
+Kd 0.525 0.493 0.462
+
+newmtl band_yellow
+Kd 0.940 0.800 0.180
+
+newmtl shadow
+Kd 0.080 0.070 0.070
+
+newmtl hub_accent
+Kd 0.300 0.950 0.700
+Ke 0.150 0.475 0.350
+
+newmtl stone
+Kd 0.500 0.470 0.440
+
+newmtl hull
+Kd 0.800 0.820 0.840
+
+newmtl hull_dark
+Kd 0.580 0.600 0.640
+
+newmtl screen
+Kd 0.300 0.780 0.860
+Ke 0.150 0.390 0.430
+
+newmtl metal
+Kd 0.580 0.600 0.630
+
+newmtl band_red
+Kd 0.820 0.240 0.200
+
+newmtl band_blue
+Kd 0.240 0.460 0.820
+

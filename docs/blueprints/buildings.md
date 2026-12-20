@@ -10,11 +10,11 @@ ship from a Shipyard, which closes the on-planet loop and flies the ship into sp
 
 ### Building types and definitions
 
-- `BuildingType` has forty-one values: the leveled families **Mine**, **Lumber Camp**,
+- `BuildingType` has forty-two values: the leveled families **Mine**, **Lumber Camp**,
   **Smelter**, **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each,
   Levels below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
   **Stockyard**, **Tank Farm**, **Warehouse**, and **Vault**, the network buildings **Small Hub**
-  (three levels), **Relay**, and **Outpost**, the generators **Water Wheel** and **Burner
+  (three levels), **Relay**, and **Outpost**, the **Landing Pad**, the generators **Water Wheel** and **Burner
   Generator**, the **Glassworks**, the **Depot**, the renewables **Forester**, **Quarry**, and
   **Rock Crusher**, the powered refining **Electrolyzer**, **Fuel Plant**, and **Chemical Plant**,
   the parts buildings **Fabricator**, **Electronics Works**, **Assembly Plant**, and **Shipyard**,
@@ -158,6 +158,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Fission Reactor | 4 | 10 x 10 | 40 Concrete, 20 Armor Plate, 10 Heat Shield, 6 Sensor Array, 10 Computer | 30 Water | 400 Power | fuel: Fuel Rod |  |
 | Research Lab | 1 | 8 x 8 | 40 Stone, 30 Wood, 30 Iron | 10 Power |  |  | research |
 | Outpost | 2 | 8 x 8 | 60 Steel, 60 Iron, 80 Stone, 40 Glass |  |  |  | network anchor: covers 40, 3 hub slots within 150 units |
+| Landing Pad | 1 | 8 x 8 | 40 Stone, 20 Iron |  |  |  |  |
 
 ### Placement state: anchor and facing
 
@@ -867,6 +868,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Electronics Works | Makes Copper Wire and Circuits from Copper and Plastic; needs Power. |
   | Assembly Plant | Assembles advanced parts such as Control Module and Fuel Tank. |
   | Shipyard | Builds Hull Sections and Engines, and launches your ship. |
+  | Landing Pad | Your ship lands here and launches from here; holds one ship. |
   | Sawmill | Saws Wood into Lumber. |
   | Concrete Mixer | Mixes Cement and Sand into Concrete; needs Power and Water. |
   | Brine Well | Draws Lithium from desert salt flats; needs Power and Water. |
@@ -932,6 +934,15 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
 - The player launches with the Launch ship (or Relaunch ship) button in a Shipyard's panel
   (presentation.md), enabled while that Shipyard is switched on and online and the cost is met. It
   launches through the session, which flies the ship into the home system (space.md).
+- **The Landing Pad** (8 x 8, tier 1, 40 Stone and 20 Iron; placeholders for tuning; no power or
+  water; not a network building) holds one ship. The ship lands on a free, built pad and launches
+  from the pad it stands on for nothing (`TryLaunchFromPad`, which counts the launch and raises
+  `ShipLaunched`); fuel comes with the ship's tank in a later milestone. While the ship stands on a
+  pad, a Shipyard on that planet does not launch (`CanLaunchShip` is false; its panel says "Your
+  ship stands on a Landing Pad"). The outpost kit places one beside a new planet's HQ (space.md).
+  A pad's panel has the Launch ship button, enabled while the ship stands on it ("No ship on this
+  pad" otherwise, or "Still being built"). Pads saved with a ship on them are listed by id
+  (`SaveData.ShipPads`).
 
 ### Rendering and interaction
 
@@ -950,6 +961,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   cyan), Warehouse (a gabled shed with a roller door at the front and crates beside it, pink roof),
   Vault (a squat armored bunker with a round door at the front and gold hazard bands), Outpost (a smaller cousin of the HQ: a gabled hall with
   the teal band, a round landing pad at the front, crates, and a short comms tower with a dish),
+  Landing Pad (a raised concrete deck with a yellow touchdown ring and cross, hazard stripes along
+  two edges, a glowing light at each corner, a ramp at the front, and a booth and a fuel tank off
+  the back corners; the Scout stands on it while landed there, space.md),
   Small Hub (a short mast on a square base with a glowing hub-green ring; the Medium and Large Hub
   levels are taller, with two and three rings on a wider base), Relay (a tall lattice tower with a dish
   and the same glowing ring), Water Wheel (a stone mill house on the bank edge with a

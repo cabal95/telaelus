@@ -96,7 +96,10 @@ public partial class FlightHud : UiLayer
     }
 
     /// <summary>Updates the readouts from the system's ship, and the markers from the view's camera.</summary>
-    public void Refresh(StarSystem system, SpaceView view)
+    /// <summary>The land prompt as shown ("L: Land on III", or why not), or null when hidden.</summary>
+    public string? LandText => _land.Visible ? _land.Text : null;
+
+    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null)
     {
         if (system.Ship is not Ship ship)
         {
@@ -109,7 +112,13 @@ public partial class FlightHud : UiLayer
         float bottom = size.Y - 24f;
         Place(_controls, size.X / 2f, bottom);
         Place(_land, size.X / 2f, bottom - 120f);
-        _land.Visible = system.InLandingZone;
+        // In a landing zone: "L: Land on III" (Home's reads "L: Land"), or why not.
+        _land.Visible = system.LandingPlanet is not null;
+        if (system.LandingPlanet is PlanetBody landing)
+        {
+            _land.Text = cannotLand ?? (landing.Home ? "L: Land" : $"L: Land on {landing.Name}");
+            _land.AddThemeColorOverride("font_color", cannotLand is null ? UiTheme.Accent : UiTheme.Short);
+        }
 
         double speed = cruise.State == CruiseState.Cruising ? cruise.Speed : ship.Velocity.Length();
         _speed.Text = "Speed " + SpeedText(speed);

@@ -18,6 +18,7 @@
       { "type": "Kiln", "level": 1, "state": "unaffordable", "label": "Charcoal Kiln" },
       { "type": "Depot", "level": 1, "state": "unaffordable", "label": "Depot" },
       { "type": "Glassworks", "level": 1, "state": "unaffordable", "label": "Glassworks" },
+      { "type": "LandingPad", "level": 1, "state": "unaffordable", "label": "Landing Pad" },
       { "type": "LumberCamp", "level": 1, "state": "affordable", "label": "Lumber Camp" },
       { "type": "Mine", "level": 1, "state": "unaffordable", "label": "Mine" },
       { "type": "ResearchLab", "level": 1, "state": "unaffordable", "label": "Research Lab" },

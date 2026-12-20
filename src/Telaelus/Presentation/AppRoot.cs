@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Telaelus.Presentation.Ui;
 using Telaelus.Sim.Planets.Generation;
 using Telaelus.Sim.Saves;
+using Telaelus.Sim.Sessions;
 using Telaelus.Testing;
 using Godot;
 
@@ -247,6 +248,25 @@ public partial class AppRoot : Node
         game.AskTrainer = save is null && !UserSettings.TestRun && !UserSettings.TrainerAsked;
         game.StartTrainer = save is null && trainer;
         game.StartInSpace = save is null && start == GameStart.Space;
+        AddChild(game);
+        Game = game;
+        Current = Stage.Game;
+        GameStarted?.Invoke(game);
+        return game;
+    }
+
+    /// <summary>
+    /// Replaces the game with one for the planet the player just landed on, taking over the live
+    /// session (see <see cref="GameRoot.Continue"/>).
+    /// </summary>
+    public GameRoot ContinueSession(Session session, System.Text.Json.Nodes.JsonObject? presentation, double playTime, double savedPlayTime, AwayReport? summary)
+    {
+        ClearStage();
+        var game = new GameRoot
+        {
+            Name = "GameRoot"
+        };
+        game.Continue(this, session, presentation, playTime, savedPlayTime, summary, Icons, BuildingPictures, FieldPictures);
         AddChild(game);
         Game = game;
         Current = Stage.Game;

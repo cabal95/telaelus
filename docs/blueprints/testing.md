@@ -87,7 +87,7 @@ pausing it and stepping frame by frame.
   and seed 3 (Forest); the spawn moves when the center has no exit (seed 8) or lies in a region
   nothing is built on (seed 2's Ocean, seed 7's Swamp); the spawn search takes the first candidate with an exit or settles for the last;
   deposits sit on free walkable cells, apart, from their biome, at its amount (the starter fields at their own); the biome mix follows the
-  planet's weights on average; chunks generate around the player and on demand; a generated world
+  planet's weights on average (the starter planet's, Barren's, and Ice's); chunks generate around the player and on demand; a generated world
   has no edge while bounded worlds keep theirs; resets switch the world kind.
 - `ResourceTests`: the resource definitions (63 by tier, raw resources at tier 0, the new
   deposits' gather times, an item model file for each, `items/<resource>.glb`), biome deposits, the Mine and Oil Well, and
@@ -366,6 +366,17 @@ pausing it and stepping frame by frame.
   12°, then pitching up a little each tick; a path through a field dropping out there; a press
   dropping out to the throttle's speed; a save mid-cruise loading mid-cruise and finishing the
   same trip.
+- `OutpostTests` (space.md): a landing zone over every landable planet of 12 systems and none
+  over the others; a first landing unpacking the kit (the planet's own seed and def, an HQ, a
+  built Landing Pad with the ship on it and the player beside it, exactly the kit's stock) while
+  Home stands still; a launch from the pad taking nothing, freeing it, and starting 20 km over
+  that planet; coming back catching up on that planet's own time away and landing on the same
+  pad; Home catching up on all its time away after a visit elsewhere; no landing, and why, with no
+  free pad; a new outpost starting with no research, and research completed there not counting on Home; a Shipyard not launching while the
+  ship stands on a pad; each planet's day from its radius (360 s to 900 s), setting how fast its
+  time of day runs; a save with two planets loading both where they were, research still each planet's own,
+  and the ship landing back on the outpost's pad; a session save with no other planets loading
+  with Home alone.
 - `SessionTests` (space.md): a launch taking the bill and putting the ship at the launch point;
   only the current context stepping; landing failing outside the zone and, inside it, parking the
   ship and standing the character beside the Shipyard; a relaunch taking only the fuel; a game
@@ -406,8 +417,9 @@ pausing it and stepping frame by frame.
     `newGame` `{ seed?, trainer?, start? }` (see above; `trainer: true` starts it as Learn to Play does;
     `start: "Space"` starts it in space as the New Game choice does), `launch` (`{}`; launches as the
     Shipyard's button does; fails when it cannot), `land` (`{}`; lands as L does; fails outside the
-    landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude }` (debug: the ship straight over Home's center at
-    that altitude in meters, level and at rest, keeping its throttle), `aimShip` `{ at }` (debug:
+    landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude, over? }` (debug: the ship straight over Home's center, or
+    the named planet's ("III"), at that altitude in meters, level and at rest, keeping its
+    throttle; fails for an unknown planet), `aimShip` `{ at }` (debug:
     turns the ship's nose to a point of interest by name, "II", "Field B", or "Star", at rest
     where it is, keeping its throttle; fails on the planet or for an unknown name), `advanceSpaceTime`
     `{ seconds }` (debug: steps the game in space for that much game time within one frame, the
@@ -579,7 +591,9 @@ pausing it and stepping frame by frame.
   `canLand`, `view` (`cockpit` or `outside`), `nearest` (that planet's name), and `cruise`
   (`state`, `off`, `charging`, or `cruising`; `chargeLeft`; `speed`; `locked`; `blockedBy`; the
   HUD's `aimed`; and `streak`, 0 to 1); space.md), with `away` (game seconds since the player
-  left the planet, 0 on it) and `points` (each point of interest's label, in order); and in `ui`, `awaySummary` (the summary's row texts while it is open, else null). New
+  left the planet, 0 on it), `points` (each point of interest's label, in order), `planet` (the
+  planet the player is on or last was), `planets` (every planet landed on, Home first),
+  `outpost` and `shipOnPad` (that planet's), and `landText` (the HUD's land prompt, or null); and in `ui`, `awaySummary` (the summary's row texts while it is open, else null). New
   checks are added as snapshot fields.
 - **Input injection:** keys and mouse buttons go through `Input.ParseInputEvent` followed by
   `Input.FlushBufferedEvents()`, so they are delivered in the current frame (Godot otherwise
@@ -819,7 +833,10 @@ pausing it and stepping frame by frame.
   giant 2 million km out, C charging for 3 s and locking it; held W doing nothing while
   cruising; the streaks at half strength or more after 90 s; dropped out 30 km above II with the
   streaks gone; C dropping out by hand on the way to Field B; Home's landing zone blocking the
-  drive), `away-time` (5 minutes in space leaving the planet still; the
+  drive), `outposts` (seed 1's III, a Barren world: "L: Land on III" over it; the first landing
+  handing over to a game for III with the kit's HQ, pad, ship, and 50 Wood, 50 Stone, and 35
+  Iron; a launch from the pad taking nothing and starting 20 km up; landing back on the same pad;
+  landing on Home as before; a save and load keeping both planets), `away-time` (5 minutes in space leaving the planet still; the
   landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
   after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
   and 5 minutes catching up only the cap, the summary closed by Escape),

@@ -65,24 +65,32 @@ Release (about 125 ms in Debug). Profiling shows no single hot spot: the time is
 and the nearest-site lookups, with the climate bands' 9,216-site sample about a fifth of building
 a generator.
 
-**Planet.** `PlanetDef` holds a planet's rules, which later planet types will vary: each biome's
-weight (a biome's share of the planet is its weight over the total), and its day, a `DayCycle`
-(`LightHours` from first light to dark, twilights included, centered on midday, and
-`TwilightHours` for each of dawn and dusk, through which the light rises or falls linearly; it
-gives `DaylightAt`, `Sunrise`, and `Sunset`; simulation.md). Part A has one planet,
-`PlanetDefs.Starter`, with 14 hours of light and twilights of 1.5 hours (first light 5:00, full
-sun 6:30 to 17:30, dark 19:00), and these weights:
+**Planet.** `PlanetDef` holds a planet's rules: each biome's weight (a biome's share of the planet
+is its weight over the total), its day's shape, a `DayCycle` (`LightHours` from first light to
+dark, twilights included, centered on midday, and `TwilightHours` for each of dawn and dusk,
+through which the light rises or falls linearly; it gives `DaylightAt`, `Sunrise`, and `Sunset`;
+simulation.md), and how long its day lasts (`DaySeconds`, 600 on the starter planet). There is a
+def per landable kind of planet (space.md): `PlanetDefs.Starter` (Home's, and every Temperate
+world's mix), `PlanetDefs.Barren`, and `PlanetDefs.Ice`. All three have 14 hours of light and
+twilights of 1.5 hours (first light 5:00, full sun 6:30 to 17:30, dark 19:00); a planet's day
+length comes from its size where its def is made (`PlanetDefs.WithDay`; the session's
+`PlanetDefOf`, space.md). `PlanetDefs.Named` finds a def by the name a save keeps. The weights
+(placeholders for tuning with the survey tool):
 
-| Biome | Weight |
-|---|---|
-| Grassland | 25 |
-| Forest | 20 |
-| Highlands | 15 |
-| Ocean | 12 |
-| Desert | 10 |
-| Swamp | 8 |
-| Tundra | 6 |
-| Volcanic | 4 |
+| Biome | Starter (Temperate) | Barren | Ice |
+|---|---|---|---|
+| Grassland | 25 | 5 | 5 |
+| Forest | 20 | | 10 |
+| Highlands | 15 | 35 | 20 |
+| Ocean | 12 | | 25 |
+| Desert | 10 | 35 | |
+| Swamp | 8 | | |
+| Tundra | 6 | 5 | 40 |
+| Volcanic | 4 | 20 | |
+
+Deposits follow the biomes, so a Barren world is rich in ores and short of wood and water, and an
+Ice world the reverse. A biome with no weight gets no band and never appears. Every world has the
+starter set (Wood, Wood, Stone) by its spawn.
 
 **Biome regions.** Region sites sit on a grid every `RegionSpacing` (24) map cells, each nudged by a
 hash; every map cell belongs to its nearest site, measured after a noise warp of up to about 7
@@ -94,7 +102,9 @@ Highlands (ruggedness), Tundra (cold), Desert (hot and dry), Swamp (wet), Forest
 rest is Grassland. Each band's threshold is set from a fixed sample of 9,216 sites so the band takes
 the planet's share. Neighbors follow the climate (tundra and desert sit at opposite ends of
 temperature), regions are typically 15 to 40 cells across, and a biome often spans chunk borders.
-Averaged over seeds, each biome's share is within a few points of its weight; any one area of a
+Averaged over seeds, each biome's share is within a few points of its weight (a fifth of a large
+one: Ice's 40% Tundra measures about 44%, and Ocean reads a little low around the spawn, which is
+never in the sea); any one area of a
 few chunks varies, as large biomes do.
 
 **Terrain.** Each cell takes its biome's base terrain, plus patches from a fine noise field:

@@ -307,7 +307,9 @@ public sealed class CommandExecutor
     {
         if (!_root.Land())
         {
-            throw new System.InvalidOperationException($"cannot land: the ship is not in the landing zone (altitude {_root.Session.System.Altitude:F0} m)");
+            throw new System.InvalidOperationException(_root.Session.CannotLand is string why
+                ? $"cannot land: {why}"
+                : $"cannot land: the ship is not in a landing zone (altitude {_root.Session.System.Altitude:F0} m)");
         }
         return StepOutcome.Ok;
     }
@@ -331,11 +333,20 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
-    /// <summary>Debug: puts the ship at an altitude straight above the planet's center, level and at rest, keeping its throttle.</summary>
-    public StepOutcome MoveShip(float altitude)
+    /// <summary>
+    /// Debug: puts the ship at an altitude straight above a planet's center (Home's, or the one
+    /// named), level and at rest, keeping its throttle.
+    /// </summary>
+    public StepOutcome MoveShip(float altitude, string? over = null)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
-        system.MoveShip(system.Home.Center + new Vector3(0f, system.Home.Radius + altitude, 0f), Quaternion.Identity, Vector3.Zero);
+        Telaelus.Sim.Space.PlanetBody planet = system.Home;
+        if (over is not null)
+        {
+            planet = system.Point(over)?.Planet
+                ?? throw new System.InvalidOperationException($"moveShip: no planet named \"{over}\" (there are {string.Join(", ", System.Linq.Enumerable.Select(system.PlanetBodies, p => p.Name))})");
+        }
+        system.MoveShip(planet.Center + new Vector3(0f, (float)planet.Radius + altitude, 0f), Quaternion.Identity, Vector3.Zero);
         return StepOutcome.Ok;
     }
 

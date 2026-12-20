@@ -286,6 +286,50 @@ def outpost():
     return m, mat.mats
 
 
+def landing_pad():
+    """An 8 x 8 Landing Pad: a raised concrete deck with a painted touchdown ring and cross, hazard
+    stripes along two edges, a glowing light at each corner, a short ramp at the front, and a small
+    control booth with a fuel tank off the back corner. Authored at its game size."""
+    m, mat = Mesh(), Materials()
+    hx = half(8)
+    top = 0.22
+    # the yard, then the deck inset from it with a darker rim
+    box(m, mat("stone_dark"), -hx, 0, -hx, hx, 0.06, hx, mat_top=mat("stone", 0.85))
+    d = 3.2
+    box(m, mat("metal_dark"), -d, 0.06, -d, d, top - 0.03, d, mat_top=mat("stone_dark", 1.05))
+    box(m, mat("stone", 1.05), -d + 0.15, top - 0.03, -d + 0.15, d - 0.15, top, d - 0.15)
+    # the touchdown ring and cross, painted flush on the deck
+    cylinder(m, mat("band_yellow"), (0, top, 0), (0, top + 0.01, 0), 2.3, segs=24)
+    cylinder(m, mat("stone", 1.05), (0, top + 0.01, 0), (0, top + 0.02, 0), 2.0, segs=24)
+    for x0, z0, x1, z1 in ((-1.3, -0.18, 1.3, 0.18), (-0.18, -1.3, 0.18, 1.3)):
+        box(m, mat("band_yellow"), x0, top + 0.02, z0, x1, top + 0.03, z1)
+    # hazard stripes along the left and right edges of the deck
+    for side in (-1, 1):
+        x = side * (d - 0.35)
+        for k in range(7):
+            z = -d + 0.45 + k * 0.92
+            color = "band_yellow" if k % 2 == 0 else "shadow"
+            box(m, mat(color), x - 0.15, top, z - 0.3, x + 0.15, top + 0.012, z + 0.3)
+    # a light on a short post at each corner of the deck
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * (d - 0.12), sz * (d - 0.12)
+            cylinder(m, mat("metal_dark"), (x, top, z), (x, top + 0.25, z), 0.07, segs=6)
+            cylinder(m, mat("hub_accent"), (x, top + 0.25, z), (x, top + 0.36, z), 0.1, segs=8)
+    # a ramp down to the yard at the front (-z)
+    rz = -d
+    quad(m, mat("stone"), (-0.9, top, rz), (0.9, top, rz), (0.9, 0.06, rz - 0.6), (-0.9, 0.06, rz - 0.6), (0, 1, -0.4))
+    # the booth and fuel tank off the back-right corner, clear of the deck
+    bx, bz = 3.45, 3.3
+    box(m, mat("hull"), bx - 0.45, 0.06, bz - 0.5, bx + 0.45, 0.95, bz + 0.5, mat_top=mat("hull_dark"))
+    box(m, mat("screen"), bx - 0.46, 0.55, bz - 0.35, bx - 0.45, 0.8, bz + 0.15)
+    cylinder(m, mat("metal"), (bx, 0.95, bz + 0.3), (bx, 1.5, bz + 0.3), 0.03, segs=5)
+    spike(m, mat("band_red"), (bx, 1.5, bz + 0.3), (bx, 1.62, bz + 0.3), 0.045, segs=5)
+    cylinder(m, mat("hull_dark"), (-3.45, 0.06, 3.3), (-3.45, 0.9, 3.3), 0.42, segs=12, mat_cap=mat("hull"))
+    cylinder(m, mat("band_blue"), (-3.45, 0.6, 3.3), (-3.45, 0.7, 3.3), 0.43, segs=12)
+    return m, mat.mats
+
+
 def _hub(rings):
     """A hub mast on a square base, authored on 1 x 1 (scaled to 4 x 4): taller and with one more
     glowing ring at each level."""
@@ -1663,6 +1707,7 @@ def bridge_pier():
 BUILDINGS = {"refinery": refinery,
              "hq": hq, "silo": silo, "stockyard": stockyard, "tank_farm": tank_farm,
              "warehouse": warehouse, "vault": vault, "relay": relay, "outpost": outpost,
+             "landing_pad": landing_pad,
              "water_wheel": water_wheel, "burner_generator": burner_generator, "glassworks": glassworks,
              "depot": depot, "forester": forester, "quarry": quarry, "rock_crusher": rock_crusher, "sand_pit": sand_pit, "electrolyzer": electrolyzer, "fuel_plant": fuel_plant,
              "chemical_plant": chemical_plant, "fabricator": fabricator,

@@ -26,6 +26,12 @@ public sealed class SaveData
     public int ShipsLaunched { get; set; }
     /// <summary>Ships landed here, ready to relaunch (absent in older saves: 0).</summary>
     public int ShipsLanded { get; set; }
+
+    /// <summary>The Landing Pads a ship stands on, by building id (absent: none).</summary>
+    public List<int>? ShipPads { get; set; }
+
+    /// <summary>Whether the base came from the outpost kit (absent in older saves: Home).</summary>
+    public bool Outpost { get; set; }
     public float TimeOfDay { get; set; }
     public ResearchData Research { get; set; } = new();
     /// <summary>The paved road cells, each [x, z], by row.</summary>
@@ -51,6 +57,9 @@ public sealed class WorldData
     public WorldKind Kind { get; set; }
     public int Seed { get; set; }
     public string? Planet { get; set; }
+
+    /// <summary>The planet's day in seconds (absent in older saves: the starter planet's 600).</summary>
+    public float DaySeconds { get; set; } = Simulation.DayLength;
     public bool Fog { get; set; }
 }
 

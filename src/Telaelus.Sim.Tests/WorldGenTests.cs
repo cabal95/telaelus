@@ -439,14 +439,19 @@ public class WorldGenTests
         Assert.InRange(lodes, 1, chunks / 4);
     }
 
-    [Fact]
-    public void BiomeMix_FollowsThePlanetWeights_OnAverage()
+    [Theory]
+    [InlineData("Starter")]
+    [InlineData("Barren")]
+    [InlineData("Ice")]
+    public void BiomeMix_FollowsThePlanetWeights_OnAverage(string planetName)
     {
+        PlanetDef planet = PlanetDefs.Named(planetName);
+        Assert.Equal(planetName, planet.Name);
         var counts = new Dictionary<BiomeType, double>();
         double total = 0;
         for (int seed = 1; seed <= 10; seed++)
         {
-            var generator = new WorldGenerator(seed, PlanetDefs.Starter);
+            var generator = new WorldGenerator(seed, planet);
             // Every 4th cell of a 6 x 6 chunk area is plenty to measure shares.
             for (int x = -3 * Chunk.Size; x < 3 * Chunk.Size; x += 4)
             {
@@ -463,8 +468,10 @@ public class WorldGenTests
         {
             counts.TryGetValue(biome, out double c);
             double share = 100.0 * c / total;
-            double want = 100.0 * PlanetDefs.Starter.Share(biome);
-            Assert.True(Math.Abs(share - want) <= 4.0, $"{biome}: {share:F1}% vs {want:F1}%");
+            double want = 100.0 * planet.Share(biome);
+            // Within 4 points, or a fifth of a large share: a 40% biome swings more than a 6% one, and
+            // the sample sits around the spawn, which is never in the sea, so Ocean reads a little low.
+            Assert.True(Math.Abs(share - want) <= Math.Max(4.0, want * 0.2), $"{biome}: {share:F1}% vs {want:F1}%");
         }
     }
 

@@ -66,13 +66,16 @@ public sealed partial class Simulation
     /// <summary>Ships that landed here and stand ready to relaunch for their fuel.</summary>
     public int ShipsLanded { get; private set; }
 
-    /// <summary>Seconds in a day and night.</summary>
+    /// <summary>Seconds in the starter planet's day and night; a planet's own is <see cref="DaySeconds"/>.</summary>
     public const float DayLength = 600f;
+
+    /// <summary>Seconds in this planet's day and night (its def's; larger planets turn more slowly).</summary>
+    public float DaySeconds => Planet.DaySeconds;
 
     /// <summary>The time of day a new world starts at: mid-morning.</summary>
     public const float StartTimeOfDay = 0.3f;
 
-    /// <summary>The time of day, 0 to 1 over <see cref="DayLength"/> (0 midnight, 0.5 midday).</summary>
+    /// <summary>The time of day, 0 to 1 over <see cref="DaySeconds"/> (0 midnight, 0.5 midday).</summary>
     public float TimeOfDay { get; private set; } = StartTimeOfDay;
 
     /// <summary>The world's planet; the bounded test maps, which have none, use the starter planet's rules.</summary>
@@ -138,7 +141,7 @@ public sealed partial class Simulation
             HarvestProgress = 0f;
             InteractProgress = 0f;
         }
-        TimeOfDay = (TimeOfDay + (float)(dt / DayLength)) % 1f;
+        TimeOfDay = (TimeOfDay + (float)(dt / DaySeconds)) % 1f;
         StepBuildings(dt);
         StepTrucks(dt);
     }
@@ -786,10 +789,14 @@ public sealed partial class Simulation
     /// <summary>The Shipyard a ship launches from: the first switched-on, online one, or null.</summary>
     public Building? LaunchShipyard => _buildings.Find(b => b.Type == BuildingType.Shipyard && b.Enabled && b.Online);
 
-    /// <summary>A launch needs its cost in storage (<see cref="NextLaunchCost"/>) and a Shipyard to launch from.</summary>
+    /// <summary>
+    /// A launch from a Shipyard needs its cost in storage (<see cref="NextLaunchCost"/>) and a
+    /// Shipyard to launch from, and no ship standing on a Landing Pad here (that ship launches from
+    /// its pad, <see cref="TryLaunchFromPad"/>).
+    /// </summary>
     public bool CanLaunchShip()
     {
-        return LaunchBillMet && LaunchShipyard is not null;
+        return LaunchBillMet && LaunchShipyard is not null && ShipPad is null;
     }
 
     /// <summary>

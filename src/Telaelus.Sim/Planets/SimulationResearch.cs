@@ -19,34 +19,37 @@ public sealed partial class Simulation
     /// <summary>The least a lab past the first few adds to research speed.</summary>
     public const float LabFloor = 0.25f;
 
-    // Kept in double: a project runs for tens of thousands of ticks, and float sums drift by seconds.
-    private readonly Dictionary<ResearchProject, double> _researchProgress = new();
-    private readonly HashSet<ResearchProject> _researchPaid = new();
-    private readonly HashSet<ResearchProject> _researched = new();
+    // This planet's research: each planet researches on its own.
+    private ResearchBook _research = new();
 
     /// <summary>The project running now, or null.</summary>
-    public ResearchProject? ActiveResearch { get; private set; }
+    public ResearchProject? ActiveResearch
+    {
+        get => _research.Active;
+        private set => _research.Active = value;
+    }
+
 
     /// <summary>Game seconds of work done on a project (at one lab's speed).</summary>
     public float ResearchProgress(ResearchProject project)
     {
-        return (float)_researchProgress.GetValueOrDefault(project);
+        return (float)_research.Progress.GetValueOrDefault(project);
     }
 
     public bool ResearchFeePaid(ResearchProject project)
     {
-        return _researchPaid.Contains(project);
+        return _research.Paid.Contains(project);
     }
 
     /// <summary>
     /// The highest unlocked tier, 1 to 4: tier 1 from the start, and one more for each completed
     /// research project that unlocks a tier. It comes from research and is never stored.
     /// </summary>
-    public int UnlockedTier => 1 + _researched.Count(project => ResearchDefs.For(project).Unlocks is not null);
+    public int UnlockedTier => 1 + _research.Done.Count(project => ResearchDefs.For(project).Unlocks is not null);
 
     public bool IsResearched(ResearchProject project)
     {
-        return _researched.Contains(project);
+        return _research.Done.Contains(project);
     }
 
     /// <summary>A family's research part and the complete project it comes from (the largest), or null.</summary>
@@ -57,7 +60,7 @@ public sealed partial class Simulation
             return known;
         }
         (ResearchProject From, float Bonus)? best = null;
-        foreach (ResearchProject project in _researched)
+        foreach (ResearchProject project in _research.Done)
         {
             if (ResearchDefs.For(project).Speeds is (BuildingType speeds, float bonus) && speeds == family
                 && (best is null || bonus > best.Value.Bonus))
@@ -76,7 +79,7 @@ public sealed partial class Simulation
     private float? _reachPart;
 
     /// <summary>The reach research part every extractor's work radius gains: the largest complete reach project's, or 0.</summary>
-    public float ReachPart => _reachPart ??= _researched.Select(project => ResearchDefs.For(project).Reaches).DefaultIfEmpty(0f).Max();
+    public float ReachPart => _reachPart ??= _research.Done.Select(project => ResearchDefs.For(project).Reaches).DefaultIfEmpty(0f).Max();
 
     /// <summary>The work radius an extractor of this definition has now: its own, widened by the reach research part.</summary>
     public float WorkRadius(BuildingDef def)
@@ -93,7 +96,7 @@ public sealed partial class Simulation
 
     public ResearchState StateOf(ResearchProject project)
     {
-        if (_researched.Contains(project))
+        if (_research.Done.Contains(project))
         {
             return ResearchState.Complete;
         }
@@ -102,11 +105,11 @@ public sealed partial class Simulation
             return ResearchState.Running;
         }
         ResearchDef def = ResearchDefs.For(project);
-        if (def.Tier > UnlockedTier || !def.Prerequisites.All(_researched.Contains))
+        if (def.Tier > UnlockedTier || !def.Prerequisites.All(_research.Done.Contains))
         {
             return ResearchState.Locked;
         }
-        return _researchPaid.Contains(project) || ResearchProgress(project) > 0f ? ResearchState.Paused : ResearchState.Available;
+        return _research.Paid.Contains(project) || ResearchProgress(project) > 0f ? ResearchState.Paused : ResearchState.Available;
     }
 
     /// <summary>Whether a project can start now: incomplete, its prerequisites done, and its fee paid or held in storage.</summary>
@@ -117,7 +120,7 @@ public sealed partial class Simulation
         {
             return false;
         }
-        return _researchPaid.Contains(project) || HasAll(ResearchDefs.For(project).Fee);
+        return _research.Paid.Contains(project) || HasAll(ResearchDefs.For(project).Fee);
     }
 
     /// <summary>
@@ -130,7 +133,7 @@ public sealed partial class Simulation
         {
             return false;
         }
-        if (_researchPaid.Add(project))
+        if (_research.Paid.Add(project))
         {
             foreach (ResourceAmount cost in ResearchDefs.For(project).Fee)
             {
@@ -172,7 +175,7 @@ public sealed partial class Simulation
     /// <summary>Whether the network carries a raw resource from online collectors (its transfer project is complete).</summary>
     public bool Transfers(ResourceType type)
     {
-        foreach (ResearchProject project in _researched)
+        foreach (ResearchProject project in _research.Done)
         {
             if (ResearchDefs.For(project).Transfers.Contains(type))
             {
@@ -189,8 +192,8 @@ public sealed partial class Simulation
             return;
         }
         double work = ResearchDefs.For(project).Work;
-        double done = Math.Min(work, _researchProgress.GetValueOrDefault(project) + dt * ResearchSpeed);
-        _researchProgress[project] = done;
+        double done = Math.Min(work, _research.Progress.GetValueOrDefault(project) + dt * ResearchSpeed);
+        _research.Progress[project] = done;
         if (done >= work)
         {
             CompleteResearch(project);
@@ -205,7 +208,7 @@ public sealed partial class Simulation
     /// <summary>Marks a project complete; collectors give up what they buffered of the resources it transfers.</summary>
     private void CompleteResearch(ResearchProject project)
     {
-        _researched.Add(project);
+        _research.Done.Add(project);
         ResearchedChanged();
         SettleBuffers();
         if (ResearchDefs.For(project).HubSlots > 0)
@@ -216,21 +219,18 @@ public sealed partial class Simulation
 
     private void ResetResearch()
     {
-        _researchProgress.Clear();
-        _researchPaid.Clear();
-        _researched.Clear();
+        _research = new ResearchBook();
         ResearchedChanged();
-        ActiveResearch = null;
     }
 
     private void SetResearchProgressForDebug(ResearchProject project, float seconds)
     {
         float work = ResearchDefs.For(project).Work;
-        _researchProgress[project] = Math.Clamp(seconds, 0f, work);
+        _research.Progress[project] = Math.Clamp(seconds, 0f, work);
         if (seconds >= work)
         {
             CompleteResearch(project);
-            _researchPaid.Add(project);
+            _research.Paid.Add(project);
             if (ActiveResearch == project)
             {
                 ActiveResearch = null;

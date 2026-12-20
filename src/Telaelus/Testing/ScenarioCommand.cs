@@ -201,7 +201,8 @@ public sealed class ScenarioCommand
             case "moveShip":
                 {
                     float altitude = (float)Number(Required(arg, "altitude"), "altitude");
-                    return e => e.MoveShip(altitude);
+                    string? over = arg.TryGetProperty("over", out JsonElement named) ? Label(named, "moveShip") : null;
+                    return e => e.MoveShip(altitude, over);
                 }
             case "saveGame":
                 {

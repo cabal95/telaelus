@@ -403,22 +403,28 @@ listed with it. The order and the reasons for it are in
 
 ### Part B, Milestone 3: A generated system
 
-Two changesets: "A generated system" (done), then "Outposts".
+Two changesets, both done: "A generated system", then "Outposts".
 
-- **Done:** a system generator makes a solar system from a seed: its star, 1 to 6 planets of five
-  kinds (Temperate, Barren, and Ice landable; Gas giant and Molten not), and asteroid fields
-  between them. A system with no landable planet is valid; the starter system always keeps Home
-  as its innermost planet. A cruise drive (C) flies a fixed heading, locks a marker within 3° of
-  the nose, and crosses the system in 2 to 3 minutes, dropping out at any point of interest. See
+- **A generated system:** a system generator makes a solar system from a seed: its star, 1 to 6
+  planets of five kinds (Temperate, Barren, and Ice landable; Gas giant and Molten not), and
+  asteroid fields between them. A system with no landable planet is valid; the starter system
+  always keeps Home as its innermost planet. A cruise drive (C) flies a fixed heading, locks a
+  marker within 3° of the nose, and crosses the system in 2 to 3 minutes, dropping out at any
+  point of interest. See
   [changesets/completed/2612201018-generated-system.md](changesets/completed/2612201018-generated-system.md).
-- **Outposts:** the ship has a cargo hold; its first cargo is the outpost kit.
-- Landing on a new planet never flies down through its atmosphere: from the landing zone, the
-  player comes down either on foot (the ship left in orbit) or with the ship hovering about a cell
-  above the surface. On a planet with no base, the outpost kit is the only building.
-- The outpost kit lands as a small start that extracts and launches, not a full HQ.
-- Several planets in one session, each paused while away and caught up on its own.
-- Settled: what the generator places, and the cruise drive's speed and where it drops out.
-  Outposts settles which way landing works, and what a planet's kind means on the ground.
+- **Outposts:** every landable planet can be landed on from its landing zone; the ship never
+  flies down through the atmosphere, it comes down on a Landing Pad (a new building that holds one
+  ship). The first landing on a planet with no base unpacks the outpost kit, free and automatic
+  for now: a full HQ placed by the world, a Landing Pad beside it with the ship on it, and 50
+  Wood, 50 Stone, and 35 Iron. The session holds every planet landed on, each paused while away
+  and caught up on its own time away; each researches on its own. A planet's kind sets its
+  biome mix, and its size its day (360 s to 900 s). See
+  [changesets/completed/2612201120-outposts.md](changesets/completed/2612201120-outposts.md).
+- Settled: what the generator places, the cruise drive's speed and where it drops out, how
+  landing on a new planet works (a Landing Pad, with the kit's HQ), and what a planet's kind
+  means on the ground (its biome mix; its day comes from its size).
+- Moved on: the cargo hold, and the kit as cargo (researched, built, and carried in the hold),
+  wait for ships to have cargo space (Milestone 4).
 
 ### Part B, Milestone 4: The station and cargo launches
 
@@ -549,8 +555,6 @@ multiplayer actually arrives, on top of the structure above.
 ## Open Questions
 
 - Part B's questions, each settled by its milestone's changeset (see "Scope Discipline"):
-  - how landing on a new planet works, and what a planet's kind means on the ground (Milestone 3,
-    Outposts)
   - what happens when a ship is destroyed, and how fuel burns (Milestone 5)
 - Fog of war: how the map is hidden and what reveals it (character proximity, sensor
   buildings).

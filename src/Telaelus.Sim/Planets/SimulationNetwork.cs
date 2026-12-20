@@ -99,7 +99,7 @@ public sealed partial class Simulation
             return 0;
         }
         int slots = anchor.Def.HubSlots;
-        foreach (ResearchProject project in _researched)
+        foreach (ResearchProject project in _research.Done)
         {
             slots += ResearchDefs.For(project).HubSlots;
         }

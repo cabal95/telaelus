@@ -47,5 +47,6 @@ public enum BuildingType
     BatteryBank,
     FissionReactor,
     ResearchLab,
-    Outpost
+    Outpost,
+    LandingPad
 }

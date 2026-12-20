@@ -1366,9 +1366,14 @@ public partial class BuildingDetail : Dialog
     /// </summary>
     private void RefreshLaunch(Building building)
     {
-        _launchBox.Visible = building.Type == BuildingType.Shipyard;
+        _launchBox.Visible = building.Type is BuildingType.Shipyard or BuildingType.LandingPad;
         if (!_launchBox.Visible)
         {
+            return;
+        }
+        if (building.Type == BuildingType.LandingPad)
+        {
+            RefreshPadLaunch(building);
             return;
         }
         // A landed ship relaunches for its fuel: only the fuel rows show.
@@ -1383,7 +1388,8 @@ public partial class BuildingDetail : Dialog
             amount.Text = $"{have} / {(int)need}";
             amount.AddThemeColorOverride("font_color", have < need ? UiTheme.Short : UiTheme.Text);
         }
-        string? why = !building.Enabled ? "This Shipyard is switched off"
+        string? why = _sim.ShipPad is not null ? "Your ship stands on a Landing Pad"
+            : !building.Enabled ? "This Shipyard is switched off"
             : !building.Online ? "This Shipyard is offline"
             : !_sim.LaunchBillMet ? (relaunch ? "Needs the fuel in storage" : "Needs the whole bill in storage")
             : null;
@@ -1394,8 +1400,40 @@ public partial class BuildingDetail : Dialog
         _shipsLaunched.Text = "Ships launched: " + _sim.ShipsLaunched;
     }
 
+    /// <summary>
+    /// A Landing Pad's launch section: the Launch ship button, enabled while the ship stands on this
+    /// pad (a launch from a pad costs nothing, so there is no bill), and why not under it.
+    /// </summary>
+    private void RefreshPadLaunch(Building pad)
+    {
+        _launch.Text = "Launch ship";
+        foreach ((ResourceType _, float _, TextureRect _, Label amount) in _billRows)
+        {
+            amount.GetParent<Control>().Visible = false;
+        }
+        string? why = !pad.Built ? "Still being built"
+            : !_sim.HasShipOn(pad) ? "No ship on this pad"
+            : null;
+        _launch.Disabled = why is not null;
+        _launchNote.Visible = why is not null;
+        _launchNote.Text = why ?? "";
+        _shipsLaunched.Visible = false;
+    }
+
     private void OnLaunch()
     {
+        if (Building is Building pad && pad.Type == BuildingType.LandingPad && _sim.HasShipOn(pad))
+        {
+            if (LaunchShip is not null)
+            {
+                LaunchShip();
+            }
+            else
+            {
+                _sim.TryLaunchFromPad();
+            }
+            return;
+        }
         if (Building is Building building && building.Enabled && building.Online)
         {
             if (LaunchShip is not null)
