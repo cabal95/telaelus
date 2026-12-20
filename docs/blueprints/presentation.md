@@ -442,6 +442,16 @@ ui-style.md. There is no text HUD; the screen holds:
        beside a Repeat checkbox (`buildingDetail/repeat`); what it waits for ("Choose what to
        launch", "Loading: 20 / 37 Cargo", "Station storage full", "Needs 100 Rocket Fuel"; dim
        when loading or empty, else `Short`); "Station: 63 Cargo free"; and the fuel rows.
+     - **Hold** (the building the ship stands at: its Landing Pad, a Shipyard, or the HQ;
+       `BuildingDetailHold.cs`, `HoldSection.cs`; space.md, "The hold"), shown while the player is
+       on that planet. "Hold 12 / 25 Cargo", then a row per carriable resource aboard or in
+       storage (the hold's order first, then the rest by tier): its icon and name, "50 here, 10
+       aboard", and under it a quantity picker as the crafting queue's ("-", the amount, "+",
+       repeating while held, starting at 10, from 1 up to the most that could move either way)
+       with Load and Unload (off when they would move nothing); "Unload everything" under the rows
+       empties what fits. Ids: `buildingDetail/hold/<Resource>/less`, `/more`, `/load`, `/unload`,
+       and `buildingDetail/hold/unloadEverything`. The station's panel has the same section
+       (`station/hold/...`), trading with the station's storage (space.md).
      - **Production** (processors): a Recipe dropdown (`buildingDetail/recipe`) when the building
        has several recipes. On a queueing processor (buildings.md) it chooses what to queue,
        starting on the recipe the building runs; on the three that run without a queue it calls

@@ -104,6 +104,30 @@ public sealed class Station
         }
     }
 
+    /// <summary>Takes up to an amount of a resource from its storage; returns what was taken.</summary>
+    public float Take(ResourceType type, float amount)
+    {
+        int at = _storage.FindIndex(a => a.Type == type);
+        if (at < 0 || amount <= 0f)
+        {
+            return 0f;
+        }
+        float taken = MathF.Min(amount, _storage[at].Amount);
+        float left = _storage[at].Amount - taken;
+        if (left <= 1e-4f)
+        {
+            _storage.RemoveAt(at);
+        }
+        else
+        {
+            _storage[at] = _storage[at] with { Amount = left };
+        }
+        return taken;
+    }
+
+    /// <summary>Whether its storage holds all of some amounts.</summary>
+    public bool HasAll(IEnumerable<ResourceAmount> amounts) => amounts.All(a => Amount(a.Type) >= a.Amount - 1e-4f);
+
     /// <summary>A station's place over a planet: <see cref="Offset"/> from its launch point.</summary>
     public static SpacePos CenterOver(PlanetBody planet) => SystemGenerator.LaunchPointOver(planet) + Offset;
 }

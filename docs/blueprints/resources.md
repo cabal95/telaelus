@@ -217,10 +217,10 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   Composite Panel, Computer; 3 for Steel Beam, Aluminum Frame, Armor Plate; Control Module and
   Sensor Array 4, Heat Shield and Life Support Unit 6, Thruster Assembly 8, Fuel Tank 10, Hull
   Section 20, Engine 25, Station Core 30.
-- **Hold weight** (`ResourceDefs.HoldWeight`) is what a unit takes up in a station's storage or a
-  launch's payload (space.md, buildings.md "Cargo Launcher"): a Cargo resource its Cargo weight
+- **Hold weight** (`ResourceDefs.HoldWeight`) is what a unit takes up in the ship's hold, a
+  station's storage, or a launch's payload (space.md, buildings.md "Cargo Launcher"): a Cargo resource its Cargo weight
   above, any Bulk, Fluid, or Secure resource 0.5 (`RawHoldWeight`), and Water infinite: it cannot
-  go up (`Carriable` is false). `HoldWeight(amounts)` sums a list.
+  go up or aboard (`Carriable` is false). `HoldWeight(amounts)` sums a list.
 - `RoomFor(type)` is how much more fits: the limit less the amount for a per-type resource, the
   free pool over the weight for a Cargo resource, and infinite for Water. It is never below 0.
 - **Water is capacity, not stock** (`CapacityResources.CapacityOf`): its quantity never matters,

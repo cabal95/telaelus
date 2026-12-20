@@ -486,7 +486,7 @@ public partial class GameRoot : Node3D
                 : Input.MouseModeEnum.Visible;
             FollowDock();
             _spaceView.Sync(_clock.Alpha, (float)delta);
-            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand);
+            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand, _session.Hold);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
             ShowHappened();
             _notifications.Paused = true;
@@ -1258,7 +1258,7 @@ public partial class GameRoot : Node3D
         {
             Name = "BuildingDetail"
         };
-        _buildingDetail.Initialize(_sim, _icons);
+        _buildingDetail.Initialize(_sim, _icons, _session);
         _dialogs.Add(_buildingDetail, "");
         _buildController.BuildingClicked += _buildingDetail.ShowBuilding;
 
@@ -1305,7 +1305,7 @@ public partial class GameRoot : Node3D
             Name = "StationPanel",
             Undock = () => _session.System.TryUndock()
         };
-        _stationPanel.Initialize(_icons);
+        _stationPanel.Initialize(_icons, _session);
         _dialogs.Add(_stationPanel, "Station");
         _saveDialog = new SaveDialog
         {

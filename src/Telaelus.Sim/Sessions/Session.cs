@@ -30,7 +30,7 @@ public enum SessionEvent
 /// <see cref="CatchUpCap"/>. Each planet researches on its own. The only code that names both
 /// planets and space. See docs/blueprints/space.md.
 /// </summary>
-public sealed class Session : IDisposable
+public sealed partial class Session : IDisposable
 {
     /// <summary>Ticks a second: the game's fixed step (<see cref="SimClock"/>), which away time counts in.</summary>
     public const int TicksPerSecond = 30;
@@ -83,7 +83,7 @@ public sealed class Session : IDisposable
     public static Session NewInSpace(int seed)
     {
         Session session = NewOnPlanet(seed);
-        session.System.PlaceShipAtLaunch(ShipDef.Scout);
+        session.System.PlaceShipAtLaunch(session.ShipDef);
         session.Location = Location.Space;
         // The planet was left at the start, so the first landing catches up on the whole flight.
         session._leftAt[0] = 0;
@@ -115,6 +115,7 @@ public sealed class Session : IDisposable
             loaded._leftAt[other.Index] = other.LeftAt ?? session.Ticks;
         }
         loaded.Current = loaded._planets.ContainsKey(session.Current) ? session.Current : 0;
+        loaded.LoadHoldAndUpgrades(session);
         if (location == Location.Planet)
         {
             loaded._leftAt.Remove(loaded.Current);
@@ -208,7 +209,7 @@ public sealed class Session : IDisposable
             _launchPad = null;
         }
         _launchPlanet = Current;
-        System.PlaceShipAtLaunch(ShipDef.Scout, Body(Current));
+        System.PlaceShipAtLaunch(ShipDef, Body(Current));
         Location = Location.Space;
         _leftAt[Current] = Ticks;
         Happened?.Invoke(SessionEvent.Launched);
@@ -408,7 +409,9 @@ public sealed class Session : IDisposable
             Ticks = Ticks,
             PlanetLeftAt = _leftAt.TryGetValue(0, out long homeLeft) ? homeLeft : null,
             Current = Current,
-            Planets = others.Count > 0 ? others : null
+            Planets = others.Count > 0 ? others : null,
+            Hold = SaveHold(),
+            Upgrades = SaveUpgrades()
         };
     }
 
@@ -477,6 +480,12 @@ public sealed class SessionSaveData
 
     /// <summary>Every planet but Home (absent: Home alone).</summary>
     public List<PlanetSaveData>? Planets { get; set; }
+
+    /// <summary>What the ship's hold holds, in order (absent: empty).</summary>
+    public List<CargoSaveData>? Hold { get; set; }
+
+    /// <summary>The upgrades fitted (absent: none).</summary>
+    public List<UpgradeSaveData>? Upgrades { get; set; }
 }
 
 /// <summary>A planet other than Home in a save: its index in the system, its sim, and the tick the player left it (null while on it).</summary>

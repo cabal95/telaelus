@@ -423,12 +423,12 @@ Two changesets, both done: "A generated system", then "Outposts".
 - Settled: what the generator places, the cruise drive's speed and where it drops out, how
   landing on a new planet works (a Landing Pad, with the kit's HQ), and what a planet's kind
   means on the ground (its biome mix; its day comes from its size).
-- Moved on: the cargo hold, and the kit as cargo (researched, built, and carried in the hold),
-  wait for ships to have cargo space (Milestone 4, "The hold and upgrades").
+- Moved on: the cargo hold (done in Milestone 4, "The hold and upgrades"), and the kit as cargo
+  (researched, built, and carried in the hold; the next changeset).
 
 ### Part B, Milestone 4: The station and cargo launches
 
-Two changesets: "Station" (done), then "The hold and upgrades".
+Done in two changesets: "Station", then "The hold and upgrades".
 
 - **Station:** a Cargo Launcher (tier 4) launches a Station Core made at the Shipyard, which
   deploys as its planet's station 8 km off the launch point: one per planet, any planet, with or
@@ -438,11 +438,20 @@ Two changesets: "Station" (done), then "The hold and upgrades".
   at once. A station holds 100 Cargo and has 50 Power, 15 drawn by the core. The ship docks at
   its berth in the outside view (L, in range and slow) and sees its storage. See
   [changesets/completed/2612201531-station.md](changesets/completed/2612201531-station.md).
-- **The hold and upgrades** (next): the ship's cargo hold, taking from a station, and fitting
-  upgrades (thrust, cargo space) while docked. The hold can also carry goods straight from planet
-  to planet, loaded and unloaded on the ground.
+- **The hold and upgrades:** the Scout has a 25 Cargo hold, loaded and unloaded with a quantity
+  picker in the panel of whatever the ship stands at on a planet, and in the station's panel while
+  docked, so goods go planet to planet and out of a station. Docked, the player fits upgrades at
+  once from the station's storage: Cargo Racks (hold 50, then 75) and Thrusters (top speed x 1.25,
+  then x 1.5). A ship type states its top speed and its own time to reach it; the cruise drive
+  scales with the top speed, so the stock Scout cruises 50% slower than before and Thrusters 2
+  bring back the old speed. See
+  [changesets/completed/2612201638-hold-and-upgrades.md](changesets/completed/2612201638-hold-and-upgrades.md).
 - Settled: what a cargo launch costs and carries (100 Rocket Fuel and 40 Liquid Oxygen, up to 50
-  Cargo), and what the station is made of (a Station Core, launched whole).
+  Cargo), what the station is made of (a Station Core, launched whole), the hold's size and where
+  it trades, upgrades fitted from a bill with no time or research, and speed as a top speed and a
+  time to reach it.
+- Moved on: station research with its own upgrade tree (the later way to unlock upgrades), and
+  the outpost kit as cargo (the next changeset).
 
 ### Part B, Milestone 5: Fuel and hull
 

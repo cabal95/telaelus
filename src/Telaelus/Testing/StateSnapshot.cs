@@ -132,7 +132,22 @@ public static class StateSnapshot
             ["planets"] = new JsonArray(session.Planets.Keys.Select(i => (JsonNode)session.System.PlanetBodies[i].Name).ToArray()),
             ["outpost"] = session.Planet.IsOutpost,
             ["shipOnPad"] = session.Planet.ShipPad is not null,
-            ["landText"] = root.FlightHud.LandText
+            ["landText"] = root.FlightHud.LandText,
+            // The ship's hold (its contents and fill, kept wherever the ship is), its upgrades, and
+            // the numbers they give.
+            ["hold"] = new JsonObject
+            {
+                ["used"] = Round(session.Hold.Used),
+                ["capacity"] = Round(session.Hold.Capacity),
+                ["contents"] = new JsonArray(session.Hold.Items.Select(a => (JsonNode)$"{ResourceDefs.For(a.Type).Name} {Math.Round(a.Amount, 1)}").ToArray()),
+                ["hud"] = session.Location == Telaelus.Sim.Sessions.Location.Space ? root.FlightHud.HoldText : null
+            },
+            ["upgrades"] = new JsonObject
+            {
+                ["cargoRacks"] = session.Upgrades.Level(Telaelus.Sim.Space.ShipUpgrade.CargoRacks),
+                ["thrusters"] = session.Upgrades.Level(Telaelus.Sim.Space.ShipUpgrade.Thrusters)
+            },
+            ["topSpeed"] = Round(session.ShipDef.TopSpeed)
         };
         if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
         {
@@ -180,10 +195,37 @@ public static class StateSnapshot
                 ["title"] = root.StationPanel.Station.Name,
                 ["storage"] = storage,
                 ["power"] = power,
-                ["contents"] = new JsonArray(contents.Select(c => (JsonNode)c).ToArray())
+                ["contents"] = new JsonArray(contents.Select(c => (JsonNode)c).ToArray()),
+                ["hold"] = HoldJson(root.StationPanel.HoldShown),
+                ["upgrades"] = new JsonArray(root.StationPanel.UpgradesShown.Select(u => (JsonNode)new JsonObject
+                {
+                    ["upgrade"] = Camel(u.Upgrade),
+                    ["level"] = u.Level,
+                    ["next"] = u.Next,
+                    ["bill"] = new JsonArray(u.Bill.Select(b => (JsonNode)b).ToArray()),
+                    ["fit"] = u.Fit
+                }).ToArray())
             };
         }
         return space;
+    }
+
+    /// <summary>A Hold section as shown: its fill line and a row per resource.</summary>
+    private static JsonObject HoldJson((string Fill, System.Collections.Generic.IReadOnlyList<(string Resource, int There, int Aboard, int Quantity, bool Load, bool Unload)> Rows) shown)
+    {
+        return new JsonObject
+        {
+            ["fill"] = shown.Fill,
+            ["rows"] = new JsonArray(shown.Rows.Select(r => (JsonNode)new JsonObject
+            {
+                ["resource"] = r.Resource,
+                ["there"] = r.There,
+                ["aboard"] = r.Aboard,
+                ["quantity"] = r.Quantity,
+                ["load"] = r.Load,
+                ["unload"] = r.Unload
+            }).ToArray())
+        };
     }
 
     /// <summary>The running project and each project's state, progress (game seconds), and whether its fee is paid.</summary>
@@ -560,6 +602,7 @@ public static class StateSnapshot
                     ["repeat"] = repeat
                 }
                 : null;
+            ui["shipHold"] = root.BuildingDetail.ShipHoldShown is { } shipHold ? HoldJson(shipHold) : null;
             var adds = new JsonObject();
             foreach ((string resource, string amount) in root.BuildingDetail.Adds)
             {

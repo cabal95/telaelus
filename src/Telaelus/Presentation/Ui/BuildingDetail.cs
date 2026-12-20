@@ -5,6 +5,7 @@ using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Research;
 using Telaelus.Sim.Planets.Surface;
 using Telaelus.Sim.Resources;
+using Telaelus.Sim.Sessions;
 using Godot;
 
 namespace Telaelus.Presentation.Ui;
@@ -258,10 +259,11 @@ public partial class BuildingDetail : Dialog
 
     public float TurnDegrees => _turntable.TurnDegrees;
 
-    public void Initialize(Simulation sim, ResourceIcons icons)
+    public void Initialize(Simulation sim, ResourceIcons icons, Session? session = null)
     {
         _sim = sim;
         _icons = icons;
+        _session = session;
     }
 
     protected override void Build()
@@ -278,6 +280,7 @@ public partial class BuildingDetail : Dialog
 
         BuildLaunch(Section("Launch"));
         BuildCargo(Section("Cargo"));
+        BuildShipHold(Section("Hold"));
         BuildProduction(Section("Production"));
         BuildOutput(Section("Output"));
         BuildFuel(Section("Fuel"));
@@ -733,6 +736,7 @@ public partial class BuildingDetail : Dialog
         RefreshTrucks(building);
         RefreshLaunch(building);
         RefreshCargo(building);
+        RefreshShipHold(building);
         RefreshRenewables(building);
         RefreshRecipePickers(building);
         _rows.Set("Reach", ReachText(def));

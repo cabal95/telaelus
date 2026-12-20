@@ -235,7 +235,9 @@ space saves, and the space views.
   | Number | Scout |
   |---|---|
   | Top speed (`TopSpeed`) | 500 m/s |
-  | Forward acceleration (`ForwardAccel`) | 60 m/s² (0 to top speed in about 8 s) |
+  | Time to top speed from rest (`TopSpeedSeconds`) | 8 1/3 s |
+  | Forward acceleration (`ForwardAccel`, the top speed over that time) | 60 m/s² |
+  | Hold (`HoldCapacity`) | 25 Cargo |
   | Side and vertical acceleration (`SideAccel`) | 36 m/s² |
   | Strafe speed (`StrafeSpeed`) | 100 m/s |
   | Turn rate, pitch and yaw (`TurnRate`) | 1.6 rad/s |
@@ -243,6 +245,12 @@ space saves, and the space views.
   | Angular acceleration (`AngularAccel`) | 6 rad/s² |
   | Hull (`HalfExtents`) | a 6 x 3 x 10 m box, density 80 |
   | Pilot's eye (`EyePoint`) | (0, 0.6, -2.5) from the hull's center |
+
+  A type states its top speed and its own time to reach it (a hauler slow, a fighter quick); its
+  forward acceleration has no number of its own. The top speed also sets the cruise drive's speed
+  (below). `ShipDef.With(upgrades)` is a type with upgrades fitted (Upgrades, below); the ship
+  flies its session's (`Session.ShipDef`), and `StarSystem.Refit(def)` changes it in space at
+  once.
   | Throttle sweep (`ThrottleSweepSeconds`) | 2 s over the whole range |
 
 - **`ShipIntent`** is set each tick by the presentation, like `PlayerIntent`: `ThrottleChange`
@@ -281,12 +289,16 @@ space saves, and the space views.
   is outside, is locked. The heading then follows it each tick, turning the ship with it, and the
   drive arrives at it. (A 1e10 m trip aimed only by eye would miss a planet by thousands of km.)
   With nothing within 3°, the heading never changes.
-- **Speed:** each tick, the distance to the nearest arrival sphere (of those the ship is outside)
-  over 4 s (`SpeedSeconds`), at least 2,000 m/s and at most 3e9 m/s (`MinSpeed`, `MaxSpeed`). The
-  ship speeds up as it leaves everything behind and slows as it nears anything. A tick never moves
-  the ship past the edge of a sphere: it can move at most a quarter of the gap. Trips from Home
-  measured 2.2 to 2.9 minutes. Leaving Home sideways from the launch point is slow at first
-  (about 30 s near 2,000 m/s): the ship is inside Home's sphere and close to Field A's.
+- **Speed:** the drive's numbers are stated for a ship of 500 m/s top speed (`ReferenceSpeed`),
+  and a ship cruises at its top speed over 500 times them (`SpeedScale`, `SpeedFor`). Each tick,
+  for the stock Scout: the distance to the nearest arrival sphere (of those the ship is outside)
+  over 6 s (`SpeedSeconds`), at least 1,350 m/s and at most 2e9 m/s (`MinSpeed`, `MaxSpeed`); with
+  Thrusters 2 (750 m/s), over 4 s, between 2,025 m/s and 3e9 m/s. The ship speeds up as it leaves
+  everything behind and slows as it nears anything. A tick never moves the ship past the edge of a
+  sphere. A trip takes 1.5 times as long for the stock Scout as with Thrusters 2: trips from Home
+  about 3.3 to 4.4 minutes stock, 2.2 to 2.9 with Thrusters 2. Leaving Home sideways from the
+  launch point is slow at first (about 45 s near 1,350 m/s): the ship is inside Home's sphere and
+  close to Field A's.
 - **Dropping out:**
   - C again, any time.
   - Entering any arrival sphere from outside, at its surface (a locked target or any other on the
@@ -315,7 +327,8 @@ space saves, and the space views.
   docked ship rests there nose toward the drum (`BerthRotation`, facing +X). The approach point is
   200 m along -X (`ApproachOffset`).
 - **Storage:** 100 Cargo (`Capacity`), one pool by hold weight (resources.md), kept in the order
-  first delivered (`Storage`, `Used`, `Free`, `Amount`, `Add`). Nothing takes from it yet.
+  first delivered (`Storage`, `Used`, `Free`, `Amount`, `Add`, `Take`, `HasAll`). The docked
+  ship's hold trades with it, and fitting an upgrade takes its bill from it (below).
 - **Power:** the core's Solar Cells supply 50 (`PowerSupply`) and the core always draws 15
   (`CoreDraw`, `PowerDrawn`); nothing else draws it yet, and it has no day and night.
 - **Docking** (`Dock`: `None`, `Docking`, `Docked`, `Undocking`; `DockedAt`):
@@ -330,6 +343,46 @@ space saves, and the space views.
     over 3 s (`UndockSeconds`, `UndockPoint`), then hands back the controls at rest, throttle 0.
   - Removing the ship (a landing) ends any docking.
 
+### The hold (`CargoHold`, `SessionHold.cs`)
+
+- **The ship's cargo hold:** amounts in the order first loaded (`Items`), up to `Capacity` Cargo
+  by hold weight (`ResourceDefs.HoldWeight`, resources.md: a Cargo resource its Cargo weight, a
+  Bulk, Fluid, or Secure resource 0.5; Water cannot go aboard), with `Used`, `Free`, `Amount`,
+  `RoomFor` (whole units), `Add`, and `Take`. The Scout's holds 25 Cargo; Cargo Racks raise it. It
+  weighs nothing in the flight model.
+- **The session keeps it** (`Session.Hold`), so it goes wherever the ship goes: in space, standing
+  on a planet, docked, and through every launch and landing.
+- **Where goods move,** in whole units, each only what the other side has and has room for (the
+  hold is never a way past a storage limit):
+  - **On a planet** (`LoadHold`, `UnloadHold`), while the player is on the planet the ship stands
+    on and no catch-up is owed (`HoldOnPlanet`). The planet's `ShipStandsAt` is where it stands:
+    the Landing Pad it is on, else (a ship landed at a Shipyard or beside the HQ) the first built
+    Shipyard, else the HQ. The planet moves the goods (`TakeFromStorage`, `PutInStorage`,
+    `WholeStored`) and never names the hold.
+  - **At a station** (`LoadFromStation`, `UnloadToStation`), while docked there
+    (`DockedStation`).
+  - `UnloadEverything` empties the hold into whichever is there, what fits, in the hold's order.
+  - Nowhere else: not in flight, not at a pad the ship is not on, not from a planet the player is
+    not on.
+
+### Upgrades (`ShipUpgrades`, `ShipUpgrade`)
+
+- **Fitted only while docked,** from the docked station's storage, at once and with nothing but
+  the bill (`Session.CanFit`, `TryFit`): fitting takes the bill and raises the level by one. Levels
+  go in order and are never removed. There is one ship, so the session keeps them
+  (`Session.Upgrades`); the hold's capacity and the ship's numbers change at once (`Refit`).
+- **Each upgrade's levels** (`ShipUpgrades.LevelsOf`; numbers are placeholders):
+
+  | Upgrade | Level | Gives | Bill (from the station) |
+  |---|---|---|---|
+  | Cargo Racks | 1 | Hold 50 Cargo | 6 Aluminum Frame, 4 Steel Beam (30 Cargo) |
+  | Cargo Racks | 2 | Hold 75 Cargo | 6 Aluminum Frame, 4 Composite Panel, 2 Machine Parts (28 Cargo) |
+  | Thrusters | 1 | Top speed x 1.25 (625 m/s, 75 m/s²) | 2 Thruster Assembly, 4 Machine Parts (20 Cargo) |
+  | Thrusters | 2 | Top speed x 1.5 (750 m/s, 90 m/s²) | 2 Thruster Assembly, 1 Fuel Tank, 2 Electric Motor (30 Cargo) |
+
+  Thrusters keep the time to top speed, so the acceleration rises with the top speed, and they
+  speed up the cruise drive too. Each bill fits one Cargo Launcher payload.
+
 ### Saves
 
 - **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, where the
@@ -338,7 +391,9 @@ space saves, and the space views.
   none, so an older save in space lands with no catch-up), the planet the player is on or last
   was (`Current`), every planet but Home (`Planets`: each `PlanetSaveData` holds its index, its
   sim's `SaveData`, and the tick the player left it; absent in older saves: Home alone; Home's sim
-  is the save's own `Sim`), and `Space`, the system's state (`SpaceSaveData`):
+  is the save's own `Sim`), the ship's `Hold` (type and amount, in order) and `Upgrades` (each
+  fitted upgrade's level; both absent in older saves: an empty hold and none), and `Space`, the
+  system's state (`SpaceSaveData`):
   - its seed
   - the ship (`ShipSaveData`) when in space: its type and throttle, with its pose, velocity, and
     angular velocity as a `BodySaveData` (cruising, its velocity is saved as zero: the drive's
@@ -441,7 +496,8 @@ space saves, and the space views.
 - **`FlightHud`** (`FlightHud.cs`, an overlay, ui-style.md; its labels carry a dark outline, as
   the debug overlay's do, to read over the planet or the sun) shows:
   - along the bottom: speed (m/s, then km/s, then "1.2M km/s"), the throttle as a bar with its
-    target marked, altitude above the nearest planet (named when not Home), the controls line,
+    target marked, altitude above the nearest planet (named when not Home) with the hold's fill
+    under it ("Hold 12 / 25"), the controls line,
     while in a landing zone "L: Land" (Home), "L: Land on III", or in the short color why not
     ("No free landing pad on III"); at a station's berth the same line reads "L: Dock at Home
     Station", then "Docking at Home Station", "L: Undock" while docked, and "Undocking"; and the
@@ -481,8 +537,12 @@ space saves, and the space views.
 - **The station's panel** (`Ui/StationPanel.cs`, a panel dialog) opens as the ship comes to rest
   docked, and on loading a game saved docked: the station's name as its title, "Storage 37 / 100
   Cargo", "Power 15 / 50", what it holds (an icon, the name, and the whole amount; highest tier
-  first, then largest), and Undock. Closing it leaves the ship docked; it closes as the ship
-  undocks.
+  first, then largest), the Hold section (presentation.md, "The Hold section") trading with the
+  station's storage, the Upgrades section, and Undock. The Upgrades section shows each upgrade's
+  level ("Thrusters: level 1 of 2"), what its next level gives ("Next: Top speed 750 m/s", or
+  "Fully fitted"), its bill against the storage ("Fuel Tank 0 / 1", short lines in the warning
+  color), and Fit, on while the bill is there. Closing it leaves the ship docked; it closes as the
+  ship undocks.
 - **Models** (asset factory, `src/asset-factory/tools/ship_gen.py`; art-style.md): the Scout
   (about 5.7 x 2.8 x 10 m) and its cockpit (a seat frame, canopy struts, and a console), both
   centered on the ship's origin, and the station (a white drum of radius 20 m with blue bands,

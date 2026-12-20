@@ -161,7 +161,7 @@ public class CruiseDriveTests
     }
 
     [Fact]
-    public void TheSpeed_IsTheDistanceToTheNearestArrivalSphereOverEightSeconds_WithinItsLimits()
+    public void TheSpeed_IsTheDistanceToTheNearestArrivalSphereOverSixSeconds_ForTheScout_WithinItsLimits()
     {
         using StarSystem system = Launched(3, out Ship ship);
         Aim(system, SystemGenerator.LaunchPoint, SystemGenerator.LaunchPoint + new Vector3(0f, 1e6f, 0f));
@@ -175,7 +175,7 @@ public class CruiseDriveTests
             double nearest = system.Points
                 .Where(p => SpacePos.Distance(before, p.Center) >= p.ArrivalRadius)
                 .Min(p => SpacePos.Distance(before, p.Center) - p.ArrivalRadius);
-            double expected = Math.Clamp(nearest / CruiseDrive.SpeedSeconds, CruiseDrive.MinSpeed, CruiseDrive.MaxSpeed);
+            double expected = CruiseDrive.SpeedFor(nearest, ShipDef.Scout);
             Assert.Equal(expected, system.Cruise.Speed, expected * 1e-6);
             Assert.Equal(expected * Tick, SpacePos.Distance(before, ship.Position), expected * Tick * 1e-4);
             Step(system, new ShipIntent(), 29);
@@ -232,6 +232,26 @@ public class CruiseDriveTests
         }
         Assert.True(trips >= 5, $"only {trips} clear trips");
         Assert.True(longest > 60f, $"the longest trip took {longest} s");
+    }
+
+    [Fact]
+    public void AStockScoutsTrip_TakesHalfAgainAsLong_AsOneWithThrustersTwo()
+    {
+        var upgrades = new ShipUpgrades();
+        upgrades.Load(ShipUpgrade.Thrusters, 2);
+        using StarSystem system = Launched(2, out _);
+        PointOfInterest target = system.Points.First(p => p.Planet is { Home: false } && Clear(system, SystemGenerator.LaunchPoint, p));
+
+        Aim(system, SystemGenerator.LaunchPoint, target.Center, 1f);
+        Engage(system);
+        float stock = CruiseUntilOff(system, 600f);
+
+        system.Refit(ShipDef.Scout.With(upgrades));
+        Aim(system, SystemGenerator.LaunchPoint, target.Center, 1f);
+        Engage(system);
+        float fitted = CruiseUntilOff(system, 600f);
+
+        Assert.Equal(1.5f, stock / fitted, 0.05f);
     }
 
     [Fact]

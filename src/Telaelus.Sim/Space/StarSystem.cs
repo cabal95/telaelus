@@ -412,6 +412,16 @@ public sealed partial class StarSystem : IDisposable
         return velocity;
     }
 
+    /// <summary>Gives the ship in space new numbers (an upgrade was fitted); the throttle stays within its top speed.</summary>
+    public void Refit(ShipDef def)
+    {
+        if (Ship is Ship ship)
+        {
+            ship.Def = def;
+            ship.Throttle = Mathf.Clamp(ship.Throttle, 0f, def.TopSpeed);
+        }
+    }
+
     private Ship PlaceShip(ShipDef def, SpacePos position, Quaternion rotation, Vector3 velocity, Vector3 spin, float throttle)
     {
         RemoveShip();

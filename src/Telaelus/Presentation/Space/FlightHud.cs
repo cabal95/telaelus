@@ -21,6 +21,7 @@ public partial class FlightHud : UiLayer
 
     private Label _speed = null!;
     private Label _altitude = null!;
+    private Label _hold = null!;
     private Label _land = null!;
     private Label _controls = null!;
     private Label _reticle = null!;
@@ -49,6 +50,7 @@ public partial class FlightHud : UiLayer
         _reticle = UiTheme.MakeLabel("+", UiTheme.TitleSize, UiTheme.Text);
         _speed = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _altitude = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
+        _hold = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
         _land = UiTheme.MakeLabel("L: Land", UiTheme.TitleSize, UiTheme.Accent);
         _controls = UiTheme.MakeLabel(
             "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Q/E roll   C cruise   V view   Esc menu",
@@ -81,7 +83,7 @@ public partial class FlightHud : UiLayer
             Size = new Vector2(0f, 4f)
         };
         _charge.AddChild(_chargeFill);
-        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _land, _cruise, _controls, _bar, _charge })
+        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge })
         {
             control.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (control is Label label)
@@ -101,7 +103,10 @@ public partial class FlightHud : UiLayer
     /// <summary>The land prompt as shown ("L: Land on III", or why not), or null when hidden.</summary>
     public string? LandText => _land.Visible ? _land.Text : null;
 
-    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null)
+    /// <summary>The hold line as shown ("Hold 12 / 25"), or null when hidden.</summary>
+    public string? HoldText => _hold.Visible ? _hold.Text : null;
+
+    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null, CargoHold? hold = null)
     {
         if (system.Ship is not Ship ship)
         {
@@ -143,6 +148,13 @@ public partial class FlightHud : UiLayer
         _chargeFill.Size = new Vector2(ChargeWidth * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds), 4f);
         Place(_speed, size.X / 2f - BarWidth / 2f - 90f, bottom - 60f);
         Place(_altitude, size.X / 2f + BarWidth / 2f + 90f, bottom - 60f);
+        // Beside the altitude, under it: the hold's fill.
+        _hold.Visible = hold is not null;
+        if (hold is not null)
+        {
+            _hold.Text = $"Hold {Mathf.CeilToInt(hold.Used)} / {(int)hold.Capacity}";
+            Place(_hold, size.X / 2f + BarWidth / 2f + 90f, bottom - 38f);
+        }
         _bar.Position = new Vector2(size.X / 2f - BarWidth / 2f, bottom - 64f);
         float top = ship.Def.TopSpeed;
         _fill.Size = new Vector2(BarWidth * Mathf.Clamp(Mathf.Max(ship.ForwardSpeed, 0f) / top, 0f, 1f), BarHeight);

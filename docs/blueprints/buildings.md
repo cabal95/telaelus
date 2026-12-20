@@ -943,7 +943,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   pad, a Shipyard on that planet does not launch (`CanLaunchShip` is false; its panel says "Your
   ship stands on a Landing Pad"). The outpost kit places one beside a new planet's HQ (space.md).
   A pad's panel has the Launch ship button, enabled while the ship stands on it ("No ship on this
-  pad" otherwise, or "Still being built"). Pads saved with a ship on them are listed by id
+  pad" otherwise, or "Still being built"). The panel of the building the ship stands at (its pad,
+  else the first built Shipyard, else the HQ; `ShipStandsAt`) has the Hold section, which moves
+  goods between the ship's hold and storage (presentation.md; space.md, "The hold"). Pads saved with a ship on them are listed by id
   (`SaveData.ShipPads`).
 - **The Cargo Launcher** (6 x 6, tier 4, 20 Steel Beam, 10 Hull Plate, and 5 Circuit, 25 Power;
   placeholders) sends things up to its planet's station (space.md, "Stations";

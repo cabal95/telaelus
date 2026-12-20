@@ -10,8 +10,17 @@ public sealed record ShipDef
     /// <summary>The fastest the ship flies, and the throttle's top (m/s).</summary>
     public required float TopSpeed { get; init; }
 
-    /// <summary>Thrust along the nose, forward or braking (m/s²).</summary>
-    public required float ForwardAccel { get; init; }
+    /// <summary>
+    /// Seconds from rest to <see cref="TopSpeed"/> at full thrust: a ship type's own (a hauler
+    /// slow, a fighter quick). Its forward acceleration follows from it.
+    /// </summary>
+    public required float TopSpeedSeconds { get; init; }
+
+    /// <summary>Thrust along the nose, forward or braking (m/s²): the top speed over the time to reach it.</summary>
+    public float ForwardAccel => TopSpeed / TopSpeedSeconds;
+
+    /// <summary>What the cargo hold carries, in Cargo by hold weight.</summary>
+    public required float HoldCapacity { get; init; }
 
     /// <summary>Thrust sideways and up or down (m/s²).</summary>
     public required float SideAccel { get; init; }
@@ -40,12 +49,26 @@ public sealed record ShipDef
     /// <summary>Seconds for a held throttle control to move the throttle over its whole range.</summary>
     public float ThrottleSweepSeconds { get; init; } = 2f;
 
+    /// <summary>
+    /// This type with upgrades fitted (<see cref="ShipUpgrades"/>): Cargo Racks set the hold,
+    /// Thrusters multiply the top speed (the time to reach it stays, so the acceleration rises).
+    /// </summary>
+    public ShipDef With(ShipUpgrades upgrades)
+    {
+        return this with
+        {
+            HoldCapacity = upgrades.HoldCapacity(HoldCapacity),
+            TopSpeed = TopSpeed * upgrades.SpeedFactor
+        };
+    }
+
     /// <summary>The first ship: small and quick.</summary>
     public static readonly ShipDef Scout = new()
     {
         Name = "Scout",
         TopSpeed = 500f,
-        ForwardAccel = 60f,
+        TopSpeedSeconds = 25f / 3f,
+        HoldCapacity = 25f,
         SideAccel = 36f,
         StrafeSpeed = 100f,
         TurnRate = 1.6f,
@@ -87,7 +110,8 @@ public sealed class Ship
 {
     internal int Body { get; init; }
 
-    public required ShipDef Def { get; init; }
+    /// <summary>Its type's numbers with its upgrades fitted; fitting one changes them at once (<see cref="StarSystem.Refit"/>).</summary>
+    public ShipDef Def { get; internal set; } = ShipDef.Scout;
 
     public SpacePos Position { get; internal set; }
     public Quaternion Rotation { get; internal set; } = Quaternion.Identity;

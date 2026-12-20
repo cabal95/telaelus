@@ -22,12 +22,18 @@ public sealed class CruiseDrive
 {
     public const float ChargeSeconds = 3f;
 
-    /// <summary>The slowest and fastest the drive flies (m/s).</summary>
-    public const double MinSpeed = 2_000;
-    public const double MaxSpeed = 3e9;
+    /// <summary>
+    /// The top speed the drive's numbers are stated for (m/s). A ship cruises at its top speed over
+    /// this times them (<see cref="SpeedScale"/>): a faster ship crosses the system sooner.
+    /// </summary>
+    public const double ReferenceSpeed = 500;
 
-    /// <summary>The speed is the distance to the nearest arrival sphere over this many seconds.</summary>
-    public const double SpeedSeconds = 4;
+    /// <summary>The slowest and fastest the drive flies at the reference speed (m/s).</summary>
+    public const double MinSpeed = 1_350;
+    public const double MaxSpeed = 2e9;
+
+    /// <summary>At the reference speed, the speed is the distance to the nearest arrival sphere over this many seconds.</summary>
+    public const double SpeedSeconds = 6;
 
     /// <summary>How far above a planet's surface the drive stops when headed into it from inside its arrival sphere (m).</summary>
     public const double SurfaceClearance = 1_000;
@@ -115,6 +121,16 @@ public sealed class CruiseDrive
     /// ship along the heading. Returns true when the ship entered an arrival sphere this tick (it
     /// stops at the sphere's surface).
     /// </summary>
+    /// <summary>How much faster than the reference a ship type cruises: its top speed over <see cref="ReferenceSpeed"/>.</summary>
+    public static double SpeedScale(ShipDef def) => def.TopSpeed / ReferenceSpeed;
+
+    /// <summary>The cruising speed with the nearest arrival sphere this far off (m), for a ship type.</summary>
+    public static double SpeedFor(double nearest, ShipDef def)
+    {
+        double scale = SpeedScale(def);
+        return Math.Clamp(nearest / SpeedSeconds * scale, MinSpeed * scale, MaxSpeed * scale);
+    }
+
     internal bool Step(Ship ship, IReadOnlyList<PointOfInterest> points, float dt)
     {
         SpacePos at = ship.Position;
@@ -136,7 +152,7 @@ public sealed class CruiseDrive
             }
             nearest = Math.Min(nearest, gap);
         }
-        Speed = Math.Clamp(nearest / SpeedSeconds, MinSpeed, MaxSpeed);
+        Speed = SpeedFor(nearest, ship.Def);
         double step = Speed * dt;
 
         // The first sphere the path enters within this tick's step, if any. A planet's surface

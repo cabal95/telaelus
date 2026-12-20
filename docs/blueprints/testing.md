@@ -403,6 +403,15 @@ pausing it and stepping frame by frame.
   undocking eases; a docked ship ignoring the cruise drive; saving and loading stations, a docked
   ship, and a launcher; older saves with no stations; and launches during a catch-up reaching the
   station.
+- `CargoHoldTests` (space.md, "The hold", "Upgrades"): the hold's room in whole units by hold
+  weight and its order; the Scout's 25 Cargo and today's 60 m/s²; loading on a planet only whole
+  units storage has and what fits; unloading leaving aboard what storage has no room for; nothing
+  moving with no ship standing or in flight; trading at a station only while docked, within both
+  sides' room; the hold through a landing, a launch, and a save; fitting a level at a time from
+  the docked station's bill, changing the hold and the ship at once, and not undocked; upgrades
+  saving and loading onto the ship; older saves with an empty hold and none; and the cruise speed
+  for the stock Scout and with Thrusters 2 (today's). `CruiseDriveTests` also checks that a stock
+  trip takes 1.5 times as long as one with Thrusters 2.
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios
@@ -610,7 +619,14 @@ pausing it and stepping frame by frame.
   HUD's `aimed`; and `streak`, 0 to 1); space.md), with `away` (game seconds since the player
   left the planet, 0 on it), `points` (each point of interest's label, in order), `planet` (the
   planet the player is on or last was), `planets` (every planet landed on, Home first),
-  `outpost` and `shipOnPad` (that planet's), and `landText` (the HUD's land prompt, or null); and in `ui`, `awaySummary` (the summary's row texts while it is open, else null). New
+  `outpost` and `shipOnPad` (that planet's), `landText` (the HUD's land prompt, or null), `hold`
+  (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as `hud`),
+  `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), and with the
+  station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
+  and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in `ui`, `awaySummary`
+  (the summary's row texts while it is open, else null) and `shipHold` (a building's Hold section:
+  `fill`, and `rows`, each `resource`, `there`, `aboard`, `quantity`, `load`, `unload`; null when
+  hidden). New
   checks are added as snapshot fields.
 - **Input injection:** keys and mouse buttons go through `Input.ParseInputEvent` followed by
   `Input.FlushBufferedEvents()`, so they are delivered in the current frame (Godot otherwise
@@ -868,6 +884,11 @@ pausing it and stepping frame by frame.
   Station" within 300 m of the berth and not at 420 m; L switching to the outside view and easing
   the ship in; the station's panel with 37 / 100 Cargo, Power 15 / 50, and the payload; Undock
   backing out to rest and closing it),
+  `cargo-hold` (Thruster parts launched to Home Station; no hold before the first launch; the ship
+  landed back at Home, the Shipyard's panel showing the Hold section, Iron and Glass loaded; the
+  HUD's "Hold 20 / 25" in space; docked, Glass unloaded into the station, Thrusters 1 fitted (top
+  speed 625 m/s, its bill gone) and Glass loaded back; at III the Landing Pad's panel with the
+  hold, and Unload everything putting it all in the outpost's storage),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and
