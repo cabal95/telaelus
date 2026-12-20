@@ -95,7 +95,8 @@ public static class SystemGenerator
                 Kind = PlanetKind.Temperate,
                 Center = PlanetCenter,
                 Radius = PlanetRadius,
-                Home = true
+                Home = true,
+                Look = LookOf(seed, 0, PlanetKind.Temperate)
             }
         };
         int rolled = random.Next(MinRolledPlanets, MaxRolledPlanets + 1);
@@ -115,7 +116,8 @@ public static class SystemGenerator
                 Kind = kind,
                 Center = InOrbit(random, orbit),
                 Radius = radius,
-                Home = false
+                Home = false,
+                Look = LookOf(seed, planets.Count, kind)
             });
         }
 
@@ -289,6 +291,12 @@ public static class SystemGenerator
     }
 
     /// <summary>A seed for a sub-generator, the same on every run and platform (unlike string or tuple hashes).</summary>
+    /// <summary>A planet's look, from a stream of its own, so rolling it draws nothing from the layout's.</summary>
+    private static PlanetLook LookOf(int seed, int index, PlanetKind kind)
+    {
+        return PlanetLook.Roll(new Random(Mix(seed, 0x100C + index * 7919)), kind);
+    }
+
     private static int Mix(int seed, int salt)
     {
         unchecked

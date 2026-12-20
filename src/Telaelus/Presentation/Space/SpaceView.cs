@@ -53,7 +53,7 @@ public partial class SpaceView : Node3D
 
     /// <summary>The sun's strength: soft beside the ambient fill (<see cref="Environment"/>).</summary>
     private const float SunEnergy = 0.6f;
-    private readonly List<(PlanetBody Planet, MeshInstance3D Node)> _planets = new();
+    private readonly List<(PlanetBody Planet, PlanetVisual Node)> _planets = new();
     private MeshInstance3D _sunDisc = null!;
     private Node3D _shipModel = null!;
     private Node3D _cockpit = null!;
@@ -147,23 +147,14 @@ public partial class SpaceView : Node3D
         };
         AddChild(_sunDisc);
 
-        // One unit sphere, scaled to each planet each frame.
-        var sphere = new SphereMesh
-        {
-            Radius = 1f,
-            Height = 2f,
-            RadialSegments = 160,
-            Rings = 80
-        };
+        // Each a unit sphere and its parts, scaled to the planet each frame.
         foreach (PlanetBody planet in system.Layout.PlanetBodies)
         {
-            var node = new MeshInstance3D
+            var node = new PlanetVisual
             {
-                Name = "Planet " + planet.Name,
-                Mesh = sphere,
-                MaterialOverride = PlanetMaterial(planet),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+                Name = "Planet " + planet.Name
             };
+            node.Initialize(planet.Kind, planet.Look, system.Seed * 31 + planet.Index);
             AddChild(node);
             _planets.Add((planet, node));
         }
@@ -195,55 +186,6 @@ public partial class SpaceView : Node3D
         };
         _flash.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         flashLayer.AddChild(_flash);
-    }
-
-    /// <summary>A planet's look from space by its kind.</summary>
-    private static StandardMaterial3D PlanetMaterial(PlanetBody planet)
-    {
-        var material = new StandardMaterial3D
-        {
-            AlbedoColor = planet.Kind switch
-            {
-                PlanetKind.Barren => new Color(0.46f, 0.41f, 0.35f),
-                PlanetKind.Ice => new Color(0.80f, 0.86f, 0.93f),
-                PlanetKind.Molten => new Color(0.16f, 0.11f, 0.10f),
-                PlanetKind.GasGiant => Colors.White,
-                _ => new Color(0.34f, 0.43f, 0.30f)
-            },
-            Roughness = 1f,
-            RimEnabled = true,
-            Rim = 0.6f,
-            RimTint = 0.2f
-        };
-        if (planet.Kind == PlanetKind.GasGiant)
-        {
-            // Bands by latitude: a gradient from pole to pole, tan or teal by the planet's number.
-            bool teal = planet.Index % 2 == 0;
-            Color a = teal ? new Color(0.30f, 0.58f, 0.60f) : new Color(0.74f, 0.62f, 0.44f);
-            Color b = teal ? new Color(0.48f, 0.74f, 0.72f) : new Color(0.58f, 0.46f, 0.32f);
-            var gradient = new Gradient();
-            gradient.RemovePoint(1);
-            gradient.SetColor(0, a);
-            for (int band = 1; band < 9; band++)
-            {
-                gradient.AddPoint(band / 9f, band % 2 == 0 ? a : b);
-            }
-            material.AlbedoTexture = new GradientTexture2D
-            {
-                Gradient = gradient,
-                FillFrom = new Vector2(0f, 0f),
-                FillTo = new Vector2(0f, 1f),
-                Width = 4,
-                Height = 256
-            };
-        }
-        if (planet.Kind == PlanetKind.Molten)
-        {
-            material.EmissionEnabled = true;
-            material.Emission = new Color(1f, 0.38f, 0.12f);
-            material.EmissionEnergyMultiplier = 0.35f;
-        }
-        return material;
     }
 
     /// <summary>Makes this view's camera the one drawn.</summary>
@@ -287,9 +229,10 @@ public partial class SpaceView : Node3D
             float strength = 0.015f + 0.06f * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds);
             _camera.Position += new Vector3(_shake.NextSingle() - 0.5f, _shake.NextSingle() - 0.5f, 0f) * strength;
         }
-        foreach ((PlanetBody planet, MeshInstance3D node) in _planets)
+        foreach ((PlanetBody planet, PlanetVisual node) in _planets)
         {
             PlaceFar(node, planet.Center, planet.Radius, anchor);
+            node.SetSun(CruiseDrive.Direction(planet.Center, _system.StarPosition));
         }
         Vector3 toStar = (_system.StarPosition - anchor).Normalized();
         _sunDisc.Position = _camera.Position + toStar * SkyDistance;
@@ -316,7 +259,7 @@ public partial class SpaceView : Node3D
     /// direction at <see cref="FarBodyDistance"/>, scaled by the same factor as its distance, so it
     /// covers the same angle (and at least <see cref="MinPlanetAngle"/>). Directions are worked out in doubles: the offset can be 1e10 m.
     /// </summary>
-    private static void PlaceFar(MeshInstance3D node, SpacePos center, float radius, SpacePos anchor)
+    private static void PlaceFar(Node3D node, SpacePos center, float radius, SpacePos anchor)
     {
         double distance = SpacePos.Distance(center, anchor);
         double limb = Math.Sqrt(Math.Max(0, distance * distance - (double)radius * radius));

@@ -128,14 +128,25 @@ views.
 
     | Kind | Landable | Radius | Seen from space |
     |---|---|---|---|
-    | Temperate | yes | 120 to 300 km | green |
-    | Barren | yes | 120 to 300 km | grey-brown |
-    | Ice | yes | 120 to 300 km | pale blue-white |
-    | Gas giant | no | 800 to 2,000 km | tan or teal bands |
-    | Molten | no | 100 to 250 km | near black, glowing orange |
+    | Temperate | yes | 120 to 300 km | oceans and continents, polar caps, patchy clouds, blue air |
+    | Barren | yes | 120 to 300 km | dusty rock, craters and ridges, a faint haze |
+    | Ice | yes | 120 to 300 km | ice sheets with cracks and frozen seas, thin clouds, pale cyan air |
+    | Gas giant | no | 800 to 2,000 km | turbulent bands and storm ovals; rings on about two in five |
+    | Molten | no | 100 to 250 km | dark crust with glowing lava, ash haze, orange air |
 
-    "Landable" is for landing elsewhere than Home, which does not exist yet; a kind is only a name
-    and a look until then.
+- **A planet's look** (`PlanetLook`, on each `PlanetBody`) is rolled by the generator from a
+  stream of its own (the seed mixed with the planet's index), so rolling it changed no planet,
+  field, or rock any seed had; it is not saved. It holds numbers the presentation turns into the
+  planet: which of its kind's three base maps (`Variant`), the map's turn about the pole and the
+  pole's lean (up to about 26°, toward any side), which of its kind's four palettes and a hue and
+  lightness nudge within it, the kind's own level (Temperate's sea, from 45% to 75% of the
+  surface; Ice's open frozen sea; Barren's craters; Molten's lava; a Gas giant's band contrast),
+  for kinds with weather (Temperate, Ice, Molten) which of three cloud maps, its cover (Temperate
+  30% to 55%, Ice 10% to 30%, Molten 15% to 30%) and its turn, and for a Gas giant its band count
+  (6 to 14) and its rings (about two in five, from 1.3 to 1.7 radii out to 0.5 to 1.4 radii
+  farther, in its equator). Home is rolled like any Temperate world. Two planets of one kind in a
+  system share both map and palette about one time in twelve, and even then turn, lean, and
+  shade apart.
 - **Asteroid fields** (`AsteroidField`: index, name, center, orientation), each 300 rocks, each a
   convex hull (a jittered icosahedron) 4 to 80 m across, in a box 6 km long and 2 km by 2 km
   (`FieldSize`). Rocks under 20 m are dynamic (density 30) and drift when hit; the rest are
@@ -310,7 +321,7 @@ views.
 - **`SpaceView`** (`SpaceView.cs`) draws the system relative to the ship (a floating anchor): each
   frame every body is placed at its offset from the ship's interpolated position, so Godot only
   holds small numbers. Poses interpolate between ticks by the clock's `Alpha`. It shows:
-  - every planet as a sphere with a lit rim in its kind's look (a shared unit sphere, scaled). A
+  - every planet as a `PlanetVisual` (below), a unit sphere and its parts, scaled. A
     planet whose limb is within the far plane is drawn at its true offset; a farther one is drawn
     along its direction at 720 km, scaled by the same factor as its distance so it covers the
     same angle (at least about 2 pixels), in front of the backdrop stars. Scaling by the
@@ -342,6 +353,40 @@ views.
   - **Outside:** a chase camera behind and above the ship (near plane 0.5 m), showing the Scout's
     model (`ships/scout`). It is for looking around now, and for docking and piloted landing later.
   - Both have a 75° field of view and a 1,000 km far plane.
+- **`PlanetVisual`** (`Presentation/Space/PlanetVisual.cs`) draws a planet from its look, in a
+  frame turned and leaned by it:
+  - **the surface** (`assets/space/planets/planet.gdshader`, unshaded: it lights itself from the
+    direction toward the star, `SetSun`, which `SpaceView` sets each frame per planet). It colors
+    the kind's base map with the palette (`PlanetPalettes`: four per kind, seven colors each,
+    nudged by the look) by kind: Temperate's seas, wet and dry lowland, highland, peaks, and polar
+    caps by height and latitude; Ice's ice, frozen seas, and blue cracks; Barren's plains,
+    highlands, color patches, and crater floors and rims; Molten's crust, cooling edges, and lava
+    that glows on the night side too; a Gas giant's bands (each band's color picked from the
+    palette, its edges bent by turbulence) and storms. The day fades through a soft terminator to
+    a dim night (6% light, so the shape still reads), open water glints, and the kind's air hazes
+    toward the limb on the day side. Fine noise fades in as the camera nears the surface, so it
+    does not blur in the landing zone. Clouds are composited in the same shader (a sphere just
+    above the surface would flicker in depth at these distances), with a faint shadow looked up a
+    little toward the sun. The equirectangular lookup takes its mip level from whichever of two
+    longitudes is continuous at the pixel, so the date line shows no seam.
+  - **the atmosphere**, a shell 1.025 times the planet's radius (`planet_atmosphere.gdshader`,
+    added over what is behind it), glowing most at its edge and on the day side, in the kind's
+    air color.
+  - **rings**, for a ringed Gas giant: a square in its equator cut to an annulus
+    (`planet_rings.gdshader`), banded with a gap, and dark where the planet stands between them
+    and the star.
+- **The planet maps** (`assets/space/planets/`, from the asset factory's `planet_gen.py`): three
+  2048 x 1024 equirectangular maps per kind and three cloud maps, painted from 3D noise on the
+  sphere (no seam), holding data rather than colors (height, masks, and shaping noise; height,
+  lava, and clouds equalized so a level of 0.6 covers 60% of the surface). They import
+  VRAM-compressed with mipmaps, about 2.8 MB each on the GPU. The first frames in space
+  compile the shaders and upload the maps (a few frames of extra CPU time, once);
+  after that a view of II and Home measured 0.8 ms GPU and 0.1 ms renderer CPU a frame.
+- **The look sheet:** `<godot.editor> --path src/Telaelus -- --render-planets [--output=<file>]`
+  (windowed) draws every kind's three maps with three rolls each (a row per kind, one ringed giant
+  in each three), lit from the upper left, in a 2304 x 1280 image at
+  `test-output/planets/<timestamp>.png`, then quits (`PlanetSheet`). The kept copy is
+  `src/asset-factory/previews/planets/looks.png`.
 - **`FlightHud`** (`FlightHud.cs`, an overlay, ui-style.md; its labels carry a dark outline, as
   the debug overlay's do, to read over the planet or the sun) shows:
   - along the bottom: speed (m/s, then km/s, then "1.2M km/s"), the throttle as a bar with its

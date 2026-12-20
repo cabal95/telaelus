@@ -112,6 +112,15 @@ public partial class AppRoot : Node
     public override void _Ready()
     {
         ShadowQuality.Decide();
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-planets") >= 0)
+        {
+            SetProcess(false);
+            AddChild(new Space.PlanetSheet
+            {
+                Name = "PlanetSheet"
+            });
+            return;
+        }
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-splash") >= 0)
         {
             SetProcess(false);

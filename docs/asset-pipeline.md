@@ -137,6 +137,22 @@ older size to its game footprint (`SIZES`, `sized`; see art-style.md). Take colo
 material and marks palette entries in `GLOW` as emissive; see docs/blueprints/art-style.md for
 the palette and the look.
 
+### Planet maps
+
+Planets seen from space are painted, not modeled: `tools/planet_gen.py` writes their base and cloud
+maps (2048 x 1024 equirectangular PNGs of data, not colors) straight into
+`src/Telaelus/assets/space/planets/`, with `previews/planets/maps.png` showing every map's raw
+channels. It takes about two and a half minutes:
+
+```bash
+<py> src/asset-factory/tools/planet_gen.py
+```
+
+Their colors come from the game's shader and palettes (space.md), so the look itself is judged in
+the game's look sheet (`--render-planets`), kept as `previews/planets/looks.png`. After changing
+the maps, import (`<godot.editor> --headless --path src/Telaelus --import`); their `.import` files
+keep them VRAM-compressed with mipmaps.
+
 ## Previewing
 
 ### Python renderer (default, no window)

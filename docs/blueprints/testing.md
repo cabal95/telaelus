@@ -357,7 +357,12 @@ pausing it and stepping frame by frame.
   over 400 seeds, Home first, where it always was, and the only Home; 0 to 5 rolled planets, every
   kind, and systems with no landable rolled planet; orbits in range, in order, and 25% apart, with
   each kind's sizes and the tilt; 2 to 4 fields and no arrival spheres overlapping but Field A's
-  inside Home's; only Home having a landing zone, with the altitude from the nearest planet.
+  inside Home's; only Home having a landing zone, with the altitude from the nearest planet;
+  every planet, field, and point of seeds 1 to 50 hashing as before planets had looks (pinned);
+  looks the same for a seed and different across seeds; over 400 seeds every map, palette, and
+  cloud map in use for each kind, clouds only on the kinds with weather, bands only on Gas giants,
+  rings on 30% to 50% of them and on no other kind; and two planets of one kind in a system sharing
+  map and palette about one time in twelve, and then turned apart.
 - `CruiseDriveTests` (space.md): no engaging in the landing zone or inside a field; a 3 s charge
   the ship flies through, cancelled by a press; cruising ignoring turns, strafes, and the
   throttle; the speed rule each tick over two minutes; a lock at 2.5° and none at 4°; locked
@@ -627,6 +632,8 @@ pausing it and stepping frame by frame.
   1280x720 -- --scenario=<file> [--output=<dir>] [--no-screenshots]`. Add `--shadows=reduced` or
   `--shadows=full` to choose the shadows instead of letting the machine decide (presentation.md,
   "Reduced shadows").
+- **The planet look sheet:** `<godot.editor> --path src/Telaelus -- --render-planets
+  [--output=<file>]` draws every planet kind's maps and rolls into one image (space.md).
 - **Import first.** Launching the game does not import assets; only the editor and
   `<godot.editor> --headless --path src/Telaelus --import` do. A run started by hand after a pull
   that adds or changes assets needs that import first, or a model whose converted file is missing

@@ -11,6 +11,32 @@ public class SystemGeneratorTests
 {
     private static readonly IReadOnlyList<SystemLayout> Many = Enumerable.Range(1, 400).Select(SystemGenerator.Layout).ToList();
 
+    /// <summary>
+    /// Every planet's place, kind, and size, every field, and every point of seeds 1 to 50, as one
+    /// hash. Pinned before planets had looks, so rolling the looks provably changed none of it.
+    /// </summary>
+    [Fact]
+    public void Systems_AreAsBeforeTheirLooks()
+    {
+        var text = new System.Text.StringBuilder();
+        foreach (int seed in Enumerable.Range(1, 50))
+        {
+            SystemLayout layout = SystemGenerator.Layout(seed);
+            foreach (PlanetBody planet in layout.PlanetBodies)
+            {
+                text.Append($"{planet.Index} {planet.Name} {planet.Kind} {planet.Center.X:R} {planet.Center.Y:R} {planet.Center.Z:R} {planet.Radius:R};");
+            }
+            foreach (AsteroidField field in layout.Fields)
+            {
+                text.Append($"{field.Name} {field.Center.X:R} {field.Center.Y:R} {field.Center.Z:R};");
+            }
+            text.Append(layout.Points.Count).Append('|');
+        }
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString()));
+
+        Assert.Equal("95C7601A0401858B", Convert.ToHexString(hash)[..16]);
+    }
+
     [Fact]
     public void TheSameSeed_MakesTheSameSystem()
     {

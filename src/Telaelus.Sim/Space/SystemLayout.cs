@@ -52,6 +52,9 @@ public sealed record PlanetBody
     public required bool Home { get; init; }
 
     public bool Landable => PlanetKinds.Landable(Kind);
+
+    /// <summary>How it looks from space.</summary>
+    public required PlanetLook Look { get; init; }
 }
 
 /// <summary>An asteroid field: a box of rocks.</summary>

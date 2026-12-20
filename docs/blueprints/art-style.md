@@ -347,6 +347,19 @@ Emissive materials glow at half their base color. Mountains keep their own stone
   (`ShipDef.EyePoint`; space.md): a seat frame, canopy struts, and a console, all within about
   1.4 of the eye, low-poly and flat-colored like everything else.
 
+### Planets from space
+
+- Planets are the one asset painted rather than modeled: each kind has three base maps of data
+  (height and masks) that a shader colors with one of four palettes per kind, nudged per planet,
+  so a system's planets of one kind look like different worlds (space.md, "PlanetVisual"). The
+  look stays stylized: clean color ramps, soft clouds, a soft terminator, a thin glowing
+  atmosphere, no photographic textures.
+- Each kind reads at a glance: Temperate blue seas, green and tan land, and white clouds; Barren
+  dusty tans, grays, or rusts with craters; Ice white and pale blue; Molten near black with
+  orange, gold, or magenta lava; Gas giants banded tans, teals, or lavenders, sometimes ringed.
+- Tune them with the look sheet (`--render-planets`) and keep its picture current in
+  `previews/planets/looks.png`.
+
 ### Character
 
 - The player is a colonist in an orange work suit (`character_gen.py`), about 1.4 tall, authored

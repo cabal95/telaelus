@@ -82,6 +82,9 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
 - Run the game: `<godot.editor> --path src/Telaelus` (it opens on the loading screen, then the main menu)
 - Re-render the splash image after changing `src/Telaelus/scenes/Town.tscn`: `<godot.editor> --path
   src/Telaelus -- --render-splash` (windowed; writes `src/Telaelus/assets/ui/splash.png`)
+- Render the planet look sheet after changing the planet maps, shaders, or palettes: `<godot.editor>
+  --path src/Telaelus -- --render-planets` (windowed; writes `test-output/planets/<timestamp>.png`;
+  keep a copy as `src/asset-factory/previews/planets/looks.png`)
 - Rewrite the demo save after changing `src/Telaelus.Sim/Planets/Generation/DemoTown.cs`: `<godot.editor> --path
   src/Telaelus --resolution 1280x720 -- --write-demo-save` (windowed; writes
   `src/Telaelus/assets/saves/demo.save` and `demo.png`)
