@@ -323,11 +323,16 @@ production tiers in chain order toward the first ship. Until those land, the pla
 ### Part B: In-Space (build this second)
 
 Space exploration and combat, flown in full 3D. The direction was set in
-[changesets/completed/2612191753-phase-2-direction.md](changesets/completed/2612191800-phase-2-direction.md).
+[changesets/completed/2612191753-phase-2-direction.md](changesets/completed/2612191753-phase-2-direction.md),
+and the flight prototype's results in
+[changesets/completed/2612191831-space-flight-decisions.md](changesets/completed/2612191831-space-flight-decisions.md).
 
-- **Flight.** The player flies a ship directly. Whether others follow simple orders while you fly
-  (a hybrid) is settled by a prototype. Turn-based play and a top-down fleet RTS are ruled out:
-  in co-op one player stays on a real-time planet while another is in space.
+- **Flight.** The player flies one ship at a time, mostly from a first-person cockpit; an
+  outside view of the whole ship is for landing and docking. Flight assist is always on: forward
+  speed is a throttle that holds the speed set, strafing settles back to zero when released, and
+  turning stops when the controls are released. Turn-based play, a top-down fleet RTS, and a
+  hybrid (commanding other ships while flying) are not part of phase 2; something like the hybrid
+  may come much later.
 - **Systems and jumps.** Each solar system is an area flown in (planets, stations, asteroid
   fields), with one space sim per system. Players jump between systems on a galaxy map.
 - **What you fight.** Space hazards first, then AI hostiles. PvP and boss fights are likely but
@@ -377,7 +382,8 @@ To avoid the classic "huge game, never ships" trap, we define milestones as play
 
 - Launch the ship, appear in the home system, fly it in 3D, and land back on the planet.
 - Proves the session layer, the planet-to-space handoff, and a save that holds a planet and a
-  system. A throwaway flight prototype (flight style and the physics engine) comes before it.
+  system. The throwaway flight prototype that settled the flight style and the physics engine is
+  done (branch `prototype/space-flight`).
 
 Later Part B milestones (orbital building, more planets with outpost kits, other systems, hazards
 and hostiles) are planned once First flight is playable.
@@ -394,9 +400,13 @@ and hostiles) are planned once First flight is playable.
 - **Fallback: Unity.** If Godot's C# workflow or tooling gets in the way, Unity is the
   backup (also C#, excellent 2.5D support), accepting its closed source and heavier setup.
 - **Language: C#.** Daniel's strongest language and a first-class Godot language.
-- **Toolchain: .NET SDK 8 or newer** (required for the Godot C# build). Editor options on
-  Windows: Visual Studio, Rider, or VS Code with the C# Dev Kit. We pin the exact Godot 4.x
-  version at install time.
+- **Toolchain: .NET 10** (the projects move to net10.0 in their own changeset; Godot 4.7.2 runs
+  and exports it). Editor options on Windows: Visual Studio, Rider, or VS Code with the C# Dev
+  Kit. We pin the exact Godot 4.x version at install time.
+- **Space physics: Box3D**, through the `Box3D.LargeWorlds` package (double-precision positions).
+  Measured in the flight prototype: thousands of colliding bodies step in about a millisecond, and
+  positions stay exact out to a million km, where the single-precision build fails past about
+  10 km. macOS builds support Apple Silicon only while Box3D has no osx-x64 build.
 
 ### Batteries Godot already includes (we do NOT add libraries for these)
 
@@ -457,7 +467,10 @@ structure below now and write no actual networking code yet.
   planet's fields.
 - **Space physics stays in the sim.** Rigid bodies for flight, collisions, and casts run inside the
   engine-free space sim (not Godot's physics), behind a narrow interface of the sim's own so the
-  engine can be swapped. Box3D is proposed, pending the flight prototype.
+  engine can be swapped. Each solar system is one Box3D world with double-precision positions and
+  no floating origin in the sim; the presentation draws everything relative to the player's ship,
+  so Godot only holds small offsets. Box3D keeps worlds in a global table, so creating and
+  destroying worlds is serialized; stepping separate worlds in parallel is safe.
 - **Multiplayer arrives after phase 2.** Phase 2 ships single-player on the structure above.
 
 ### Explicitly deferred
@@ -468,7 +481,6 @@ multiplayer actually arrives, on top of the structure above.
 ## Open Questions
 
 - What happens when a ship is destroyed (decided once combat exists).
-- Flight or hybrid: whether a player flies one ship at a time or commands others while flying.
 - The catch-up cap, and whether the player sees what happened on a planet while away.
 - Fog of war: how the map is hidden and what reveals it (character proximity, sensor
   buildings).
