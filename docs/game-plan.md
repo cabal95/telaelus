@@ -322,14 +322,25 @@ production tiers in chain order toward the first ship. Until those land, the pla
 
 ### Part B: In-Space (build this second)
 
-Space exploration and combat. The style is still open:
+Space exploration and combat, flown in full 3D. The direction was set in
+[changesets/completed/2612191753-phase-2-direction.md](changesets/completed/2612191800-phase-2-direction.md).
 
-- Turn-based tactics, or
-- Real-time strategy (fleet command), or
-- First-person / third-person flying and shooting.
+- **Flight.** The player flies a ship directly. Whether others follow simple orders while you fly
+  (a hybrid) is settled by a prototype. Turn-based play and a top-down fleet RTS are ruled out:
+  in co-op one player stays on a real-time planet while another is in space.
+- **Systems and jumps.** Each solar system is an area flown in (planets, stations, asteroid
+  fields), with one space sim per system. Players jump between systems on a galaxy map.
+- **What you fight.** Space hazards first, then AI hostiles. PvP and boss fights are likely but
+  not committed.
+- **Several planets.** The home planet is the full base of Part A. Each planet after it starts
+  from an outpost kit, a lighter start that extracts and launches, and runs as its own planet sim.
+- **Ships and parts.** The first ship launches whole from the home planet. Later ships and
+  upgrades are built in orbit from parts that planets launch: fuel, ammunition, hulls, modules.
+- **Ships grow two ways.** A ship takes upgrades, and new ship types open up with their own roles:
+  fast fighters with little firepower, slow and powerful frigates, combat ships with little cargo
+  space, and haulers and miners that work asteroids.
 
-We defer this choice. The on-planet game produces fuel and resources, which gives the space
-game its stakes, so Part A is the natural starting point regardless of where Part B lands.
+The on-planet game produces the fuel and parts that give the space game its stakes.
 
 ## Scope Discipline
 
@@ -362,8 +373,14 @@ To avoid the classic "huge game, never ships" trap, we define milestones as play
 - A ship entity that consumes the fuel you produced.
 - A win/continue condition tied to keeping it fueled. This closes the first real game loop.
 
-Later milestones (procedural planets, saving/loading, the space game) come after Milestone 4
-proves the core loop is fun.
+### Part B, Milestone 1: First flight
+
+- Launch the ship, appear in the home system, fly it in 3D, and land back on the planet.
+- Proves the session layer, the planet-to-space handoff, and a save that holds a planet and a
+  system. A throwaway flight prototype (flight style and the physics engine) comes before it.
+
+Later Part B milestones (orbital building, more planets with outpost kits, other systems, hazards
+and hostiles) are planned once First flight is playable.
 
 ## Technical Stack
 
@@ -433,6 +450,16 @@ structure below now and write no actual networking code yet.
   deliberately do NOT target deterministic lockstep, so we pay no strict-determinism tax (no
   fixed-point math or deterministic-navmesh requirements).
 
+- **Unvisited planets pause.** A planet with no player on it is not stepped. When a player lands,
+  it catches up for the time it was away, up to a cap (for example 3 game days), stepped as fast
+  as it can on a background task, off the game clock, while the landing waits on a loading screen.
+  The cap keeps output trickling in while away without making visits pointless or draining a
+  planet's fields.
+- **Space physics stays in the sim.** Rigid bodies for flight, collisions, and casts run inside the
+  engine-free space sim (not Godot's physics), behind a narrow interface of the sim's own so the
+  engine can be swapped. Box3D is proposed, pending the flight prototype.
+- **Multiplayer arrives after phase 2.** Phase 2 ships single-player on the structure above.
+
 ### Explicitly deferred
 
 Any real network transport, client-side prediction, and interpolation. We build those when
@@ -440,7 +467,9 @@ multiplayer actually arrives, on top of the structure above.
 
 ## Open Questions
 
-- Space game genre (turn-based / RTS / action).
+- What happens when a ship is destroyed (decided once combat exists).
+- Flight or hybrid: whether a player flies one ship at a time or commands others while flying.
+- The catch-up cap, and whether the player sees what happened on a planet while away.
 - Fog of war: how the map is hidden and what reveals it (character proximity, sensor
   buildings).
 
