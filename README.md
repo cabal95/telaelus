@@ -49,7 +49,7 @@ It is single-player for now, built so co-op multiplayer can come later.
 
 ## Built with
 
-- **Godot 4.7 and C# (.NET 8).** The simulation is its own engine-free C# library, run on a fixed
+- **Godot 4.7 and C# (.NET 10).** The simulation is its own engine-free C# library, run on a fixed
   clock, and the Godot side only draws it and handles input. That split keeps the game logic
   testable and leaves room for multiplayer.
 - **Claude, with human review.** Claude, Anthropic's AI, writes the code, and a human reviews every
@@ -65,8 +65,7 @@ It is single-player for now, built so co-op multiplayer can come later.
 You need:
 
 - Godot 4.7.2, .NET edition.
-- The .NET SDK 10.0 or later. The projects target .NET 8, but the solution file and the test runner
-  need SDK 10.
+- The .NET SDK 10.0 or later.
 
 Put Godot on your `PATH` as `godot` (and its console build as `godot_console`). To use a different
 executable instead, copy `tools.template.json` to `tools.json` and set its path there. Then:

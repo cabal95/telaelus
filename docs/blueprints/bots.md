@@ -12,7 +12,7 @@ the app, tested by `src/Telaelus.Bots.Tests`.
 
 ### Project and commands
 
-- `src/Telaelus.Bots/Telaelus.Bots.csproj` is a net8.0 console app referencing `Telaelus.Sim`,
+- `src/Telaelus.Bots/Telaelus.Bots.csproj` is a net10.0 console app referencing `Telaelus.Sim`,
   with the code-style analyzers on as in the other projects. `src/Telaelus.Bots.Tests` is an xunit.v3
   project referencing it. Both are in `Telaelus.slnx`, and the GitHub workflow runs the tests
   (builds.md).

@@ -39,7 +39,7 @@ a C# project; see [docs/asset-pipeline.md](docs/asset-pipeline.md)). The Godot p
 simulation is a separate class library in `src/Telaelus.Sim`, referenced by `Telaelus.csproj`.
 `Telaelus.slnx` at the repo root lists every project; building and testing need .NET SDK 10.0 or
 later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Platform, chosen in
-`global.json`), while each project still targets net8.0.
+`global.json`), and each project targets net10.0.
 
 - Build without the editor: `dotnet build Telaelus.slnx -c Debug`
 - After adding a C# script or asset under `src/Telaelus`, run `<godot.editor> --headless --path

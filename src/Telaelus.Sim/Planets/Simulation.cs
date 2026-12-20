@@ -58,7 +58,7 @@ public sealed partial class Simulation
     public float HarvestProgress { get; private set; }
 
     /// <summary>Whether the harvest target's resource has no room in storage, so harvesting it does nothing.</summary>
-    public bool HarvestBlocked => HarvestTarget is ResourceField field && !HasRoom(field.Type, Mathf.Min(field.Amount, 1f));
+    public bool HarvestBlocked => HarvestTarget is ResourceField target && !HasRoom(target.Type, Mathf.Min(target.Amount, 1f));
 
     /// <summary>How many ships have been launched (the initial win condition).</summary>
     public int ShipsLaunched { get; private set; }

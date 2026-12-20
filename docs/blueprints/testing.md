@@ -14,7 +14,7 @@ pausing it and stepping frame by frame.
 
 ### Sim unit tests
 
-- **Project:** `src/Telaelus.Sim.Tests/Telaelus.Sim.Tests.csproj`, net8.0, xunit.v3, with a
+- **Project:** `src/Telaelus.Sim.Tests/Telaelus.Sim.Tests.csproj`, net10.0, xunit.v3, with a
   `ProjectReference` to `Telaelus.Sim`. It is listed in `Telaelus.slnx` and sits beside the Godot project,
   so Godot never imports it.
 - **Engine-free:** `Telaelus.Sim` uses only Godot's math types from the `GodotSharp` package, which

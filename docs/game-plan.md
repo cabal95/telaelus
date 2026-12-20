@@ -400,9 +400,9 @@ and hostiles) are planned once First flight is playable.
 - **Fallback: Unity.** If Godot's C# workflow or tooling gets in the way, Unity is the
   backup (also C#, excellent 2.5D support), accepting its closed source and heavier setup.
 - **Language: C#.** Daniel's strongest language and a first-class Godot language.
-- **Toolchain: .NET 10** (the projects move to net10.0 in their own changeset; Godot 4.7.2 runs
-  and exports it). Editor options on Windows: Visual Studio, Rider, or VS Code with the C# Dev
-  Kit. We pin the exact Godot 4.x version at install time.
+- **Toolchain: .NET 10.** The projects target net10.0; Godot 4.7.2 runs and exports it. Editor
+  options on Windows: Visual Studio, Rider, or VS Code with the C# Dev Kit. We pin the exact
+  Godot 4.x version at install time.
 - **Space physics: Box3D**, through the `Box3D.LargeWorlds` package (double-precision positions).
   Measured in the flight prototype: thousands of colliding bodies step in about a millisecond, and
   positions stay exact out to a million km, where the single-precision build fails past about

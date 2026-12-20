@@ -21,8 +21,8 @@ public sealed record DeepSite(BuildingKey Key, ResourceType Deposit, ResourceFie
 {
     public Vector3 Center => new((MinX + MaxX + 1) / 2f, 0f, (MinZ + MaxZ + 1) / 2f);
 
-    public string Name => Motherlode is ResourceField field
-        ? $"{MotherlodeDefs.For(field.Motherlode!.Value).Name} motherlode"
+    public string Name => Motherlode is ResourceField lode
+        ? $"{MotherlodeDefs.For(lode.Motherlode!.Value).Name} motherlode"
         : $"worked-out {Names.Of(Deposit)}";
 }
 

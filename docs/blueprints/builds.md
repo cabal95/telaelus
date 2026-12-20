@@ -97,7 +97,7 @@ and manual runs.
 ### The workflow
 
 `.github/workflows/build.yml` uses standard GitHub actions (checkout v7, setup-dotnet v6 with
-.NET 8 and 10, setup-python v7, cache v6 of `.ci-cache/` keyed on the Godot version and the script,
+.NET 10, setup-python v7, cache v6 of `.ci-cache/` keyed on the Godot version and the script,
 upload-artifact v7), all on Node.js 24, and the script for everything Godot; no third-party Godot
 actions.
 
