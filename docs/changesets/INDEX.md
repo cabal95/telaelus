@@ -423,6 +423,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612201120-outposts](completed/2612201120-outposts.md): Every landable planet can be landed on. The first landing unpacks the outpost kit (a full HQ, a Landing Pad with the ship on it, and 50 Wood, 50 Stone, and 35 Iron); the ship lands on and launches from its pad. The session holds every planet landed on, each catching up on its own time away and researching on its own. A planet's kind sets its biome mix (Barren, Ice) and its size its day.
 - [2612201254-qualcomm-d3d12-shadows](completed/2612201254-qualcomm-d3d12-shadows.md): on a Qualcomm GPU under Direct3D 12, whose driver draws the 8192 shadow map as a checkerboard, the shadow map is 4096 and shadows let a third of the sun through; `--shadows=reduced` or `full` overrides the check, and the debug line says which.
 - [2612201343-planet-looks](completed/2612201343-planet-looks.md): planets in space are painted from three base maps per kind, colored by one of four palettes per kind nudged per planet, turned and leaned, with clouds, a glowing atmosphere, a soft terminator, close-up detail, and rings on about two in five gas giants; each planet's look is rolled from its own stream, so no system changed; `--render-planets` draws a look sheet.
+- [2612201413-sun-size](completed/2612201413-sun-size.md): the star has a radius (1,500 km) and its disc is drawn at the angle that covers from the ship, with a soft halo, so the sun grows as the ship closes in.
 
 ## Adding a changeset
 

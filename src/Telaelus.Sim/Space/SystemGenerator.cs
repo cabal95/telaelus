@@ -49,6 +49,12 @@ public static class SystemGenerator
     /// <summary>A field's arrival sphere's radius about its center (m).</summary>
     public const float FieldArrivalRadius = 25_000f;
 
+    /// <summary>
+    /// The star's radius (m): 1,500 km, so it spans about 1.7° from Home (100,000 km out), 17° from
+    /// its arrival sphere, and more as the ship closes in. Nothing collides with it yet.
+    /// </summary>
+    public const double StarRadius = 1.5e6;
+
     /// <summary>The star's arrival sphere's radius (m).</summary>
     public const double StarArrivalRadius = 1e7;
 

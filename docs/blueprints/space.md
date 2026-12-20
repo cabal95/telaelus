@@ -111,8 +111,9 @@ views.
 - **`StarSystem`** (`StarSystem.cs`) is one solar system's sim. It owns one physics world, every
   body in it, and the ship while the ship is in space. `SystemGenerator.Layout(seed)` makes its
   contents (a `SystemLayout`), so the same world always has the same system.
-- **The star** sits at the origin (`StarPosition`). It has no body; the views light the scene from
-  it. There is one kind of star.
+- **The star** sits at the origin (`StarPosition`). It has a radius (`StarRadius`, 1,500 km, the
+  same for every system) that only sizes its drawing: nothing collides with it. The views light
+  the scene from it. There is one kind of star.
 - **Planets** (`PlanetBody`: index, name, kind, center, radius, and whether it is Home), in orbit
   order, each a static sphere in the physics. They do not orbit.
   - **Home** is always planet 0: the Temperate starter planet, radius 200 km (`PlanetRadius`),
@@ -328,8 +329,13 @@ views.
     distance, the drawn sphere can never reach the camera, however near the planet. (Sized by
     the tangent of its angle instead, it outgrew its distance past 45° and the planet vanished
     on approach.)
-  - the star as a bright disc with the scene's directional light from it (energy 0.6), drawn along its
-    direction at a fixed sky distance (800 km), inside the far plane, as the backdrop stars are
+  - the star as a bright disc with a soft halo, with the scene's directional light from it (energy
+    0.6), drawn along its direction at a fixed sky distance (800 km), inside the far plane, as the
+    backdrop stars are. The disc is scaled each frame to the angle the star's radius covers from
+    the ship (`PlaceSun`), so it grows on approach: about 14 pixels across from Home (720 lines),
+    about 140 on arriving at the star, more closer in. It covers at least 0.23° of radius (a few
+    pixels from the outer planets) and at most about 64°. The halo is a camera-facing additive
+    glow, seven times the disc's radius, fading from warm to nothing.
   - each rock within the far plane, its mesh built from the sim's hull points (a far field shows
     only by its marker)
   - 1500 backdrop stars

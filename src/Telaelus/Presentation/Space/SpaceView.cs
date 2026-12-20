@@ -55,6 +55,13 @@ public partial class SpaceView : Node3D
     private const float SunEnergy = 0.6f;
     private readonly List<(PlanetBody Planet, PlanetVisual Node)> _planets = new();
     private MeshInstance3D _sunDisc = null!;
+    private MeshInstance3D _sunHalo = null!;
+
+    /// <summary>The fewest radians the sun's disc covers (its radius), so from the outer planets it is still a few pixels.</summary>
+    private const float MinSunAngle = 0.004f;
+
+    /// <summary>The halo's size over the disc's (its width over the disc's radius).</summary>
+    private const float HaloScale = 7f;
     private Node3D _shipModel = null!;
     private Node3D _cockpit = null!;
     private MultiMeshInstance3D _stars = null!;
@@ -135,17 +142,50 @@ public partial class SpaceView : Node3D
         _sunDisc = new MeshInstance3D
         {
             Name = "SunDisc",
+            // A unit sphere, scaled each frame to the angle the star covers.
             Mesh = new SphereMesh
             {
-                Radius = 9_000f,
-                Height = 18_000f,
-                RadialSegments = 16,
-                Rings = 8
+                Radius = 1f,
+                Height = 2f,
+                RadialSegments = 48,
+                Rings = 24
             },
             MaterialOverride = Unshaded(new Color(1f, 0.93f, 0.75f)),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         AddChild(_sunDisc);
+        var glow = new Gradient();
+        glow.SetColor(0, new Color(1f, 0.85f, 0.6f, 0.55f));
+        glow.SetColor(1, new Color(1f, 0.7f, 0.4f, 0f));
+        glow.AddPoint(0.25f, new Color(1f, 0.8f, 0.55f, 0.2f));
+        _sunHalo = new MeshInstance3D
+        {
+            Name = "SunHalo",
+            Mesh = new QuadMesh
+            {
+                Size = Vector2.One
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
+                BillboardKeepScale = true,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+                DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+                AlbedoTexture = new GradientTexture2D
+                {
+                    Gradient = glow,
+                    Fill = GradientTexture2D.FillEnum.Radial,
+                    FillFrom = new Vector2(0.5f, 0.5f),
+                    FillTo = new Vector2(1f, 0.5f),
+                    Width = 128,
+                    Height = 128
+                }
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        };
+        AddChild(_sunHalo);
 
         // Each a unit sphere and its parts, scaled to the planet each frame.
         foreach (PlanetBody planet in system.Layout.PlanetBodies)
@@ -235,7 +275,7 @@ public partial class SpaceView : Node3D
             node.SetSun(CruiseDrive.Direction(planet.Center, _system.StarPosition));
         }
         Vector3 toStar = (_system.StarPosition - anchor).Normalized();
-        _sunDisc.Position = _camera.Position + toStar * SkyDistance;
+        PlaceSun(SpacePos.Distance(_system.StarPosition, anchor), toStar);
         _sun.Basis = Basis.LookingAt(-toStar, Mathf.Abs(toStar.Y) > 0.99f ? Vector3.Forward : Vector3.Up);
         _stars.Position = _camera.Position;
 
@@ -252,6 +292,20 @@ public partial class SpaceView : Node3D
             node.Transform = new Transform3D(new Basis(rotation), at - anchor);
         }
         ShowCruise(cruise, anchor, delta);
+    }
+
+    /// <summary>
+    /// The sun's disc and halo along the star's direction at the sky distance, the disc sized to the
+    /// angle the star covers from here (at least <see cref="MinSunAngle"/>; from very close, held
+    /// short of filling the view), so it grows as the ship nears it.
+    /// </summary>
+    private void PlaceSun(double distance, Vector3 toStar)
+    {
+        float sine = (float)Math.Min(SystemGenerator.StarRadius / Math.Max(distance, 1.0), 0.9);
+        float radius = Mathf.Max(sine, Mathf.Sin(MinSunAngle)) * SkyDistance;
+        Vector3 at = _camera.Position + toStar * SkyDistance;
+        _sunDisc.Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * radius), at);
+        _sunHalo.Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * radius * HaloScale), at);
     }
 
     /// <summary>
