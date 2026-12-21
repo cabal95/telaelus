@@ -307,7 +307,9 @@ public partial class Minimap : HudOverlay
 
     /// <summary>
     /// The map's cells and markers, clipped to the disc by geometry: each chunk is drawn as its quad
-    /// cut to the disc's polygon. (Godot's clip-children mask renders through an offscreen buffer
+    /// cut to the disc's polygon. A cut that only grazes the disc's edge can leave a sliver a fraction
+    /// of a pixel wide that Godot cannot triangulate, so a piece that does not triangulate is skipped
+    /// (drawing it would log "triangulation failed"). (Godot's clip-children mask renders through an offscreen buffer
     /// that some GPUs garble when the window is wider than 2048 pixels.)
     /// </summary>
     private sealed partial class MapCanvas : Control
@@ -354,6 +356,10 @@ public partial class Minimap : HudOverlay
                 };
                 foreach (Vector2[] piece in Geometry2D.IntersectPolygons(quad, _disc))
                 {
+                    if (Geometry2D.TriangulatePolygon(piece).Length == 0)
+                    {
+                        continue;
+                    }
                     var uvs = new Vector2[piece.Length];
                     for (int i = 0; i < piece.Length; i++)
                     {
