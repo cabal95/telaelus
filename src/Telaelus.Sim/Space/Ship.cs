@@ -64,6 +64,9 @@ public sealed record ShipDef
     /// <summary>With the tank empty, the part of the top speed and of every thrust that is left.</summary>
     public float EmptyThrust { get; init; } = 0.1f;
 
+    /// <summary>Whether it carries guns. An AI ship without them flees a grudge rather than fighting it.</summary>
+    public bool Armed { get; init; }
+
     /// <summary>
     /// This type with upgrades fitted (<see cref="ShipUpgrades"/>): Cargo Racks set the hold,
     /// Thrusters multiply the top speed (the time to reach it stays, so the acceleration rises).
@@ -94,6 +97,28 @@ public sealed record ShipDef
         EyePoint = new Vector3(0f, 0.6f, -2.5f),
         FuelCapacity = 300f,
         Hull = 100f
+    };
+
+    /// <summary>
+    /// The AI's patrol ship: a little smaller and slower than the Scout. It burns no fuel, and is
+    /// unarmed until Lasers.
+    /// </summary>
+    public static readonly ShipDef Patrol = new()
+    {
+        Name = "Patrol",
+        TopSpeed = 400f,
+        TopSpeedSeconds = 8f,
+        HoldCapacity = 0f,
+        SideAccel = 30f,
+        StrafeSpeed = 80f,
+        TurnRate = 1.4f,
+        RollRate = 2f,
+        AngularAccel = 5f,
+        HalfExtents = new Vector3(2f, 1.25f, 4f),
+        Density = 80f,
+        EyePoint = new Vector3(0f, 0.5f, -2f),
+        FuelCapacity = 0f,
+        Hull = 60f
     };
 }
 

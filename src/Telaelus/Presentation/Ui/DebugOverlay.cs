@@ -1,5 +1,6 @@
 using Telaelus.Sim.Planets;
 using Telaelus.Sim.Planets.Generation;
+using Telaelus.Sim.Space.Ai;
 using Godot;
 
 namespace Telaelus.Presentation.Ui;
@@ -7,7 +8,7 @@ namespace Telaelus.Presentation.Ui;
 /// <summary>
 /// The debug overlay (F3, hidden at start): the world line (the seed or the bounded map's
 /// name, the biome and terrain under the player, their chunk, and their map cell) and the
-/// performance line (colored by headroom), in outlined text in the top-left corner below
+/// performance line (colored by headroom), and in space the AI line, in outlined text in the top-left corner below
 /// the top bar. It is its own UI layer behind everything else, never takes the mouse, and
 /// is ignored when laying out other UI, which may cover it.
 /// </summary>
@@ -19,7 +20,11 @@ public partial class DebugOverlay : UiLayer
 
     private Label _world = null!;
     private Label _perf = null!;
+    private Label _ai = null!;
     private VBoxContainer _lines = null!;
+
+    /// <summary>The AI line as shown (in space, with the overlay up); null otherwise.</summary>
+    public string? AiText => Shown && _ai.Visible ? _ai.Text : null;
 
     /// <summary>Whether the overlay is shown (F3 toggles it).</summary>
     public bool Shown
@@ -42,8 +47,10 @@ public partial class DebugOverlay : UiLayer
         Root.AddChild(_lines);
         _world = MakeLabel();
         _perf = MakeLabel();
+        _ai = MakeLabel();
         _lines.AddChild(_world);
         _lines.AddChild(_perf);
+        _lines.AddChild(_ai);
     }
 
     private static Label MakeLabel()
@@ -59,14 +66,19 @@ public partial class DebugOverlay : UiLayer
         return label;
     }
 
-    /// <summary>Updates the lines; in space, <paramref name="worldLine"/> stands in for the planet's world line.</summary>
-    public void Refresh(Simulation sim, PerfMonitor perf, string? worldLine = null)
+    /// <summary>
+    /// Updates the lines; in space, <paramref name="worldLine"/> stands in for the planet's world
+    /// line and <paramref name="aiLine"/> adds the AI's.
+    /// </summary>
+    public void Refresh(Simulation sim, PerfMonitor perf, string? worldLine = null, string? aiLine = null)
     {
         if (!Shown)
         {
             return;
         }
         _world.Text = worldLine ?? WorldLine(sim);
+        _ai.Visible = aiLine is not null;
+        _ai.Text = aiLine ?? "";
 
         // The frame's headline time against the budget (green under 50%, yellow to 80%, red
         // above): the larger of the CPU and GPU times (see PerfMonitor). Then the CPU time and
@@ -81,6 +93,30 @@ public partial class DebugOverlay : UiLayer
             $"cpu {avg.WorkMs:F1} (scripts {avg.ScriptMs:F1}, sim {avg.SimMs:F1}, render {avg.RenderCpuMs:F1})   gpu {gpu}   " +
             $"worst {perf.WorstMs:F1}   fps {avg.Fps:F0}   draws {avg.Draws}   {perf.Renderer}";
         _perf.AddThemeColorOverride("font_color", share < 0.5 ? Good : share < 0.8 ? Tight : Over);
+    }
+
+    /// <summary>
+    /// The AI line: the ships awake of all, and the last second's average per sim tick of the trees
+    /// (with their nodes per tree tick), the pilots, and their ray casts, and the worst sim tick.
+    /// </summary>
+    public static string AiLine(int awake, int ships, AiWindow? window)
+    {
+        string head = $"AI {awake} awake / {ships}";
+        if (window is null)
+        {
+            return head;
+        }
+        long ticks = 0;
+        long visits = 0;
+        foreach (TreeWindow tree in window.Trees)
+        {
+            ticks += tree.Ticks;
+            visits += tree.NodeVisits;
+        }
+        string nodes = ticks > 0 ? $" ({visits / (double)ticks:F0} nodes)" : "";
+        double Ms(AiLayer layer) => window.AverageMicros[(int)layer] / 1000.0;
+        return $"{head}   tree {Ms(AiLayer.Tree):F2} ms{nodes}   pilot {Ms(AiLayer.Pilot):F2} ms   " +
+            $"rays {Ms(AiLayer.Rays):F2} ms   max {window.MaxTickMicros / 1000.0:F2} ms";
     }
 
     /// <summary>

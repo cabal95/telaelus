@@ -266,7 +266,8 @@ space saves, and the space views.
 - **`Ship`** (`Ship.cs`) holds its pose (`Position`, `Rotation`, and the previous tick's),
   `Velocity`, `Spin` (angular velocity), and `Throttle`; `ForwardSpeed` is the velocity along its
   nose (`Forward`, -Z).
-- **`ShipDef`** holds a type's numbers. There is one type, the Scout (`ShipDef.Scout`):
+- **`ShipDef`** holds a type's numbers. The player flies the Scout (`ShipDef.Scout`); AI ships
+  fly the Patrol (AI ships, below):
 
   | Number | Scout |
   |---|---|
@@ -304,11 +305,14 @@ space saves, and the space views.
     each axis, up to its acceleration on that axis. Released, strafing asks for zero, so the ship
     settles to flying straight along its nose, and velocity off the nose (after a bump) is braked
     the same way.
-  - **Turning** asks for a turn rate on each axis (the turn times the turn or roll rate). The ship
-    torques toward it, the change capped by the angular acceleration and scaled by the hull's
-    inertia. Released, it asks for zero, so turning stops.
+  - **Turning** asks for a turn rate on each axis (the turn times the turn or roll rate). Pitch and
+    yaw are clamped together to a length of 1, and so is their change (to the angular
+    acceleration), so a diagonal turn is no faster than a straight one. The ship torques toward
+    it, the change capped by the angular acceleration and scaled by the hull's inertia. Released,
+    it asks for zero, so turning stops.
 - **Fuel and hull** limit the flight model (below): thrust burns fuel, and an empty tank leaves a
-  tenth of it.
+  tenth of it. Only the player's ship burns fuel.
+- **`Fly(ship, intent, dt)`** flies any ship, the player's or an AI's, by the rules above.
 
 ### Fuel and hull (`StarSystemCondition.cs`, `SessionFuel.cs`)
 
@@ -468,6 +472,193 @@ space saves, and the space views.
   Thrusters keep the time to top speed, so the acceleration rises with the top speed, and they
   speed up the cruise drive too. Each bill fits one Cargo Launcher payload.
 
+### AI ships (`Telaelus.Sim.Space.Ai`, `Patrol.cs`, `StarSystemPatrols.cs`)
+
+Patrols of AI ships fly loops round the asteroid fields. An AI ship flies by the player's own
+flight model; the AI only decides what intent to give it. It works in four layers, each talking
+only to the one below:
+
+| Layer | Its question | Code |
+|---|---|---|
+| Senses | What do I know? | `AiSenses`: the target, whether it is in sensor range, the grudge, and the fight situation (`Look`) |
+| Brain | What should I do now? | the behavior tree (`BehaviorTree.cs`, `PatrolTree.cs`), which sets a goal |
+| Pilot | How do I do it? | `AiPilot`: turns the goal into a `ShipIntent` each tick |
+| Body | Move | `StarSystem.Fly`, the same as the player's |
+
+#### Patrols and their ships
+
+- **One patrol per asteroid field**, generated from the seed (`SystemGenerator.Patrol`, mixed with
+  the field's index): 1 to 3 ships of `ShipDef.Patrol`, except Field A's, which is always one
+  (the first patrol the player meets). `StarSystem.Patrols` lists them by field, then any spawned;
+  `AiShips` lists every ship by id (patrol by patrol, leader first).
+- **`PatrolRoute`**: a Catmull-Rom loop through 6 waypoints on an ellipse round the field, outside
+  its rock box (the box's half size plus a 1500 m margin, each waypoint scaled 0.95 to 1.1 and up
+  to 400 m above or below the field's plane), flown at 200 m/s (`PatrolSpeed`) in the field's
+  frame (`Up`). The loop is sampled 8 times a leg into a polyline; `Phase` is where along it the
+  leader was at time 0. `Station(slot, time)` is a ship's place on it: the leader at `(time x
+  speed + phase) mod length`, wingmates 80 m to its left and right and 100 m behind it in the
+  route's frame, with the route's velocity and a rotation along it, top to `Up`.
+- **`AiShip`**: its id, patrol, slot (0 the leader), type, its `Ship` while awake (null on rails),
+  its blackboard, its intent, and how many times it was hit (`Collisions`).
+- **The Patrol ship** (`ShipDef.Patrol`): top speed 400 m/s in 8 s, side acceleration 30 m/s²,
+  strafe 80 m/s, turn rate 1.4 rad/s, roll 2 rad/s, angular acceleration 5 rad/s², a 4 x 2.5 x
+  8 m box of density 80, hull 60, no hold and no fuel. `ShipDef.Armed` is false. AI ships never
+  cruise and burn no fuel.
+- **The clock.** `StarSystem.Time` is the system's clock in seconds. The session sets it to its own
+  ticks times the tick before each step, so it is the game's time and runs on while the player is
+  on a planet; a system on its own (tests, the bench) counts it up. Rails, grudges, and fights
+  read it.
+
+#### Rails, waking, and sleeping
+
+- **On rails** a patrol has no bodies and costs nothing: its ships are wherever `Station` says at
+  the current time, so after away time it is simply further round its loop.
+- **Waking:** while the player flies free (not cruising, not docking), a patrol on rails whose
+  leader's place is within 20 km (`WakeRange`) of the ship wakes: each ship gets a body (a dynamic
+  box with hit events) at its place, moving at the route's velocity, its brain in FollowRoute.
+- **Sleeping:** an awake patrol with no grudge whose ships are all more than 30 km (`SleepRange`)
+  from the player goes back on rails. It may jump a little; nobody is near enough to see.
+- **Landing** (`RemoveShip`), **starting to dock**, and **loading docked** (`SetDocked`) put every
+  patrol back on rails. `PlaceShip` and `MoveShip` (launching, loading, debug moves) do not.
+- **Each step** (`StepPatrols`, before the physics): wake and sleep, then for each awake ship look
+  and tick its tree every 3rd tick (`PatrolTree.TickTicks`, ten times a second, spread by `(tick +
+  id) mod 3`), then its pilot every tick, then `Fly` with its intent. After the physics
+  (`AfterPatrols`) each ship's body is read back and its hits counted.
+
+#### The senses: range and grudge
+
+- **Sensor range** is 4 km (`AiSenses.SensorRange`). The target is the player's ship (or, for
+  ships the arena sets up, another AI ship) only while it flies free: not cruising and not docking.
+- **A grudge** (`Provoke(ai, attacker)`): a hit by the player's body above the harmless speed (10
+  m/s) gives the ship rammed, and its wingmates within sensor range of it, a grudge against the
+  player for 60 s from now (`GrudgeSeconds`). A new grudge makes its first look free (the
+  situation can change at once). Every hit counts in `Collisions`; the player's hull damage from
+  an AI body uses the mass share, as from a rock. A bump at docking speed is no attack.
+- **`Look`** (each tree tick) measures the fight geometry against the target and updates the
+  situation (below).
+
+#### The brain: a behavior tree
+
+The tree library (`BehaviorTree.cs`) is generic, names no ship, and allocates nothing per tick.
+Each node returns **Success**, **Failure**, or **Running**:
+
+- a **Selector** (`?`) tries its children in order and stops at the first that does not fail;
+- a **Sequence** (`->`) runs its children in order and stops at the first that does not succeed;
+- a **Condition** checks the agent and succeeds or fails at once;
+- an **Act** sets the pilot's goal and returns Running;
+- decorators: **Invert** (`!`, named "!" and its child's name) and **Cooldown** (fails for a time
+  after its child succeeds, the last time kept on the agent).
+
+The tree is ticked from its root every tree tick, so a higher branch whose condition becomes true
+takes over at once. Each tick counts its node visits and records the path of names it ran
+(`Blackboard.Branch`): the root left off, and an action left off when it repeats its parent's
+name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
+
+```
+? Patrol
+|- -> Grudge
+|    |- HasGrudge                      a grudge against the target, not yet run out
+|    |- TargetInSensorRange            4 km
+|    '- ? Respond
+|         |- -> Flee
+|         |    |- ! Armed              no guns: nothing to fight with
+|         |    '- Flee                 full throttle away
+|         '- ? Fight
+|              |- -> Defend
+|              |    |- Defensive       the target's nose is on me
+|              |    '- Evade           break turn and jink
+|              |- -> Attack
+|              |    |- Offensive       I am behind the target
+|              |    '- Pursue          lag pursuit to its tail
+|              '- SetUp                neutral: pass, then turn onto its tail
+|- -> Return
+|    |- OffRoute                       more than 1 km from its place on the loop
+|    '- Follow
+'- FollowRoute                         station keeping on its place on the loop
+```
+
+The branches it reports: "Grudge/Respond/Flee", "Grudge/Respond/Fight/Defend/Evade",
+"Grudge/Respond/Fight/Attack/Pursue", "Grudge/Respond/Fight/SetUp", "Return", and "FollowRoute".
+The Patrol is unarmed, so in play a grudge means Flee; Fight is reached by an armed ship (the sim
+tests' `Duel.Armed`). A grudge that runs out, or a target out of range, ends the Grudge branch,
+and the ship returns to its place. Each wingmate fights on its own; they share a grudge but no
+plan. The **blackboard** (`Blackboard`, saved) holds the target (`NoTarget` -1, `PlayerTarget` 0,
+an AI ship's id plus one), the grudge's end, the situation and when it began, the ship's own
+random (`AiRandom`, SplitMix64 seeded from the system's seed and the ship's id), the goal, the
+current jink and its end, the kept break direction, and the branch.
+
+#### Who is behind whom: the fight geometry (`FightGeometry`)
+
+Space has no up, so each test is an angle between two 3D directions, a cone, not a wedge:
+
+- **Its nose on me:** the target's nose against the line from it to me.
+- **My nose on it:** my nose against the line to the target.
+- **Off its tail:** the line from the target to me against straight behind it.
+
+| Situation | Entered when | Held while |
+|---|---|---|
+| **Defensive** | within 2 km, its nose within 30° of me, my nose past 60° off it | within 2.5 km, its nose within 45°, my nose past 45° |
+| **Offensive** | my nose within 60° of it, within 90° of its tail | my nose within 80°, within 100° of its tail, and Defensive's entry not met |
+| **Neutral** | anything else: head on, crossing, or far | |
+
+Defensive is checked first, so a dive from above or a climb from below with its nose on me is as
+defensive as a run from behind. A situation, once changed, holds at least 2 s (`CommitSeconds`)
+before it may change again, so a ship near a boundary does not flip between branches.
+
+#### The pilot (`AiPilot`)
+
+Each tick the pilot turns the goal into a desired velocity, then into an intent. With no target
+in reach the goal is Follow, whatever the tree last said.
+
+- **Follow** (station keeping): its place's velocity plus a closing speed toward the place that
+  can still brake to a stop on it (`sqrt(2 x 0.6 x accel x distance)`, and at most 0.8 times the
+  distance a second), within the top speed. Roll keeps the top toward the route's up.
+- **Pursue** (Attack): station keeping on a point 400 m behind the target's tail at its velocity,
+  so it aims behind the target while closing (lag pursuit) and does not overshoot.
+- **Evade** (Defend): a break turn at the top speed across the threat's line of sight, the way
+  square to the line nearest the current velocity (`FightGeometry.BreakDirection`); flying along
+  the line (less than a fifth of the speed across it), it keeps a seeded direction square to it,
+  drawn afresh when it no longer is and turned away from any rock or planet ahead. It jinks.
+- **SetUp** (Neutral): while in front of the target, pass it 300 m to the side already held
+  (square to its path, above and below included; seeded when dead ahead), so a ship slightly
+  above passes above; once past, turn onto its tail as Pursue does.
+- **Flee:** full throttle straight away from the threat, jinking while the threat's nose is within
+  30° of it.
+- **Jinks:** a seeded strafe of up to 0.6 on both axes, changed every second.
+- **Arcs, never flips** (`Arc`): above the combat speed (150 m/s) the desired velocity is held
+  within 60° of the current one, so a goal behind is reached by a turning circle, not by pointing
+  the nose back and braking. In a fight the speed asked for is at least the combat speed.
+- **Avoidance** (`Avoid`), under every goal: one ray, 2 s of travel along the desired path from
+  just past the hull, that looks through ships and, on hitting a rock or planet, bends the path
+  away from its center, harder the nearer it is.
+- **The controller** (`Control`): the nose turns toward the desired direction at the rate it can
+  still stop from (the least of the turn rate, `sqrt(accel x angle)`, and 3 times the angle), pitch
+  and yaw together, so it settles without overshooting. Roll holds the route's up while
+  following and is steady in a fight. The throttle is driven through `ThrottleChange` toward the
+  desired speed along the nose, less while the nose is far off. Strafe trims the rest, plus any
+  jink.
+
+#### Timing: what the AI costs (`AiStats`)
+
+- **Node visits** are always counted: each tree tick's visits, deterministic, so the sim tests
+  hold the patrol tree to a budget.
+- **Time** is measured only while `AiStats.Timing` is on: a `Stopwatch` round each layer (senses,
+  tree, pilot, and the pilot's rays apart) of each awake ship. Nothing in the sim reads it, so
+  turning it on changes nothing the sim does. `LastSecond` is the last 30 ticks' window
+  (`AiWindow`: the ships awake and total, each layer's average and worst microseconds per tick,
+  and each tree's ticks and node visits); `LastTickMicros` is the last tick's total; `Totals`
+  sums since `ResetTotals`.
+- The overlay, `--ai-timing`, the scenario report's `aiMsAvg`, and the `ai-bench` command
+  (bots.md) read them. The working budget: 30 awake Patrol ships within 0.5 ms a sim tick in
+  Release.
+
+#### Setup for tests, the bench, and the arena
+
+`SpawnPatrol(def, count, at, rotation, velocity, routeSpeed)` makes an awake patrol (field -1, not
+saved) whose loop is a 1500 m circle through the spawn point along the leader's nose, flown at
+`routeSpeed` (0 keeps its place at the spawn point). `MoveAiShip` puts an awake ship at a pose and
+velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nearest the player.
+
 ### Saves
 
 - **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, where the
@@ -493,6 +684,13 @@ space saves, and the space views.
     stations)
   - the ship's `Fuel` and `Hull` (absent in older saves: a full tank and a whole hull), and each
     cargo pod (`Pods`, `PodSaveData`: name, position as doubles, and goods; absent: none)
+  - the system clock (`Clock`, seconds; absent in older saves: the session's ticks give it), and
+    each generated patrol (`Patrols`, `PatrolSaveData`: its index, whether awake, and each ship
+    while awake as `AiShipSaveData`, a `BodySaveData` with its throttle and its blackboard: target,
+    grudge end, situation and since, random state, goal, jink and its end, break direction, and
+    branch). The route is not saved (it comes from the seed), nor the tree (it ticks from the root,
+    so the blackboard is all it needs). Absent: every patrol on rails. Spawned patrols are not
+    saved.
 - **On load** the bodies are regenerated from the seed, then the saved poses and velocities
   applied. An absent section means on the planet with no ship in space.
 - **Continuation.** A loaded system continues from the same poses and velocities but not
@@ -524,6 +722,8 @@ space saves, and the space views.
     only by its marker)
   - each station within the far plane, its model (`ships/station`) at its offset, made the first
     time it shows, so one deployed while the player is in space appears
+  - each awake AI ship, its type's model (`ships/patrol`) at its pose interpolated between the
+    last two ticks like the player's, made as it wakes and freed as it sleeps (`AiShipsShown`)
   - 1500 backdrop stars
   - 1500 dust motes in a 400 m cube that wraps around the ship, so motion reads at any speed
   - **the cruise look,** by the streak strength (0 at 2,000 m/s, 1 at 1e8 m/s, on a log scale; at
@@ -607,6 +807,11 @@ space saves, and the space views.
     left or recovered). The locked point, or the one that would lock (`Aimed`), shows in the accent
     color. A band along the bottom (215 UI units) is kept clear of markers, labels there go above
     their dot, and labels placed top-down move down past any they would overlap.
+  - **ship markers** (`ShipMarkers`): a hollow 18-unit frame round each awake AI ship within
+    sensor range (4 km) of the player's, so the ship shows inside it, with "Patrol" and its
+    distance below; dim while neutral, in the danger color while it holds a grudge against the
+    player. Pinned to the edge like the others when off screen; made as a ship comes into range
+    and freed as it leaves.
 - **`ScreenFade`** (`ScreenFade.cs`) fades from black over 0.6 s on a launch, a landing, or a
   wreck's tow.
 - **The cockpit gauges** (`CockpitGauges.cs`, children of the cockpit model): the console's left
@@ -660,7 +865,10 @@ space saves, and the space views.
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive
   - V: view; L: land, or at a station's berth dock (and undock when docked), or beside a cargo
     pod recover it; F3: the debug overlay, whose world line in space reads, for example,
-    `seed 1   3 planets, 2 fields   nearest II (Gas giant) 30 km   cruise off`
+    `seed 1   3 planets, 2 fields   nearest II (Gas giant) 30 km   cruise off`, and an AI line
+    (timing is on while the overlay shows): the ships awake of all, then the last second's
+    average per sim tick of the tree (with its node visits per tree tick), the pilot, and its rays,
+    and the worst tick, `AI 3 awake / 7   tree 0.02 ms (9 nodes)   pilot 0.05 ms   rays 0.03 ms   max 0.31 ms`
   - Escape: the game menu
 
   The mouse is captured in flight while no dialog is open; a dialog (the game menu) frees it.
@@ -678,8 +886,10 @@ space saves, and the space views.
   centered on the ship's origin, and the station (a white drum of radius 20 m with blue bands,
   lit windows, and beacons on its domed ends; two solar wings out along Z, 144 m across; and a
   docking arm along -X ending in an open berth with side rails lined with guide lights, a cradle,
-  and a collar where the ship's nose meets it), centered on the drum; and the cargo pod (a 4 x 3
-  x 4 m dark crate with yellow bands, a metal frame, and an orange beacon on a mast).
+  and a collar where the ship's nose meets it), centered on the drum; the cargo pod (a 4 x 3
+  x 4 m dark crate with yellow bands, a metal frame, and an orange beacon on a mast); and the
+  Patrol (about 3.9 x 1.9 x 7.8 m, an angular dark hull with red bands, a slit canopy, canted fins,
+  and one engine, so it reads as not-the-Scout at a glance).
 
 ## Related
 

@@ -462,12 +462,28 @@ public partial class GameRoot : Node3D
         {
             _session.System.Intent = ReadShipIntent(worldInput);
         }
+        // The overlay and --ai-timing time the space AI; nothing in the sim reads the times.
+        bool aiTiming = inSpace && (_debug.Shown || AiTimingLog.Enabled);
+        _session.System.AiStats.Timing = aiTiming;
+        double aiMicros = 0;
         _simWatch.Restart();
         double before = PlayTime;
         for (int i = 0; i < steps; i++)
         {
             _session.Step(_clock.FixedDelta);
             PlayTime += _clock.FixedDelta;
+            if (aiTiming)
+            {
+                foreach (double micros in _session.System.AiStats.LastTickMicros)
+                {
+                    aiMicros += micros;
+                }
+            }
+        }
+        _perf.AiMs = aiTiming ? aiMicros / 1000.0 : null;
+        if (aiTiming)
+        {
+            AiTimingLog.Record(_session.System.AiStats.LastSecond);
         }
         if (steps > 0)
         {
@@ -501,7 +517,7 @@ public partial class GameRoot : Node3D
             _notifications.Covered = true;
             _dialogs.PanelTop = TopBar.Height;
             _dialogs.PlacementTip.HideTip();
-            _debug.Refresh(_sim, _perf, SpaceDebugLine());
+            _debug.Refresh(_sim, _perf, SpaceDebugLine(), AiDebugLine());
             return;
         }
 
@@ -1080,6 +1096,17 @@ public partial class GameRoot : Node3D
     /// The debug overlay's world line in space: the seed (the system's is the world's), what the
     /// system holds, the nearest planet and the height over it, and the cruise drive.
     /// </summary>
+    private string AiDebugLine()
+    {
+        StarSystem system = _session.System;
+        int awake = 0;
+        foreach (AiShip ai in system.AiShips)
+        {
+            awake += ai.Awake ? 1 : 0;
+        }
+        return DebugOverlay.AiLine(awake, system.AiShips.Count, system.AiStats.LastSecond);
+    }
+
     private string SpaceDebugLine()
     {
         StarSystem system = _session.System;

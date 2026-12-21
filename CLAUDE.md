@@ -118,6 +118,13 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
   (`runs/<world>-<bot>.tasks.jsonl`, why the player does what it does) beside its snapshots.
 - Measure a save's exploration the same way a bot run reports it (explored cells, farthest from the
   HQ, fields known per deposit): `dotnet run --project src/Telaelus.Bots -- explored --save "Save 1"`.
+- Measure what the space AI costs after changing a behavior tree or the pilot (engine-free, each
+  layer's microseconds per tick and the node visits): `dotnet run --project src/Telaelus.Bots -c
+  Release -- ai-bench [--ships 30] [--seconds 120] [--armed] [--baseline <earlier .json>]` (writes
+  `test-output/ai-bench/<timestamp>.json`; exit code 1 when a layer got more than 20% slower). In
+  the game, F3 in space shows an AI line, and `--ai-timing` (after `--`) logs it a second to
+  `test-output/ai-timing/`. See "The `ai-bench` command" in
+  [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Headless runtime check: `<godot.editor> --headless --path src/Telaelus --quit-after 20` (stderr
   should be empty on success)
 - Export builds: `python ci/export.py setup` once (downloads the Godot editor and templates into

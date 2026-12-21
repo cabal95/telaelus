@@ -110,7 +110,7 @@ public sealed partial class StarSystem
                 continue;
             }
             float share = 1f;
-            if (_rocksByBody.TryGetValue(other, out Rock? rock) && rock.Dynamic)
+            if (_rocksByBody.TryGetValue(other, out Rock? rock) && rock.Dynamic || _aiByBody.ContainsKey(other))
             {
                 float mass = _physics.GetMass(other);
                 share = mass / (mass + shipMass);

@@ -72,6 +72,7 @@ public partial class SpaceView : Node3D
     private readonly List<(Rock Rock, MeshInstance3D Node)> _rocks = new();
     private readonly Dictionary<Station, Node3D> _stations = new();
     private readonly Dictionary<CargoPod, Node3D> _pods = new();
+    private readonly Dictionary<AiShip, Node3D> _aiShips = new();
     private long _shownHitTick = -1;
     private float _hitShake;
     private float _hitShakeLeft;
@@ -247,6 +248,9 @@ public partial class SpaceView : Node3D
     }
 
     /// <summary>Places everything for this frame: the ship drawn a fraction alpha of the way from its last pose to its current one.</summary>
+    /// <summary>The AI ships drawn now (awake and within the far plane), for the snapshot.</summary>
+    public int AiShipsShown => _aiShips.Values.Count(node => node.Visible);
+
     /// <summary>The cockpit's Fuel and Hull screens as shown, for the snapshot.</summary>
     public (string Fuel, string Hull) CockpitGaugeText => (_gauges.FuelText, _gauges.HullText);
 
@@ -287,6 +291,7 @@ public partial class SpaceView : Node3D
         }
         ShakeOnHit(delta);
         PlacePods(anchor);
+        PlaceAiShips(anchor, alpha);
         foreach ((PlanetBody planet, PlanetVisual node) in _planets)
         {
             PlaceFar(node, planet.Center, planet.Radius, anchor);
@@ -353,6 +358,33 @@ public partial class SpaceView : Node3D
         {
             _pods[gone].QueueFree();
             _pods.Remove(gone);
+        }
+    }
+
+    /// <summary>Each awake AI ship's model, between its last two poses like the player's; made when it wakes and freed when it goes back on rails.</summary>
+    private void PlaceAiShips(SpacePos anchor, float alpha)
+    {
+        foreach (AiShip ai in _system.AiShips)
+        {
+            if (ai.Ship is not Ship ship)
+            {
+                if (_aiShips.Remove(ai, out Node3D? asleep))
+                {
+                    asleep.QueueFree();
+                }
+                continue;
+            }
+            if (!_aiShips.TryGetValue(ai, out Node3D? node))
+            {
+                node = ModelLibrary.Instance("ships/" + ai.Def.Name.ToLowerInvariant());
+                node.Name = "AiShip" + ai.Id;
+                AddChild(node);
+                _aiShips[ai] = node;
+            }
+            SpacePos at = SpacePos.Lerp(ship.PreviousPosition, ship.Position, alpha);
+            node.Visible = SpacePos.Distance(at, anchor) < Far;
+            Quaternion rotation = ship.PreviousRotation.Slerp(ship.Rotation, alpha).Normalized();
+            node.Transform = new Transform3D(new Basis(rotation), at - anchor);
         }
     }
 

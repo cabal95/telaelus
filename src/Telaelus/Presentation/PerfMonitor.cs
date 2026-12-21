@@ -42,7 +42,8 @@ public partial class PerfMonitor : Node
         double FrameMs,
         double Fps,
         int Draws,
-        int Objects);
+        int Objects,
+        double? AiMs = null);
 
     private readonly Queue<(ulong AtMs, Sample Sample)> _window = new();
     private readonly Stopwatch _frameWatch = new();
@@ -60,6 +61,9 @@ public partial class PerfMonitor : Node
 
     /// <summary>The time spent in simulation steps this frame, set by the game root.</summary>
     public double SimMs { get; set; }
+
+    /// <summary>The space AI's share of <see cref="SimMs"/> this frame, set by the game root while AI timing is on; null otherwise.</summary>
+    public double? AiMs { get; set; }
 
     public Sample Latest { get; private set; }
 
@@ -134,7 +138,8 @@ public partial class PerfMonitor : Node
             frame,
             Engine.GetFramesPerSecond(),
             (int)Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame),
-            (int)Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame));
+            (int)Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame),
+            AiMs);
         Latest = sample;
 
         ulong nowMs = now / 1000;
@@ -151,8 +156,15 @@ public partial class PerfMonitor : Node
     {
         double headline = 0, work = 0, script = 0, render = 0, gpu = 0, sim = 0, frame = 0, fps = 0, draws = 0, objects = 0, worst = 0;
         int gpuCount = 0;
+        double ai = 0;
+        int aiCount = 0;
         foreach ((ulong _, Sample s) in _window)
         {
+            if (s.AiMs is double a)
+            {
+                ai += a;
+                aiCount++;
+            }
             headline += s.HeadlineMs;
             work += s.WorkMs;
             script += s.ScriptMs;
@@ -171,7 +183,7 @@ public partial class PerfMonitor : Node
         }
         int n = System.Math.Max(1, _window.Count);
         Average = new Sample(headline / n, work / n, script / n, render / n, gpuCount > 0 ? gpu / gpuCount : null,
-            sim / n, frame / n, fps / n, (int)(draws / n), (int)(objects / n));
+            sim / n, frame / n, fps / n, (int)(draws / n), (int)(objects / n), aiCount > 0 ? ai / aiCount : null);
         WorstMs = worst;
     }
 }

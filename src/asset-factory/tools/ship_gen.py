@@ -1,7 +1,8 @@
 """Ship models: the spacecraft flown in space, authored nose toward -Z, top toward +Y, in meters.
 
 Unlike the planet's models, a ship's origin is its center, not its base: space has no ground.
-`cargo_pod` is a wrecked ship's lost cargo, floating in space.
+`cargo_pod` is a wrecked ship's lost cargo, floating in space. `patrol` is the AI's patrol ship and
+fills its physics hull, a box 4 wide, 2.5 tall, and 8 long.
 `scout` is the outside of the player's first ship and fills its physics hull, a box 6 wide (X),
 3 tall (Y), and 10 long (Z) centered on the origin. `scout_cockpit` is the inside view drawn
 around the pilot's camera: its origin is the pilot's eye, which sits at EYE in the scout's frame.
@@ -12,6 +13,7 @@ import math
 from mesh import Materials, Mesh, box, centroid, cylinder, quad, sub
 
 HULL = (6.0, 3.0, 10.0)  # the scout's physics hull: width, height, length
+PATROL_HULL = (4.0, 2.5, 8.0)  # the patrol ship's physics hull
 EYE = (0.0, 0.6, -2.5)  # the pilot's eye in the scout's frame
 
 
@@ -315,7 +317,56 @@ def cargo_pod():
     return m, mat.mats
 
 
-SHIPS = {"scout": scout, "scout_cockpit": scout_cockpit, "station": station, "cargo_pod": cargo_pod}
+def patrol():
+    """The AI's patrol ship, so it reads as not-the-Scout at a glance: an angular dark wedge (flat
+    faces, no curves) with a slit of a canopy, red bands across the nose and the wing tips, two
+    canted fins, and a single large engine glowing at the back. Nose toward -Z, inside its
+    physics hull (PATROL_HULL)."""
+    m, mat = Mesh(), Materials()
+
+    def skin(light, dark):
+        return lambda out: mat(dark) if out[1] < -0.35 * math.hypot(out[0], out[2]) else mat(light)
+
+    def wedge_ring(z, c, w, h):
+        """A diamond-ish cross section: flat top, sharp chines at the sides, a keel underneath."""
+        return [(0.45 * w, c + h, z), (w, c, z), (0.3 * w, c - 0.8 * h, z),
+                (-0.3 * w, c - 0.8 * h, z), (-w, c, z), (-0.45 * w, c + h, z)]
+
+    stations = [(-4.0, -0.05, 0.08, 0.05), (-3.0, -0.05, 0.55, 0.3), (-1.5, 0.0, 0.95, 0.55),
+                (0.5, 0.0, 1.1, 0.65), (2.6, 0.0, 1.0, 0.6), (3.5, 0.0, 0.85, 0.5)]
+    loft(m, [wedge_ring(*s) for s in stations], skin("metal_dark", "panel_dark"))
+    # a red band across the nose
+    loft(m, [wedge_ring(-2.6, -0.04, 0.7, 0.4), wedge_ring(-2.25, -0.03, 0.8, 0.45)], lambda o: mat("band_red"),
+         cap_start=False, cap_end=False)
+    # the canopy: a narrow dark slit on top, set forward
+    slit = [(-0.3, 0.42, -2.2), (0.3, 0.42, -2.2), (0.42, 0.56, -0.6), (-0.42, 0.56, -0.6)]
+    raised = [(x, y + 0.06, z) for x, y, z in slit]
+    loft(m, [slit, raised], lambda o: mat("glass"))
+
+    # swept wings from the chines, red at the tips
+    for side in (-1, 1):
+        def wing_ring(x, zf, zb, t, s=side):
+            return [(s * x, t, zf), (s * x, t, zb), (s * x, -t, zb), (s * x, -t, zf)]
+        loft(m, [wing_ring(0.9, -0.6, 2.8, 0.12), wing_ring(1.75, 1.6, 3.3, 0.06)], skin("metal_dark", "panel_dark"))
+        loft(m, [wing_ring(1.75, 1.6, 3.3, 0.06), wing_ring(1.95, 2.2, 3.4, 0.05)], lambda o: mat("band_red"))
+        # a canted fin above each wing root
+        foot = [(side * 0.55, 0.55, 1.6), (side * 0.6, 0.55, 3.3), (side * 0.66, 0.5, 3.3), (side * 0.61, 0.5, 1.6)]
+        tip = [(side * 0.95, 1.2, 2.7), (side * 1.0, 1.2, 3.5), (side * 1.06, 1.15, 3.5), (side * 1.01, 1.15, 2.7)]
+        loft(m, [foot, tip], lambda o: mat("metal_dark"))
+        loft(m, [tip, [(x, y + 0.04, z) for x, y, z in tip]], lambda o: mat("band_red"), cap_start=False)
+
+    # one big engine at the back, its nozzle glowing
+    engine = [circle_ring(0.0, 0.0, z, r, segs=8) for z, r in ((3.3, 0.62), (3.6, 0.7), (3.82, 0.66))]
+    loft(m, engine, lambda o: mat("nozzle"), cap_start=False, cap_end=False)
+    rim = [circle_ring(0.0, 0.0, z, r, segs=8) for z, r in ((3.82, 0.66), (3.82, 0.5))]
+    loft(m, rim, lambda o: mat("nozzle"), cap_start=False, cap_end=False)
+    glow = [circle_ring(0.0, 0.0, z, r, segs=8) for z, r in ((3.7, 0.5), (3.72, 0.5))]
+    loft(m, glow, lambda o: mat("nozzle_hot"), cap_start=False)
+    return m, mat.mats
+
+
+SHIPS = {"scout": scout, "scout_cockpit": scout_cockpit, "station": station, "cargo_pod": cargo_pod,
+         "patrol": patrol}
 
 
 def build_all():
@@ -325,6 +376,8 @@ def build_all():
         print(name, "bounds", tuple(round(v, 3) for v in lo), tuple(round(v, 3) for v in hi))
         if name == "scout":
             assert all(abs(v) <= h / 2 for v, h in zip(lo + hi, HULL + HULL)), "the scout leaves its hull"
+        elif name == "patrol":
+            assert all(abs(v) <= h / 2 for v, h in zip(lo + hi, PATROL_HULL + PATROL_HULL)), "the patrol leaves its hull"
         elif name in ("station", "cargo_pod"):
             pass
         else:

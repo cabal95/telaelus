@@ -421,6 +421,34 @@ pausing it and stepping frame by frame.
   saving and loading onto the ship; older saves with an empty hold and none; and the cruise speed
   for the stock Scout and with Thrusters 2 (today's). `CruiseDriveTests` also checks that a stock
   trip takes 1.5 times as long as one with Thrusters 2.
+- AI ships (space.md, "AI ships"). `AiTestHelpers.cs` holds `Duel`: a system with the player's
+  Scout and a spawned patrol in open space 60 km above the launch point, with helpers to fly the
+  player straight or in a circle, provoke the patrol, step, and measure the fight angles
+  (`Duel.Armed` is the Patrol with guns).
+  - `BehaviorTreeTests`: a Selector stops at the first child that does not fail and a Sequence at
+    the first that does not succeed; Running carries through; a higher branch takes over the tick
+    its condition comes true; Invert and Cooldown; the branch path and node visits.
+  - `AiPilotTests`: a diagonal turn no faster than a straight one (within 2%) for the Scout and
+    the Patrol; arriving at a point within 5 m and at rest with no overshoot past 2%; the nose
+    settling within 1° in under 3 s without oscillating; avoidance flying past a rock on the path
+    with no collision.
+  - `DogfightTests` (an armed ship): a Defensive ship breaking in arcs (velocity within 60° each
+    half second, above 150 m/s, never its nose more than 90° off its velocity) and off the
+    threat's nose within 3 s; Attack holding 250 to 600 m behind a circling target's tail for 20 s;
+    a head-on pass at least 100 m wide turning Offensive within 15 s; a pass from slightly above
+    passing above; an overshoot turning a Defensive ship Offensive; the 3D situations (a dive from
+    above, a climb from below, a run from the side, a pass overhead); the break direction; the
+    hysteresis (no more than one change per 2 s near a boundary); and an unarmed ship never
+    reaching Fight.
+  - `PatrolTests`: one patrol per field of 1 to 3 ships (Field A's one), the same for a seed; a
+    route looping round its field outside the rocks; the rails formula; waking within 20 km at the
+    ship's place and sleeping past 30 km; no waking while cruising; away time moving a patrol
+    along its loop; landing sleeping every patrol; a ram making an unarmed patrol and its
+    wingmates flee past sensor range, return to their places, and forgive after 60 s; a docking
+    bump being no attack; the node budget (at most 12 visits per tree tick on average and 25 at
+    most, unarmed and armed); the same node counts every run, and timing changing no ship's path;
+    the timing window filling while on; a save continuing an awake fight within 1 m; an older save
+    loading with every patrol on rails.
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios
@@ -445,7 +473,10 @@ pausing it and stepping frame by frame.
     player does), `teleportPlayer` `{ x, z }` (the camera jumps onto the player too), `seedStockpile` `{ type, amount }`, `seedHold` `{ type, amount }` (debug: puts resources in
     the ship's hold, as far as it has room for whole units), `setShip` `{ fuel?, hull?, wreck? }`
     (debug: sets the tank and hull; with `wreck`, wrecks the ship in space at once, so it is towed
-    on the next step), `deployKit` `{ anchor?, facing?, free? }`
+    on the next step), `wakePatrol` `{ behind?, closing? }` (debug: wakes the patrol nearest the
+    ship at once; with `behind`, also puts the ship that far behind its leader along its path,
+    nose along it, at the leader's velocity plus `closing` m/s, so a closing above 10 is a ram),
+    `deployKit` `{ anchor?, facing?, free? }`
     (while scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
     nearest spot to the ship that takes it, facing South unless given; `free: true` founds the
     outpost as a kit would without taking one, debug; fails when it cannot), `fillBuffer` `{ anchor, type, amount }` (sets one
@@ -640,7 +671,12 @@ pausing it and stepping frame by frame.
   (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as `hud`),
   `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), `fuel` and
   `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines), `pods`
-  (each `name` and `contents`), `recoverable` (the pod L would recover, or null), and with the
+  (each `name` and `contents`), `recoverable` (the pod L would recover, or null), `patrols` (each
+  patrol's `index`, `field` (-1 when spawned), `awake`, and `ships`: each `id`, `awake`, and while
+  awake its `position`, `branch`, and `fromStation` (meters from its place on the loop), with its
+  `situation` (`neutral`, `defensive`, or `offensive`) and `grudge` (against anyone, now)),
+  `aiShipsShown` (AI ship models drawn), `patrolMarkers` (the HUD's ship markers by id: `id`,
+  `grudge`, and `text`), `aiLine` (the overlay's AI line while it shows, else null), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
   its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
   `ui`, `awaySummary` (the summary's row texts while it is open, else null), `shipHold` (a
@@ -728,8 +764,10 @@ pausing it and stepping frame by frame.
 - **Performance summary:** the report's `perf` covers every frame of the run: `mode` (`windowed`
   or `headless`), `uncapped`, `frames`, `renderer`, `budgetMs`, the average and worst
   `headlineMs` (the larger of the CPU and GPU times) and `workMs`, the average
-  `scriptMs`, `renderCpuMs`, and `gpuMs`, the average and worst `simMs` and `frameMs`, and the
-  average and peak `draws` and `objects`. Headless runs use a dummy renderer, so their timings and
+  `scriptMs`, `renderCpuMs`, and `gpuMs`, the average and worst `simMs` and `frameMs`, the
+  average and worst `aiMs` while AI timing was on (`aiMsAvg`, `aiMsWorst`; null with it off), and
+  the average and peak `draws` and `objects`. A scenario run with `--ai-timing` also writes
+  `ai-timing.jsonl` into its folder (presentation.md, Performance). Headless runs use a dummy renderer, so their timings and
   render counts are not measurements; measure windowed, with `--uncapped` for true frame times.
   Scenarios never assert on timings or draw counts, which vary by machine. To compare a change,
   run `perf-walk` several times before and after (`<godot.editor> --path src/Telaelus --fixed-fps 30
@@ -919,6 +957,11 @@ pausing it and stepping frame by frame.
   warning and no cruise; a wreck with Iron aboard towed to Home with a lasting toast and a "Lost
   cargo" pod; the Shipyard's panel repairing 25 hull for a plate and refuelling 200 Fuel for 200
   Rocket Fuel and 80 Liquid Oxygen; L beside the pod bringing the Iron back aboard),
+  `ai-ships` (a game started in space: every patrol on rails and none drawn; near Field A its
+  one-ship patrol awake and following its loop; its grey marker reading "Patrol" and the distance,
+  in the outside view and up close; a 30 m/s ram giving it a grudge, the branch
+  "Grudge/Respond/Flee", and a red marker; out of sensor range after 30 s; with the grudge run
+  out and the ship 45 km away, back on rails; back near, on its loop again; F3's AI line),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and

@@ -290,7 +290,9 @@ ui-style.md. There is no text HUD; the screen holds:
 - **Debug overlay** (`DebugOverlay`, F3, hidden at start): the world line for exploring (for
   example `seed 1234   Highlands / Rock   chunk (1, -2)   cell (87, -101)`) and the performance
   line (see Performance below), in the top-left corner below the top bar, behind everything else.
-  In space the world line describes the system instead (`GameRoot.SpaceDebugLine`; space.md).
+  In space the world line describes the system instead (`GameRoot.SpaceDebugLine`; space.md), and
+  a third line shows what the AI costs (`GameRoot.AiDebugLine`, `DebugOverlay.AiLine`; timing is on
+  while the overlay shows; "AI ships" and the space views in space.md).
 - **Field detail panel** (`FieldDetail`, a panel): opened by clicking a resource field outside
   build mode (see resources.md). Its title is the resource's name ("Iron Ore"). Below it, a still
   180-unit picture of a full field of that deposit from `FieldPictures`, which draws one at
@@ -634,7 +636,13 @@ ui-style.md. There is no text HUD; the screen holds:
   headline is the CPU time and the GPU time shows only uncapped; there the CPU also waits on the
   GPU inside the render step, so the CPU time already covers most of the frame.) `Renderer` names
   the renderer and driver. The monitor also records the wall time between frames, fps, draw calls,
-  and objects drawn, and keeps one second of samples for an average and the worst frame.
+  and objects drawn, and keeps one second of samples for an average and the worst frame. In space,
+  while AI timing is on (the overlay shown, or `--ai-timing`), it also takes the AI's share of the
+  sim time (**ai**, `AiMs`: the AI's microseconds summed over the frame's steps).
+- `--ai-timing` (a game argument after `--`) turns AI timing on for the whole run and writes a JSON
+  line a second (`AiTimingLog`): the session tick, the ships awake and in all, each layer's
+  average and worst microseconds per sim tick, and each tree's ticks and node visits. It goes to
+  `test-output/ai-timing/<yyyyMMdd-HHmmss>.jsonl`, or `ai-timing.jsonl` in a scenario run's folder.
 - The debug overlay's performance line reads, for example,
   `frame 3.1 / 16.7 ms (18%)   cpu 0.9 (scripts 0.6, sim 0.2, render 0.2)   gpu 3.0   worst 4.5   fps 60   draws 58   Mobile D3D12`.
   The frame figure is the average headline over the last second, green under 50% of the budget,

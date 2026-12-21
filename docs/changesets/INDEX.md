@@ -430,6 +430,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612201733-outpost-kit](completed/2612201733-outpost-kit.md): the outpost kit becomes the Outpost Kit, a 20 Cargo resource made at the Assembly Plant behind the Outpost Kits project (the first recipe unlock); landing on a planet with no base scouts it, the ship flying over any terrain at 12 u/s and seeing 36 units, L leaving with the fog kept, B deploying a kit as an HQ and Landing Pad placed together; "In space" starts with one kit.
 - [2612201819-home-unclaimed](completed/2612201819-home-unclaimed.md): New Game "In space" leaves Home with no base; landing there scouts it like any unsettled planet, and the one Outpost Kit settles Home or another planet.
 - [2612201852-fuel-and-hull](completed/2612201852-fuel-and-hull.md): The Scout burns Fuel (1 Rocket Fuel and 0.4 Liquid Oxygen) and loses hull in collisions; refuel and repair by hand where it stands or is docked; at 0 hull its cargo floats in a pod to recover and it is towed to the nearest station or base; the cockpit's screens are the gauges.
+- [2612202034-ai-ships](completed/2612202034-ai-ships.md): Patrols of AI ships (one per field, 1 to 3 Patrol ships) fly loops round the asteroid fields by the player's flight model, on rails when far; a behavior tree, a pilot, and 3D fight geometry, with the dogfight behind an Armed gate; a rammed patrol flees; timing tools (an F3 line, `--ai-timing`, `ai-bench`, and a node budget); diagonal turns clamped for every ship.
 
 ## Adding a changeset
 

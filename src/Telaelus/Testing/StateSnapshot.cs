@@ -182,7 +182,35 @@ public static class StateSnapshot
                 ["name"] = p.Name,
                 ["contents"] = new JsonArray(p.Items.Select(a => (JsonNode)$"{ResourceDefs.For(a.Type).Name} {Math.Round(a.Amount, 1)}").ToArray())
             }).ToArray()),
-            ["recoverable"] = session.System.RecoverablePod?.Name
+            ["recoverable"] = session.System.RecoverablePod?.Name,
+            // Each patrol: on rails or awake, and each ship's fight state (awake ships only).
+            ["patrols"] = new JsonArray(session.System.Patrols.Select(p => (JsonNode)new JsonObject
+            {
+                ["index"] = p.Index,
+                ["field"] = p.Field,
+                ["awake"] = p.Awake,
+                ["ships"] = new JsonArray(p.Ships.Select(ai => (JsonNode)new JsonObject
+                {
+                    ["id"] = ai.Id,
+                    ["awake"] = ai.Awake,
+                    ["position"] = ai.Ship is Telaelus.Sim.Space.Ship s
+                        ? new JsonArray(Math.Round(s.Position.X, 1), Math.Round(s.Position.Y, 1), Math.Round(s.Position.Z, 1))
+                        : null,
+                    ["situation"] = Camel(ai.Board.Situation.ToString()),
+                    ["branch"] = ai.Awake ? ai.Board.Branch : null,
+                    ["grudge"] = ai.Board.HasGrudge(session.System.Time),
+                    ["fromStation"] = ai.Awake ? Math.Round(Telaelus.Sim.Space.Ai.AiPilot.DistanceFromStation(ai)) : null
+                }).ToArray())
+            }).ToArray()),
+            // The AI ships drawn, their HUD markers (within sensor range), and the overlay's AI line (F3).
+            ["aiShipsShown"] = root.SpaceView.AiShipsShown,
+            ["patrolMarkers"] = new JsonArray(root.FlightHud.ShipMarkers.OrderBy(m => m.Id).Select(m => (JsonNode)new JsonObject
+            {
+                ["id"] = m.Id,
+                ["grudge"] = m.Grudge,
+                ["text"] = m.Text
+            }).ToArray()),
+            ["aiLine"] = root.Debug.AiText
         };
         if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
         {

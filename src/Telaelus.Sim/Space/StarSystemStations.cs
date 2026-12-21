@@ -94,6 +94,7 @@ public sealed partial class StarSystem
             return false;
         }
         DockedAt = station;
+        SleepAll();
         StartEase(ship, DockState.Docking);
         return true;
     }
@@ -212,6 +213,7 @@ public sealed partial class StarSystem
         }
         DockedAt = station;
         Dock = DockState.Docked;
+        SleepAll();
         ship.Throttle = 0f;
         StepDock(ship, 0f);
         ship.PreviousPosition = ship.Position;

@@ -16,8 +16,8 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   with the code-style analyzers on as in the other projects. `src/Telaelus.Bots.Tests` is an xunit.v3
   project referencing it. Both are in `Telaelus.slnx`, and the GitHub workflow runs the tests
   (builds.md).
-- `dotnet run --project src/Telaelus.Bots -- <command>`. The commands are `bom`, `check`, `run`
-  and `explored`. No
+- `dotnet run --project src/Telaelus.Bots -- <command>`. The commands are `bom`, `check`, `run`,
+  `explored`, and `ai-bench` (space AI, below). No
   command or an unknown one prints usage and exits with code 2.
 
 ### Goals
@@ -708,6 +708,31 @@ any world was played with more than one bot seed, each world's mean game time in
 change, and how many runs missed the goal; the runs whose **outcome changed**; and per run the
 milestones that moved more than half an hour or appear in only one. Runs in only one
 batch are listed and left out of the totals. It writes nothing.
+
+### The `ai-bench` command
+
+`dotnet run --project src/Telaelus.Bots -c Release -- ai-bench [--ships 30] [--seconds 120]
+[--seed 1] [--armed] [--baseline <file>] [--out <file>]` measures what the space AI costs
+(`Space/AiBench.cs`; "AI ships" in space.md), engine-free and repeatable:
+
+- It makes a system of the seed with the player's Scout in open space flying a weave at 250 m/s,
+  spawns patrols of 3 Patrol ships (the last one smaller when the count does not divide) 1.5 to
+  3.5 km round it, provokes the first patrol as a ram would (`--armed` gives them guns, so the
+  grudge is a dogfight rather than a flight), steps 2 s to warm up, then steps the time asked
+  for with `AiStats.Timing` on.
+- It prints each layer's (senses, tree, pilot, rays, and the total) average, 99th percentile, and
+  largest microseconds per sim tick, the tree ticks with their average and most node visits, and
+  whether the total's average is within the budget (500 µs, `BudgetMicros`). It writes the
+  result as JSON to `--out`, or `test-output/ai-bench/<yyyyMMdd-HHmmss>.json`.
+- With `--baseline` (an earlier result's JSON) it prints the change beside each average and flags
+  each layer more than 20% and more than 1 µs slower (`Slower`); any flagged layer makes the exit
+  code 1.
+- As of AI Ships, in Release on the development laptop at 30 ships for 120 s: unarmed, 19.2 µs a
+  tick on average (59.4 at the 99th percentile) and 6.1 node visits per tree tick (9 at most);
+  armed, 23.0 µs and 6.4 (14 at most).
+
+Its tests (`AiBenchTests`): a short bench timing every layer and its JSON round-tripping; `Slower`
+flagging only layers over both the share and the floor.
 
 ## Related
 

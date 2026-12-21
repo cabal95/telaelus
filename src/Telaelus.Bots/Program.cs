@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Telaelus.Bots.Planning;
 using Telaelus.Bots.Run;
+using Telaelus.Bots.Space;
 using Telaelus.Sim.Planets;
 using Telaelus.Sim.Planets.Generation;
 using Telaelus.Sim.Resources;
@@ -42,7 +43,13 @@ public static class Program
         + "  compare <baseline dir> <run dir>\n"
         + "      Two batches side by side: a row per run, milestones that moved, and totals.\n"
         + "  explored --save <name or path>\n"
-        + "      How much of the world a save has explored, measured the same way as a run's report.";
+        + "      How much of the world a save has explored, measured the same way as a run's report.\n"
+        + "  ai-bench [--ships <n>] [--seconds <s>] [--seed <n>] [--armed] [--baseline <file>] [--out <file>]\n"
+        + "      What the space AI costs: patrols (default 30 ships) around a weaving Scout, one provoked,\n"
+        + "      timed per layer per sim tick (average, 99th percentile, most) with the trees' node visits.\n"
+        + "      Writes JSON (default test-output/ai-bench/<timestamp>.json). With --baseline (an earlier\n"
+        + "      run's JSON) shows the change and flags, with exit code 1, any average over 20% slower.\n"
+        + "      Run it with -c Release.";
 
     public static int Main(string[] args)
     {
@@ -63,10 +70,69 @@ public static class Program
                 return Explored(args[1..]);
             case "compare":
                 return CompareBatches(args[1..]);
+            case "ai-bench":
+                return Bench(args[1..]);
             default:
                 Console.Error.WriteLine(Usage);
                 return 2;
         }
+    }
+
+    private static int Bench(string[] args)
+    {
+        var options = new AiBenchOptions();
+        string? baseline = null;
+        string? output = null;
+        try
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                switch (args[i])
+                {
+                    case "--ships":
+                        options = options with { Ships = int.Parse(args[++i]) };
+                        break;
+                    case "--seconds":
+                        options = options with { Seconds = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture) };
+                        break;
+                    case "--seed":
+                        options = options with { Seed = int.Parse(args[++i]) };
+                        break;
+                    case "--armed":
+                        options = options with { Armed = true };
+                        break;
+                    case "--baseline":
+                        baseline = args[++i];
+                        break;
+                    case "--out":
+                        output = args[++i];
+                        break;
+                    default:
+                        Console.Error.WriteLine(Usage);
+                        return 2;
+                }
+            }
+        }
+        catch (Exception e) when (e is FormatException or IndexOutOfRangeException)
+        {
+            Console.Error.WriteLine(Usage);
+            return 2;
+        }
+        if (options.Ships < 1 || options.Seconds <= 0f)
+        {
+            Console.Error.WriteLine("ai-bench needs at least one ship and some seconds.");
+            return 2;
+        }
+        string root = Runner.RepoRoot();
+        AiBenchResult? before = baseline is null ? null : AiBench.Read(Path.GetFullPath(baseline, root));
+        AiBenchResult run = AiBench.Run(options);
+        string path = output is null
+            ? Path.Combine(root, "test-output", "ai-bench", DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json")
+            : Path.GetFullPath(output, root);
+        AiBench.Write(run, path);
+        Console.Write(AiBench.Report(run, before));
+        Console.WriteLine($"wrote {Path.GetRelativePath(root, path)}");
+        return before is not null && AiBench.Slower(run, before).Count > 0 ? 1 : 0;
     }
 
     private static int CompareBatches(string[] args)

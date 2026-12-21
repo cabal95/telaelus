@@ -33,6 +33,40 @@ public sealed class SpaceSaveData
 
     /// <summary>The ship's hull (absent in older saves: whole).</summary>
     public float? Hull { get; set; }
+
+    /// <summary>The system clock (s) (absent in older saves: 0). A session sets it from its own ticks.</summary>
+    public double? Clock { get; set; }
+
+    /// <summary>Every generated patrol, by index (absent in older saves: all on rails, with no grudges).</summary>
+    public List<PatrolSaveData>? Patrols { get; set; }
+}
+
+/// <summary>A patrol: whether it is awake, and each ship's body (when awake) and memory, by slot.</summary>
+public sealed class PatrolSaveData
+{
+    public int Index { get; set; }
+    public bool Awake { get; set; }
+    public List<AiShipSaveData> Ships { get; set; } = new();
+}
+
+/// <summary>
+/// An AI ship, by its slot (<see cref="BodySaveData.Index"/>): its body's pose and motion and its
+/// throttle when awake, and its blackboard. Its tree is not saved: it is rebuilt and ticks from the
+/// root, so the blackboard is all it needs.
+/// </summary>
+public sealed class AiShipSaveData : BodySaveData
+{
+    public float Throttle { get; set; }
+    public int Target { get; set; } = -1;
+    public double GrudgeUntil { get; set; }
+    public Telaelus.Sim.Space.Ai.Situation Situation { get; set; }
+    public double SituationSince { get; set; }
+    public ulong Random { get; set; }
+    public Telaelus.Sim.Space.Ai.GoalKind Goal { get; set; }
+    public float[] Jink { get; set; } = new float[2];
+    public double JinkUntil { get; set; }
+    public float[] BreakDirection { get; set; } = new float[3];
+    public string Branch { get; set; } = "";
 }
 
 /// <summary>A station: its planet's index and its storage, in order.</summary>

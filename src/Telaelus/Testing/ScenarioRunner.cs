@@ -90,6 +90,7 @@ public partial class ScenarioRunner : Node
         }
 
         _outputDir = ResolveOutputDir();
+        Telaelus.Presentation.Space.AiTimingLog.Folder = _outputDir;
         ShutdownTrace.Start(_outputDir);
         _app.AddChild(new ShutdownTrace.Watcher
         {
@@ -306,6 +307,7 @@ public partial class ScenarioRunner : Node
         double Avg(System.Func<PerfMonitor.Sample, double> f) => n == 0 ? 0 : Math.Round(_perfSamples.Average(f), 2);
         double Max(System.Func<PerfMonitor.Sample, double> f) => n == 0 ? 0 : Math.Round(_perfSamples.Max(f), 2);
         var gpu = _perfSamples.Where(s => s.GpuMs is not null).Select(s => s.GpuMs!.Value).ToList();
+        var ai = _perfSamples.Where(s => s.AiMs is not null).Select(s => s.AiMs!.Value).ToList();
         return new JsonObject
         {
             ["mode"] = TestArgs.IsHeadless ? "headless" : "windowed",
@@ -322,6 +324,8 @@ public partial class ScenarioRunner : Node
             ["gpuMsAvg"] = gpu.Count == 0 ? null : Math.Round(gpu.Average(), 2),
             ["simMsAvg"] = Avg(s => s.SimMs),
             ["simMsWorst"] = Max(s => s.SimMs),
+            ["aiMsAvg"] = ai.Count == 0 ? null : Math.Round(ai.Average(), 3),
+            ["aiMsWorst"] = ai.Count == 0 ? null : Math.Round(ai.Max(), 3),
             ["frameMsAvg"] = Avg(s => s.FrameMs),
             ["frameMsWorst"] = Max(s => s.FrameMs),
             ["drawsAvg"] = Avg(s => s.Draws),

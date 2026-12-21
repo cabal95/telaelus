@@ -1,0 +1,57 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "ai-ships",
+  "description": "AI ships: Field A's patrol rides its loop on rails until the ship comes within 20 km, then wakes and flies its loop, a grey marker on each ship within 4 km; a ram above the harmless speed gives it (and any wingmates) a grudge, so the unarmed patrol flees (red markers, the branch Flee); with the grudge run out and the ship past 30 km the patrol goes back on rails, and coming back finds it on its loop again; the F3 overlay shows the AI line.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "comment": "Far from the player every patrol is on rails.", "expect": "space.patrols[0].awake", "equals": false },
+    { "expect": "space.aiShipsShown", "equals": 0 },
+
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 10 },
+    { "comment": "Within 20 km the patrol wakes and flies its loop.", "expect": "space.patrols[0].awake", "equals": true },
+    { "expect": "space.patrols[0].ships[0].branch", "equals": "FollowRoute" },
+    { "expect": "space.patrols[0].ships[0].fromStation", "lte": 50 },
+
+    { "wakePatrol": { "behind": 300 } },
+    { "wait": 10 },
+    { "comment": "Within sensor range each ship has a grey marker.", "expect": "space.patrolMarkers[0].grudge", "equals": false },
+    { "expect": "space.patrolMarkers[0].text", "matches": "^Patrol\\n\\d+ m$" },
+    { "press": "V" },
+    { "wait": 5 },
+    { "screenshot": "patrol-neutral" },
+    { "comment": "Up close: the Patrol model in its hollow marker.", "wakePatrol": { "behind": 120 } },
+    { "wait": 3 },
+    { "screenshot": "patrol-close" },
+
+    { "comment": "A ram at 30 m/s is an attack.", "wakePatrol": { "behind": 15, "closing": 30 } },
+    { "wait": 15 },
+    { "expect": "space.patrols[0].ships[0].grudge", "equals": true },
+    { "comment": "Unarmed, a grudge means running.", "expect": "space.patrols[0].ships[0].branch", "equals": "Grudge/Respond/Flee" },
+    { "expect": "space.patrolMarkers[0].grudge", "equals": true },
+    { "screenshot": "patrol-fleeing" },
+    { "comment": "The player flies on after them at 230 m/s; they run at 400.", "advanceSpaceTime": { "seconds": 30 } },
+    { "wait": 2 },
+    { "comment": "They run until the player is out of sensor range.", "expect": "space.patrolMarkers", "equals": [] },
+
+    { "comment": "The grudge runs out; the ship goes 45 km away.", "advanceSpaceTime": { "seconds": 70, "clockOnly": true } },
+    { "moveShip": { "near": "Field A", "offset": [0, 45000, 0] } },
+    { "wait": 5 },
+    { "comment": "Past 30 km with no grudge, back on rails.", "expect": "space.patrols[0].awake", "equals": false },
+    { "expect": "space.aiShipsShown", "equals": 0 },
+
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 10 },
+    { "comment": "Back near, it is found on its loop again.", "expect": "space.patrols[0].awake", "equals": true },
+    { "expect": "space.patrols[0].ships[0].grudge", "equals": false },
+    { "expect": "space.patrols[0].ships[0].branch", "equals": "FollowRoute" },
+    { "expect": "space.patrols[0].ships[0].fromStation", "lte": 50 },
+
+    { "press": "F3" },
+    { "wait": 40 },
+    { "comment": "The overlay's AI line: ships awake, then each layer's time.", "expect": "space.aiLine", "matches": "^AI \\d+ awake / \\d+   tree [0-9.]+ ms \\(\\d+ nodes\\)   pilot [0-9.]+ ms   rays [0-9.]+ ms   max [0-9.]+ ms$" },
+    { "screenshot": "ai-overlay" },
+    { "press": "F3" }
+  ]
+}

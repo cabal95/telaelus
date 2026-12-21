@@ -32,7 +32,8 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 | `Resources` | Resource types and their rules: `ResourceType`, `ResourceDefs`, `ResourceAmount`, `ResourceStorage` |
 | `Saves` | The save file: `SaveFormat`, `SaveFile`, `SaveHeader` |
 | `Sessions` | The session that owns the home planet and the home system and steps the one the player is in: `Session`, `Location`, `SessionEvent`, `SessionSaveData` (space.md) |
-| `Space` | One solar system's simulation: `StarSystem`, `SystemGenerator`, `Ship`, `ShipDef`, `ShipIntent`, `Rock`, `SpacePos`, `SpacePhysics` (the only file that names Box3D), `SpaceSaveData` (space.md) |
+| `Space` | One solar system's simulation: `StarSystem`, `SystemGenerator`, `Ship`, `ShipDef`, `ShipIntent`, `Rock`, `SpacePos`, `SpacePhysics` (the only file that names Box3D), `SpaceSaveData`, and patrols: `Patrol`, `PatrolRoute`, `AiShip` (space.md) |
+| `Space/Ai` | How AI ships think: the generic behavior tree (`BehaviorTree`, its nodes, `NodeStatus`), `PatrolTree`, `Blackboard`, `AiSenses`, `FightGeometry`, `AiPilot`, `AiStats` ("AI ships" in space.md) |
 | `Planets` | One planet's simulation and its units: the `Simulation` partial class (all its `Simulation*.cs` files), `Player`, `PlayerIntent`, `Truck`, `SimEvent`, `SaveData` (one planet's saved state), `PlanetDef`, `DayCycle` |
 | `Planets/Buildings` | Buildings, production, and the network's capacities: `Building`, `BuildingDefs`, `BuildingType`, `BuildingStatus`, `CapacityType` (and `Placement`), `CraftOrder`, `HoldOrder`, `Recipe`, `Recipes` |
 | `Planets/Paths` | Paths over a planet's fine cells: `WalkGraph` (the search and long-trip legs), `WalkRegions`, `PathTiles`, `PathGoal`, `Cells`, and `IWalkGround` (what the graph asks of the planet) |

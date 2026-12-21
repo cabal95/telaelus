@@ -54,6 +54,7 @@
         { "$ref": "#/definitions/seedStockpile" },
         { "$ref": "#/definitions/seedHold" },
         { "$ref": "#/definitions/setShip" },
+        { "$ref": "#/definitions/wakePatrol" },
         { "$ref": "#/definitions/deployKit" },
         { "$ref": "#/definitions/fillBuffer" },
         { "$ref": "#/definitions/placeMotherlode" },
@@ -665,6 +666,23 @@
             "fuel": { "type": "number" },
             "hull": { "type": "number" },
             "wreck": { "type": "boolean" }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "wakePatrol": {
+      "description": "Debug: wake the patrol nearest the ship at once (it sleeps again if it is past 30 km with no grudge). With behind, also put the ship that far (m, center to center) behind its leader along its path, nose along it, at the leader's velocity plus closing m/s (a ram when closing is above 10).",
+      "type": "object",
+      "required": ["wakePatrol"],
+      "additionalProperties": false,
+      "properties": {
+        "wakePatrol": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "behind": { "type": "number" },
+            "closing": { "type": "number" }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

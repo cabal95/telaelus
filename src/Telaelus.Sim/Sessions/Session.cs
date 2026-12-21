@@ -193,6 +193,8 @@ public sealed partial class Session : IDisposable
         }
         else
         {
+            // The system's clock is the game's: patrols ride their loops by it, away time included.
+            System.Time = Ticks * TickSeconds;
             System.Step((float)dt);
             if (System.Wrecked)
             {

@@ -36,6 +36,7 @@ public sealed partial class StarSystem : IDisposable
             AddRocks(field);
         }
         _points = new List<PointOfInterest>(Layout.Points);
+        AddPatrols();
     }
 
     private void AddRocks(AsteroidField field)
@@ -184,19 +185,26 @@ public sealed partial class StarSystem : IDisposable
 
     /// <summary>
     /// Setup the normal game never performs (tests, scenarios): puts the ship at a pose with a
-    /// velocity, keeping its throttle, without flying there.
+    /// velocity, keeping its throttle unless given one, without flying there.
     /// </summary>
-    public void MoveShip(SpacePos position, Quaternion rotation, Vector3 velocity)
+    public void MoveShip(SpacePos position, Quaternion rotation, Vector3 velocity, float? throttle = null)
     {
         if (Ship is not Ship ship)
         {
             throw new InvalidOperationException("No ship in this system to move.");
         }
-        PlaceShip(ship.Def, position, rotation, velocity, Vector3.Zero, ship.Throttle);
+        PlaceShip(ship.Def, position, rotation, velocity, Vector3.Zero, Mathf.Clamp(throttle ?? ship.Throttle, 0f, ship.Def.TopSpeed));
     }
 
-    /// <summary>Takes the ship out of the system (it landed).</summary>
+    /// <summary>Takes the ship out of the system (it landed); every patrol goes back on rails.</summary>
     public void RemoveShip()
+    {
+        RemoveShipBody();
+        SleepAll();
+    }
+
+    /// <summary>Takes the ship's body out, cruise and dock reset, leaving the patrols as they are (the ship is placed again at once).</summary>
+    private void RemoveShipBody()
     {
         Cruise.Stop();
         EndDock();
@@ -207,7 +215,10 @@ public sealed partial class StarSystem : IDisposable
         }
     }
 
-    /// <summary>Advances the system one tick: flies or cruises the ship, steps the physics, and reads back every moving body.</summary>
+    /// <summary>
+    /// Advances the system one tick: flies or cruises the ship, wakes, sleeps, and flies the AI
+    /// ships, steps the physics, and reads back every moving body.
+    /// </summary>
     public void Step(float dt)
     {
         if (Ship is Ship ship)
@@ -218,6 +229,7 @@ public sealed partial class StarSystem : IDisposable
                 _physics.Step(dt, SubSteps);
                 StepRocks();
                 Ticks++;
+                Time += dt;
                 return;
             }
             if (Intent.Cruise)
@@ -251,17 +263,20 @@ public sealed partial class StarSystem : IDisposable
             }
             else
             {
-                Fly(ship, dt);
+                Fly(ship, Intent, dt);
             }
         }
+        StepPatrols(dt);
         _physics.Step(dt, SubSteps);
         if (Ship is Ship flown && Cruise.State != CruiseState.Cruising)
         {
             ReadBack(flown);
             ApplyHits(flown);
         }
+        AfterPatrols();
         StepRocks();
         Ticks++;
+        Time += dt;
     }
 
     private void StepRocks()
@@ -308,25 +323,31 @@ public sealed partial class StarSystem : IDisposable
     }
 
     /// <summary>The fastest the throttle goes: the top speed, or <see cref="ShipDef.EmptyThrust"/> of it with the tank empty.</summary>
-    public float ThrottleLimit => Ship is Ship ship ? ship.Def.TopSpeed * (TankEmpty ? ship.Def.EmptyThrust : 1f) : 0f;
+    public float ThrottleLimit => Ship is Ship ship ? LimitOf(ship) : 0f;
+
+    /// <summary>A ship's throttle limit: only the player's ship has a tank to run empty.</summary>
+    private float LimitOf(Ship ship) => ship.Def.TopSpeed * (ship == Ship && TankEmpty ? ship.Def.EmptyThrust : 1f);
 
     /// <summary>
     /// Flight assist: the throttle is a forward speed the ship thrusts or brakes to hold; strafing asks
     /// for a sideways and vertical speed and settles back to zero when released; turning asks for a
     /// turn rate and stops when released. Each axis thrusts toward its asked speed, up to its limit.
-    /// The thrust burns fuel; with the tank empty the throttle and every thrust are cut to
-    /// <see cref="ShipDef.EmptyThrust"/> and burn nothing, and turning is unchanged.
+    /// The player's thrust burns fuel; with the tank empty the throttle and every thrust are cut to
+    /// <see cref="ShipDef.EmptyThrust"/> and burn nothing, and turning is unchanged. AI ships fly by
+    /// the same rules from their pilots' intents and burn nothing. Pitch and yaw are clamped together
+    /// to a length of 1, so no direction turns faster than the turn rate.
     /// </summary>
-    private void Fly(Ship ship, float dt)
+    private void Fly(Ship ship, ShipIntent intent, float dt)
     {
         ShipDef def = ship.Def;
-        if (Intent.ThrottleZero)
+        bool player = ship == Ship;
+        if (intent.ThrottleZero)
         {
             ship.Throttle = 0f;
         }
         float sweep = def.TopSpeed / def.ThrottleSweepSeconds;
-        ship.Throttle = Mathf.Clamp(ship.Throttle + Mathf.Clamp(Intent.ThrottleChange, -1f, 1f) * sweep * dt, 0f, ThrottleLimit);
-        float thrust = TankEmpty ? def.EmptyThrust : 1f;
+        ship.Throttle = Mathf.Clamp(ship.Throttle + Mathf.Clamp(intent.ThrottleChange, -1f, 1f) * sweep * dt, 0f, LimitOf(ship));
+        float thrust = player && TankEmpty ? def.EmptyThrust : 1f;
 
         Quaternion q = ship.Rotation;
         // Assist carries the velocity round with the nose: whatever the ship turned last tick, its
@@ -337,8 +358,8 @@ public sealed partial class StarSystem : IDisposable
         _physics.SetVelocity(ship.Body, ship.Velocity);
         Vector3 local = q.Inverse() * ship.Velocity;
         Vector3 target = new(
-            Mathf.Clamp(Intent.Strafe.X, -1f, 1f) * def.StrafeSpeed,
-            Mathf.Clamp(Intent.Strafe.Y, -1f, 1f) * def.StrafeSpeed,
+            Mathf.Clamp(intent.Strafe.X, -1f, 1f) * def.StrafeSpeed,
+            Mathf.Clamp(intent.Strafe.Y, -1f, 1f) * def.StrafeSpeed,
             -ship.Throttle);
         Vector3 limits = new Vector3(def.SideAccel, def.SideAccel, def.ForwardAccel) * thrust;
         Vector3 accel = Vector3.Zero;
@@ -348,17 +369,25 @@ public sealed partial class StarSystem : IDisposable
         }
         float mass = _physics.GetMass(ship.Body);
         _physics.ApplyForce(ship.Body, q * accel * mass);
-        BurnThrust(def, accel, dt);
+        if (player)
+        {
+            BurnThrust(def, accel, dt);
+        }
 
         Vector3 localSpin = q.Inverse() * ship.Spin;
         Vector3 rates = new(def.TurnRate, def.TurnRate, def.RollRate);
+        Vector2 pitchYaw = new Vector2(intent.Turn.X, intent.Turn.Y).LimitLength(1f);
+        Vector3 turn = new(pitchYaw.X, pitchYaw.Y, Mathf.Clamp(intent.Turn.Z, -1f, 1f));
         Vector3 angularAccel = Vector3.Zero;
         for (int axis = 0; axis < 3; axis++)
         {
-            float asked = Mathf.Clamp(Intent.Turn[axis], -1f, 1f) * rates[axis];
+            float asked = turn[axis] * rates[axis];
             // Reach the asked rate over a few ticks, not one, so turns ease in and out.
             angularAccel[axis] = Mathf.Clamp((asked - localSpin[axis]) / (dt * 4f), -def.AngularAccel, def.AngularAccel);
         }
+        // Pitch and yaw share one limit, so a diagonal turn spins up no faster than a straight one.
+        Vector2 pitchYawAccel = new Vector2(angularAccel.X, angularAccel.Y).LimitLength(def.AngularAccel);
+        angularAccel = new Vector3(pitchYawAccel.X, pitchYawAccel.Y, angularAccel.Z);
         // Torque = inertia x angular acceleration, with the hull box's inertia about each local axis.
         Vector3 e = def.HalfExtents * 2f;
         Vector3 inertia = new(
@@ -435,7 +464,7 @@ public sealed partial class StarSystem : IDisposable
 
     private Ship PlaceShip(ShipDef def, SpacePos position, Quaternion rotation, Vector3 velocity, Vector3 spin, float throttle)
     {
-        RemoveShip();
+        RemoveShipBody();
         int body = _physics.AddDynamicBox(position, rotation, def.HalfExtents, def.Density, bullet: true, hitEvents: true);
         _physics.SetVelocity(body, velocity);
         _physics.SetSpin(body, spin);
@@ -480,6 +509,8 @@ public sealed partial class StarSystem : IDisposable
         }
         data.Stations = SaveStations();
         data.Pods = SavePods();
+        data.Clock = Time;
+        data.Patrols = SavePatrols();
         foreach (Rock rock in _dynamicRocks)
         {
             var body = new BodySaveData();
@@ -492,10 +523,14 @@ public sealed partial class StarSystem : IDisposable
     /// <summary>A system from a save: regenerated from its seed, then given the saved poses and motion.</summary>
     public static StarSystem FromSave(SpaceSaveData data)
     {
-        var system = new StarSystem(data.Seed);
+        var system = new StarSystem(data.Seed)
+        {
+            Time = data.Clock ?? 0.0
+        };
         system.SetCondition(data.Fuel ?? ShipDef.Scout.FuelCapacity, data.Hull ?? ShipDef.Scout.Hull);
         system.LoadStations(data.Stations);
         system.LoadPods(data.Pods);
+        system.LoadPatrols(data.Patrols);
         foreach (BodySaveData saved in data.Rocks)
         {
             if (saved.Index < 0 || saved.Index >= system._rocks.Count || !system._rocks[saved.Index].Dynamic)

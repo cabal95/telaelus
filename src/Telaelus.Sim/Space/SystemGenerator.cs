@@ -196,6 +196,42 @@ public static class SystemGenerator
         };
     }
 
+    /// <summary>The speed patrols fly their loops at (m/s).</summary>
+    public const float PatrolSpeed = 200f;
+
+    /// <summary>The waypoints of a patrol's loop.</summary>
+    public const int PatrolWaypoints = 6;
+
+    /// <summary>How far outside the field's box a patrol's loop runs (m).</summary>
+    public const float PatrolMargin = 1_500f;
+
+    /// <summary>
+    /// A field's patrol for a seed, from a stream of its own: a loop of <see cref="PatrolWaypoints"/>
+    /// waypoints round the field (an ellipse in the field's plane, <see cref="PatrolMargin"/> outside
+    /// its box, each waypoint jittered), 1 to 3 ships, and where along the loop the leader is when
+    /// the clock reads 0 (a fraction of the loop).
+    /// </summary>
+    public static PatrolSpec Patrol(int seed, AsteroidField field)
+    {
+        var random = new Random(Mix(seed, 0xA7001 + field.Index * 7919));
+        // Field A's patrol, the first the player meets, is a single ship; the draw is made anyway
+        // so its route is the same either way.
+        int drawn = 1 + random.Next(3);
+        int ships = field.Index == 0 ? 1 : drawn;
+        float across = FieldSize.X / 2f + PatrolMargin;
+        float along = FieldSize.Z / 2f + PatrolMargin;
+        var waypoints = new List<SpacePos>(PatrolWaypoints);
+        for (int k = 0; k < PatrolWaypoints; k++)
+        {
+            float angle = k * Mathf.Tau / PatrolWaypoints + (random.NextSingle() - 0.5f) * 0.35f;
+            float scale = 0.95f + 0.15f * random.NextSingle();
+            float height = (random.NextSingle() - 0.5f) * 800f;
+            var local = new Vector3(Mathf.Cos(angle) * across * scale, height, Mathf.Sin(angle) * along * scale);
+            waypoints.Add(field.Center + field.Rotation * local);
+        }
+        return new PatrolSpec(waypoints, field.Rotation * Vector3.Up, ships, random.NextDouble());
+    }
+
     /// <summary>A field's rocks for a seed, in index order. Field A's are drawn exactly as they always were.</summary>
     public static List<RockSpec> Rocks(int seed, AsteroidField field)
     {
@@ -334,3 +370,6 @@ public static class SystemGenerator
         }
     }
 }
+
+/// <summary>A generated patrol: its loop's waypoints and up, its ship count, and its phase (a fraction of the loop).</summary>
+public sealed record PatrolSpec(IReadOnlyList<SpacePos> Waypoints, Vector3 Up, int Ships, double Phase);

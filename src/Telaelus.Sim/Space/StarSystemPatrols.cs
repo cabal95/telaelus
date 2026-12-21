@@ -1,0 +1,473 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Telaelus.Sim.Space.Ai;
+
+namespace Telaelus.Sim.Space;
+
+/// <summary>
+/// Patrols: one per field from the seed, riding their loops as a formula of time until the player
+/// comes near, then flying by the player's flight model with a brain and a pilot. See "AI ships" in
+/// docs/blueprints/space.md.
+/// </summary>
+public sealed partial class StarSystem
+{
+    /// <summary>A patrol on rails wakes when the player's ship comes this near its leader's place (m).</summary>
+    public const float WakeRange = 20_000f;
+
+    /// <summary>An awake patrol with no grudge sleeps when every ship is this far from the player's (m).</summary>
+    public const float SleepRange = 30_000f;
+
+    /// <summary>A spawned patrol's loop: a circle of this radius through the spawn point (m).</summary>
+    public const float SpawnedLoopRadius = 1_500f;
+
+    private readonly List<Patrol> _patrols = new();
+    private readonly List<AiShip> _aiShips = new();
+    private readonly Dictionary<int, AiShip> _aiByBody = new();
+    private long _aiTick;
+
+    /// <summary>Every patrol: the generated ones by field, then any spawned.</summary>
+    public IReadOnlyList<Patrol> Patrols => _patrols;
+
+    /// <summary>Every AI ship, by id.</summary>
+    public IReadOnlyList<AiShip> AiShips => _aiShips;
+
+    /// <summary>
+    /// The system clock (s). The session sets it from its own ticks before each step, so it is the
+    /// game's time and runs on while the player is on a planet; a system on its own counts it up.
+    /// Rails, grudges, and fights read it.
+    /// </summary>
+    public double Time { get; set; }
+
+    /// <summary>What the AI costs (<see cref="Ai.AiStats"/>).</summary>
+    public AiStats AiStats { get; } = new();
+
+    private void AddPatrols()
+    {
+        foreach (AsteroidField field in Layout.Fields)
+        {
+            PatrolSpec spec = SystemGenerator.Patrol(Seed, field);
+            var route = new PatrolRoute(spec.Waypoints, spec.Up, SystemGenerator.PatrolSpeed, spec.Phase);
+            AddPatrol(field.Index, route, ShipDef.Patrol, spec.Ships);
+        }
+    }
+
+    private Patrol AddPatrol(int field, PatrolRoute route, ShipDef def, int count)
+    {
+        var patrol = new Patrol(_patrols.Count, field, route, def, count, _aiShips.Count, this);
+        _patrols.Add(patrol);
+        _aiShips.AddRange(patrol.Ships);
+        return patrol;
+    }
+
+    /// <summary>
+    /// Setup the normal game never performs (tests, the bench, scenarios): a patrol of a ship type,
+    /// awake at once, its leader at a pose and velocity and its wingmates at their places off it.
+    /// Its loop is a circle through the spawn point, heading along the leader's nose, flown at
+    /// <paramref name="routeSpeed"/> (0 keeps its place at the spawn point). It is not saved.
+    /// </summary>
+    public Patrol SpawnPatrol(ShipDef def, int count, SpacePos at, Quaternion rotation, Vector3 velocity, float routeSpeed = SystemGenerator.PatrolSpeed)
+    {
+        Vector3 forward = rotation * Vector3.Forward;
+        Vector3 up = rotation * Vector3.Up;
+        Vector3 right = forward.Cross(up).Normalized();
+        SpacePos center = at + right * SpawnedLoopRadius;
+        var waypoints = new List<SpacePos>(SystemGenerator.PatrolWaypoints);
+        for (int k = 0; k < SystemGenerator.PatrolWaypoints; k++)
+        {
+            float angle = k * Mathf.Tau / SystemGenerator.PatrolWaypoints;
+            waypoints.Add(center + (-right * Mathf.Cos(angle) + forward * Mathf.Sin(angle)) * SpawnedLoopRadius);
+        }
+        // The formula starts at the spawn point now, so the patrol's place is where it was put.
+        double length = new PatrolRoute(waypoints, up, routeSpeed, 0.0).Length;
+        var route = new PatrolRoute(waypoints, up, routeSpeed, -Time * routeSpeed / length);
+        Patrol patrol = AddPatrol(-1, route, def, count);
+        foreach (AiShip ai in patrol.Ships)
+        {
+            Vector3 offset = ai.Slot switch
+            {
+                1 => -right * 80f - forward * 100f,
+                2 => right * 80f - forward * 100f,
+                _ => Vector3.Zero
+            };
+            AddAiBody(ai, at + offset, rotation, velocity, velocity.Length());
+        }
+        patrol.Awake = true;
+        return patrol;
+    }
+
+    /// <summary>Setup the normal game never performs (tests, the arena): puts an awake AI ship at a pose and velocity, its throttle at that speed.</summary>
+    public void MoveAiShip(AiShip ai, SpacePos position, Quaternion rotation, Vector3 velocity)
+    {
+        if (ai.Ship is not Ship ship)
+        {
+            throw new InvalidOperationException("That AI ship is asleep.");
+        }
+        _physics.SetPose(ship.Body, position, rotation);
+        _physics.SetVelocity(ship.Body, velocity);
+        _physics.SetSpin(ship.Body, Vector3.Zero);
+        ship.Position = ship.PreviousPosition = position;
+        ship.Rotation = ship.PreviousRotation = rotation;
+        ship.Velocity = velocity;
+        ship.Spin = Vector3.Zero;
+        ship.Throttle = Mathf.Clamp(velocity.Length(), 0f, ship.Def.TopSpeed);
+    }
+
+    /// <summary>The ship a target id names (<see cref="Blackboard.PlayerTarget"/> or an AI ship's id plus one), when it is flying free; null otherwise.</summary>
+    internal Ship? TargetShip(int target)
+    {
+        if (target == Blackboard.PlayerTarget)
+        {
+            return Ship is Ship ship && Cruise.State != CruiseState.Cruising && Dock == DockState.None ? ship : null;
+        }
+        int id = target - 1;
+        return id >= 0 && id < _aiShips.Count ? _aiShips[id].Ship : null;
+    }
+
+    /// <summary>The rock or planet a ray from a point along an offset hits first (ships are looked through), with where and the obstacle's center.</summary>
+    internal bool ObstacleAhead(SpacePos from, Vector3 translation, out SpacePos hit, out SpacePos center)
+    {
+        hit = default;
+        center = default;
+        if (_physics.CastRay(from, translation) is not (int body, SpacePos point))
+        {
+            return false;
+        }
+        if (_rocksByBody.TryGetValue(body, out Rock? rock))
+        {
+            hit = point;
+            center = rock.Position;
+            return true;
+        }
+        if (_planetBodies.Contains(body))
+        {
+            hit = point;
+            center = NearestPlanetTo(point).Center;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// An attack on an AI ship: it holds a grudge against the attacker for
+    /// <see cref="AiSenses.GrudgeSeconds"/> from now, and so do its wingmates within sensor range of
+    /// it. A ram above the harmless speed is one; the bench and tests call it directly.
+    /// </summary>
+    public void Provoke(AiShip ai, int attacker)
+    {
+        double until = Time + AiSenses.GrudgeSeconds;
+        foreach (AiShip mate in ai.Patrol.Ships)
+        {
+            bool near = mate == ai || mate.Ship is Ship m && ai.Ship is Ship s
+                && SpacePos.Distance(m.Position, s.Position) < AiSenses.SensorRange;
+            if (!near)
+            {
+                continue;
+            }
+            Blackboard board = mate.Board;
+            if (!board.HasGrudge(Time) || board.Target != attacker)
+            {
+                // A new fight: the first look is free to pick the situation.
+                board.Situation = Situation.Neutral;
+                board.SituationSince = Time - FightGeometry.CommitSeconds;
+            }
+            board.Target = attacker;
+            board.GrudgeUntil = until;
+        }
+    }
+
+    /// <summary>Debug (scenarios): wakes the patrol whose leader's place is nearest the player's ship, wherever it is. Null without a ship.</summary>
+    public Patrol? WakeNearestPatrol()
+    {
+        if (Ship is not Ship ship)
+        {
+            return null;
+        }
+        Patrol? nearest = null;
+        double best = double.MaxValue;
+        foreach (Patrol patrol in _patrols)
+        {
+            double distance = patrol.Awake && patrol.Ships[0].Ship is Ship leader
+                ? SpacePos.Distance(leader.Position, ship.Position)
+                : SpacePos.Distance(patrol.Route.Station(0, Time).Position, ship.Position);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = patrol;
+            }
+        }
+        if (nearest is not null && !nearest.Awake)
+        {
+            Wake(nearest);
+        }
+        return nearest;
+    }
+
+    /// <summary>Gives a patrol's ships bodies at their places on the loop, moving along it, their brains in FollowRoute.</summary>
+    public void Wake(Patrol patrol)
+    {
+        if (patrol.Awake)
+        {
+            return;
+        }
+        foreach (AiShip ai in patrol.Ships)
+        {
+            (SpacePos at, Vector3 velocity, Quaternion rotation) = patrol.Route.Station(ai.Slot, Time);
+            AddAiBody(ai, at, rotation, velocity, velocity.Length());
+            ai.Board.Goal = GoalKind.Follow;
+            ai.Board.Situation = Situation.Neutral;
+        }
+        patrol.Awake = true;
+    }
+
+    /// <summary>Puts a patrol back on rails: its ships lose their bodies and ride the formula again.</summary>
+    public void Sleep(Patrol patrol)
+    {
+        if (!patrol.Awake)
+        {
+            return;
+        }
+        foreach (AiShip ai in patrol.Ships)
+        {
+            if (ai.Ship is Ship ship)
+            {
+                _aiByBody.Remove(ship.Body);
+                _physics.Remove(ship.Body);
+                ai.Ship = null;
+            }
+            ai.Intent = default;
+            ai.Board.Situation = Situation.Neutral;
+            ai.Board.Goal = GoalKind.Follow;
+        }
+        patrol.Awake = false;
+    }
+
+    /// <summary>Every patrol back on rails (the player landed or is docking).</summary>
+    private void SleepAll()
+    {
+        foreach (Patrol patrol in _patrols)
+        {
+            Sleep(patrol);
+        }
+    }
+
+    private void AddAiBody(AiShip ai, SpacePos at, Quaternion rotation, Vector3 velocity, float throttle)
+    {
+        ShipDef def = ai.Def;
+        int body = _physics.AddDynamicBox(at, rotation, def.HalfExtents, def.Density, bullet: true, hitEvents: true);
+        _physics.SetVelocity(body, velocity);
+        ai.Ship = new Ship
+        {
+            Body = body,
+            Def = def,
+            Position = at,
+            Rotation = rotation,
+            PreviousPosition = at,
+            PreviousRotation = rotation,
+            Velocity = velocity,
+            Throttle = Mathf.Clamp(throttle, 0f, def.TopSpeed)
+        };
+        _aiByBody[body] = ai;
+    }
+
+    /// <summary>
+    /// Before the physics step: wakes and sleeps patrols by the player's distance, then for each
+    /// awake ship looks and ticks its tree (every <see cref="PatrolTree.TickTicks"/> ticks, spread by
+    /// id) and flies it by its pilot's intent.
+    /// </summary>
+    private void StepPatrols(float dt)
+    {
+        WakeAndSleep();
+        long tick = (long)Math.Round(Time / dt);
+        _aiTick = tick;
+        foreach (Patrol patrol in _patrols)
+        {
+            if (!patrol.Awake)
+            {
+                continue;
+            }
+            foreach (AiShip ai in patrol.Ships)
+            {
+                if (ai.Ship is not Ship ship)
+                {
+                    continue;
+                }
+                if ((tick + ai.Id) % PatrolTree.TickTicks == 0)
+                {
+                    long started = AiStats.Start();
+                    AiSenses.Look(ai, Time);
+                    AiStats.Stop(AiLayer.Senses, started);
+                    started = AiStats.Start();
+                    TreeTick<AiShip> run = PatrolTree.Tree.Tick(ai);
+                    AiStats.Stop(AiLayer.Tree, started);
+                    AiStats.TreeTicked(PatrolTree.Tree.Name, run.Visits);
+                    ai.Board.Branch = run.Branch;
+                }
+                long piloting = AiStats.Start();
+                ai.Intent = AiPilot.Fly(ai, dt);
+                AiStats.Stop(AiLayer.Pilot, piloting);
+                Fly(ship, ai.Intent, dt);
+            }
+        }
+    }
+
+    private void WakeAndSleep()
+    {
+        Ship? player = Ship is Ship s && Cruise.State != CruiseState.Cruising && Dock == DockState.None ? s : null;
+        foreach (Patrol patrol in _patrols)
+        {
+            if (!patrol.Awake)
+            {
+                if (player is not null && SpacePos.Distance(patrol.Route.Station(0, Time).Position, player.Position) < WakeRange)
+                {
+                    Wake(patrol);
+                }
+                continue;
+            }
+            if (Ship is null)
+            {
+                Sleep(patrol);
+                continue;
+            }
+            if (patrol.HasGrudge(Time))
+            {
+                continue;
+            }
+            bool far = true;
+            foreach (AiShip ai in patrol.Ships)
+            {
+                if (ai.Ship is Ship ship && SpacePos.Distance(ship.Position, Ship.Position) <= SleepRange)
+                {
+                    far = false;
+                    break;
+                }
+            }
+            if (far)
+            {
+                Sleep(patrol);
+            }
+        }
+    }
+
+    /// <summary>After the physics step: reads back every awake ship, and a ram by the player above the harmless speed provokes the ship rammed.</summary>
+    private void AfterPatrols()
+    {
+        int awake = 0;
+        foreach (Patrol patrol in _patrols)
+        {
+            if (!patrol.Awake)
+            {
+                continue;
+            }
+            foreach (AiShip ai in patrol.Ships)
+            {
+                if (ai.Ship is not Ship ship)
+                {
+                    continue;
+                }
+                awake++;
+                ReadBack(ship);
+                foreach ((int other, float speed) in _physics.HitsOn(ship.Body))
+                {
+                    ai.Collisions++;
+                    if (Ship is Ship player && other == player.Body && speed > HarmlessSpeed)
+                    {
+                        Provoke(ai, Blackboard.PlayerTarget);
+                    }
+                }
+            }
+        }
+        AiStats.EndTick(_aiTick, awake, _aiShips.Count);
+    }
+
+    // ---- Saving ------------------------------------------------------------
+
+    private List<PatrolSaveData> SavePatrols()
+    {
+        var list = new List<PatrolSaveData>();
+        foreach (Patrol patrol in _patrols)
+        {
+            if (patrol.Spawned)
+            {
+                continue;
+            }
+            var data = new PatrolSaveData
+            {
+                Index = patrol.Index,
+                Awake = patrol.Awake
+            };
+            foreach (AiShip ai in patrol.Ships)
+            {
+                var ship = new AiShipSaveData();
+                if (ai.Ship is Ship body)
+                {
+                    Fill(ship, ai.Slot, body.Position, body.Rotation, body.Velocity, body.Spin);
+                    ship.Throttle = body.Throttle;
+                }
+                else
+                {
+                    ship.Index = ai.Slot;
+                }
+                Blackboard b = ai.Board;
+                ship.Target = b.Target;
+                ship.GrudgeUntil = b.GrudgeUntil;
+                ship.Situation = b.Situation;
+                ship.SituationSince = b.SituationSince;
+                ship.Random = b.Random.State;
+                ship.Goal = b.Goal;
+                ship.Jink = new[] { b.Jink.X, b.Jink.Y };
+                ship.JinkUntil = b.JinkUntil;
+                ship.BreakDirection = new[] { b.BreakDirection.X, b.BreakDirection.Y, b.BreakDirection.Z };
+                ship.Branch = b.Branch;
+                data.Ships.Add(ship);
+            }
+            list.Add(data);
+        }
+        return list;
+    }
+
+    private void LoadPatrols(List<PatrolSaveData>? saved)
+    {
+        if (saved is null)
+        {
+            return;
+        }
+        foreach (PatrolSaveData data in saved)
+        {
+            if (data.Index < 0 || data.Index >= _patrols.Count || _patrols[data.Index].Spawned)
+            {
+                continue;
+            }
+            Patrol patrol = _patrols[data.Index];
+            foreach (AiShipSaveData ship in data.Ships)
+            {
+                if (ship.Index < 0 || ship.Index >= patrol.Ships.Count)
+                {
+                    continue;
+                }
+                AiShip ai = patrol.Ships[ship.Index];
+                Blackboard b = ai.Board;
+                b.Target = ship.Target;
+                b.GrudgeUntil = ship.GrudgeUntil;
+                b.Situation = ship.Situation;
+                b.SituationSince = ship.SituationSince;
+                b.Random = new AiRandom(ship.Random);
+                b.Goal = ship.Goal;
+                b.Jink = ship.Jink.Length == 2 ? new Vector2(ship.Jink[0], ship.Jink[1]) : Vector2.Zero;
+                b.JinkUntil = ship.JinkUntil;
+                b.BreakDirection = ship.BreakDirection.Length == 3
+                    ? new Vector3(ship.BreakDirection[0], ship.BreakDirection[1], ship.BreakDirection[2])
+                    : Vector3.Zero;
+                b.Branch = ship.Branch;
+                if (data.Awake)
+                {
+                    (SpacePos position, Quaternion rotation, Vector3 velocity, Vector3 spin) = Read(ship);
+                    AddAiBody(ai, position, rotation, velocity, ship.Throttle);
+                    _physics.SetSpin(ai.Ship!.Body, spin);
+                    ai.Ship.Spin = spin;
+                }
+            }
+            patrol.Awake = data.Awake && patrol.Ships[0].Awake;
+        }
+    }
+}

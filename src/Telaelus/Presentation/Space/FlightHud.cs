@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Telaelus.Presentation.Ui;
 using Telaelus.Sim.Space;
+using Telaelus.Sim.Space.Ai;
 
 namespace Telaelus.Presentation.Space;
 
@@ -44,6 +45,14 @@ public partial class FlightHud : UiLayer
     /// <summary>The fuel and hull bars' width.</summary>
     private const float GaugeWidth = 160f;
     private readonly List<(PointOfInterest Point, Control Box, ColorRect Dot, Label Text)> _markers = new();
+    private readonly Dictionary<AiShip, (Control Box, ReferenceRect Frame, Label Text)> _shipMarkers = new();
+
+    /// <summary>A ship marker's frame: hollow, so the ship shows inside it.</summary>
+    private const float ShipFrame = 18f;
+
+    /// <summary>The AI ships' markers shown now: each ship's id, whether it holds a grudge against the player, and its text.</summary>
+    public IEnumerable<(int Id, bool Grudge, string Text)> ShipMarkers =>
+        _shipMarkers.Select(m => (m.Key.Id, m.Value.Frame.BorderColor == UiTheme.Danger, m.Value.Text.Text));
 
     private const float MarkerDot = 8f;
     private const float EdgeMargin = 28f;
@@ -325,24 +334,7 @@ public partial class FlightHud : UiLayer
             _markers.Clear();
             foreach (PointOfInterest point in system.Points)
             {
-                var box = new Control
-                {
-                    MouseFilter = Control.MouseFilterEnum.Ignore
-                };
-                var dot = new ColorRect
-                {
-                    Size = new Vector2(MarkerDot, MarkerDot),
-                    Position = new Vector2(-MarkerDot / 2f, -MarkerDot / 2f),
-                    MouseFilter = Control.MouseFilterEnum.Ignore
-                };
-                Label text = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
-                text.MouseFilter = Control.MouseFilterEnum.Ignore;
-                text.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.06f, 0.05f));
-                text.AddThemeConstantOverride("outline_size", 4);
-                box.AddChild(dot);
-                box.AddChild(text);
-                Root.AddChild(box);
-                Root.MoveChild(box, 0);
+                (Control box, ColorRect dot, Label text) = MakeMarker();
                 _markers.Add((point, box, dot, text));
             }
         }
@@ -353,9 +345,11 @@ public partial class FlightHud : UiLayer
         PointOfInterest? locked = system.Cruise.Locked;
         float bottomEdge = size.Y - BottomBand;
         var spots = new List<(Control Box, Label Text, Vector2 At)>();
-        foreach ((PointOfInterest point, Control box, ColorRect dot, Label text) in _markers)
+
+        // Where a direction from the eye lands on screen, or pinned to the edge of the marker area
+        // on the line from the middle toward it.
+        (Vector2 At, bool OnScreen) Project(Vector3 direction)
         {
-            Vector3 direction = CruiseDrive.Direction(eye, point.Center);
             Vector3 world = camera.GlobalPosition + direction * 1_000f;
             Vector3 local = camera.GlobalBasis.Inverse() * direction;
             Vector2 at;
@@ -371,7 +365,6 @@ public partial class FlightHud : UiLayer
             }
             if (!onScreen)
             {
-                // Pinned to the edge of the marker area on the line from the middle toward it.
                 Vector2 toward = at - middle;
                 float room = toward.Y > 0f ? bottomEdge - middle.Y : middle.Y - EdgeMargin;
                 float scale = Mathf.Min(
@@ -379,6 +372,12 @@ public partial class FlightHud : UiLayer
                     toward.Y == 0f ? float.MaxValue : Mathf.Abs(room / toward.Y));
                 at = middle + toward * Mathf.Min(scale, 1f);
             }
+            return (at, onScreen);
+        }
+
+        foreach ((PointOfInterest point, Control box, ColorRect dot, Label text) in _markers)
+        {
+            (Vector2 at, bool onScreen) = Project(CruiseDrive.Direction(eye, point.Center));
             bool highlighted = point == locked || point == Aimed;
             Color color = highlighted ? UiTheme.Accent : onScreen ? UiTheme.Text : UiTheme.TextDim;
             dot.Color = color;
@@ -393,6 +392,7 @@ public partial class FlightHud : UiLayer
             box.Position = at;
             spots.Add((box, text, at));
         }
+        PlaceShipMarkers(system, eye, Project, spots);
         // Each marker's text sits below its dot (above it at the bottom), kept on screen. Placed from the top down, a text
         // that would touch one above it (or a dot) moves down past it, so no two overlap.
         spots.Sort((a, b) => a.At.Y.CompareTo(b.At.Y));
@@ -418,6 +418,85 @@ public partial class FlightHud : UiLayer
             }
             placed.Add(rect);
             text.Position = rect.Position - at;
+        }
+    }
+
+    private (Control Box, ColorRect Dot, Label Text) MakeMarker()
+    {
+        var box = new Control
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var dot = new ColorRect
+        {
+            Size = new Vector2(MarkerDot, MarkerDot),
+            Position = new Vector2(-MarkerDot / 2f, -MarkerDot / 2f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        Label text = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
+        text.MouseFilter = Control.MouseFilterEnum.Ignore;
+        text.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.06f, 0.05f));
+        text.AddThemeConstantOverride("outline_size", 4);
+        box.AddChild(dot);
+        box.AddChild(text);
+        Root.AddChild(box);
+        Root.MoveChild(box, 0);
+        return (box, dot, text);
+    }
+
+    /// <summary>A ship's marker: a hollow frame around the ship (a dot would hide it) and its text.</summary>
+    private (Control Box, ReferenceRect Frame, Label Text) MakeShipMarker()
+    {
+        (Control box, ColorRect dot, Label text) = MakeMarker();
+        dot.QueueFree();
+        var frame = new ReferenceRect
+        {
+            EditorOnly = false,
+            BorderWidth = 2f,
+            Size = new Vector2(ShipFrame, ShipFrame),
+            Position = new Vector2(-ShipFrame / 2f, -ShipFrame / 2f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        box.AddChild(frame);
+        return (box, frame, text);
+    }
+
+    /// <summary>
+    /// A marker on each awake AI ship within sensor range of the player's ship: a hollow frame
+    /// round it, grey with its name while neutral, in the danger color while it holds a grudge
+    /// against the player, with its distance. Made when it comes into range and freed when it leaves.
+    /// </summary>
+    private void PlaceShipMarkers(StarSystem system, SpacePos eye, Func<Vector3, (Vector2 At, bool OnScreen)> project,
+        List<(Control Box, Label Text, Vector2 At)> spots)
+    {
+        foreach (AiShip ai in system.AiShips)
+        {
+            bool inRange = ai.Ship is Ship near && system.Ship is Ship player
+                && SpacePos.Distance(near.Position, player.Position) < AiSenses.SensorRange;
+            if (!inRange)
+            {
+                if (_shipMarkers.Remove(ai, out (Control Box, ReferenceRect Frame, Label Text) gone))
+                {
+                    gone.Box.QueueFree();
+                }
+                continue;
+            }
+            if (!_shipMarkers.TryGetValue(ai, out (Control Box, ReferenceRect Frame, Label Text) marker))
+            {
+                marker = MakeShipMarker();
+                _shipMarkers[ai] = marker;
+            }
+            Ship ship = ai.Ship!;
+            (Vector2 at, _) = project(CruiseDrive.Direction(eye, ship.Position));
+            bool grudge = ai.Board.HasGrudge(system.Time) && ai.Board.Target == Blackboard.PlayerTarget;
+            Color color = grudge ? UiTheme.Danger : UiTheme.TextDim;
+            marker.Frame.BorderColor = color;
+            marker.Text.Text = $"{ai.Def.Name}\n{DistanceText(SpacePos.Distance(eye, ship.Position))}";
+            marker.Text.AddThemeColorOverride("font_color", color);
+            marker.Text.HorizontalAlignment = HorizontalAlignment.Center;
+            marker.Text.Size = marker.Text.GetCombinedMinimumSize();
+            marker.Box.Position = at;
+            spots.Add((marker.Box, marker.Text, at));
         }
     }
 

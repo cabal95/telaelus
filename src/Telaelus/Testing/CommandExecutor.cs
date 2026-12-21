@@ -587,6 +587,26 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>
+    /// Debug: wakes the patrol nearest the ship; with <paramref name="behind"/>, also puts the ship
+    /// that far behind its leader (center to center) along the leader's path, nose along it, moving
+    /// at the leader's velocity plus <paramref name="closing"/> m/s toward it (a ram when closing).
+    /// </summary>
+    public StepOutcome WakePatrol(float? behind, float closing)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        Telaelus.Sim.Space.Patrol patrol = system.WakeNearestPatrol()
+            ?? throw new System.InvalidOperationException("wakePatrol needs the ship in space");
+        if (behind is float distance && patrol.Ships[0].Ship is Telaelus.Sim.Space.Ship leader)
+        {
+            Vector3 path = leader.Velocity.LengthSquared() > 1f ? leader.Velocity.Normalized() : leader.Forward;
+            Vector3 velocity = leader.Velocity + path * closing;
+            Vector3 up = Mathf.Abs(path.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
+            system.MoveShip(leader.Position + (-path * distance), Basis.LookingAt(path, up).GetRotationQuaternion(), velocity, velocity.Length());
+        }
+        return StepOutcome.Ok;
+    }
+
     /// <summary>Debug: puts resources in the ship's hold, as far as it has room for whole units.</summary>
     public StepOutcome SeedHold(ResourceType type, float amount)
     {
