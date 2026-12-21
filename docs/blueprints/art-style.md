@@ -341,8 +341,10 @@ Emissive materials glow at half their base color. Mountains keep their own stone
 
 - Ships (`ship_gen.py`, `assets/models/ships/`) are in meters, nose toward -Z, up +Y, with their
   origin at the center of the hull (the sim's body center), not the base: they fly, and never
-  stand on a cell. The Scout is about 5.7 x 2.8 x 10, a gray hull with blue accents and orange
-  engine glows.
+  stand on a cell. Ships are about as wide as they are long, the wingspan making the target:
+  the Scout is 16 x 4.2 x 16, a gray hull with blue accents and orange engine glows; the Patrol
+  23 x 4.5 x 23, a grey wedge with a long swept wing and red accents. Every ship has steady
+  running lights: red on the left wingtip, green on the right, white at the tail.
 - A ship's cockpit is its own model in the same frame as the ship, around the pilot's eye
   (`ShipDef.EyePoint`; space.md): a seat frame, canopy struts, and a console, all within about
   1.4 of the eye, low-poly and flat-colored like everything else.

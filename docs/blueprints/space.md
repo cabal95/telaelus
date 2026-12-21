@@ -271,17 +271,22 @@ space saves, and the space views.
 
   | Number | Scout |
   |---|---|
-  | Top speed (`TopSpeed`) | 500 m/s |
+  | Top speed (`TopSpeed`) | 250 m/s |
   | Time to top speed from rest (`TopSpeedSeconds`) | 8 1/3 s |
-  | Forward acceleration (`ForwardAccel`, the top speed over that time) | 60 m/s² |
+  | Forward acceleration (`ForwardAccel`, the top speed over that time) | 30 m/s² |
   | Hold (`HoldCapacity`) | 25 Cargo |
   | Side and vertical acceleration (`SideAccel`) | 36 m/s² |
-  | Strafe speed (`StrafeSpeed`) | 100 m/s |
+  | Strafe speed (`StrafeSpeed`) | 50 m/s |
   | Turn rate, pitch and yaw (`TurnRate`) | 1.6 rad/s |
   | Roll rate (`RollRate`) | 2.4 rad/s |
   | Angular acceleration (`AngularAccel`) | 6 rad/s² |
-  | Hull (`HalfExtents`) | a 6 x 3 x 10 m box, density 80 |
-  | Pilot's eye (`EyePoint`) | (0, 0.6, -2.5) from the hull's center |
+  | Hull (`HalfExtents`) | a 16 x 4.5 x 16 m box (wingtip to wingtip, and nose to tail), density 80 |
+  | Pilot's eye (`EyePoint`) | (0, 0.9, -4) from the hull's center |
+
+  Ships are sized to fight (Ship Scale): about as long as they are wide, so the wingspan makes a
+  target, and slow enough to follow. The hull box is the hit area and the physics body, so a bolt
+  between a swept wing and the nose still hits. Its mass grows with the box; thrust is set as
+  acceleration, so a heavier ship flies the same.
 
   A type states its top speed and its own time to reach it (a hauler slow, a fighter quick); its
   forward acceleration has no number of its own. The top speed also sets the cruise drive's speed
@@ -324,8 +329,8 @@ space saves, and the space views.
   full), so they last through landings, docking, and handoffs; `SetCondition(fuel, hull)` sets
   either, clamped to the ship's limits.
 - **Burning:**
-  - Thrust costs 1 Fuel per 250 m/s of velocity added or braked (`SpeedPerFuel`): each tick burns
-    the thrust's acceleration times the tick over 250 (`BurnThrust`), so rest to top speed costs 2.
+  - Thrust costs 1 Fuel per 125 m/s of velocity added or braked (`SpeedPerFuel`): each tick burns
+    the thrust's acceleration times the tick over 125 (`BurnThrust`), so rest to top speed costs 2.
     Turning burns none.
   - Cruising burns 0.15 Fuel a second (`CruiseFuelPerSecond`); the charge burns none. Running dry
     while cruising drops the ship out.
@@ -382,11 +387,11 @@ space saves, and the space views.
   is outside, is locked. The heading then follows it each tick, turning the ship with it, and the
   drive arrives at it. (A 1e10 m trip aimed only by eye would miss a planet by thousands of km.)
   With nothing within 3°, the heading never changes.
-- **Speed:** the drive's numbers are stated for a ship of 500 m/s top speed (`ReferenceSpeed`),
-  and a ship cruises at its top speed over 500 times them (`SpeedScale`, `SpeedFor`). Each tick,
+- **Speed:** the drive's numbers are stated for a ship of 250 m/s top speed (`ReferenceSpeed`, the
+  stock Scout's), and a ship cruises at its top speed over 250 times them (`SpeedScale`, `SpeedFor`). Each tick,
   for the stock Scout: the distance to the nearest arrival sphere (of those the ship is outside)
   over 6 s (`SpeedSeconds`), at least 1,350 m/s and at most 2e9 m/s (`MinSpeed`, `MaxSpeed`); with
-  Thrusters 2 (750 m/s), over 4 s, between 2,025 m/s and 3e9 m/s. The ship speeds up as it leaves
+  Thrusters 2 (375 m/s), over 4 s, between 2,025 m/s and 3e9 m/s. The ship speeds up as it leaves
   everything behind and slows as it nears anything. A tick never moves the ship past the edge of a
   sphere. A trip takes 1.5 times as long for the stock Scout as with Thrusters 2: trips from Home
   about 3.3 to 4.4 minutes stock, 2.2 to 2.9 with Thrusters 2. Leaving Home sideways from the
@@ -418,7 +423,8 @@ space saves, and the space views.
 - **Where:** 8 km along +X from its planet's launch point (`Station.Offset`, `CenterOver`), at the
   same height, so a ship launched there sees it off the right wing. It does not orbit or turn.
 - **Its body:** a static sphere of 22 m (`BodyRadius`) in the physics, so the ship bumps the drum.
-  The berth, at the end of the docking arm, is 60 m along -X from the center (`BerthOffset`); a
+  The berth, at the end of the docking arm, is 63 m along -X from the center (`BerthOffset`), so a
+  docked Scout's nose is 1.5 m short of the arm's collar; a
   docked ship rests there nose toward the drum (`BerthRotation`, facing +X). The approach point is
   200 m along -X (`ApproachOffset`).
 - **Storage:** 100 Cargo (`Capacity`), one pool by hold weight (resources.md), kept in the order
@@ -472,8 +478,8 @@ space saves, and the space views.
   |---|---|---|---|
   | Cargo Racks | 1 | Hold 50 Cargo | 6 Aluminum Frame, 4 Steel Beam (30 Cargo) |
   | Cargo Racks | 2 | Hold 75 Cargo | 6 Aluminum Frame, 4 Composite Panel, 2 Machine Parts (28 Cargo) |
-  | Thrusters | 1 | Top speed x 1.25 (625 m/s, 75 m/s²) | 2 Thruster Assembly, 4 Machine Parts (20 Cargo) |
-  | Thrusters | 2 | Top speed x 1.5 (750 m/s, 90 m/s²) | 2 Thruster Assembly, 1 Fuel Tank, 2 Electric Motor (30 Cargo) |
+  | Thrusters | 1 | Top speed x 1.25 (312.5 m/s, 37.5 m/s²) | 2 Thruster Assembly, 4 Machine Parts (20 Cargo) |
+  | Thrusters | 2 | Top speed x 1.5 (375 m/s, 45 m/s²) | 2 Thruster Assembly, 1 Fuel Tank, 2 Electric Motor (30 Cargo) |
 
   Thrusters keep the time to top speed, so the acceleration rises with the top speed, and they
   speed up the cruise drive too. Each bill fits one Cargo Launcher payload.
@@ -499,7 +505,7 @@ only to the one below:
   `AiShips` lists every ship by id (patrol by patrol, leader first).
 - **`PatrolRoute`**: a Catmull-Rom loop through 6 waypoints on an ellipse round the field, outside
   its rock box (the box's half size plus a 1500 m margin, each waypoint scaled 0.95 to 1.1 and up
-  to 400 m above or below the field's plane), flown at 200 m/s (`PatrolSpeed`) in the field's
+  to 400 m above or below the field's plane), flown at 100 m/s (`PatrolSpeed`) in the field's
   frame (`Up`). The loop is sampled 8 times a leg into a polyline; `Phase` is where along it the
   leader was at time 0. `Station(slot, time)` is a ship's place on it: the leader at `(time x
   speed + phase) mod length`, wingmates 80 m to its left and right and 100 m behind it in the
@@ -507,9 +513,10 @@ only to the one below:
 - **`AiShip`**: its id, patrol, slot (0 the leader), type, its `Ship` while awake (null on rails),
   its blackboard, its intent, how many times it was hit (`Collisions`), its `Hull` (the type's
   hull when new), and when a destroyed ship respawns (`RespawnAt`; `Destroyed` while set).
-- **The Patrol ship** (`ShipDef.Patrol`): top speed 400 m/s in 8 s, side acceleration 30 m/s²,
-  strafe 80 m/s, turn rate 1.4 rad/s, roll 2 rad/s, angular acceleration 5 rad/s², a 4 x 2.5 x
-  8 m box of density 80, hull 60, no hold and no fuel. It is armed (`ShipDef.Armed`, as is the
+- **The Patrol ship** (`ShipDef.Patrol`): top speed 200 m/s in 8 s, side acceleration 30 m/s²,
+  strafe 40 m/s, turn rate 1.4 rad/s, roll 2 rad/s, angular acceleration 5 rad/s², a 23 x 6 x
+  23 m box of density 80 (its swept wing reaches the box's sides), hull 60, no hold and no fuel;
+  its eye (riding along's reference) at (0, 1.2, -5.75). It is armed (`ShipDef.Armed`, as is the
   Scout): a forward laser (below). AI ships never cruise and burn no fuel.
 - **The clock.** `StarSystem.Time` is the system's clock in seconds. The session sets it to its own
   ticks times the tick before each step, so it is the game's time and runs on while the player is
@@ -691,7 +698,7 @@ and won far less than half its fights).
   shoot while farther than 500 m (`MergeDistance`), then passes as SetUp does. Otherwise, during a
   pull (3 s, `pullSeconds`) it climbs out of the circle's plane on its drawn side at the top speed,
   trading distance for angle; else it tightens: the lead (moved by its aim error) at the
-  pursuit's speed while the nose is within 6° of it (`TightenNoseOn`), slowing toward the 90 m/s
+  pursuit's speed while the nose is within 6° of it (`TightenNoseOn`), slowing toward the 45 m/s
   turn speed (`turnSpeed`) as the nose falls further off (a circle's radius is speed over turn
   rate, so the slower ship's nose comes round). Tightening is the one time a fight flies below the
   combat speed. Weapons stay free.
@@ -720,7 +727,7 @@ and won far less than half its fights).
 - **Jinks:** a seeded strafe of up to 0.3 on both axes (`JinkStrength`), changed every second.
 - **Wingmates keep apart** (`KeepApart`): in a fight, wingmates of one patrol within 150 m
   (`separation`) push the desired velocity away from each other.
-- **Arcs, never flips** (`Arc`): above the combat speed (150 m/s) the desired velocity is held
+- **Arcs, never flips** (`Arc`): above the combat speed (75 m/s) the desired velocity is held
   within 60° of the current one, so a goal behind is reached by a turning circle, not by pointing
   the nose back and braking. In a fight the speed asked for is at least the combat speed (the turn
   speed while tightening).
@@ -805,7 +812,8 @@ ship does.
   s t`, D the offset, V the target's velocity relative to the shooter, s the bolt speed), bends it
   by the target's tracked acceleration (half `a t²`, iterated once; `Track` smooths the change in
   the target's velocity each tick, reset on a new target), turns the lead direction by the aim
-  error (up to 0.75°, `AimErrorDegrees`, drawn from the ship's blackboard random every 0.5 s,
+  error (up to 5°, `AimErrorDegrees`; the ships' size sets it: at 0.75° nearly every shot hit a
+  23 m Patrol, and 5° keeps a fight's pace where it was before Ship Scale, drawn from the ship's blackboard random every 0.5 s,
   `AimErrorSeconds`; `Blackboard.AimError`, `AimUntil`; the pilot flies the same erroneous lead,
   so the error is in the bolts), and sets `Fire` when the nose passed within 3° of it
   (`FireConeDegrees`) since the last tick: a snap shot counts a nose that swept through the aim
@@ -897,7 +905,14 @@ ship does.
   - each station within the far plane, its model (`ships/station`) at its offset, made the first
     time it shows, so one deployed while the player is in space appears
   - each awake AI ship, its type's model (`ships/patrol`) at its pose interpolated between the
-    last two ticks like the player's, made as it wakes and freed as it sleeps (`AiShipsShown`)
+    last two ticks like the player's, scaled by its type's `ModelScale`, made as it wakes and freed
+    as it sleeps (`AiShipsShown`)
+  - **Seeing ships:** every ship model carries steady running lights (glowing palette colors): red
+    on the left wingtip, green on the right, white at the tail, so a ship's heading reads at a
+    glance at any range it is drawn. AI ships are drawn with a rim light (`AddRim`, the
+    `ship_rim.gdshader` overlay on each of the model's meshes): an additive cool white glow,
+    faint face on (0.05) and strong on faces turned edge on to the camera, so a hull keeps its
+    outline against black space and a planet. The player's own ship has none.
   - **lasers** (`LaserView`, presentation only): each bolt a glowing 20 x 0.9 m streak between its
     last two positions along its velocity, cyan for a Scout's and red for a Patrol's (two
     MultiMeshes, `BoltsShown`); from the effects not yet seen, a muzzle flash riding the
@@ -921,8 +936,9 @@ ship does.
   - **Cockpit** (the default): the camera at the pilot's eye (near plane 0.05 m), with the cockpit
     model (`ships/scout_cockpit`) as its child. The cockpit sits inside the hull, so rocks never
     reach it and it needs no pass of its own.
-  - **Outside:** a chase camera behind and above the ship (near plane 0.5 m), showing the Scout's
-    model (`ships/scout`). It is for looking around, for docking (L at a berth switches to it), and for
+  - **Outside:** a chase camera behind and above the ship (near plane 0.5 m), 4.5 m up and 22 m
+    back for each 10 m of the ship's length (`ChaseOffset`: 7.2 m and 35.2 m for the Scout),
+    showing the Scout's model (`ships/scout`). It is for looking around, for docking (L at a berth switches to it), and for
     piloted landing later.
   - Both have a 75° field of view and a 1,000 km far plane.
 - **Riding along** (`SpaceView.Ride`, `RideAlong.cs`): the scene can be drawn round an AI ship
@@ -1055,9 +1071,10 @@ ship does.
   session nor steps it again; it counts as catching up (`CatchingUp`) until it is gone, so a
   scenario waits for the new game.
 - **The ship on a pad.** While the ship stands on a Landing Pad, the Scout model stands on its
-  deck (`DisplayStandViews`, at 0.55 scale, nose to the pad's front).
+  deck (`DisplayStandViews`, at 0.34375 scale, so the 16 m Scout is about 5.5 units long, nose
+  to the pad's front).
 - **Scouting** (on a planet being scouted, `GameRoot`):
-  - **The ship is the player:** `PlayerView` shows the Scout (at the pad's 0.55 scale) in place of
+  - **The ship is the player:** `PlayerView` shows the Scout (at the pad's 0.34375 scale) in place of
     the character, hovering `HoverHeight` (4 units) over the ground with a slow bob, nose to its
     heading; the camera follows it as it follows the character. A right click (or Ctrl + left)
     sends it flying, as walking (player.md).
@@ -1125,7 +1142,7 @@ ship does.
   Cargo", "Power 15 / 50", what it holds (an icon, the name, and the whole amount; highest tier
   first, then largest), the Hold section (presentation.md, "The Hold section", with its Fuel and
   Hull rows) trading with the station's storage, the Upgrades section, and Undock. The Upgrades section shows each upgrade's
-  level ("Thrusters: level 1 of 2"), what its next level gives ("Next: Top speed 750 m/s", or
+  level ("Thrusters: level 1 of 2"), what its next level gives ("Next: Top speed 375 m/s", or
   "Fully fitted"), its bill against the storage ("Fuel Tank 0 / 1", short lines in the warning
   color), and Fit, on while the bill is there. Closing it leaves the ship docked; it closes as the
   ship undocks.

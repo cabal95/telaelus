@@ -211,6 +211,9 @@ PALETTE = {
     "led": (0.40, 0.95, 0.50),
     "nozzle": (0.34, 0.34, 0.38),
     "nozzle_hot": (0.90, 0.48, 0.20),
+    "light_red": (1.00, 0.16, 0.12),
+    "light_green": (0.16, 1.00, 0.30),
+    "light_white": (1.00, 1.00, 0.96),
     "hull": (0.80, 0.82, 0.84),
     "hull_dark": (0.58, 0.60, 0.64),
     # the player character
@@ -272,7 +275,8 @@ PALETTE = {
     "bridge_wood": (0.56, 0.39, 0.23),
     "bridge_rail": (0.40, 0.27, 0.16),
 }
-GLOW = {"lava", "furnace_glow", "uranium_glow", "crystal_light", "screen", "led", "nozzle_hot", "hub_accent"}  # palette entries that are emissive
+GLOW = {"lava", "furnace_glow", "uranium_glow", "crystal_light", "screen", "led", "nozzle_hot", "hub_accent",
+        "light_red", "light_green", "light_white"}  # palette entries that are emissive
 GLOW_STRENGTH = 0.5  # emission as a fraction of the base color
 
 

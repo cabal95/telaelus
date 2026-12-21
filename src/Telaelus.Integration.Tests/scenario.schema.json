@@ -709,7 +709,7 @@
           "properties": {
             "scale": { "type": "number", "exclusiveMinimum": 0, "description": "Size against a Patrol (default 1)." },
             "ahead": { "type": "number", "minimum": 0, "description": "Meters ahead of the ship's nose (default 1000)." },
-            "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of its top speed, 400 m/s (default 0.5)." }
+            "speed": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of its top speed, 200 m/s (default 0.5)." }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

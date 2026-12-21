@@ -12,13 +12,13 @@ namespace Telaelus.Sim.Space.Ai;
 public static class AiPilot
 {
     /// <summary>Above this speed a ship turns in arcs; in a fight it never flies slower (m/s).</summary>
-    public const float CombatSpeed = 150f;
+    public const float CombatSpeed = 75f;
 
     /// <summary>Above the combat speed the desired velocity stays within this of the current one (degrees).</summary>
     public const float MaxTurnPerGoal = 60f;
 
     /// <summary>Breaking a turning fight, the ship slows to this to tighten its circle (m/s); the radius is speed over turn rate.</summary>
-    public const float TurnSpeed = 90f;
+    public const float TurnSpeed = 45f;
 
     /// <summary>Breaking a turning fight, a target whose nose is this near me (degrees) is passed as head on, not tightened onto.</summary>
     public const float HeadOnNose = 60f;

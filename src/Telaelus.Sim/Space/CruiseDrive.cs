@@ -26,7 +26,7 @@ public sealed class CruiseDrive
     /// The top speed the drive's numbers are stated for (m/s). A ship cruises at its top speed over
     /// this times them (<see cref="SpeedScale"/>): a faster ship crosses the system sooner.
     /// </summary>
-    public const double ReferenceSpeed = 500;
+    public const double ReferenceSpeed = 250;
 
     /// <summary>The slowest and fastest the drive flies at the reference speed (m/s).</summary>
     public const double MinSpeed = 1_350;

@@ -59,7 +59,7 @@ public sealed record ShipDef
     public required float Hull { get; init; }
 
     /// <summary>The speed the thrusters add or brake for each Fuel burned (m/s per Fuel).</summary>
-    public float SpeedPerFuel { get; init; } = 250f;
+    public float SpeedPerFuel { get; init; } = 125f;
 
     /// <summary>Fuel the cruise drive burns each second of cruising.</summary>
     public float CruiseFuelPerSecond { get; init; } = 0.15f;
@@ -83,41 +83,41 @@ public sealed record ShipDef
         };
     }
 
-    /// <summary>The first ship: small and quick.</summary>
+    /// <summary>The first ship: quick and nimble, 16 m long with a 16 m wingspan.</summary>
     public static readonly ShipDef Scout = new()
     {
         Name = "Scout",
-        TopSpeed = 500f,
+        TopSpeed = 250f,
         TopSpeedSeconds = 25f / 3f,
         HoldCapacity = 25f,
         SideAccel = 36f,
-        StrafeSpeed = 100f,
+        StrafeSpeed = 50f,
         TurnRate = 1.6f,
         RollRate = 2.4f,
         AngularAccel = 6f,
-        HalfExtents = new Vector3(3f, 1.5f, 5f),
+        HalfExtents = new Vector3(8f, 2.25f, 8f),
         Density = 80f,
-        EyePoint = new Vector3(0f, 0.6f, -2.5f),
+        EyePoint = new Vector3(0f, 0.9f, -4f),
         FuelCapacity = 300f,
         Hull = 100f,
         Armed = true
     };
 
-    /// <summary>The AI's patrol ship: a little smaller and slower than the Scout, armed, burning no fuel.</summary>
+    /// <summary>The AI's patrol ship: larger and a little slower than the Scout (23 m long, a 23 m swept wing), armed, burning no fuel.</summary>
     public static readonly ShipDef Patrol = new()
     {
         Name = "Patrol",
-        TopSpeed = 400f,
+        TopSpeed = 200f,
         TopSpeedSeconds = 8f,
         HoldCapacity = 0f,
         SideAccel = 30f,
-        StrafeSpeed = 80f,
+        StrafeSpeed = 40f,
         TurnRate = 1.4f,
         RollRate = 2f,
         AngularAccel = 5f,
-        HalfExtents = new Vector3(2f, 1.25f, 4f),
+        HalfExtents = new Vector3(11.5f, 3f, 11.5f),
         Density = 80f,
-        EyePoint = new Vector3(0f, 0.5f, -2f),
+        EyePoint = new Vector3(0f, 1.2f, -5.75f),
         FuelCapacity = 0f,
         Hull = 60f,
         Armed = true

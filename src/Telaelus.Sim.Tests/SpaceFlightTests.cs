@@ -49,11 +49,11 @@ public class SpaceFlightTests
 
         // Half the sweep time takes the throttle to half the top speed.
         Fly(system, new ShipIntent { ThrottleChange = 1f }, ShipDef.Scout.ThrottleSweepSeconds / 2f);
-        Assert.Equal(250f, ship.Throttle, 1f);
+        Assert.Equal(125f, ship.Throttle, 1f);
 
         Fly(system, new ShipIntent(), 10f);
-        Assert.Equal(250f, ship.Throttle, 1f);
-        Assert.Equal(250f, ship.ForwardSpeed, 1f);
+        Assert.Equal(125f, ship.Throttle, 1f);
+        Assert.Equal(125f, ship.ForwardSpeed, 1f);
 
         Fly(system, new ShipIntent { ThrottleZero = true }, Tick);
         Assert.Equal(0f, ship.Throttle);
@@ -95,7 +95,7 @@ public class SpaceFlightTests
         using StarSystem system = Launched(out Ship ship);
         Fly(system, new ShipIntent { ThrottleChange = 1f }, 1f);
         Fly(system, new ShipIntent(), 6f);
-        Assert.Equal(250f, ship.ForwardSpeed, 1f);
+        Assert.Equal(125f, ship.ForwardSpeed, 1f);
         Quaternion before = ship.Rotation;
         float slowest = float.MaxValue;
         float fastest = 0f;
@@ -109,9 +109,9 @@ public class SpaceFlightTests
         Fly(system, new ShipIntent(), 1f);
 
         Assert.True(before.AngleTo(ship.Rotation) > Mathf.Pi / 2f, $"turned {before.AngleTo(ship.Rotation)}");
-        Assert.True(slowest > 245f, $"forward speed fell to {slowest}");
-        Assert.True(fastest < 255f, $"speed rose to {fastest}");
-        Assert.Equal(250f, ship.ForwardSpeed, 1f);
+        Assert.True(slowest > 120f, $"forward speed fell to {slowest}");
+        Assert.True(fastest < 130f, $"speed rose to {fastest}");
+        Assert.Equal(125f, ship.ForwardSpeed, 1f);
         Assert.True(ship.Velocity.AngleTo(ship.Forward) < 0.01f, $"off the nose by {ship.Velocity.AngleTo(ship.Forward)}");
     }
 

@@ -870,6 +870,35 @@ tail from 89% to 76%, `extendSeconds=0` to 87.6%, and `hardBreakSeconds=0` doubl
 Patrol took (18.6 against 9.7). An armed `ai-bench` costs 39 µs a sim tick for 30 ships (35 µs
 before; the pilot's blocked-path ray is most of the rise), well within the 500 µs budget.
 
+### As of Ship Scale: bigger, slower ships
+
+Ships flew at half speed and grew (the Patrol 23 x 6 x 23 m, the Scout 16 x 4.5 x 16 m; space.md).
+At the old 0.75° aim error the AI hit 90% of its shots in 1v1 and the median kill fell to 24 s.
+Sweeping the aim error for both teams (100 fights each): 3.5° hit 44% with a 30 s median kill,
+5° hit 25% with 38 s. The aim error is now 5°, which keeps a fight's pace where it was (11 hits
+taken a ship-minute against 11.4 before) while the bigger targets are hit more often (25% against
+18%). Wingmates' separation stayed at 150 m (250 m raised the ship collisions).
+
+| Setup | Wins (first, second) | Ended | Median kill | Stalemates | Flips | Rock, ship collisions a fight |
+|---|---|---|---|---|---|---|
+| 1v1 | 47.5%, 52.5% | 100% | 38 s | 0.5% | 0 | 0.03, 0 |
+| 2v2 | 46%, 52.5% | 98.5% | 76 s | 2% | 0 | 0.23, 0.44 |
+| scoutv1 (the Scout first) | 76%, 24% | 100% | 38 s | 0% | 0 | 0.18, 0 |
+| scoutv2 | 0%, 100% | 100% | 87 s | 0% | 0 | 0.34, 0.04 |
+| chase (the Patrol first) | 0%, 100% | 100% | 19.5 s | 0% | 0 | 0.02, 0 |
+
+The chase is the change that matters for the player's side: the pursuer holds the tail 76% of the
+time and kills the Patrol within 60 s in every chase (median 19.5 s; was 27% of chases).
+
+Not every check holds. `hardBreakSeconds=0` now takes fewer hits, not more, in 1v1 (9.8 against
+11.5 a ship-minute), 2v2 (8.0 against 9.3), and the chase (27.2 against 41.8): a ship rolling into
+a hard break shows the shooter its 23 m wing face instead of its 6 m edge, and the hull box is the
+hit area, so the break that once spoiled the aim now offers a bigger target. In 2v2 `turnEffort=1`
+won 35% against 46% (it held in 1v1, 77.5% against 47.5%), and 98.5% of 2v2 fights ended within
+the limit (the check asks 99%). `aimError=0` still wins more in both, and the chase's
+`turnEffort=1` and `extendSeconds=0` checks hold. An armed `ai-bench` costs 29 µs a sim tick for
+30 ships.
+
 ## Related
 
 - buildings.md, research.md, resources.md (the definitions it reads); testing.md; builds.md (the

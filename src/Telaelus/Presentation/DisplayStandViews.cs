@@ -106,8 +106,11 @@ public partial class DisplayStandViews : Node3D
     // The Scout standing on a Landing Pad, by the pad's id.
     private readonly Dictionary<int, Node3D> _padShips = new();
 
-    /// <summary>The ship's scale on a pad: the 10 m Scout drawn about 5.5 units long on the 6.4-unit deck.</summary>
-    public const float PadShipScale = 0.55f;
+    /// <summary>The ship's scale on a pad: the 16 m Scout drawn about 5.5 units long on the 6.4-unit deck.</summary>
+    public const float PadShipScale = 0.34375f;
+
+    /// <summary>How far below its center the Scout's skids reach (m).</summary>
+    private const float SkidDepth = 2.04f;
 
     /// <summary>The height of the pad's deck, which the ship's skids rest on.</summary>
     private const float PadDeck = 0.22f;
@@ -130,8 +133,8 @@ public partial class DisplayStandViews : Node3D
             Node3D ship = ModelLibrary.Instance("ships/scout", ModelLibrary.EdgeYaw(pad.Facing));
             ship.Name = $"PadShip{pad.Id}";
             ship.Scale = Vector3.One * PadShipScale;
-            // The Scout's origin is its center; its skids sit 1.5 m below it.
-            ship.Position = pad.Position + new Vector3(0f, PadDeck + 1.5f * PadShipScale, 0f);
+            // The Scout's origin is its center; its skids reach below it.
+            ship.Position = pad.Position + new Vector3(0f, PadDeck + SkidDepth * PadShipScale, 0f);
             AddChild(ship);
             _padShips[pad.Id] = ship;
         }

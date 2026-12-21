@@ -46,8 +46,11 @@ public partial class SpaceView : Node3D
     private const float FlashSeconds = 0.2f;
     private const float StreakFadeSeconds = 0.5f;
 
-    /// <summary>The chase camera's place behind and above the ship, in the ship's frame (m).</summary>
-    private static readonly Vector3 ChaseOffset = new(0f, 4.5f, 22f);
+    /// <summary>The chase camera's place behind and above a ship 10 m long, in the ship's frame (m); a longer ship's is farther in proportion (<see cref="ChaseOffset"/>).</summary>
+    private static readonly Vector3 ChaseOffsetPerTenMeters = new(0f, 4.5f, 22f);
+
+    /// <summary>The chase camera's place for a ship type: the same view of a larger ship, from farther back.</summary>
+    private static Vector3 ChaseOffset(ShipDef def) => ChaseOffsetPerTenMeters * (def.HalfExtents.Z / 5f);
 
     private StarSystem _system = null!;
     private Camera3D _camera = null!;
@@ -326,7 +329,7 @@ public partial class SpaceView : Node3D
             _shipModel.Transform = new Transform3D(new Basis(shipRotation), own - anchor);
             _chase = _chase.Slerp(rotation, Mathf.Min(1f, delta * 6f)).Normalized();
             _camera.Near = OutsideNear;
-            Vector3 place = _chase * ChaseOffset;
+            Vector3 place = _chase * ChaseOffset(ridden.Def);
             if (_glideLeft > 0f)
             {
                 _glideLeft = Mathf.Max(0f, _glideLeft - delta);
@@ -341,7 +344,7 @@ public partial class SpaceView : Node3D
             // Turns after the ship with a little lag, so a turn shows.
             _chase = _chase.Slerp(shipRotation, Mathf.Min(1f, delta * 6f)).Normalized();
             _camera.Near = OutsideNear;
-            _camera.Transform = new Transform3D(new Basis(_chase), _chase * ChaseOffset);
+            _camera.Transform = new Transform3D(new Basis(_chase), _chase * ChaseOffset(ship.Def));
         }
         else
         {
@@ -474,6 +477,7 @@ public partial class SpaceView : Node3D
             {
                 node = ModelLibrary.Instance("ships/" + ai.Def.Name.ToLowerInvariant());
                 node.Name = "AiShip" + ai.Id;
+                AddRim(node);
                 AddChild(node);
                 _aiShips[ai] = node;
             }
@@ -481,6 +485,26 @@ public partial class SpaceView : Node3D
             node.Visible = SpacePos.Distance(at, anchor) < Far;
             Quaternion rotation = ship.PreviousRotation.Slerp(ship.Rotation, alpha).Normalized();
             node.Transform = new Transform3D(new Basis(rotation).Scaled(Vector3.One * ai.Def.ModelScale), at - anchor);
+        }
+    }
+
+    /// <summary>The AI ships' rim light (ship_rim.gdshader), made once and shared.</summary>
+    private static ShaderMaterial? _rim;
+
+    /// <summary>Puts the rim light over every mesh of an AI ship's model, so its outline shows against black space.</summary>
+    private static void AddRim(Node node)
+    {
+        _rim ??= new ShaderMaterial
+        {
+            Shader = GD.Load<Shader>("res://assets/space/ship_rim.gdshader")
+        };
+        if (node is GeometryInstance3D mesh)
+        {
+            mesh.MaterialOverlay = _rim;
+        }
+        foreach (Node child in node.GetChildren())
+        {
+            AddRim(child);
         }
     }
 

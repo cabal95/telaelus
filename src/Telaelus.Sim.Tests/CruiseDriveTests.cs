@@ -128,7 +128,7 @@ public class CruiseDriveTests
         Assert.Equal(CruiseState.Charging, system.Cruise.State);
         Step(system, new ShipIntent { ThrottleChange = 1f }, 84);
         Assert.Equal(CruiseState.Charging, system.Cruise.State);
-        Assert.True(ship.ForwardSpeed > 100f);
+        Assert.True(ship.ForwardSpeed > 50f);
 
         PressCruise(system);
         Assert.Equal(CruiseState.Off, system.Cruise.State);

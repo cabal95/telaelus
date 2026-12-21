@@ -35,7 +35,7 @@ public sealed class Station
     public const float BodyRadius = 22f;
 
     /// <summary>Where the berth is from the station's center (m): the end of the docking arm.</summary>
-    public static readonly Vector3 BerthOffset = new(-60f, 0f, 0f);
+    public static readonly Vector3 BerthOffset = new(-63f, 0f, 0f);
 
     /// <summary>A docked ship's rotation: its nose (-Z) toward the station (+X), level.</summary>
     public static readonly Quaternion BerthRotation = new(Vector3.Up, -Mathf.Pi / 2f);

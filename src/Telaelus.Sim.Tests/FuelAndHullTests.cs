@@ -180,8 +180,8 @@ public class FuelAndHullTests
 
         Fly(system, new ShipIntent { ThrottleChange = 1f }, 90);
         Fly(system, new ShipIntent(), 600);
-        Assert.Equal(50f, ship.Throttle, 0.01f);
-        Assert.Equal(50f, ship.ForwardSpeed, 1f);
+        Assert.Equal(25f, ship.Throttle, 0.01f);
+        Assert.Equal(25f, ship.ForwardSpeed, 1f);
         Assert.Equal(0f, system.Fuel);
 
         Fly(system, new ShipIntent { Cruise = true }, 1);
@@ -210,14 +210,15 @@ public class FuelAndHullTests
         using StarSystem system = Launched(out _);
         Rock rock = system.Rocks.First(r => !r.Dynamic);
 
-        // One tick of the throttle is 8.3 m/s: a bump.
+        // One tick of the throttle is 4.2 m/s: a bump.
         Assert.Equal(0f, RunInto(system, rock, 1));
         Assert.Equal(-1, system.LastDamageTick);
 
-        // Seven ticks is 58.3 m/s: at most 1.93 hull head-on, less at a slant.
-        float lost = RunInto(system, rock, 6);
+        // Fourteen ticks is 58.3 m/s: at most 1.93 hull head-on, less at a slant.
+        float lost = RunInto(system, rock, 13);
         Assert.InRange(lost, 0.5f, StarSystem.Damage(58.4f, 1f));
-        Assert.Equal(lost, system.LastDamage, 0.001f);
+        // The wide hull can touch again as it swings off: the last hit is part of the whole.
+        Assert.InRange(system.LastDamage, 0.001f, lost);
     }
 
     [Fact]

@@ -197,7 +197,7 @@ public static class SystemGenerator
     }
 
     /// <summary>The speed patrols fly their loops at (m/s).</summary>
-    public const float PatrolSpeed = 200f;
+    public const float PatrolSpeed = 100f;
 
     /// <summary>The waypoints of a patrol's loop.</summary>
     public const int PatrolWaypoints = 6;

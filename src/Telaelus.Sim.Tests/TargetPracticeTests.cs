@@ -42,7 +42,7 @@ public class TargetPracticeTests
         Ship body = ai.Ship!;
         Assert.Equal(1_000.0, SpacePos.Distance(body.Position, Duel.Open), 1.0);
         Assert.True((body.Position - Duel.Open).Normalized().Dot(North) > 0.999f, "not ahead of the player");
-        Assert.Equal(200f, body.Velocity.Length(), 1f);
+        Assert.Equal(100f, body.Velocity.Length(), 1f);
         Assert.Equal(ShipDef.Patrol.HalfExtents * 3f, ai.Def.HalfExtents);
         Assert.Equal(3f, ai.Def.ModelScale);
         Assert.Equal(TargetPractice.PracticeHull, ai.Hull);
@@ -63,12 +63,12 @@ public class TargetPracticeTests
         Run(system, 8f);
         Vector3 secondLeg = ai.Ship!.Velocity.Normalized();
         Assert.True(Mathf.Abs(secondLeg.Dot(North)) < 0.1f, $"no quarter turn after the first leg: {secondLeg}");
-        Assert.Equal(200f, ai.Ship!.Velocity.Length(), 20f);
+        Assert.Equal(100f, ai.Ship!.Velocity.Length(), 10f);
 
         // Four legs from the spawn, it is back near where it began (the turns round the corners).
         Run(system, 40f - 17f);
         double fromStart = SpacePos.Distance(ai.Ship!.Position, start);
-        Assert.True(fromStart < 600.0, $"{fromStart:F0} m from where its box began (a side is 2 km)");
+        Assert.True(fromStart < 300.0, $"{fromStart:F0} m from where its box began (a side is 1 km)");
     }
 
     [Fact]
@@ -98,8 +98,8 @@ public class TargetPracticeTests
         Run(system, 8f);
 
         Assert.Equal(0.2f, first.Practice!.SpeedShare);
-        Assert.Equal(80f, first.Ship!.Velocity.Length(), 8f);
-        Assert.Equal(80f, second.Ship!.Velocity.Length(), 8f);
+        Assert.Equal(40f, first.Ship!.Velocity.Length(), 4f);
+        Assert.Equal(40f, second.Ship!.Velocity.Length(), 4f);
     }
 
     [Fact]

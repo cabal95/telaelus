@@ -2,9 +2,11 @@
 
 Unlike the planet's models, a ship's origin is its center, not its base: space has no ground.
 `cargo_pod` is a wrecked ship's lost cargo, floating in space. `patrol` is the AI's patrol ship and
-fills its physics hull, a box 4 wide, 2.5 tall, and 8 long.
-`scout` is the outside of the player's first ship and fills its physics hull, a box 6 wide (X),
-3 tall (Y), and 10 long (Z) centered on the origin. `scout_cockpit` is the inside view drawn
+fills its physics hull, a box 23 wide, 6 tall, and 23 long.
+`scout` is the outside of the player's first ship and fills its physics hull, a box 16 wide (X),
+4.5 tall (Y), and 16 long (Z) centered on the origin. Each ship's body is drawn in a smaller frame
+and stretched to its hull (`stretched`); its wings reach out to the hull's sides, where its running
+lights are: red on the left wingtip, green on the right, white at the tail. `scout_cockpit` is the inside view drawn
 around the pilot's camera: its origin is the pilot's eye, which sits at EYE in the scout's frame.
 See src/Telaelus/assets/models/ships/README.md.
 """
@@ -12,9 +14,28 @@ import math
 
 from mesh import Materials, Mesh, box, centroid, cylinder, quad, sub
 
-HULL = (6.0, 3.0, 10.0)  # the scout's physics hull: width, height, length
-PATROL_HULL = (4.0, 2.5, 8.0)  # the patrol ship's physics hull
-EYE = (0.0, 0.6, -2.5)  # the pilot's eye in the scout's frame
+HULL = (16.0, 4.5, 16.0)  # the scout's physics hull: width, height, length
+PATROL_HULL = (23.0, 6.0, 23.0)  # the patrol ship's physics hull
+SCOUT_STRETCH = (1.6, 1.5, 1.6)  # the scout's body is drawn 10 m long and stretched to 16
+PATROL_STRETCH = (2.875, 2.4, 2.875)  # the patrol's body is drawn 8 m long and stretched to 23
+EYE = (0.0, 0.9, -4.0)  # the pilot's eye in the scout's frame (0.6 up and 2.5 forward, stretched)
+
+
+def stretched(m, k):
+    """The mesh with every point scaled by k (x, y, z), all positive, so each face keeps its side."""
+    s = lambda p: (p[0] * k[0], p[1] * k[1], p[2] * k[2])
+    m.tris = [(mt, s(a), s(b), s(c)) for mt, a, b, c in m.tris]
+    return m
+
+
+def running_lights(m, mat, half_width, tip_y, tip_z, tail):
+    """Small glowing lights: red on the left wingtip, green on the right, white at the tail."""
+    r = 0.28
+    for side, colour in ((-1, "light_red"), (1, "light_green")):
+        x = side * (half_width - r)
+        box_q(m, mat(colour), x - r, tip_y - r, tip_z - r, x + r, tip_y + r, tip_z + r)
+    x, y, z = tail
+    box_q(m, mat("light_white"), x - r, y - r, z - r, x + r, y + r, z + r)
 
 
 # ---------------------------------------------------------------- shapes
@@ -105,6 +126,9 @@ def scout():
             y = -0.25
             return [(s * x, y + t, zf), (s * x, y + t, zb), (s * x, y - t, zb), (s * x, y - t, zf)]
         loft(m, [wing_ring(1.0, -0.2, 3.4, 0.14), wing_ring(2.2, 1.0, 3.6, 0.09)], skin("hull", "hull_dark"))
+        # the outer wing past the pod, swept back to the tip, a blue band at its end
+        loft(m, [wing_ring(2.2, 1.0, 3.6, 0.09), wing_ring(4.55, 2.3, 3.75, 0.06)], skin("hull", "hull_dark"))
+        loft(m, [wing_ring(4.55, 2.3, 3.75, 0.06), wing_ring(4.98, 2.55, 3.8, 0.05)], lambda o: mat("band_blue"))
 
         # engine pod along Z, tipped by a blue nose cone, ending in a glowing nozzle at +Z
         px, py = side * 2.4, -0.25
@@ -127,6 +151,9 @@ def scout():
         loft(m, [[(x - 0.1, -1.22, -2.7), (x + 0.1, -1.22, -2.7), (x + 0.1, -1.36, -2.5), (x - 0.1, -1.36, -2.5)],
                  [(x - 0.1, -1.22, 2.4), (x + 0.1, -1.22, 2.4), (x + 0.1, -1.36, 2.4), (x - 0.1, -1.36, 2.4)]],
              lambda o: mat("metal_dark"))
+    stretched(m, SCOUT_STRETCH)
+    running_lights(m, mat, HULL[0] / 2, -0.25 * SCOUT_STRETCH[1], 2.9 * SCOUT_STRETCH[2],
+                   (0.0, 1.45 * SCOUT_STRETCH[1] - 0.3, 4.3 * SCOUT_STRETCH[2] - 0.3))
     return m, mat.mats
 
 
@@ -228,7 +255,7 @@ def view_blockers(m, steps=12):
 def station():
     """A station in orbit, in meters, origin at its center: a white drum (radius 20, its physics
     body a sphere of 22) with blue bands and lit windows, domed ends, two long solar wings out along
-    Z on trusses, and a docking arm out along -X ending in an open berth at x -60 (Station.BerthOffset),
+    Z on trusses, and a docking arm out along -X ending in an open berth at x -63 (Station.BerthOffset),
     where the Scout rests nose toward the drum: a cradle floor, side rails with guide lights, and a
     collar where the nose meets it. Beacons on the domes."""
     m, mat = Mesh(), Materials()
@@ -277,17 +304,18 @@ def station():
     # the collar where the docked ship's nose meets the arm
     cylinder(m, mat("hull_dark"), (-50, 0, 0), (-53.5, 0, 0), 4.2, segs=16, mat_cap=mat("metal_dark"))
     cylinder(m, mat("band_yellow"), (-53.0, 0, 0), (-53.6, 0, 0), 4.3, segs=16, caps=False)
-    # the berth: a cradle floor under the ship (its hull reaches 1.5 below center), two side rails
-    # outside its 3 m half-width, and guide lights along both
-    x0, x1 = -68.0, -53.5
-    box_q(m, mat("metal_dark"), x0, -3.1, -5.2, x1, -2.4, 5.2)
-    box_q(m, mat("band_yellow"), x0, -2.4, -0.25, x1, -2.35, 0.25)
+    # the berth: a cradle floor under the ship (its hull reaches 2.25 below center), two side rails
+    # outside its 8 m half-span, and guide lights along both
+    x0, x1 = -73.0, -53.5
+    rail = 9.6
+    box_q(m, mat("metal_dark"), x0, -3.2, -rail - 0.6, x1, -2.5, rail + 0.6)
+    box_q(m, mat("band_yellow"), x0, -2.5, -0.25, x1, -2.45, 0.25)
     for side in (-1, 1):
-        box_q(m, mat("metal"), x0, -2.4, side * 4.6 - 0.4, x1, 2.2, side * 4.6 + 0.4)
-        for k in range(6):
+        box_q(m, mat("metal"), x0, -2.5, side * rail - 0.5, x1, 2.6, side * rail + 0.5)
+        for k in range(8):
             x = x0 + 1.0 + k * 2.5
-            box_q(m, mat("hub_accent"), x - 0.35, 2.2, side * 4.6 - 0.35, x + 0.35, 2.6, side * 4.6 + 0.35)
-        box_q(m, mat("hub_accent"), x0 - 0.5, -2.4, side * 4.6 - 0.3, x0, 2.2, side * 4.6 + 0.3)
+            box_q(m, mat("hub_accent"), x - 0.35, 2.6, side * rail - 0.35, x + 0.35, 3.0, side * rail + 0.35)
+        box_q(m, mat("hub_accent"), x0 - 0.5, -2.5, side * rail - 0.3, x0, 2.6, side * rail + 0.3)
     return m, mat.mats
 
 
@@ -318,10 +346,10 @@ def cargo_pod():
 
 
 def patrol():
-    """The AI's patrol ship, so it reads as not-the-Scout at a glance: an angular dark wedge (flat
-    faces, no curves) with a slit of a canopy, red bands across the nose and the wing tips, two
-    canted fins, and a single large engine glowing at the back. Nose toward -Z, inside its
-    physics hull (PATROL_HULL)."""
+    """The AI's patrol ship, so it reads as not-the-Scout at a glance: an angular grey wedge (flat
+    faces, no curves) with a slit of a canopy, a long swept wing out to the hull's sides with red
+    tips, red bands across the nose, two canted fins, and a single large engine glowing at the
+    back. Nose toward -Z, inside its physics hull (PATROL_HULL)."""
     m, mat = Mesh(), Materials()
 
     def skin(light, dark):
@@ -334,7 +362,7 @@ def patrol():
 
     stations = [(-4.0, -0.05, 0.08, 0.05), (-3.0, -0.05, 0.55, 0.3), (-1.5, 0.0, 0.95, 0.55),
                 (0.5, 0.0, 1.1, 0.65), (2.6, 0.0, 1.0, 0.6), (3.5, 0.0, 0.85, 0.5)]
-    loft(m, [wedge_ring(*s) for s in stations], skin("metal_dark", "panel_dark"))
+    loft(m, [wedge_ring(*s) for s in stations], skin("metal", "metal_dark"))
     # a red band across the nose
     loft(m, [wedge_ring(-2.6, -0.04, 0.7, 0.4), wedge_ring(-2.25, -0.03, 0.8, 0.45)], lambda o: mat("band_red"),
          cap_start=False, cap_end=False)
@@ -347,8 +375,9 @@ def patrol():
     for side in (-1, 1):
         def wing_ring(x, zf, zb, t, s=side):
             return [(s * x, t, zf), (s * x, t, zb), (s * x, -t, zb), (s * x, -t, zf)]
-        loft(m, [wing_ring(0.9, -0.6, 2.8, 0.12), wing_ring(1.75, 1.6, 3.3, 0.06)], skin("metal_dark", "panel_dark"))
-        loft(m, [wing_ring(1.75, 1.6, 3.3, 0.06), wing_ring(1.95, 2.2, 3.4, 0.05)], lambda o: mat("band_red"))
+        loft(m, [wing_ring(0.9, -0.6, 2.8, 0.12), wing_ring(1.75, 0.6, 3.3, 0.08)], skin("metal", "metal_dark"))
+        loft(m, [wing_ring(1.75, 0.6, 3.3, 0.08), wing_ring(3.6, 2.6, 3.75, 0.05)], skin("metal", "metal_dark"))
+        loft(m, [wing_ring(3.6, 2.6, 3.75, 0.05), wing_ring(3.98, 2.95, 3.85, 0.045)], lambda o: mat("band_red"))
         # a canted fin above each wing root
         foot = [(side * 0.55, 0.55, 1.6), (side * 0.6, 0.55, 3.3), (side * 0.66, 0.5, 3.3), (side * 0.61, 0.5, 1.6)]
         tip = [(side * 0.95, 1.2, 2.7), (side * 1.0, 1.2, 3.5), (side * 1.06, 1.15, 3.5), (side * 1.01, 1.15, 2.7)]
@@ -362,6 +391,9 @@ def patrol():
     loft(m, rim, lambda o: mat("nozzle"), cap_start=False, cap_end=False)
     glow = [circle_ring(0.0, 0.0, z, r, segs=8) for z, r in ((3.7, 0.5), (3.72, 0.5))]
     loft(m, glow, lambda o: mat("nozzle_hot"), cap_start=False)
+    stretched(m, PATROL_STRETCH)
+    running_lights(m, mat, PATROL_HULL[0] / 2, 0.0, 3.4 * PATROL_STRETCH[2],
+                   (0.0, 0.75 * PATROL_STRETCH[1], 3.5 * PATROL_STRETCH[2]))
     return m, mat.mats
 
 

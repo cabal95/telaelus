@@ -1018,7 +1018,7 @@ pausing it and stepping frame by frame.
   `cargo-hold` (Thruster parts launched to Home Station; no hold before the first launch; the ship
   landed back at Home, the Shipyard's panel showing the Hold section, Iron and Glass loaded; the
   HUD's "Hold 20 / 25" in space; docked, Glass unloaded into the station, Thrusters 1 fitted (top
-  speed 625 m/s, its bill gone) and Glass loaded back; at III, scouting, the outpost founded
+  speed 312.5 m/s, its bill gone) and Glass loaded back; at III, scouting, the outpost founded
   without a kit (`deployKit` `free`, the hold being too full for one), the Landing Pad's panel with
   the hold, and Unload everything putting it all in the outpost's storage),
   `fuel-and-hull` (a Shipyard launch filling the tank and the HUD's gauges; an empty tank's
@@ -1041,7 +1041,7 @@ pausing it and stepping frame by frame.
   and back at the center within a second; the game menu centering it; Direct mode with no stick,
   cue, or turn; riding along centering it and hiding the cue),
   `target-practice` (a x3 practice Patrol 1 km ahead at half speed, on its first leg; key 3
-  slowing it to 120 m/s; its second leg after 10 s; M switching the mouse to Direct and back),
+  slowing it to 60 m/s; its second leg after 10 s; M switching the mouse to Direct and back),
   `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
   within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull

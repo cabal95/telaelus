@@ -95,8 +95,8 @@ public class CargoHoldTests
     public void TheScout_Holds25_AndReachesItsTopSpeedAtTodaysAcceleration()
     {
         Assert.Equal(25f, ShipDef.Scout.HoldCapacity);
-        Assert.Equal(500f, ShipDef.Scout.TopSpeed);
-        Assert.Equal(60f, ShipDef.Scout.ForwardAccel, 3);
+        Assert.Equal(250f, ShipDef.Scout.TopSpeed);
+        Assert.Equal(30f, ShipDef.Scout.ForwardAccel, 3);
 
         using Session session = Session.NewInSpace(1);
         Assert.Equal(25f, session.Hold.Capacity);
@@ -220,12 +220,12 @@ public class CargoHoldTests
 
         SeedBill(station, ShipUpgrade.Thrusters, 1);
         Assert.True(session.TryFit(ShipUpgrade.Thrusters));
-        Assert.Equal(625f, session.System.Ship!.Def.TopSpeed);
-        Assert.Equal(75f, session.System.Ship.Def.ForwardAccel, 3);
+        Assert.Equal(312.5f, session.System.Ship!.Def.TopSpeed);
+        Assert.Equal(37.5f, session.System.Ship.Def.ForwardAccel, 3);
         SeedBill(station, ShipUpgrade.Thrusters, 2);
         Assert.True(session.TryFit(ShipUpgrade.Thrusters));
-        Assert.Equal(750f, session.System.Ship.Def.TopSpeed);
-        Assert.Equal(90f, session.System.Ship.Def.ForwardAccel, 3);
+        Assert.Equal(375f, session.System.Ship.Def.TopSpeed);
+        Assert.Equal(45f, session.System.Ship.Def.ForwardAccel, 3);
     }
 
     [Fact]
@@ -251,10 +251,10 @@ public class CargoHoldTests
         Assert.Equal(1, loaded.Upgrades.Level(ShipUpgrade.CargoRacks));
         Assert.Equal(1, loaded.Upgrades.Level(ShipUpgrade.Thrusters));
         Assert.Equal(50f, loaded.Hold.Capacity);
-        Assert.Equal(625f, loaded.System.Ship!.Def.TopSpeed);
+        Assert.Equal(312.5f, loaded.System.Ship!.Def.TopSpeed);
 
         // A launch after loading flies the fitted ship too.
-        Assert.Equal(625f, loaded.ShipDef.TopSpeed);
+        Assert.Equal(312.5f, loaded.ShipDef.TopSpeed);
     }
 
     [Fact]

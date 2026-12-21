@@ -23,3 +23,15 @@ Ke 0.450 0.240 0.100
 newmtl metal_dark
 Kd 0.300 0.310 0.340
 
+newmtl light_red
+Kd 1.000 0.160 0.120
+Ke 0.500 0.080 0.060
+
+newmtl light_green
+Kd 0.160 1.000 0.300
+Ke 0.080 0.500 0.150
+
+newmtl light_white
+Kd 1.000 1.000 0.960
+Ke 0.500 0.500 0.480
+

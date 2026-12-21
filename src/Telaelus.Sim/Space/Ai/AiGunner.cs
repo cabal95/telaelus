@@ -9,7 +9,7 @@ namespace Telaelus.Sim.Space.Ai;
 public static class AiGunner
 {
     /// <summary>The most the aim point is moved off the lead, on each of two axes square to it (degrees).</summary>
-    public const float AimErrorDegrees = 0.75f;
+    public const float AimErrorDegrees = 5f;
 
     /// <summary>The gunner fires while the nose is within this of its aim point (degrees).</summary>
     public const float FireConeDegrees = 3f;

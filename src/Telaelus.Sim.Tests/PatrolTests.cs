@@ -185,13 +185,13 @@ public class PatrolTests
         duel.PlayerSpeed = 0f;
         duel.Run(0.5f);
         Assert.All(duel.Patrol.Ships, ai => Assert.Equal("Grudge/Respond/Flee", ai.Board.Branch));
-        duel.Run(15f);
+        duel.Run(30f);
         Assert.All(duel.Patrol.Ships, ai =>
             Assert.True(SpacePos.Distance(ai.Ship!.Position, duel.Player.Position) > AiSenses.SensorRange - 300f));
 
         // The player leaves; out of its range, they go back to their places, grudge or not.
         duel.System.MoveShip(at + new Vector3(0f, 10_000f, 0f), Quaternion.Identity, Vector3.Zero);
-        duel.Run(30f);
+        duel.Run(60f);
         Assert.All(duel.Patrol.Ships, ai => Assert.True(AiPilot.DistanceFromStation(ai) < 100f, $"ship {ai.Slot} is {AiPilot.DistanceFromStation(ai):F0} m off"));
 
         duel.Run(20f);
