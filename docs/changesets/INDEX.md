@@ -428,6 +428,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612201638-hold-and-upgrades](completed/2612201638-hold-and-upgrades.md): The Scout gets a 25 Cargo hold, loaded and unloaded with a quantity picker wherever the ship stands on a planet and at a docked station. Docked, the ship is fitted with Cargo Racks (hold 50, then 75) and Thrusters (top speed x 1.25, then x 1.5) from the station's storage. A ship type states its top speed and its time to reach it; the cruise drive scales with the top speed, so the stock Scout cruises 50% slower and Thrusters 2 restore the old speed.
 - [2612201658-clock-only-away-time](completed/2612201658-clock-only-away-time.md): `advanceSpaceTime` gains `clockOnly`, counting time as passed in space without stepping it (`Session.AdvanceClock`); `away-time` uses it and drops from about 68 s, past the 60 s test limit, to about 2 s.
 - [2612201733-outpost-kit](completed/2612201733-outpost-kit.md): the outpost kit becomes the Outpost Kit, a 20 Cargo resource made at the Assembly Plant behind the Outpost Kits project (the first recipe unlock); landing on a planet with no base scouts it, the ship flying over any terrain at 12 u/s and seeing 36 units, L leaving with the fog kept, B deploying a kit as an HQ and Landing Pad placed together; "In space" starts with one kit.
+- [2612201819-home-unclaimed](completed/2612201819-home-unclaimed.md): New Game "In space" leaves Home with no base; landing there scouts it like any unsettled planet, and the one Outpost Kit settles Home or another planet.
 
 ## Adding a changeset
 

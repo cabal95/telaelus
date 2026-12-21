@@ -459,6 +459,8 @@ Done in two changesets: "Station", then "The hold and upgrades".
   comes down over the spawn); B deploys a kit from the hold, the HQ and its Landing Pad placed
   together wherever the player chooses, so a new planet's HQ goes where the player wants it. See
   [changesets/completed/2612201733-outpost-kit.md](changesets/completed/2612201733-outpost-kit.md).
+  The "In space" start leaves Home unclaimed too, so its one kit settles Home or another planet;
+  see [changesets/completed/2612201819-home-unclaimed.md](changesets/completed/2612201819-home-unclaimed.md).
 
 ### Part B, Milestone 5: Fuel and hull
 

@@ -116,7 +116,7 @@ public class OutpostTests
         Assert.Equal(Session.PlanetDefOf(planet).Name, outpost.Planet.Name);
         Assert.Null(outpost.ShipStandsAt);
         Assert.False(session.HoldOnPlanet);
-        Assert.False(home.Scouting);
+        Assert.True(home.Scouting, "an \"In space\" start leaves Home unclaimed too");
     }
 
     [Fact]

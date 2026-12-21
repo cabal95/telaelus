@@ -25,9 +25,11 @@ space saves, and the space views.
   disposing it destroys the system's physics world.
 - **Made by:**
   - `Session.NewOnPlanet(seed)`: a new generated world, on the planet.
-  - `Session.NewInSpace(seed)`: the same new world (the planet with only its HQ), then the ship at
-    the launch point with `Location` `Space` and one Outpost Kit in the hold (below), so it can
-    found an outpost on the first planet it lands on. No launch is counted and nothing leaves storage:
+  - `Session.NewInSpace(seed)`: the same new world (seed, spawn, and terrain) with no base on Home:
+    it is made for scouting (`WorldSettings.Scouting`, no HQ), as any planet not yet settled. The
+    ship is at the launch point with `Location` `Space` and one Outpost Kit in the hold (below), to
+    settle Home or another planet; settling another first leaves Home unclaimed until a kit is
+    carried back. No launch is counted:
     `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. Home counts as left at tick 0, so the
     first landing there catches up on the whole flight. This is New Game's "In space"
     (presentation.md).

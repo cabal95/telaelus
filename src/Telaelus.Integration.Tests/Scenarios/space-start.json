@@ -1,22 +1,32 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "space-start",
-  "description": "A new game started in space: the ship is at the launch point over a new world whose planet has only its HQ, with no launch counted; landing puts the character beside the HQ.",
+  "description": "A new game started in space: the ship is at the launch point over a new world with no base on Home and one Outpost Kit in the hold, with no launch counted; landing scouts Home over its spawn, and deploying the kit founds Home's base (the HQ, its Landing Pad with the ship on it, and the kit's stock).",
   "steps": [
     { "newGame": { "start": "Space" } },
     { "wait": 2 },
     { "expect": "space.location", "equals": "Space" },
     { "expect": "space.altitude", "approx": 20000, "tolerance": 1 },
     { "expect": "shipsLaunched", "equals": 0 },
-    { "expect": "buildings[0].type", "equals": "Hq" },
-    { "expect": "buildings[1]", "exists": false },
+    { "expect": "buildings[0]", "exists": false },
+    { "expect": "space.hold.contents", "equals": ["Outpost Kit 1"] },
     { "screenshot": "start" },
     { "moveShip": { "altitude": 3000 } },
     { "wait": 2 },
     { "press": "L" },
     { "wait": 30 },
     { "expect": "space.location", "equals": "Planet" },
-    { "expect": "shipsLanded", "equals": 1 },
-    { "screenshot": "landed-by-hq" }
+    { "expect": "space.scouting.title", "equals": "Scouting Home" },
+    { "expect": "space.scouting.deploy", "equals": "B: Deploy Outpost Kit" },
+    { "screenshot": "scouting-home" },
+    { "deployKit": {} },
+    { "wait": 2 },
+    { "expect": "space.scouting", "equals": null },
+    { "expect": "buildings[0].type", "equals": "Hq" },
+    { "expect": "buildings[1].type", "equals": "LandingPad" },
+    { "expect": "space.shipOnPad", "equals": true },
+    { "expect": "space.hold.contents", "equals": [] },
+    { "expect": "stockpile.Wood", "equals": 50 },
+    { "screenshot": "home-founded" }
   ]
 }

@@ -77,14 +77,16 @@ public sealed partial class Session : IDisposable
     }
 
     /// <summary>
-    /// A new game that starts in space (for testing the space work): the same new world, with the
-    /// ship at the launch point and one Outpost Kit in the hold. No launch is counted and nothing is
-    /// taken from storage.
+    /// A new game that starts in space (for testing the space work): the same new world with no base
+    /// on Home (it is scouted like any planet not yet settled), the ship at the launch point, and one
+    /// Outpost Kit in the hold to settle Home or another planet. No launch is counted.
     /// </summary>
     public static Session NewInSpace(int seed)
     {
-        Session session = NewOnPlanet(seed);
-        // A testing start, so it can found an outpost on the first planet it lands on.
+        var session = new Session(new Simulation(WorldSettings.Generated(seed) with
+        {
+            Scouting = true
+        }));
         session.Hold.Add(ResourceType.OutpostKit, 1f);
         session.System.PlaceShipAtLaunch(session.ShipDef);
         session.Location = Location.Space;

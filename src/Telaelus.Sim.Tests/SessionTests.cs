@@ -217,7 +217,7 @@ public class SessionTests
 
         Assert.Equal(60, session.CatchUpTicks);
         Assert.NotNull(session.CatchUp());
-        Assert.Equal(1, session.Planet.ShipsLanded);
+        Assert.True(session.Scouting);
     }
 
     [Fact]
@@ -262,21 +262,38 @@ public class SessionTests
     }
 
     [Fact]
-    public void AGameStartedInSpace_HasAPlanetWithOnlyItsHq_AndLandsBesideIt()
+    public void AGameStartedInSpace_LeavesHomeUnclaimed_ScoutsItOnLanding_AndTheKitSettlesIt()
     {
         using Session session = Session.NewInSpace(5);
+        using Session onPlanet = Session.NewOnPlanet(5);
 
         Assert.Equal(Location.Space, session.Location);
         Assert.Equal(0, session.Planet.ShipsLaunched);
-        Assert.Single(session.Planet.Buildings);
-        Building hq = session.Planet.Buildings[0];
-        Assert.Equal(BuildingType.Hq, hq.Type);
+        Assert.Empty(session.Planet.Buildings);
+        Assert.True(session.Planet.Scouting);
+        Assert.Equal(onPlanet.Planet.SpawnPoint, session.Planet.SpawnPoint);
+        // The same world, seen from the hovering ship's wider sight.
+        Assert.Equal(onPlanet.Planet.World.Seed, session.Planet.World.Seed);
+        Assert.True(session.Planet.ExploredCount > onPlanet.Planet.ExploredCount);
+        Assert.Equal(1f, session.Hold.Amount(ResourceType.OutpostKit));
         Assert.Equal(SystemGenerator.LaunchPoint, session.System.Ship!.Position);
 
         IntoLandingZone(session);
         Assert.True(session.TryLand());
-        Assert.True(StandsBeside(session.Planet, hq), $"player at {session.Planet.Player.Position}");
-        Assert.Equal(1, session.Planet.ShipsLanded);
+        session.CatchUp();
+        Assert.Equal(0, session.Current);
+        Assert.True(session.Scouting);
+        Assert.Equal(session.Planet.SpawnPoint.X, session.Planet.Player.Position.X, 3);
+        Assert.Equal(session.Planet.SpawnPoint.Z, session.Planet.Player.Position.Z, 3);
+
+        (int x, int z) = session.Planet.KitSpotNear(session.Planet.Player.Position, Facing.South)!.Value;
+        Building hq = session.DeployOutpostKit(x, z, Facing.South)!;
+
+        Assert.Equal(BuildingType.Hq, hq.Type);
+        Assert.False(session.Scouting);
+        Assert.Equal(2, session.Planet.Buildings.Count);
+        Assert.NotNull(session.Planet.ShipPad);
+        Assert.Equal(0f, session.Hold.Amount(ResourceType.OutpostKit));
     }
 
     [Fact]

@@ -36,8 +36,8 @@ planned multiplayer feasible.
   - **The start choice** (so work on the ship never has to start from nothing on the planet): New Game shows, in place of the
     buttons as Load Game shows its list, a "New Game" title and **On the planet** (Enter picks it),
     **In space**, and **Back**. Either starts a new game (`AppRoot.NewGame(seed, start:)` with a
-    `GameStart`); In space starts with the ship at the launch point over a new world (space.md,
-    `Session.NewInSpace`). The command line's `--start=space` (`AppRoot.ReadStart`) does the same
+    `GameStart`); In space starts with the ship at the launch point over a new world with no base
+    on Home and one Outpost Kit in the hold (space.md, `Session.NewInSpace`). The command line's `--start=space` (`AppRoot.ReadStart`) does the same
     for a new game started without a choice (a scenario's `newGame`, or the live channel). Learn to
     Play, Continue, Load Game, and Demo start where the game is.
     The game's version sits in the bottom-left corner, `BodySize` in `TextDim`

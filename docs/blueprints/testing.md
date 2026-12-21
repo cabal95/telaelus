@@ -393,7 +393,8 @@ pausing it and stepping frame by frame.
 - `SessionTests` (space.md): a launch taking the bill and putting the ship at the launch point;
   only the current context stepping; landing failing outside the zone and, inside it, parking the
   ship and standing the character beside the Shipyard; a relaunch taking only the fuel; a game
-  started in space (only the HQ, no launch counted) landing beside the HQ; a save in space
+  started in space (Home with no base and the same spawn, one kit in the hold, no launch counted)
+  scouting Home over its spawn on landing, and the kit founding Home's base; a save in space
   round-tripping through `SaveFormat`; a save with no session loading on the planet. Away time:
   the session's ticks counting in both contexts; a landing after 5 minutes owing exactly those
   ticks, standing still until `CatchUp`, then matching the same base stepped 5 minutes on the
@@ -879,8 +880,9 @@ pausing it and stepping frame by frame.
   nothing; the button launching it, the bill counting down again, and "Ships launched: 1"),
   `first-flight` (a launch from a placed Shipyard putting the ship 20 km up in the cockpit view;
   the throttle climbing and holding; V switching views; in the landing zone, L landing it beside
-  the Shipyard), `space-start` (a new game in space over a planet with only its HQ, no launch
-  counted; landing beside the HQ), `cruise` (seed 1's points of interest; aimed at II, a gas
+  the Shipyard), `space-start` (a new game in space over Home with no base and an Outpost Kit in
+  the hold, no launch counted; landing scouting Home, "Scouting Home", and the kit founding its
+  base: the HQ, the pad with the ship on it, and the kit's stock), `cruise` (seed 1's points of interest; aimed at II, a gas
   giant 2 million km out, C charging for 3 s and locking it; held W doing nothing while
   cruising; the streaks at half strength or more after 90 s; dropped out 30 km above II with the
   streaks gone; C dropping out by hand on the way to Field B; Home's landing zone blocking the
@@ -890,7 +892,8 @@ pausing it and stepping frame by frame.
   leaving and a later landing coming down over the spawn with the explored cells kept; B and two
   R presses showing the kit's ghost placeable facing South, and a click deploying it: the HQ, pad,
   ship, and 50 Wood, 50 Stone, and 35 Iron, the kit gone; a launch from the pad taking nothing and starting 20 km up; landing back on the same pad;
-  landing on Home as before; a save and load keeping both planets), `away-time` (5 minutes in space leaving the planet still; the
+  Home, with no base in a game started in space, scouted with no kit left ("B: needs an Outpost
+  Kit in the hold"); a save and load keeping both planets), `away-time` (5 minutes in space leaving the planet still; the
   landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
   after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
   and 5 minutes catching up only the cap, the summary closed by Escape),
