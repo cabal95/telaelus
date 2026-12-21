@@ -46,7 +46,7 @@
     { "expect": "space.hull", "equals": 10 },
     { "expect": "space.fuel", "equals": 100 },
     { "expect": "space.hold.contents", "equals": [] },
-    { "expect": "space.pods", "equals": [{ "name": "Lost cargo", "contents": ["Iron 5"] }] },
+    { "comment": "A lost-cargo pod holds no Fuel and never expires.", "expect": "space.pods", "equals": [{ "name": "Lost cargo", "contents": ["Iron 5"], "fuel": 0, "timeLeft": null }] },
     { "expect": "ui.toasts[0].style", "equals": "lasting" },
     { "expect": "ui.toasts[0].title", "equals": "Scout wrecked" },
     { "expect": "ui.toasts[0].detail", "equals": "Towed to Home. Its cargo floats where it was wrecked (Lost cargo)." },

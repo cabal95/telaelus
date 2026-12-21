@@ -139,7 +139,7 @@ public class DogfightTests
     public void Unarmed_NeverReachesTheFight_ItFlees()
     {
         SpacePos at = Duel.Open;
-        using var duel = new Duel(ShipDef.Patrol, at, Duel.Facing(North), North * 300f,
+        using var duel = new Duel(Duel.Unarmed, at, Duel.Facing(North), North * 300f,
             at + -North * 600f, Duel.Facing(North), North * 300f);
         duel.Provoke();
 

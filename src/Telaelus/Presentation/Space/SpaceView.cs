@@ -73,6 +73,7 @@ public partial class SpaceView : Node3D
     private readonly Dictionary<Station, Node3D> _stations = new();
     private readonly Dictionary<CargoPod, Node3D> _pods = new();
     private readonly Dictionary<AiShip, Node3D> _aiShips = new();
+    private LaserView _lasers = null!;
     private long _shownHitTick = -1;
     private float _hitShake;
     private float _hitShakeLeft;
@@ -144,6 +145,12 @@ public partial class SpaceView : Node3D
         _shipModel = ModelLibrary.Instance("ships/scout");
         _shipModel.Name = "Ship";
         AddChild(_shipModel);
+        _lasers = new LaserView
+        {
+            Name = "Lasers"
+        };
+        AddChild(_lasers);
+        _lasers.Bind(system);
 
         _sun = new DirectionalLight3D
         {
@@ -251,6 +258,9 @@ public partial class SpaceView : Node3D
     /// <summary>The AI ships drawn now (awake and within the far plane), for the snapshot.</summary>
     public int AiShipsShown => _aiShips.Values.Count(node => node.Visible);
 
+    /// <summary>Laser bolts drawn this frame.</summary>
+    public int BoltsShown => _lasers.BoltsShown;
+
     /// <summary>The cockpit's Fuel and Hull screens as shown, for the snapshot.</summary>
     public (string Fuel, string Hull) CockpitGaugeText => (_gauges.FuelText, _gauges.HullText);
 
@@ -292,6 +302,7 @@ public partial class SpaceView : Node3D
         ShakeOnHit(delta);
         PlacePods(anchor);
         PlaceAiShips(anchor, alpha);
+        _lasers.Sync(anchor, alpha, delta);
         foreach ((PlanetBody planet, PlanetVisual node) in _planets)
         {
             PlaceFar(node, planet.Center, planet.Radius, anchor);
@@ -339,7 +350,10 @@ public partial class SpaceView : Node3D
         _camera.Position += new Vector3(_shake.NextSingle() - 0.5f, _shake.NextSingle() - 0.5f, 0f) * strength;
     }
 
-    /// <summary>Each cargo pod's model at its place, made when it first shows and freed once it is recovered.</summary>
+    /// <summary>
+    /// Each cargo pod's model at its place, made when it first shows and freed once it is recovered
+    /// or gone; a salvage pod fades out over its last second.
+    /// </summary>
     private void PlacePods(SpacePos anchor)
     {
         foreach (CargoPod pod in _system.Pods)
@@ -353,11 +367,28 @@ public partial class SpaceView : Node3D
             }
             node.Visible = SpacePos.Distance(pod.Position, anchor) < Far;
             node.Position = pod.Position - anchor;
+            if (pod.ExpiresAt is double gone)
+            {
+                Fade(node, Mathf.Clamp(1f - (float)(gone - _system.Time), 0f, 1f));
+            }
         }
         foreach (CargoPod gone in _pods.Keys.Where(p => !_system.Pods.Contains(p)).ToList())
         {
             _pods[gone].QueueFree();
             _pods.Remove(gone);
+        }
+    }
+
+    /// <summary>Sets the transparency of every mesh in a model (0 solid, 1 gone).</summary>
+    private static void Fade(Node node, float transparency)
+    {
+        if (node is GeometryInstance3D geometry)
+        {
+            geometry.Transparency = transparency;
+        }
+        foreach (Node child in node.GetChildren())
+        {
+            Fade(child, transparency);
         }
     }
 

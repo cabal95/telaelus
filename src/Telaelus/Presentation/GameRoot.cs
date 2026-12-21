@@ -37,6 +37,9 @@ public partial class GameRoot : Node3D
     private readonly Dictionary<GodotObject, bool> _shownBeforeSpace = new();
     private Vector2 _mouseLook;
     private bool _throttleZero;
+
+    /// <summary>Sim ticks the scenario's <c>fire</c> command still holds the trigger for.</summary>
+    public int FireTicks { get; set; }
     private bool _cruisePress;
     private Location? _shownLocation;
     private AwaySummary _awaySummary = null!;
@@ -489,6 +492,7 @@ public partial class GameRoot : Node3D
         {
             _throttleZero = false;
             _cruisePress = false;
+            FireTicks = System.Math.Max(0, FireTicks - steps);
         }
         // A wreck towed to a planet owes its catch-up as a landing does.
         if (_session.CatchUpTicks > 0 && !_catchingUp && !_handingOff)
@@ -894,15 +898,20 @@ public partial class GameRoot : Node3D
         return Land();
     }
 
-    /// <summary>L beside a cargo pod: brings aboard what the hold has room for, and says what came.</summary>
+    /// <summary>L beside a cargo pod: brings aboard what the hold and tank have room for, and says what came.</summary>
     private bool Recover()
     {
-        List<ResourceAmount> moved = _session.System.TryRecover(_session.Hold);
-        string text = moved.Count == 0
+        PodRecovery recovered = _session.System.TryRecover(_session.Hold);
+        var parts = recovered.Goods.Select(a => $"{ResourceDefs.For(a.Type).Name} {a.Amount:0}").ToList();
+        if (recovered.Fuel > 0f)
+        {
+            parts.Add($"Fuel {recovered.Fuel:0}");
+        }
+        string text = parts.Count == 0
             ? "Hold full: nothing recovered"
-            : "Recovered: " + string.Join(", ", moved.Select(a => $"{ResourceDefs.For(a.Type).Name} {a.Amount:0}"));
+            : "Recovered: " + string.Join(", ", parts);
         _flightHud.ShowMessage(text, 5.0);
-        return moved.Count > 0;
+        return recovered.Any;
     }
 
     /// <summary>
@@ -1160,12 +1169,14 @@ public partial class GameRoot : Node3D
     {
         Vector2 look = _mouseLook * MouseTurn;
         _mouseLook = Vector2.Zero;
+        bool scripted = FireTicks > 0;
         if (!worldInput)
         {
             return new ShipIntent
             {
                 ThrottleZero = _throttleZero,
-                Cruise = _cruisePress
+                Cruise = _cruisePress,
+                Fire = scripted
             };
         }
         static float Axis(Key negative, Key positive)
@@ -1178,6 +1189,8 @@ public partial class GameRoot : Node3D
             ThrottleZero = _throttleZero,
             Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.Ctrl, Key.Space)),
             Cruise = _cruisePress,
+            // The left mouse button, held, fires (while the mouse is captured for flying).
+            Fire = scripted || Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsMouseButtonPressed(MouseButton.Left),
             // Mouse (or the arrow keys) pitch and yaw; Q and E roll.
             Turn = new Vector3(
                 Mathf.Clamp(-look.Y + Axis(Key.Down, Key.Up), -1f, 1f),

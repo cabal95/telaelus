@@ -174,7 +174,7 @@ public class PatrolTests
     public void ARam_MakesTheUnarmedPatrolFlee_ThenReturn_AndTheGrudgeEnds()
     {
         SpacePos at = Duel.Open;
-        using var duel = new Duel(ShipDef.Patrol, at, Quaternion.Identity, Vector3.Zero,
+        using var duel = new Duel(Duel.Unarmed, at, Quaternion.Identity, Vector3.Zero,
             at + new Vector3(0f, 0f, 30f), Quaternion.Identity, Vector3.Forward * 30f, ships: 3, routeSpeed: 0f);
         duel.Run(1.5f);
         Assert.All(duel.Patrol.Ships, ai => Assert.True(ai.Board.HasGrudge(duel.System.Time), $"ship {ai.Slot} has no grudge"));
@@ -201,7 +201,7 @@ public class PatrolTests
     public void ADockingSpeedBump_IsNoAttack()
     {
         SpacePos at = Duel.Open;
-        using var duel = new Duel(ShipDef.Patrol, at, Quaternion.Identity, Vector3.Zero,
+        using var duel = new Duel(Duel.Unarmed, at, Quaternion.Identity, Vector3.Zero,
             at + new Vector3(0f, 0f, 12f), Quaternion.Identity, Vector3.Forward * 5f, routeSpeed: 0f);
         duel.Run(3f);
 
@@ -254,7 +254,7 @@ public class PatrolTests
     [InlineData(true)]
     public void ThePatrolTree_StaysWithinItsNodeBudget(bool armed)
     {
-        (TreeWindow fight, TreeWindow patrol, _) = Workload(armed ? Duel.Armed : ShipDef.Patrol, timing: false);
+        (TreeWindow fight, TreeWindow patrol, _) = Workload(armed ? Duel.Armed : Duel.Unarmed, timing: false);
 
         double average = (fight.NodeVisits + patrol.NodeVisits) / (double)(fight.Ticks + patrol.Ticks);
         Assert.True(average <= 12.0, $"{average:F2} nodes a tree tick on average");

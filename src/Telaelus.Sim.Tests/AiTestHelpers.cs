@@ -16,10 +16,13 @@ internal sealed class Duel : IDisposable
     /// <summary>60 km above Home's launch point: no rocks, no planet, and no generated patrol within waking range.</summary>
     public static readonly SpacePos Open = SystemGenerator.LaunchPoint + new Vector3(0f, 60_000f, 0f);
 
-    /// <summary>An armed Patrol, as Lasers will make it; the dogfight is only reachable armed.</summary>
-    public static readonly ShipDef Armed = ShipDef.Patrol with
+    /// <summary>The Patrol, armed as it flies in play; the dogfight is only reachable armed.</summary>
+    public static readonly ShipDef Armed = ShipDef.Patrol;
+
+    /// <summary>A Patrol without guns: a grudge makes it flee.</summary>
+    public static readonly ShipDef Unarmed = ShipDef.Patrol with
     {
-        Armed = true
+        Armed = false
     };
 
     public Duel(ShipDef def, SpacePos aiAt, Quaternion aiRotation, Vector3 aiVelocity,
@@ -50,6 +53,9 @@ internal sealed class Duel : IDisposable
     /// <summary>The player's turn (pitch, yaw, roll) each tick.</summary>
     public Vector3 PlayerTurn { get; set; }
 
+    /// <summary>Whether the player holds the trigger.</summary>
+    public bool PlayerFire { get; set; }
+
     /// <summary>Gives the whole patrol a grudge against the player.</summary>
     public void Provoke()
     {
@@ -66,7 +72,8 @@ internal sealed class Duel : IDisposable
             System.Intent = new ShipIntent
             {
                 ThrottleChange = Math.Clamp((PlayerSpeed - Player.Throttle) / (sweep * Tick), -1f, 1f),
-                Turn = PlayerTurn
+                Turn = PlayerTurn,
+                Fire = PlayerFire
             };
             System.Step(Tick);
             eachTick?.Invoke();

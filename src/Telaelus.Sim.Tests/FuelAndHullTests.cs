@@ -459,7 +459,7 @@ public class FuelAndHullTests
         system.MoveShip(at + new Vector3(30f, 0f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.Same(pod, system.RecoverablePod);
 
-        var moved = system.TryRecover(hold);
+        var moved = system.TryRecover(hold).Goods;
         Assert.Equal(new[] { "Iron 5" }, moved.Select(a => $"{a.Type} {a.Amount}"));
         Assert.Equal(new[] { "Iron 3", "Glass 3" }, pod.Items.Select(a => $"{a.Type} {a.Amount}"));
 

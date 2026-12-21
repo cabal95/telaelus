@@ -356,10 +356,14 @@ space saves, and the space views.
   - `WreckNotice` holds "Scout wrecked: towed to Home Station." with, when a pod was left, "Its
     cargo floats where it was wrecked (Lost cargo).", and `SessionEvent.Wrecked` is raised.
 - **Cargo pods** (`CargoPod`, `StarSystemPods.cs`): a name ("Lost cargo", then "Lost cargo 2" and
-  on, `NextPodName`), a position, and its goods. Each is a point of interest with a 2 km arrival
-  sphere and no physics body. `RecoverablePod` is the pod within 50 m (`RecoverRange`) while the
-  ship is undocked, not cruising, and under the docking speed; `TryRecover(hold)` moves what the
-  hold has room for, in whole units, and removes an emptied pod.
+  on; a destroyed ship's are "Salvage", "Salvage 2", `NextPodName(prefix)`), a position, its goods,
+  its `Fuel` (0 for lost cargo), and when it expires (`ExpiresAt`, system seconds; none for lost
+  cargo, which never expires). Each is a point of interest with a 2 km arrival sphere and no
+  physics body. `RecoverablePod` is the pod within 50 m (`RecoverRange`) while the ship is
+  undocked, not cruising, and under the docking speed; `TryRecover(hold)` moves what the hold has
+  room for, in whole units, and the pod's Fuel into the tank as far as it has room, returns what
+  moved (`PodRecovery`: goods and Fuel), and removes an emptied pod. `ExpirePods` (each step, and
+  while docking) removes a pod past its time, whatever is left in it.
 
 ### The cruise drive (`CruiseDrive`)
 
@@ -499,11 +503,12 @@ only to the one below:
   speed + phase) mod length`, wingmates 80 m to its left and right and 100 m behind it in the
   route's frame, with the route's velocity and a rotation along it, top to `Up`.
 - **`AiShip`**: its id, patrol, slot (0 the leader), type, its `Ship` while awake (null on rails),
-  its blackboard, its intent, and how many times it was hit (`Collisions`).
+  its blackboard, its intent, how many times it was hit (`Collisions`), its `Hull` (the type's
+  hull when new), and when a destroyed ship respawns (`RespawnAt`; `Destroyed` while set).
 - **The Patrol ship** (`ShipDef.Patrol`): top speed 400 m/s in 8 s, side acceleration 30 m/s²,
   strafe 80 m/s, turn rate 1.4 rad/s, roll 2 rad/s, angular acceleration 5 rad/s², a 4 x 2.5 x
-  8 m box of density 80, hull 60, no hold and no fuel. `ShipDef.Armed` is false. AI ships never
-  cruise and burn no fuel.
+  8 m box of density 80, hull 60, no hold and no fuel. It is armed (`ShipDef.Armed`, as is the
+  Scout): a forward laser (below). AI ships never cruise and burn no fuel.
 - **The clock.** `StarSystem.Time` is the system's clock in seconds. The session sets it to its own
   ticks times the tick before each step, so it is the game's time and runs on while the player is
   on a planet; a system on its own (tests, the bench) counts it up. Rails, grudges, and fights
@@ -530,10 +535,14 @@ only to the one below:
 - **Sensor range** is 4 km (`AiSenses.SensorRange`). The target is the player's ship (or, for
   ships the arena sets up, another AI ship) only while it flies free: not cruising and not docking.
 - **A grudge** (`Provoke(ai, attacker)`): a hit by the player's body above the harmless speed (10
-  m/s) gives the ship rammed, and its wingmates within sensor range of it, a grudge against the
-  player for 60 s from now (`GrudgeSeconds`). A new grudge makes its first look free (the
-  situation can change at once). Every hit counts in `Collisions`; the player's hull damage from
-  an AI body uses the mass share, as from a rock. A bump at docking speed is no attack.
+  m/s), or any laser bolt from a ship outside its own patrol, gives the ship struck, and its
+  wingmates within sensor range of it, a grudge against the shooter for 60 s from now
+  (`GrudgeSeconds`). A new grudge makes its first look free (the situation can change at once).
+  Every hit counts in `Collisions`; the player's hull damage from an AI body uses the mass share,
+  as from a rock. A bump at docking speed is no attack.
+- **Collision damage:** an AI ship's hits cost its hull as the Scout's do (`AfterPatrols`): the
+  impact past the harmless speed times the other body's share of the two masses (the player's
+  ship, another AI ship, or a dynamic rock; a static body counts whole), and planets nothing.
 - **`Look`** (each tree tick) measures the fight geometry against the target and updates the
   situation (below).
 
@@ -561,7 +570,9 @@ name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
 |    |- TargetInSensorRange            4 km
 |    '- ? Respond
 |         |- -> Flee
-|         |    |- ! Armed              no guns: nothing to fight with
+|         |    |- ? CantFight
+|         |    |    |- ! Armed         no guns: nothing to fight with
+|         |    |    '- HullLow         below 30% hull (`FleeHullShare`)
 |         |    '- Flee                 full throttle away
 |         '- ? Fight
 |              |- -> Defend
@@ -579,8 +590,8 @@ name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
 
 The branches it reports: "Grudge/Respond/Flee", "Grudge/Respond/Fight/Defend/Evade",
 "Grudge/Respond/Fight/Attack/Pursue", "Grudge/Respond/Fight/SetUp", "Return", and "FollowRoute".
-The Patrol is unarmed, so in play a grudge means Flee; Fight is reached by an armed ship (the sim
-tests' `Duel.Armed`). A grudge that runs out, or a target out of range, ends the Grudge branch,
+The Patrol is armed, so in play a grudge means Fight until its hull is below 30%, then Flee; an
+unarmed ship (the sim tests' `Duel.Unarmed`) always flees. A grudge that runs out, or a target out of range, ends the Grudge branch,
 and the ship returns to its place. Each wingmate fights on its own; they share a grudge but no
 plan. The **blackboard** (`Blackboard`, saved) holds the target (`NoTarget` -1, `PlayerTarget` 0,
 an AI ship's id plus one), the grudge's end, the situation and when it began, the ship's own
@@ -614,7 +625,10 @@ in reach the goal is Follow, whatever the tree last said.
   can still brake to a stop on it (`sqrt(2 x 0.6 x accel x distance)`, and at most 0.8 times the
   distance a second), within the top speed. Roll keeps the top toward the route's up.
 - **Pursue** (Attack): station keeping on a point 400 m behind the target's tail at its velocity,
-  so it aims behind the target while closing (lag pursuit) and does not overshoot.
+  so it aims behind the target while closing (lag pursuit) and does not overshoot. Armed, within 3
+  km, and with the target within 60° of the nose (`LeadPursuitNose`), it flies the gunner's lead
+  direction instead (lead pursuit), at its station speed or the combat speed if faster, so it can
+  shoot.
 - **Evade** (Defend): a break turn at the top speed across the threat's line of sight, the way
   square to the line nearest the current velocity (`FightGeometry.BreakDirection`); flying along
   the line (less than a fifth of the speed across it), it keeps a seeded direction square to it,
@@ -643,7 +657,7 @@ in reach the goal is Follow, whatever the tree last said.
 - **Node visits** are always counted: each tree tick's visits, deterministic, so the sim tests
   hold the patrol tree to a budget.
 - **Time** is measured only while `AiStats.Timing` is on: a `Stopwatch` round each layer (senses,
-  tree, pilot, and the pilot's rays apart) of each awake ship. Nothing in the sim reads it, so
+  tree, pilot, the pilot's rays apart, and the gunner) of each awake ship. Nothing in the sim reads it, so
   turning it on changes nothing the sim does. `LastSecond` is the last 30 ticks' window
   (`AiWindow`: the ships awake and total, each layer's average and worst microseconds per tick,
   and each tree's ticks and node visits); `LastTickMicros` is the last tick's total; `Totals`
@@ -658,6 +672,43 @@ in reach the goal is Follow, whatever the tree last said.
 saved) whose loop is a 1500 m circle through the spawn point along the leader's nose, flown at
 `routeSpeed` (0 keeps its place at the spawn point). `MoveAiShip` puts an awake ship at a pose and
 velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nearest the player.
+
+### Lasers and combat (`Laser`, `StarSystemLasers.cs`, `Ai/AiGunner.cs`)
+
+- **The laser** (`Laser`), the Scout's and the Patrol's alike: bolts at 2,000 m/s relative to the
+  ship (`BoltSpeed`; the shooter's velocity plus the nose's direction times it), 4 a second
+  (`ShotInterval` 0.25 s), alive 1.5 s (`BoltSeconds`, so a 3 km range), 3 hull a hit (`Damage`).
+  It needs no ammunition, fuel, or power. A bolt leaves 1 m past the nose (`MuzzleGap`). `Fire`
+  needs `Def.Armed` and keeps each shooter's next shot time.
+- **The player fires** while `ShipIntent.Fire` is set (the left mouse button), flying free: not
+  cruising, not docking (`FirePlayer`, each step before `Fly`).
+- **Bolts** (`Bolt`: id, owner as a target id, position and the last one, velocity, expiry) have no
+  physics body. Each step (`StepBolts`, after the physics) moves each bolt and finds the first
+  thing on its segment: a ray cast (`CastRay`) for rocks and planets, which stop it, and for ships
+  a sweep of the segment through each hull's box in that ship's moving frame (`Swept`, a slab
+  test), so a crossing ship is not missed between ticks. A bolt never strikes its shooter. `Bolts`
+  lists those in flight; landing on nothing, a bolt is gone at its expiry. Bolts are not saved.
+- **A strike** (`Strike`): on the player's ship, 3 hull (`DamagePlayer`; it shakes the view and can
+  wreck the Scout as a collision does); on an AI ship, a grudge (above) and 3 hull (`DamageAi`).
+- **The gunner** (`AiGunner`, every tick after the pilot, timed as its own layer): weapons are free
+  while the pilot's goal is Pursue, Evade, or SetUp and the target is within range. It solves the
+  intercept (`Intercept`: the least positive `t` with `|D + V t| = s t`, D the offset, V the
+  target's velocity relative to the shooter, s the bolt speed), turns the lead direction by the aim
+  error (up to 1.5°, `AimErrorDegrees`, drawn from the ship's blackboard random every 0.5 s,
+  `AimErrorSeconds`; `Blackboard.AimError`, `AimUntil`), and sets `Fire` while the nose is within 3°
+  of it (`FireConeDegrees`).
+- **Destroyed** (`Destroy`): at 0 hull an AI ship's body is removed, its grudge forgiven, and it
+  respawns 600 s of system time later (`RespawnSeconds`, `RespawnAt`). Its blackboard random rolls
+  salvage in whole units: 0 to 4 Steel, 0 to 2 Circuit, 0 to 10 Fuel. Anything rolled goes into a
+  "Salvage" pod where it broke apart, expiring 600 s later (`SalvageSeconds`); nothing rolled, no
+  pod. `SetAiHull(ai, hull)` (debug) sets a ship's hull, 0 destroying it.
+- **Respawn** (`Respawn`, first in `StepPatrols`): a ship past its `RespawnAt` is whole again; in an
+  awake patrol it gets a body at its place on the loop, in a patrol on rails it simply rides its
+  place. A patrol with every ship destroyed does not wake.
+- **Effects** (`Effects`, `SpaceEffect`: a sequence number, a kind of Shot, Hit, or Destroyed, a
+  position, the owner, the ship struck as a target id, and a destroyed ship's type name): the last
+  256 (`EffectsKept`), for the presentation's flashes; nothing in the sim reads them, and they are
+  not saved.
 
 ### Saves
 
@@ -683,12 +734,15 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     (`DockedAt`); a save made while easing in or out loads docked. Both absent in older saves (no
     stations)
   - the ship's `Fuel` and `Hull` (absent in older saves: a full tank and a whole hull), and each
-    cargo pod (`Pods`, `PodSaveData`: name, position as doubles, and goods; absent: none)
+    cargo pod (`Pods`, `PodSaveData`: name, position as doubles, goods, `Fuel`, and `ExpiresAt`;
+    absent: none, and an older pod has no Fuel and never expires)
   - the system clock (`Clock`, seconds; absent in older saves: the session's ticks give it), and
     each generated patrol (`Patrols`, `PatrolSaveData`: its index, whether awake, and each ship
     while awake as `AiShipSaveData`, a `BodySaveData` with its throttle and its blackboard: target,
-    grudge end, situation and since, random state, goal, jink and its end, break direction, and
-    branch). The route is not saved (it comes from the seed), nor the tree (it ticks from the root,
+    grudge end, situation and since, random state, goal, jink and its end, break direction,
+    branch, and the gunner's `AimError` and `AimUntil`). Every ship, awake or not, also keeps its
+    `Hull` (absent when whole) and `RespawnAt` (while destroyed); a destroyed ship loads with no
+    body. The route is not saved (it comes from the seed), nor the tree (it ticks from the root,
     so the blackboard is all it needs). Absent: every patrol on rails. Spawned patrols are not
     saved.
 - **On load** the bodies are regenerated from the seed, then the saved poses and velocities
@@ -724,6 +778,11 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     time it shows, so one deployed while the player is in space appears
   - each awake AI ship, its type's model (`ships/patrol`) at its pose interpolated between the
     last two ticks like the player's, made as it wakes and freed as it sleeps (`AiShipsShown`)
+  - **lasers** (`LaserView`, presentation only): each bolt a glowing 20 x 0.9 m streak between its
+    last two positions along its velocity, cyan for a Scout's and red for a Patrol's (two
+    MultiMeshes, `BoltsShown`); from the effects not yet seen, a muzzle flash riding the
+    shooter's nose (0.07 s), a spark where a bolt lands (0.3 s), and for a destroyed ship a flash
+    (0.6 s) and 7 dark pieces that drift and tumble away, fading over their last half (3 s)
   - 1500 backdrop stars
   - 1500 dust motes in a 400 m cube that wraps around the ship, so motion reads at any speed
   - **the cruise look,** by the streak strength (0 at 2,000 m/s, 1 at 1e8 m/s, on a log scale; at
@@ -792,13 +851,14 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     cruise line ("No fuel to cruise", dim, on an empty tank): "C: Cruise", "C: Cruise to II" when
     a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
     8,343 km/s to II   C: Drop out"
-  - a reticle at the center, with the charge as a small bar above it
+  - a reticle at the center, with the charge as a small bar above it, and a hit marker (an accent
+    cross over it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`)
   - in the outside view, at the bottom left, the Fuel and Hull gauges ("Fuel 214 / 300" over a
     bar; the bar in the warning color under 20% fuel or 25% hull; in the cockpit the console's
     screens show them, below); and on an empty tank "No fuel: 10% thrust" in the short color
     under the reticle
   - a message line above the reticle for some seconds (`ShowMessage`): what L recovered
-    ("Recovered: Iron 10, Glass 10", or "Hold full: nothing recovered"), and a wreck's notice when
+    ("Recovered: Iron 10, Glass 10", "Recovered: Steel 3, Fuel 8", or "Hold full: nothing recovered"), and a wreck's notice when
     the tow leaves the ship in space
   - **markers:** a dot on every point of interest with its label and distance below (to a
     planet's surface, else to the center): meters under 10 km, km with separators under a
@@ -806,7 +866,9 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     it, dimmed. The markers are made again whenever the points change (a station deployed, a pod
     left or recovered). The locked point, or the one that would lock (`Aimed`), shows in the accent
     color. A band along the bottom (215 UI units) is kept clear of markers, labels there go above
-    their dot, and labels placed top-down move down past any they would overlap.
+    their dot, and labels placed top-down move down past any they would overlap. A salvage pod's
+    label adds its time left after the distance ("1.2 km  4:32"), in the warning color in its last
+    minute.
   - **ship markers** (`ShipMarkers`): a hollow 18-unit frame round each awake AI ship within
     sensor range (4 km) of the player's, so the ship shows inside it, with "Patrol" and its
     distance below; dim while neutral, in the danger color while it holds a grudge against the
@@ -819,10 +881,13 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
   number ("214 / 300"), and a bar over the screen's glowing band filling from the left (a dark
   track behind it), in the HUD's colors. They lie on the console's sloped face, placed from the
   face ship_gen.py builds, so they move with the pilot's view.
-- **Hits shake the camera** (`SpaceView`): a hit that costs hull shakes the view for 0.4 s, by
+- **Hits shake the camera** (`SpaceView`): a hit that costs hull (a collision or a bolt) shakes the view for 0.4 s, by
   0.08 plus 0.04 per point lost (at most 0.6), three times as much in the outside view.
 - **Cargo pods** are drawn with the cargo pod model (`ships/cargo_pod`) at their positions, and
-  go as they are recovered.
+  go as they are recovered or expire; an expiring pod's model fades out over its last second.
+- **Firing** (`GameRoot.ReadShipIntent`): the left mouse button, held while the mouse is captured
+  for flying, sets `ShipIntent.Fire`; the controls line reads "Click fire". The scenario's `fire`
+  command holds it for some seconds (`FireTicks`).
 - **A wreck** (`GameRoot`, on `SessionEvent.Wrecked`) closes the panels, cancels any placement,
   and fades in. Once nothing is catching up or handing off, its notice shows: on the flight HUD's
   message line when the ship was left in space, else as a lasting toast "Scout wrecked" ("Towed

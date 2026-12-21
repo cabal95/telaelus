@@ -105,7 +105,7 @@ public sealed class Blackboard
 
     public double SituationSince;
 
-    /// <summary>The ship's own random stream: jinks, break directions, setup sides.</summary>
+    /// <summary>The ship's own random stream: jinks, break directions, setup sides, aim error, salvage.</summary>
     public AiRandom Random;
 
     /// <summary>The pilot's goal, set by the tree.</summary>
@@ -119,7 +119,12 @@ public sealed class Blackboard
     /// <summary>The direction the ship broke in when the line of sight gave none (kept while evading).</summary>
     public Vector3 BreakDirection;
 
-    /// <summary>The path of the branch the tree ran last ("Engage/Fight/Attack/Pursue").</summary>
+    /// <summary>The gunner's aim error (radians on two axes square to the lead), and the clock (s) it is drawn again at.</summary>
+    public Vector2 AimError;
+
+    public double AimUntil;
+
+    /// <summary>The path of the branch the tree ran last ("Grudge/Respond/Fight/Attack/Pursue").</summary>
     public string Branch = "";
 
     /// <summary>Whether it holds a grudge at the given clock.</summary>

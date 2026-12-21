@@ -55,8 +55,9 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   its own sim's state, as the save's `Sim` holds Home's), what the ship's hold holds and the
   upgrades fitted to it, and the home system's state (its seed, the ship in space, the dynamic rocks, every station and
   its storage, the station the ship is docked at, the ship's fuel and hull, every cargo pod
-  with its goods, the system clock, and each patrol: on rails, or awake with each AI ship's body
-  and blackboard). A loaded system continues
+  with its goods, Fuel, and expiry, the system clock, and each patrol: on rails, or awake with
+  each AI ship's body and blackboard, and every ship's hull and respawn time; bolts in flight are
+  not saved). A loaded system continues
   from the same poses, but not bit-for-bit as the unsaved one would, since the physics contact
   cache is not saved. space.md has the detail.
 - **The presentation's part:** the pinned resources, the camera's zoom, and the trainer's step

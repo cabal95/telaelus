@@ -607,6 +607,39 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>Holds the ship's trigger for some seconds of sim time, as the left mouse button held would.</summary>
+    public StepOutcome Fire(float seconds)
+    {
+        _root.FireTicks = (int)System.Math.Round(seconds * Telaelus.Sim.Sessions.Session.TicksPerSecond);
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Debug: sets the hull of the awake AI ship nearest the player's ship; 0 destroys it, salvage and all.</summary>
+    public StepOutcome SetPatrol(float hull)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        if (system.Ship is not Telaelus.Sim.Space.Ship ship)
+        {
+            throw new System.InvalidOperationException("setPatrol needs the ship in space");
+        }
+        Telaelus.Sim.Space.AiShip? nearest = null;
+        double best = double.MaxValue;
+        foreach (Telaelus.Sim.Space.AiShip ai in system.AiShips)
+        {
+            if (ai.Ship is Telaelus.Sim.Space.Ship body && Telaelus.Sim.Space.SpacePos.Distance(body.Position, ship.Position) < best)
+            {
+                best = Telaelus.Sim.Space.SpacePos.Distance(body.Position, ship.Position);
+                nearest = ai;
+            }
+        }
+        if (nearest is null)
+        {
+            throw new System.InvalidOperationException("setPatrol: no AI ship is awake");
+        }
+        system.SetAiHull(nearest, hull);
+        return StepOutcome.Ok;
+    }
+
     /// <summary>Debug: puts resources in the ship's hold, as far as it has room for whole units.</summary>
     public StepOutcome SeedHold(ResourceType type, float amount)
     {

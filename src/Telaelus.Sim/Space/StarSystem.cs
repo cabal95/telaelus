@@ -201,6 +201,7 @@ public sealed partial class StarSystem : IDisposable
     {
         RemoveShipBody();
         SleepAll();
+        _bolts.Clear();
     }
 
     /// <summary>Takes the ship's body out, cruise and dock reset, leaving the patrols as they are (the ship is placed again at once).</summary>
@@ -228,6 +229,8 @@ public sealed partial class StarSystem : IDisposable
                 StepDock(ship, dt);
                 _physics.Step(dt, SubSteps);
                 StepRocks();
+                StepBolts(dt);
+                ExpirePods();
                 Ticks++;
                 Time += dt;
                 return;
@@ -263,6 +266,7 @@ public sealed partial class StarSystem : IDisposable
             }
             else
             {
+                FirePlayer(ship);
                 Fly(ship, Intent, dt);
             }
         }
@@ -275,6 +279,8 @@ public sealed partial class StarSystem : IDisposable
         }
         AfterPatrols();
         StepRocks();
+        StepBolts(dt);
+        ExpirePods();
         Ticks++;
         Time += dt;
     }

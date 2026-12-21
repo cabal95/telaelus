@@ -64,6 +64,16 @@ public partial class FlightHud : UiLayer
     /// <summary>The point of interest the drive would lock if the charge ended now, for the snapshot; null when none.</summary>
     public PointOfInterest? Aimed { get; private set; }
 
+    /// <summary>How long the hit marker shows after the player's bolt lands (s).</summary>
+    private const double HitMarkerSeconds = 0.25;
+
+    private Label _hitMarker = null!;
+    private long _seenEffect = -1;
+    private ulong _hitMarkerUntil;
+
+    /// <summary>Whether the hit marker shows (for the snapshot).</summary>
+    public bool HitMarkerShown => _hitMarker.Visible;
+
     public override void _Ready()
     {
         base._Ready();
@@ -74,7 +84,7 @@ public partial class FlightHud : UiLayer
         _hold = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
         _land = UiTheme.MakeLabel("L: Land", UiTheme.TitleSize, UiTheme.Accent);
         _controls = UiTheme.MakeLabel(
-            "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Q/E roll   C cruise   V view   Esc menu",
+            "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Esc menu",
             UiTheme.SmallSize, UiTheme.TextDim);
         _bar = new ColorRect
         {
@@ -109,9 +119,11 @@ public partial class FlightHud : UiLayer
         _noFuel = UiTheme.MakeLabel("No fuel: 10% thrust", UiTheme.BodySize, UiTheme.Short);
         _message = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _message.Visible = false;
+        _hitMarker = UiTheme.MakeLabel("\u00d7", UiTheme.TitleSize * 2, UiTheme.Accent);
+        _hitMarker.Visible = false;
         (_fuelBar, _fuelFill) = MakeGauge();
         (_hullBar, _hullFill) = MakeGauge();
-        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar })
+        foreach (Control control in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar })
         {
             control.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (control is Label label)
@@ -259,7 +271,29 @@ public partial class FlightHud : UiLayer
         _fill.Size = new Vector2(BarWidth * Mathf.Clamp(Mathf.Max(ship.ForwardSpeed, 0f) / top, 0f, 1f), BarHeight);
         _target.Position = new Vector2(BarWidth * Mathf.Clamp(ship.Throttle / top, 0f, 1f) - 1.5f, -4f);
         Place(_reticle, size.X / 2f, size.Y / 2f + 10f);
+        ShowHitMarker(system);
+        Place(_hitMarker, size.X / 2f, size.Y / 2f + 10f);
         PlaceGauges(system, ship.Def, size, bottom, view.Outside);
+    }
+
+    /// <summary>A bolt of the player's landing on another ship shows a cross on the reticle for a moment.</summary>
+    private void ShowHitMarker(StarSystem system)
+    {
+        foreach (SpaceEffect effect in system.Effects)
+        {
+            if (effect.Seq <= _seenEffect)
+            {
+                continue;
+            }
+            bool landed = _seenEffect >= 0 && effect.Kind == SpaceEffectKind.Hit
+                && effect.Owner == Blackboard.PlayerTarget && effect.Struck > Blackboard.PlayerTarget;
+            if (landed)
+            {
+                _hitMarkerUntil = Time.GetTicksMsec() + (ulong)(HitMarkerSeconds * 1000);
+            }
+        }
+        _seenEffect = system.Effects.Count > 0 ? system.Effects[^1].Seq : Math.Max(_seenEffect, 0);
+        _hitMarker.Visible = Time.GetTicksMsec() < _hitMarkerUntil;
     }
 
     /// <summary>The docking line: what L does at a station's berth, the ease in or out, or null away from one.</summary>
@@ -385,6 +419,16 @@ public partial class FlightHud : UiLayer
                 ? StarSystem.AltitudeOver(planet, eye)
                 : SpacePos.Distance(eye, point.Center);
             text.Text = $"{point.Label}\n{DistanceText(Math.Max(0, distance))}";
+            // A salvage pod counts down its time left, in the warning color in its last minute.
+            if (point.Kind == PointKind.Pod && system.Pods.FirstOrDefault(p => p.Name == point.Name)?.ExpiresAt is double gone)
+            {
+                double left = Math.Max(0, gone - system.Time);
+                text.Text += $"  {(int)(left / 60)}:{(int)(left % 60):00}";
+                if (left < 60)
+                {
+                    color = UiTheme.Warning;
+                }
+            }
             text.AddThemeColorOverride("font_color", color);
             text.HorizontalAlignment = HorizontalAlignment.Center;
             Vector2 min = text.GetCombinedMinimumSize();

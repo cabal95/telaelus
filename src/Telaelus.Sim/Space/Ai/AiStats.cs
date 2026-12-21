@@ -16,6 +16,9 @@ public enum AiLayer
     /// <summary>Steering and the controller, its ray casts apart.</summary>
     Pilot,
 
+    /// <summary>Leading the target and deciding to fire.</summary>
+    Gunner,
+
     /// <summary>The pilots' avoidance ray casts.</summary>
     Rays
 }

@@ -6,21 +6,24 @@ using Telaelus.Sim.Resources;
 namespace Telaelus.Sim.Space;
 
 /// <summary>
-/// What a wrecked ship's hold held, floating where it was wrecked (space.md, "Cargo pods"). A pod
-/// has no physics body: nothing moves it and the ship flies through it.
+/// Goods floating in space (space.md, "Cargo pods"): what a wrecked ship's hold held, or a destroyed
+/// patrol ship's salvage, which also holds Fuel and is gone after a time. A pod has no physics body:
+/// nothing moves it and the ship flies through it.
 /// </summary>
 public sealed class CargoPod
 {
     private readonly List<ResourceAmount> _items;
 
-    public CargoPod(string name, SpacePos position, IEnumerable<ResourceAmount> items)
+    public CargoPod(string name, SpacePos position, IEnumerable<ResourceAmount> items, float fuel = 0f, double? expiresAt = null)
     {
         Name = name;
         Position = position;
         _items = items.Where(a => a.Amount > 0f).ToList();
+        Fuel = MathF.Max(0f, fuel);
+        ExpiresAt = expiresAt;
     }
 
-    /// <summary>"Lost cargo", or "Lost cargo 2" and on when there are several.</summary>
+    /// <summary>"Lost cargo" or "Salvage", then " 2" and on when there are several.</summary>
     public string Name { get; }
 
     public SpacePos Position { get; }
@@ -28,7 +31,13 @@ public sealed class CargoPod
     /// <summary>What it holds, in the hold's order.</summary>
     public IReadOnlyList<ResourceAmount> Items => _items;
 
-    public bool Empty => _items.Count == 0;
+    /// <summary>Fuel it holds, which goes into the tank (0 for lost cargo: Fuel only exists in a tank or salvage).</summary>
+    public float Fuel { get; internal set; }
+
+    /// <summary>The system clock (s) it is gone at; null for lost cargo, which never expires.</summary>
+    public double? ExpiresAt { get; }
+
+    public bool Empty => _items.Count == 0 && Fuel <= 1e-4f;
 
     /// <summary>Moves its contents into a hold in order, as far as the hold has room in whole units; returns what moved.</summary>
     internal List<ResourceAmount> MoveInto(CargoHold hold)
@@ -67,10 +76,13 @@ public sealed partial class StarSystem
     /// <summary>Every cargo pod, in the order left.</summary>
     public IReadOnlyList<CargoPod> Pods => _pods;
 
-    /// <summary>Leaves a pod with these contents at a position; none when they are empty. Returns it, or null.</summary>
-    public CargoPod? AddPod(SpacePos at, IEnumerable<ResourceAmount> items)
+    /// <summary>
+    /// Leaves a pod with these contents (and Fuel) at a position, named from <paramref name="prefix"/>,
+    /// gone at <paramref name="expiresAt"/> when given; none when it would be empty. Returns it, or null.
+    /// </summary>
+    public CargoPod? AddPod(SpacePos at, IEnumerable<ResourceAmount> items, float fuel = 0f, double? expiresAt = null, string prefix = PodName)
     {
-        var pod = new CargoPod(NextPodName(), at, items);
+        var pod = new CargoPod(NextPodName(prefix), at, items, fuel, expiresAt);
         if (pod.Empty)
         {
             return null;
@@ -80,11 +92,11 @@ public sealed partial class StarSystem
         return pod;
     }
 
-    private string NextPodName()
+    private string NextPodName(string prefix)
     {
         for (int n = 1; ; n++)
         {
-            string name = n == 1 ? PodName : $"{PodName} {n}";
+            string name = n == 1 ? prefix : $"{prefix} {n}";
             if (!_pods.Exists(p => p.Name == name))
             {
                 return name;
@@ -121,22 +133,25 @@ public sealed partial class StarSystem
     }
 
     /// <summary>
-    /// Recovers the pod in reach into a hold, as far as it has room; an emptied pod is gone. Returns
-    /// what came aboard (empty when nothing did or no pod is in reach).
+    /// Recovers the pod in reach: its goods into a hold and its Fuel into the tank, each as far as
+    /// there is room; an emptied pod is gone. Returns what came aboard (nothing when nothing did or
+    /// no pod is in reach).
     /// </summary>
-    public List<ResourceAmount> TryRecover(CargoHold hold)
+    public PodRecovery TryRecover(CargoHold hold)
     {
         if (RecoverablePod is not CargoPod pod)
         {
-            return new List<ResourceAmount>();
+            return new PodRecovery(new List<ResourceAmount>(), 0f);
         }
         List<ResourceAmount> moved = pod.MoveInto(hold);
+        float fuel = AddFuel(pod.Fuel);
+        pod.Fuel -= fuel;
         if (pod.Empty)
         {
             _pods.Remove(pod);
             RebuildPoints();
         }
-        return moved;
+        return new PodRecovery(moved, fuel);
     }
 
     /// <summary>
@@ -180,6 +195,8 @@ public sealed partial class StarSystem
             {
                 Name = p.Name,
                 Position = new[] { p.Position.X, p.Position.Y, p.Position.Z },
+                Fuel = p.Fuel,
+                ExpiresAt = p.ExpiresAt,
                 Items = p.Items.Select(a => new CargoSaveData
                 {
                     Type = a.Type,
@@ -199,7 +216,7 @@ public sealed partial class StarSystem
             var position = new SpacePos(saved.Position[0], saved.Position[1], saved.Position[2]);
             var pod = new CargoPod(saved.Name, position, saved.Items
                 .Where(a => ResourceDefs.Carriable(a.Type))
-                .Select(a => new ResourceAmount(a.Type, a.Amount)));
+                .Select(a => new ResourceAmount(a.Type, a.Amount)), saved.Fuel, saved.ExpiresAt);
             if (!pod.Empty)
             {
                 _pods.Add(pod);
@@ -209,10 +226,18 @@ public sealed partial class StarSystem
     }
 }
 
-/// <summary>A cargo pod: its name, position (3 doubles), and contents in order.</summary>
+/// <summary>What recovering a pod brought aboard: goods into the hold, and Fuel into the tank.</summary>
+public sealed record PodRecovery(List<ResourceAmount> Goods, float Fuel)
+{
+    public bool Any => Goods.Count > 0 || Fuel > 0f;
+}
+
+/// <summary>A cargo pod: its name, position (3 doubles), contents in order, Fuel, and when it is gone (absent: never).</summary>
 public sealed class PodSaveData
 {
     public string Name { get; set; } = StarSystem.PodName;
     public double[] Position { get; set; } = new double[3];
     public List<CargoSaveData> Items { get; set; } = new();
+    public float Fuel { get; set; }
+    public double? ExpiresAt { get; set; }
 }

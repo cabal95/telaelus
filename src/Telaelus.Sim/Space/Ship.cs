@@ -96,13 +96,11 @@ public sealed record ShipDef
         Density = 80f,
         EyePoint = new Vector3(0f, 0.6f, -2.5f),
         FuelCapacity = 300f,
-        Hull = 100f
+        Hull = 100f,
+        Armed = true
     };
 
-    /// <summary>
-    /// The AI's patrol ship: a little smaller and slower than the Scout. It burns no fuel, and is
-    /// unarmed until Lasers.
-    /// </summary>
+    /// <summary>The AI's patrol ship: a little smaller and slower than the Scout, armed, burning no fuel.</summary>
     public static readonly ShipDef Patrol = new()
     {
         Name = "Patrol",
@@ -118,7 +116,8 @@ public sealed record ShipDef
         Density = 80f,
         EyePoint = new Vector3(0f, 0.5f, -2f),
         FuelCapacity = 0f,
-        Hull = 60f
+        Hull = 60f,
+        Armed = true
     };
 }
 
@@ -142,6 +141,9 @@ public struct ShipIntent
 
     /// <summary>A press of the cruise control: engage, cancel the charge, or drop out.</summary>
     public bool Cruise;
+
+    /// <summary>The trigger held: the laser fires whenever it is ready.</summary>
+    public bool Fire;
 }
 
 /// <summary>

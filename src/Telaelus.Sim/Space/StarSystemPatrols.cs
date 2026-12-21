@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Telaelus.Sim.Space.Ai;
 
@@ -212,6 +213,10 @@ public sealed partial class StarSystem
         }
         foreach (AiShip ai in patrol.Ships)
         {
+            if (ai.Destroyed)
+            {
+                continue;
+            }
             (SpacePos at, Vector3 velocity, Quaternion rotation) = patrol.Route.Station(ai.Slot, Time);
             AddAiBody(ai, at, rotation, velocity, velocity.Length());
             ai.Board.Goal = GoalKind.Follow;
@@ -277,6 +282,7 @@ public sealed partial class StarSystem
     /// </summary>
     private void StepPatrols(float dt)
     {
+        Respawn();
         WakeAndSleep();
         long tick = (long)Math.Round(Time / dt);
         _aiTick = tick;
@@ -306,6 +312,16 @@ public sealed partial class StarSystem
                 long piloting = AiStats.Start();
                 ai.Intent = AiPilot.Fly(ai, dt);
                 AiStats.Stop(AiLayer.Pilot, piloting);
+                if (AiSenses.Target(ai) is Ship target)
+                {
+                    long aiming = AiStats.Start();
+                    ai.Intent.Fire = AiGunner.Trigger(ai, ship, target, Time);
+                    AiStats.Stop(AiLayer.Gunner, aiming);
+                }
+                if (ai.Intent.Fire)
+                {
+                    Fire(ship, ai.TargetId, ref ai.NextShot);
+                }
                 Fly(ship, ai.Intent, dt);
             }
         }
@@ -349,7 +365,11 @@ public sealed partial class StarSystem
         }
     }
 
-    /// <summary>After the physics step: reads back every awake ship, and a ram by the player above the harmless speed provokes the ship rammed.</summary>
+    /// <summary>
+    /// After the physics step: reads back every awake ship; its hits cost it hull as the player's
+    /// cost the player's (the other body's mass share; planets nothing), and a ram by the player
+    /// above the harmless speed provokes the ship rammed.
+    /// </summary>
     private void AfterPatrols()
     {
         int awake = 0;
@@ -367,14 +387,31 @@ public sealed partial class StarSystem
                 }
                 awake++;
                 ReadBack(ship);
+                float lost = 0f;
+                float mass = _physics.GetMass(ship.Body);
+                int attacker = Blackboard.NoTarget;
                 foreach ((int other, float speed) in _physics.HitsOn(ship.Body))
                 {
                     ai.Collisions++;
-                    if (Ship is Ship player && other == player.Body && speed > HarmlessSpeed)
+                    if (other < 0 || _planetBodies.Contains(other))
+                    {
+                        continue;
+                    }
+                    bool player = Ship is Ship p && other == p.Body;
+                    if (player && speed > HarmlessSpeed)
                     {
                         Provoke(ai, Blackboard.PlayerTarget);
+                        attacker = Blackboard.PlayerTarget;
                     }
+                    float share = 1f;
+                    if (player || _aiByBody.ContainsKey(other) || _rocksByBody.TryGetValue(other, out Rock? rock) && rock.Dynamic)
+                    {
+                        float theirs = _physics.GetMass(other);
+                        share = theirs / (theirs + mass);
+                    }
+                    lost += Damage(speed, share);
                 }
+                DamageAi(ai, lost, attacker);
             }
         }
         AiStats.EndTick(_aiTick, awake, _aiShips.Count);
@@ -408,6 +445,8 @@ public sealed partial class StarSystem
                 {
                     ship.Index = ai.Slot;
                 }
+                ship.Hull = ai.Hull < ai.Def.Hull ? ai.Hull : null;
+                ship.RespawnAt = ai.RespawnAt;
                 Blackboard b = ai.Board;
                 ship.Target = b.Target;
                 ship.GrudgeUntil = b.GrudgeUntil;
@@ -419,6 +458,8 @@ public sealed partial class StarSystem
                 ship.JinkUntil = b.JinkUntil;
                 ship.BreakDirection = new[] { b.BreakDirection.X, b.BreakDirection.Y, b.BreakDirection.Z };
                 ship.Branch = b.Branch;
+                ship.AimError = new[] { b.AimError.X, b.AimError.Y };
+                ship.AimUntil = b.AimUntil;
                 data.Ships.Add(ship);
             }
             list.Add(data);
@@ -459,7 +500,11 @@ public sealed partial class StarSystem
                     ? new Vector3(ship.BreakDirection[0], ship.BreakDirection[1], ship.BreakDirection[2])
                     : Vector3.Zero;
                 b.Branch = ship.Branch;
-                if (data.Awake)
+                b.AimError = ship.AimError.Length == 2 ? new Vector2(ship.AimError[0], ship.AimError[1]) : Vector2.Zero;
+                b.AimUntil = ship.AimUntil;
+                ai.RespawnAt = ship.RespawnAt;
+                ai.Hull = ai.Destroyed ? 0f : Mathf.Clamp(ship.Hull ?? ai.Def.Hull, 0f, ai.Def.Hull);
+                if (data.Awake && !ai.Destroyed)
                 {
                     (SpacePos position, Quaternion rotation, Vector3 velocity, Vector3 spin) = Read(ship);
                     AddAiBody(ai, position, rotation, velocity, ship.Throttle);
@@ -467,7 +512,7 @@ public sealed partial class StarSystem
                     ai.Ship.Spin = spin;
                 }
             }
-            patrol.Awake = data.Awake && patrol.Ships[0].Awake;
+            patrol.Awake = data.Awake && patrol.Ships.Any(ai => ai.Awake);
         }
     }
 }

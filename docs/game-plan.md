@@ -477,11 +477,14 @@ Done in two changesets: "Station", then "The hold and upgrades".
 - Settled: losing a ship, how fuel burns (as one mixed Fuel), and what damage costs.
 - Moved on: a Fuel Tanks upgrade (later, with the other upgrades).
 
-### Part B, Milestone 6: Hostiles
+### Part B, Milestone 6: Hostiles (done)
 
-- AI ships on patrol, neutral until attacked.
-- A forward gun with ammunition the factory makes; the Laser Lens and Shield Emitter become
-  upgrades. Combat damage uses Milestone 5's hull.
+- AI ships on patrol, neutral until attacked (AI Ships): a behavior tree, a pilot on the player's
+  flight model, and timing tools.
+- A forward laser for the Scout and the Patrol that needs no ammunition (Lasers): gunners lead
+  with a seeded error, a hurt patrol flees, a destroyed one leaves salvage and respawns. Combat
+  damage uses Milestone 5's hull. Physical weapons with ammunition the factory makes, and the
+  Laser Lens and Shield Emitter, come later as upgrades.
 - Settles: where patrols fly and how a patrol answers an attack.
 
 ### Later in Part B

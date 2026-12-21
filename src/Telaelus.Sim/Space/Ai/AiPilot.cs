@@ -123,11 +123,24 @@ public static class AiPilot
         return desired.LimitLength(def.TopSpeed);
     }
 
-    /// <summary>Attack: station on a point <see cref="PursueDistance"/> behind the target's tail, at its velocity (lag pursuit).</summary>
+    /// <summary>A target within the laser's range and this near the nose (degrees) is chased by lead pursuit.</summary>
+    public const float LeadPursuitNose = 60f;
+
+    /// <summary>
+    /// Attack: station on a point <see cref="PursueDistance"/> behind the target's tail, at its
+    /// velocity (lag pursuit). An armed ship with the target ahead within the laser's range flies at
+    /// the station's speed along the gunner's lead instead (lead pursuit), so it can shoot.
+    /// </summary>
     public static Vector3 Pursue(Ship ship, Ship target, ShipDef def)
     {
         SpacePos tail = target.Position + (-target.Forward * PursueDistance);
-        return StationVelocity(ship, tail, target.Velocity, def);
+        Vector3 station = StationVelocity(ship, tail, target.Velocity, def);
+        Vector3 line = target.Position - ship.Position;
+        if (def.Armed && line.Length() <= Laser.Range && Mathf.RadToDeg(ship.Forward.AngleTo(line)) < LeadPursuitNose)
+        {
+            return AiGunner.LeadDirection(ship, target) * Mathf.Max(station.Length(), CombatSpeed);
+        }
+        return station;
     }
 
     /// <summary>

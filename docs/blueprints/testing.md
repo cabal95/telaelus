@@ -440,6 +440,14 @@ pausing it and stepping frame by frame.
     above, a climb from below, a run from the side, a pass overhead); the break direction; the
     hysteresis (no more than one change per 2 s near a boundary); and an unarmed ship never
     reaching Fight.
+  - `LaserTests`: the intercept; a crossing Scout hit by every aimed bolt; the seeded aim error the
+    same in two runs; a bolt at 67 m a tick never missing and costing 3 hull; a 2.8 km shot landing
+    and a 3.3 km one not; 4 shots a second; a bolt hit making the whole patrol fight and fire; an
+    armed ship fleeing below 30% hull and returning; destruction with salvage, its rolls in range
+    and the same for a seed, and no pod when nothing rolled; recovery filling the tank and the
+    hold, keeping the rest; a salvage pod expiring after 600 s and keeping its time through a
+    save, lost cargo never; respawn awake and on rails; a Scout shot to 0 hull towed; saves of
+    hulls, aim, and respawn times; an older save loading.
   - `PatrolTests`: one patrol per field of 1 to 3 ships (Field A's one), the same for a seed; a
     route looping round its field outside the rocks; the rails formula; waking within 20 km at the
     ship's place and sleeping past 30 km; no waking while cruising; away time moving a patrol
@@ -476,6 +484,9 @@ pausing it and stepping frame by frame.
     on the next step), `wakePatrol` `{ behind?, closing? }` (debug: wakes the patrol nearest the
     ship at once; with `behind`, also puts the ship that far behind its leader along its path,
     nose along it, at the leader's velocity plus `closing` m/s, so a closing above 10 is a ram),
+    `setPatrol` `{ hull }` (debug: sets the hull of the awake AI ship nearest the player's ship; 0
+    destroys it, leaving its salvage), `fire` `{ seconds }` (holds the ship's trigger for that much
+    sim time, as the left mouse button would),
     `deployKit` `{ anchor?, facing?, free? }`
     (while scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
     nearest spot to the ship that takes it, facing South unless given; `free: true` founds the
@@ -671,12 +682,15 @@ pausing it and stepping frame by frame.
   (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as `hud`),
   `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), `fuel` and
   `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines), `pods`
-  (each `name` and `contents`), `recoverable` (the pod L would recover, or null), `patrols` (each
+  (each `name`, `contents`, `fuel`, and `timeLeft`, seconds, or null for a pod that never
+  expires), `recoverable` (the pod L would recover, or null), `patrols` (each
   patrol's `index`, `field` (-1 when spawned), `awake`, and `ships`: each `id`, `awake`, and while
   awake its `position`, `branch`, and `fromStation` (meters from its place on the loop), with its
-  `situation` (`neutral`, `defensive`, or `offensive`) and `grudge` (against anyone, now)),
+  `situation` (`neutral`, `defensive`, or `offensive`) and `grudge` (against anyone, now); and
+  every ship's `hull` and `destroyed`),
   `aiShipsShown` (AI ship models drawn), `patrolMarkers` (the HUD's ship markers by id: `id`,
-  `grudge`, and `text`), `aiLine` (the overlay's AI line while it shows, else null), and with the
+  `grudge`, and `text`), `aiLine` (the overlay's AI line while it shows, else null), `bolts` (laser bolts in flight),
+  `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
   its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
   `ui`, `awaySummary` (the summary's row texts while it is open, else null), `shipHold` (a
@@ -959,9 +973,14 @@ pausing it and stepping frame by frame.
   Rocket Fuel and 80 Liquid Oxygen; L beside the pod bringing the Iron back aboard),
   `ai-ships` (a game started in space: every patrol on rails and none drawn; near Field A its
   one-ship patrol awake and following its loop; its grey marker reading "Patrol" and the distance,
-  in the outside view and up close; a 30 m/s ram giving it a grudge, the branch
-  "Grudge/Respond/Flee", and a red marker; out of sensor range after 30 s; with the grudge run
-  out and the ship 45 km away, back on rails; back near, on its loop again; F3's AI line),
+  in the outside view and up close; a 30 m/s ram giving it a grudge, a
+  "Grudge/Respond/Fight" branch, and a red marker; with the ship 45 km away and the grudge run
+  out, back on rails; back near, on its loop again; F3's AI line),
+  `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull
+  down by 3 a hit, a grudge and a Fight branch; at 3 hull a last volley destroying it, leaving a
+  "Salvage" pod with 10 minutes on it; L beside it recovering goods and Fuel; ten minutes on, the
+  ship back on its loop and whole; rammed, it fights, and the Scout at 6 hull is shot down and
+  towed),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and

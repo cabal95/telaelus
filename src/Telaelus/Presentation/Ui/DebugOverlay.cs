@@ -116,7 +116,7 @@ public partial class DebugOverlay : UiLayer
         string nodes = ticks > 0 ? $" ({visits / (double)ticks:F0} nodes)" : "";
         double Ms(AiLayer layer) => window.AverageMicros[(int)layer] / 1000.0;
         return $"{head}   tree {Ms(AiLayer.Tree):F2} ms{nodes}   pilot {Ms(AiLayer.Pilot):F2} ms   " +
-            $"rays {Ms(AiLayer.Rays):F2} ms   max {window.MaxTickMicros / 1000.0:F2} ms";
+            $"gunner {Ms(AiLayer.Gunner):F2} ms   rays {Ms(AiLayer.Rays):F2} ms   max {window.MaxTickMicros / 1000.0:F2} ms";
     }
 
     /// <summary>

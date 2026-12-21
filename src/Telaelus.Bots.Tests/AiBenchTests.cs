@@ -14,7 +14,7 @@ public class AiBenchTests
             Ships = 6,
             Seconds = 3f
         });
-        Assert.Equal(new[] { "senses", "tree", "pilot", "rays", "total" }, run.Layers.Select(l => l.Layer).ToArray());
+        Assert.Equal(new[] { "senses", "tree", "pilot", "gunner", "rays", "total" }, run.Layers.Select(l => l.Layer).ToArray());
         Assert.True(run.Total.AverageMicros > 0);
         Assert.True(run.TreeTicks > 0);
         Assert.InRange(run.NodesPerTreeTick, 1, run.MaxNodes);

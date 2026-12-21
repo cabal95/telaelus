@@ -67,6 +67,14 @@ public sealed class AiShipSaveData : BodySaveData
     public double JinkUntil { get; set; }
     public float[] BreakDirection { get; set; } = new float[3];
     public string Branch { get; set; } = "";
+    public float[] AimError { get; set; } = new float[2];
+    public double AimUntil { get; set; }
+
+    /// <summary>Its hull, absent when whole.</summary>
+    public float? Hull { get; set; }
+
+    /// <summary>When a destroyed ship rejoins its patrol (system clock, s); absent while it is whole.</summary>
+    public double? RespawnAt { get; set; }
 }
 
 /// <summary>A station: its planet's index and its storage, in order.</summary>

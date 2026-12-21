@@ -55,6 +55,8 @@
         { "$ref": "#/definitions/seedHold" },
         { "$ref": "#/definitions/setShip" },
         { "$ref": "#/definitions/wakePatrol" },
+        { "$ref": "#/definitions/fire" },
+        { "$ref": "#/definitions/setPatrol" },
         { "$ref": "#/definitions/deployKit" },
         { "$ref": "#/definitions/fillBuffer" },
         { "$ref": "#/definitions/placeMotherlode" },
@@ -666,6 +668,40 @@
             "fuel": { "type": "number" },
             "hull": { "type": "number" },
             "wreck": { "type": "boolean" }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "fire": {
+      "description": "Hold the ship's trigger for some seconds of sim time, as the left mouse button held would (the laser fires 4 bolts a second while flying free).",
+      "type": "object",
+      "required": ["fire"],
+      "additionalProperties": false,
+      "properties": {
+        "fire": {
+          "type": "object",
+          "required": ["seconds"],
+          "additionalProperties": false,
+          "properties": {
+            "seconds": { "type": "number", "minimum": 0 }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "setPatrol": {
+      "description": "Debug: set the hull of the awake AI ship nearest the player's ship (0 destroys it as a last hit would, leaving its salvage). Fails with none awake.",
+      "type": "object",
+      "required": ["setPatrol"],
+      "additionalProperties": false,
+      "properties": {
+        "setPatrol": {
+          "type": "object",
+          "required": ["hull"],
+          "additionalProperties": false,
+          "properties": {
+            "hull": { "type": "number", "minimum": 0 }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

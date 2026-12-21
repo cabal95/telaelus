@@ -298,6 +298,16 @@ public sealed class ScenarioCommand
                     float amount = Number(Required(arg, "amount"), "amount");
                     return e => e.SeedStockpile(type, amount);
                 }
+            case "fire":
+                {
+                    float seconds = (float)Number(Required(arg, "seconds"), "seconds");
+                    return e => e.Fire(seconds);
+                }
+            case "setPatrol":
+                {
+                    float hull = (float)Number(Required(arg, "hull"), "hull");
+                    return e => e.SetPatrol(hull);
+                }
             case "wakePatrol":
                 {
                     float? behind = arg.TryGetProperty("behind", out JsonElement b) ? Number(b, "behind") : null;

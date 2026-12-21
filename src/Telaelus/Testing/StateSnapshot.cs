@@ -180,7 +180,9 @@ public static class StateSnapshot
             ["pods"] = new JsonArray(session.System.Pods.Select(p => (JsonNode)new JsonObject
             {
                 ["name"] = p.Name,
-                ["contents"] = new JsonArray(p.Items.Select(a => (JsonNode)$"{ResourceDefs.For(a.Type).Name} {Math.Round(a.Amount, 1)}").ToArray())
+                ["contents"] = new JsonArray(p.Items.Select(a => (JsonNode)$"{ResourceDefs.For(a.Type).Name} {Math.Round(a.Amount, 1)}").ToArray()),
+                ["fuel"] = Math.Round(p.Fuel, 1),
+                ["timeLeft"] = p.ExpiresAt is double gone ? Math.Round(Math.Max(0, gone - session.System.Time), 1) : null
             }).ToArray()),
             ["recoverable"] = session.System.RecoverablePod?.Name,
             // Each patrol: on rails or awake, and each ship's fight state (awake ships only).
@@ -199,7 +201,9 @@ public static class StateSnapshot
                     ["situation"] = Camel(ai.Board.Situation.ToString()),
                     ["branch"] = ai.Awake ? ai.Board.Branch : null,
                     ["grudge"] = ai.Board.HasGrudge(session.System.Time),
-                    ["fromStation"] = ai.Awake ? Math.Round(Telaelus.Sim.Space.Ai.AiPilot.DistanceFromStation(ai)) : null
+                    ["fromStation"] = ai.Awake ? Math.Round(Telaelus.Sim.Space.Ai.AiPilot.DistanceFromStation(ai)) : null,
+                    ["hull"] = Math.Round(ai.Hull, 1),
+                    ["destroyed"] = ai.Destroyed
                 }).ToArray())
             }).ToArray()),
             // The AI ships drawn, their HUD markers (within sensor range), and the overlay's AI line (F3).
@@ -210,7 +214,11 @@ public static class StateSnapshot
                 ["grudge"] = m.Grudge,
                 ["text"] = m.Text
             }).ToArray()),
-            ["aiLine"] = root.Debug.AiText
+            ["aiLine"] = root.Debug.AiText,
+            // Bolts in flight and drawn, and whether the reticle's hit marker shows.
+            ["bolts"] = session.System.Bolts.Count,
+            ["boltsShown"] = root.SpaceView.BoltsShown,
+            ["hitMarker"] = root.FlightHud.HitMarkerShown
         };
         if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
         {

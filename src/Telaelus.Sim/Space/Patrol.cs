@@ -202,6 +202,7 @@ public sealed class AiShip
         Patrol = patrol;
         Slot = slot;
         System = system;
+        Hull = patrol.Def.Hull;
         Board = new Blackboard
         {
             Random = new AiRandom(unchecked((ulong)system.Seed * 0x9E3779B97F4A7C15UL + (ulong)id * 0xD1B54A32D192ED03UL))
@@ -231,6 +232,17 @@ public sealed class AiShip
 
     /// <summary>Hits its body has taken (rocks, planets, ships) since the system was made or loaded.</summary>
     public int Collisions { get; internal set; }
+
+    /// <summary>Its hull's points, 0 up to its type's <see cref="ShipDef.Hull"/>.</summary>
+    public float Hull { get; internal set; }
+
+    /// <summary>The system clock (s) a destroyed ship rejoins its patrol at; null while it is whole.</summary>
+    public double? RespawnAt { get; internal set; }
+
+    public bool Destroyed => RespawnAt is not null;
+
+    /// <summary>The system clock (s) its laser is ready at.</summary>
+    internal double NextShot;
 
     internal StarSystem System { get; }
 
