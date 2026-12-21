@@ -1087,8 +1087,10 @@ pausing it and stepping frame by frame.
   0.53 rad/s; the center settling the spin; a point inside the centering zone turning at once
   and back at the center within a second; the game menu centering it; Direct mode with no stick,
   cue, or turn; riding along centering it and hiding the cue),
-  `target-practice` (a x3 practice Patrol 1 km ahead at half speed, on its first leg; key 3
-  slowing it to 60 m/s; its second leg after 10 s; M switching the mouse to Direct and back),
+  `target-practice` (a x3 practice Patrol 1 km ahead at half speed, on its first leg; `/practice
+  30` slowing it to 60 m/s; its second leg after 10 s; M, X, A, Ctrl, and 3 doing nothing in
+  space (the mouse mode, the throttle, the speed, and the target's speed unchanged); S held
+  taking the throttle to zero),
   `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
   within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
   `chat` (Enter opening the chat line and Escape closing it without the game menu; `/give

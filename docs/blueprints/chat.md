@@ -82,6 +82,7 @@ Every command but `/help` is an admin command.
 | `/tp over <planet> <altitude>` | Over a planet at an altitude, level and at rest. |
 | `/face <point>` | Turns the nose to a point of interest, at rest. |
 | `/spawn practice [scale] [distance] [speed %]` | The target practice Patrol (space.md), by default x1, 1,000 m ahead, at 50%. |
+| `/practice <speed %>` | Sets every practice target's speed to that share of its top speed, 0 to 100: "Target speed 30% (120 m/s)"; with none, "No practice targets." A bare `/practice` replies with its usage. |
 | `/spawn fight [teams] [distance]` | An arena fight (bots.md) of those teams (1v1 by default) 2,000 m ahead, each a new fight of arena seed 1. |
 | `/wake` | Wakes the patrol nearest the ship. |
 | `/kill [all]` | Destroys the awake AI ship nearest the ship as a last hit would, leaving its salvage; `all` every awake one. |

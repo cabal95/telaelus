@@ -391,13 +391,9 @@ public sealed partial class StarSystem : IDisposable
     {
         ShipDef def = ship.Def;
         bool player = ship == Ship;
-        if (intent.ThrottleZero)
-        {
-            ship.Throttle = 0f;
-        }
         float sweep = def.TopSpeed / def.ThrottleSweepSeconds;
         ship.Throttle = Mathf.Clamp(ship.Throttle + Mathf.Clamp(intent.ThrottleChange, -1f, 1f) * sweep * dt, 0f, LimitOf(ship));
-        if (intent.MatchSpeed is float match && intent.ThrottleChange == 0f && !intent.ThrottleZero)
+        if (intent.MatchSpeed is float match && intent.ThrottleChange == 0f)
         {
             ship.Throttle = Mathf.MoveToward(ship.Throttle, Mathf.Clamp(match, 0f, LimitOf(ship)), sweep * dt);
         }

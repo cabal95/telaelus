@@ -83,8 +83,8 @@ Flight (space.md, the flight controls, says what each does):
 | Sensitivity | `directSensitivity` | slider, Direct only | x1 | 0.25 to 4, step 0.05 |
 | Invert Y-axis | `invertPitch` | checkbox | off | |
 
-- They apply at once, in flight too (`FlightStick.Apply`). M in flight switches the mode and
-  saves it, and the screen shows the mode M left.
+- They apply at once, in flight too (`FlightStick.Apply`). Options is the only place the mouse
+  mode is set.
 
 Camera (the planet's camera):
 

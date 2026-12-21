@@ -5,10 +5,11 @@ using Telaelus.Sim.Space;
 
 namespace Telaelus.Sim.Sessions.Chat;
 
-/// <summary>The space AI's commands: <c>/spawn</c> a practice target or an arena fight, <c>/wake</c>, <c>/kill</c>, and <c>/ride</c>.</summary>
+/// <summary>The space AI's commands: <c>/spawn</c> a practice target or an arena fight, <c>/practice</c>, <c>/wake</c>, <c>/kill</c>, and <c>/ride</c>.</summary>
 internal static class SpaceAiCommands
 {
     private const string SpawnUsage = "/spawn practice [scale] [distance] [speed %] or /spawn fight [teams] [distance]";
+    private const string PracticeUsage = "/practice <speed %: 0 to 100>";
     private const string KillUsage = "/kill [all]";
     private const string RideUsage = "/ride [id]";
 
@@ -26,6 +27,8 @@ internal static class SpaceAiCommands
                 _ => Array.Empty<string>()
             },
             (context, args) => Spawn(context, args, ++fights));
+        yield return new ChatCommand("practice", PracticeUsage, "Sets every practice target's speed, as a share of its top speed.",
+            (_, _, at) => at == 0 ? new[] { "10", "30", "50", "100" } : Array.Empty<string>(), Practice);
         yield return new ChatCommand("wake", "/wake", "Wakes the patrol nearest the ship.", (_, _, _) => Array.Empty<string>(),
             (context, _) =>
             {
@@ -57,7 +60,7 @@ internal static class SpaceAiCommands
                 throw new ChatError($"The scale is above 0 and the speed 1 to 100 (%). Usage: {SpawnUsage}");
             }
             system.SpawnPracticeTarget(scale, ahead, speed / 100f);
-            return $"Target practice: a Patrol x{ChatArgs.Amount(scale)}, {ChatArgs.Amount(ahead)} m ahead at {ChatArgs.Amount(speed)}% speed (keys 1 to 0 set it).";
+            return $"Target practice: a Patrol x{ChatArgs.Amount(scale)}, {ChatArgs.Amount(ahead)} m ahead at {ChatArgs.Amount(speed)}% speed (/practice sets its speed).";
         }
         if (what == "fight")
         {
@@ -68,6 +71,21 @@ internal static class SpaceAiCommands
             return $"A {ChatArgs.At(args, 1) ?? "1v1"} fight {ChatArgs.Amount(ahead)} m ahead.";
         }
         throw new ChatError($"Spawn practice or fight. Usage: {SpawnUsage}");
+    }
+
+    private static string Practice(ChatContext context, IReadOnlyList<string> args)
+    {
+        StarSystem system = ShipCommands.InSpace(context);
+        float speed = ChatArgs.Number(ChatArgs.Required(args, 0, PracticeUsage), PracticeUsage);
+        if (speed < 0f || speed > 100f)
+        {
+            throw new ChatError($"The speed is 0 to 100 (%). Usage: {PracticeUsage}");
+        }
+        if (system.SetPracticeSpeed(speed / 100f) == 0)
+        {
+            throw new ChatError("No practice targets. /spawn practice makes one.");
+        }
+        return $"Target speed {ChatArgs.Amount(speed)}% ({ChatArgs.Amount(MathF.Round(ShipDef.Patrol.TopSpeed * speed / 100f))} m/s).";
     }
 
     private static string Kill(ChatContext context, IReadOnlyList<string> args)

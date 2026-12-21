@@ -153,6 +153,26 @@ public class ChatCommandsTests
     }
 
     [Fact]
+    public void Practice_SetsEveryPracticeTargetsSpeed()
+    {
+        using Session session = Session.NewInSpace(1);
+
+        Assert.Equal((ChatKind.Error, "No practice targets. /spawn practice makes one."), Reply(session, "/practice 30"));
+        Reply(session, "/spawn practice");
+        Reply(session, "/spawn practice 2 1500");
+
+        TargetPractice[] targets = session.System.AiShips.Select(ai => ai.Practice).OfType<TargetPractice>().ToArray();
+        Assert.Equal(2, targets.Length);
+
+        Assert.Equal((ChatKind.Reply, $"Target speed 30% ({System.MathF.Round(ShipDef.Patrol.TopSpeed * 0.3f)} m/s)."), Reply(session, "/practice 30"));
+        Assert.All(targets, t => Assert.Equal(0.3f, t.SpeedShare));
+        Assert.Equal(ChatKind.Reply, Reply(session, "/practice 0").Kind);
+        Assert.All(targets, t => Assert.Equal(0f, t.SpeedShare));
+        Assert.Equal((ChatKind.Error, "The speed is 0 to 100 (%). Usage: /practice <speed %: 0 to 100>"), Reply(session, "/practice 120"));
+        Assert.Equal((ChatKind.Error, "Usage: /practice <speed %: 0 to 100>"), Reply(session, "/practice"));
+    }
+
+    [Fact]
     public void SpaceCommands_RefuseOnAPlanet_AndPlanetCommandsInSpace()
     {
         using Session planet = Session.NewOnPlanet(1);

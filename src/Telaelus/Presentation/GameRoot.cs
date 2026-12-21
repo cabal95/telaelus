@@ -35,7 +35,6 @@ public partial class GameRoot : Node3D
     private readonly List<CanvasItem> _planetOverlays = new();
     private readonly List<Node3D> _planetNodes = new();
     private readonly Dictionary<GodotObject, bool> _shownBeforeSpace = new();
-    private bool _throttleZero;
 
     /// <summary>How the mouse turns the ship: the stick, or Direct motion (space.md, "Controls").</summary>
     public FlightStick Stick { get; } = new(UserSettings.Current.Flight);
@@ -553,7 +552,6 @@ public partial class GameRoot : Node3D
         }
         if (steps > 0)
         {
-            _throttleZero = false;
             _cruisePress = false;
             FireTicks = System.Math.Max(0, FireTicks - steps);
         }
@@ -1270,23 +1268,8 @@ public partial class GameRoot : Node3D
                 case Key.V:
                     _spaceView.Outside = !_spaceView.Outside;
                     break;
-                case Key.M:
-                    // Switch the mouse between the virtual stick and turning directly, and keep the choice.
-                    Stick.Mode = Stick.Mode == FlightMouse.Stick ? FlightMouse.Direct : FlightMouse.Stick;
-                    UserSettings.Update(s => s with
-                    {
-                        Flight = s.Flight with
-                        {
-                            MouseMode = Stick.Mode
-                        }
-                    });
-                    _flightHud.ShowMessage($"Mouse: {Stick.Mode}", 2.0);
-                    break;
                 case Key.L:
                     DockOrLand();
-                    break;
-                case Key.X:
-                    _throttleZero = true;
                     break;
                 case Key.C:
                     _cruisePress = true;
@@ -1299,17 +1282,6 @@ public partial class GameRoot : Node3D
                 case Key.F3:
                     _debug.Shown = !_debug.Shown;
                     break;
-                case >= Key.Key0 and <= Key.Key9:
-                    {
-                        // Target practice (debug): 1 to 9 fly the practice ships at 10% to 90% of their top speed, 0 at 100%.
-                        int digit = (int)(key.PhysicalKeycode - Key.Key0);
-                        float share = digit == 0 ? 1f : digit / 10f;
-                        if (_session.System.SetPracticeSpeed(share) > 0)
-                        {
-                            _flightHud.ShowMessage($"Target speed {share:P0} ({ShipDef.Patrol.TopSpeed * share:0} m/s)", 2.0);
-                        }
-                        break;
-                    }
             }
         }
     }
@@ -1323,7 +1295,6 @@ public partial class GameRoot : Node3D
         {
             return new ShipIntent
             {
-                ThrottleZero = _throttleZero,
                 Cruise = _cruisePress,
                 Fire = scripted
             };
@@ -1333,8 +1304,8 @@ public partial class GameRoot : Node3D
             return (Input.IsPhysicalKeyPressed(positive) ? 1f : 0f) - (Input.IsPhysicalKeyPressed(negative) ? 1f : 0f);
         }
         float throttle = Axis(Key.S, Key.W);
-        // A match holds until W, S, or X takes the throttle back, or its ship is gone or out of reach.
-        float? match = Matching is null || throttle != 0f || _throttleZero ? null : SpeedMatch.Speed(_session.System, Matching);
+        // A match holds until W or S takes the throttle back, or its ship is gone or out of reach.
+        float? match = Matching is null || throttle != 0f ? null : SpeedMatch.Speed(_session.System, Matching);
         if (match is null)
         {
             Matching = null;
@@ -1342,14 +1313,12 @@ public partial class GameRoot : Node3D
         return new ShipIntent
         {
             ThrottleChange = throttle,
-            ThrottleZero = _throttleZero,
             MatchSpeed = match,
             // The guns converge on the ship F matches, if any (else the sim's own pick, the HUD's target).
             Focus = Matching?.TargetId,
             // The guns aim down the reticle's line of sight (the cockpit eye's, or the chase camera's).
             AimFrom = _spaceView.AimLine?.From,
             AimAlong = _spaceView.AimLine?.Along,
-            Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.Ctrl, Key.Space)),
             Cruise = _cruisePress,
             // The left mouse button, held, fires (while the mouse is captured for flying).
             Fire = scripted || Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsMouseButtonPressed(MouseButton.Left),

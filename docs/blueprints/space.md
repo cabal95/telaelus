@@ -296,11 +296,11 @@ space saves, and the space views.
   | Throttle sweep (`ThrottleSweepSeconds`) | 2 s over the whole range |
 
 - **`ShipIntent`** is set each tick by the presentation, like `PlayerIntent`: `ThrottleChange`
-  (-1 to 1, held), `ThrottleZero` (a press), `Strafe` (x and y, -1 to 1), and `Turn` (pitch, yaw,
-  roll, -1 to 1).
+  (-1 to 1, held), `Strafe` (x and y, -1 to 1; the AI pilots' only, since the player has no
+  strafe keys), and `Turn` (pitch, yaw, roll, -1 to 1).
 - **Flight assist is always on:**
   - **The throttle** is a target forward speed from 0 to top speed. Held throttle up or down moves
-    it over the whole range in 2 s; it stays where it was left. `ThrottleZero` sets it to 0. A
+    it over the whole range in 2 s and stops at 0 and at the top; it stays where it was left. A
     match speed (`MatchSpeed`, the F key) moves it toward that speed at the same rate while no
     throttle change is held.
   - **Turns carry the motion.** Each tick the ship's velocity turns by however much the ship
@@ -785,7 +785,7 @@ gunner and flies its box instead (`TargetPractice.Fly`): straight along its head
 `LegSeconds` (10 s), then a 90° yaw round the up it was spawned with (`Leg` counts the legs),
 and on round, at `SpeedShare` of its top speed, through `AiPilot.Control` and bent round rocks by
 `AiPilot.Avoid`. It never fires, and a hit's grudge changes nothing. `SetPracticeSpeed(share)`
-sets every practice target's share (keys 1 to 0, Controls). Destroyed, it goes as any spawned
+sets every practice target's share (the `/practice` chat command, chat.md). Destroyed, it goes as any spawned
 ship does.
 
 ### Lasers and combat (`Laser`, `StarSystemLasers.cs`, `Ai/AiGunner.cs`)
@@ -1021,7 +1021,9 @@ ship does.
   the debug overlay's do, to read over the planet or the sun) shows:
   - along the bottom: speed (m/s, then km/s, then "1.2M km/s"), the throttle as a bar with its
     target marked, altitude above the nearest planet (named when not Home) with the hold's fill
-    under it ("Hold 12 / 25"), the controls line,
+    under it ("Hold 12 / 25"), the controls line ("W/S throttle   F match speed   Mouse turn
+    Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu", shown while the
+    Gameplay setting is on),
     while in a landing zone "L: Land" (Home), "L: Land on III", or in the short color why not
     ("No free landing pad on III"); at a station's berth the same line reads "L: Dock at Home
     Station", then "Docking at Home Station", "L: Undock" while docked, and "Undocking"; beside a
@@ -1126,16 +1128,14 @@ ship does.
   - Deploying raises the "Outpost founded" toast (lasting, the kit's icon): "The HQ and its Landing
     Pad stand, stocked with 50 Wood, 50 Stone, and 35 Iron. Your ship is on the pad."
 - **Controls** (read by `GameRoot`):
-  - W/S: throttle up and down (held); X: throttle to zero
+  - W/S: throttle up and down (held); S held takes it to zero
   - F: match speed (`SpeedMatch`): the throttle holds at the speed of the awake AI ship nearest
     the reticle (within 30° of the nose) within 2 km, so a player closing from behind stops
-    gaining at the distance they choose. F again, W, S, X, or C lets go, as does the ship being
+    gaining at the distance they choose. F again, W, S, or C lets go, as does the ship being
     destroyed or more than 4 km off, or the ship leaving free flight (`GameRoot.Matching`).
-  - A/D: strafe left and right; Space/Ctrl: up and down
   - the mouse (or the arrow keys): pitch and yaw, screen down pitching down; Q/E: roll. The
     arrow keys add their full deflection to the mouse's, clamped to 1. How the mouse turns
-    (`FlightStick`, `GameRoot.Stick`) is a setting (`mouseMode`, below), and M switches it in flight (saving it, as editing the
-    file would, and centering the stick, with "Mouse: Stick" or "Mouse: Direct"):
+    (`FlightStick`, `GameRoot.Stick`) is a setting (`mouseMode`, below), set in Options:
     - **Stick** (the default): a virtual stick. Mouse motion moves a point in the unit disc
       (`StickTravel`, 300 pixels of motion, for full deflection) that stays where it is left, so
       the pointer's offset is a held turn: a trackpad holds a turn with one stroke and a lifted
@@ -1157,10 +1157,8 @@ ship does.
       `mouseMode` (`stick` or `direct`), `stickTravel` (100 to 1,000), `stickCenterZone` (0 to
       0.4), `stickCenterSeconds` (0.25 to 5), `stickCurve` (1 to 3), `directSensitivity` (0.25 to
       4), and `invertPitch` (shown as "Invert Y-axis"). A change applies at once, in flight too
-      (`FlightStick.Apply`, which centers the stick when the mode changes); M saves `mouseMode`.
+      (`FlightStick.Apply`, which centers the stick when the mode changes).
       The Gameplay section's "Controls line in space" shows or hides the line of keys.
-  - 1 to 9 and 0 (debug): set every target practice ship to 10% to 90% of its top speed, 0 to
-    100%, with "Target speed 30% (120 m/s)"; with none, nothing.
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive
   - V: view; L: land, or at a station's berth dock (and undock when docked), or beside a cargo
     pod recover it; F3: the debug overlay, whose world line in space reads, for example,

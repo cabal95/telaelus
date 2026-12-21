@@ -55,7 +55,8 @@ public class SpaceFlightTests
         Assert.Equal(125f, ship.Throttle, 1f);
         Assert.Equal(125f, ship.ForwardSpeed, 1f);
 
-        Fly(system, new ShipIntent { ThrottleZero = true }, Tick);
+        // Throttle down held past zero stops at zero (no reverse).
+        Fly(system, new ShipIntent { ThrottleChange = -1f }, ShipDef.Scout.ThrottleSweepSeconds);
         Assert.Equal(0f, ship.Throttle);
         Fly(system, new ShipIntent(), 10f);
         Assert.Equal(0f, ship.ForwardSpeed, 0.5f);
