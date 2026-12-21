@@ -235,7 +235,7 @@ public partial class DialogHost : UiLayer, IUiControls
             return;
         }
 
-        if (key.Pressed && !key.Echo && key.PhysicalKeycode == Key.Escape)
+        if (InputActions.Pressed(key, InputActions.Menu))
         {
             if (Current.OnEscape is Action escape)
             {
@@ -252,7 +252,7 @@ public partial class DialogHost : UiLayer, IUiControls
         {
             if (key.Pressed && !key.Echo)
             {
-                Current.OnKey(key.PhysicalKeycode);
+                Current.OnKey(key);
             }
             // A modal takes every key.
             GetViewport().SetInputAsHandled();

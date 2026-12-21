@@ -125,6 +125,7 @@ public partial class AppRoot : Node
 
     public override void _Ready()
     {
+        InputActions.Register();
         SettingsEffects.Start(GetTree().Root);
         UserSettings.Changed += _ => UpdateBackground();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-planets") >= 0)

@@ -496,7 +496,7 @@ public partial class GameRoot : Node3D
         _chat.Place(inSpace);
         _sim.Intent = new PlayerIntent
         {
-            Harvest = !inSpace && worldInput && Input.IsPhysicalKeyPressed(Key.E)
+            Harvest = !inSpace && worldInput && Input.IsActionPressed(InputActions.Harvest)
         };
 
         // The game menu and the save and load dialogs stand the game still.
@@ -688,8 +688,7 @@ public partial class GameRoot : Node3D
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (@event is InputEventKey { Pressed: true, Echo: false } escape && escape.PhysicalKeycode == Key.Escape
-            && _dialogs.Current is null && !_buildController.InBuildMode)
+        if (InputActions.Pressed(@event, InputActions.Menu) && _dialogs.Current is null && !_buildController.InBuildMode)
         {
             OpenGameMenu();
             GetViewport().SetInputAsHandled();
@@ -709,48 +708,45 @@ public partial class GameRoot : Node3D
             _camera.BeginDrag(press.Position);
             return;
         }
-        if (@event is InputEventKey space && space.Pressed && !space.Echo && space.PhysicalKeycode == Key.Space)
+        if (InputActions.Pressed(@event, InputActions.Recenter))
         {
             _dragButton = null;
             _camera.ReturnToPlayer(PlayerOnScreen());
             return;
         }
-        if (@event is InputEventMouseButton mb && mb.Pressed)
+        if (InputActions.Pressed(@event, InputActions.ZoomIn))
         {
-            if (mb.ButtonIndex == MouseButton.WheelUp)
-            {
-                _camera.Zoom(-ZoomStep()); // zoom in
-            }
-            else if (mb.ButtonIndex == MouseButton.WheelDown)
-            {
-                _camera.Zoom(ZoomStep()); // zoom out
-            }
+            _camera.Zoom(-ZoomStep());
         }
-        else if (@event is InputEventKey f3 && f3.Pressed && !f3.Echo && f3.PhysicalKeycode == Key.F3)
+        else if (InputActions.Pressed(@event, InputActions.ZoomOut))
+        {
+            _camera.Zoom(ZoomStep());
+        }
+        else if (InputActions.Pressed(@event, InputActions.DebugOverlay))
         {
             _debug.Shown = !_debug.Shown;
         }
-        else if (@event is InputEventKey b && b.Pressed && !b.Echo && b.PhysicalKeycode == Key.B)
+        else if (InputActions.Pressed(@event, InputActions.BuildMenu))
         {
             OpenBuildMenu();
         }
-        else if (@event is InputEventKey l && l.Pressed && !l.Echo && l.PhysicalKeycode == Key.L && _session.Scouting)
+        else if (InputActions.Pressed(@event, InputActions.Land) && _session.Scouting)
         {
             _session.TryLaunch();
         }
-        else if (@event is InputEventKey i && i.Pressed && !i.Echo && i.PhysicalKeycode == Key.I)
+        else if (InputActions.Pressed(@event, InputActions.Inventory))
         {
             ToggleInventory();
         }
-        else if (@event is InputEventKey t && t.Pressed && !t.Echo && t.PhysicalKeycode == Key.T)
+        else if (InputActions.Pressed(@event, InputActions.Research))
         {
             OpenResearchTree();
         }
-        else if (@event is InputEventKey m && m.Pressed && !m.Echo && m.PhysicalKeycode == Key.M)
+        else if (InputActions.Pressed(@event, InputActions.Minimap))
         {
             _minimap.Shown = !_minimap.Shown;
         }
-        else if (@event is InputEventKey n && n.Pressed && !n.Echo && n.PhysicalKeycode == Key.N)
+        else if (InputActions.Pressed(@event, InputActions.Network))
         {
             _network.OverlayShown = !_network.OverlayShown;
         }
@@ -1240,9 +1236,9 @@ public partial class GameRoot : Node3D
     }
 
     /// <summary>
-    /// Flight input that arrives as events: the mouse moves the stick (or turns the ship directly), V switches the view, L lands,
-    /// X stops, C works the cruise drive, Tab rides along, M switches the mouse mode, 1 to 0 set the
-    /// practice targets' speed. Riding along, only Tab and F3 do anything.
+    /// Flight input that arrives as events: the mouse moves the stick (or turns the ship directly), and the
+    /// view, land, cruise, match speed, ride along, and debug overlay actions. Riding along, only ride
+    /// along and the debug overlay do anything.
     /// </summary>
     private void FlightInput(InputEvent @event)
     {
@@ -1254,35 +1250,35 @@ public partial class GameRoot : Node3D
                 Stick.Move(motion.Relative);
             }
         }
-        else if (@event is InputEventKey { Pressed: true, Echo: false } key)
+        else if (InputActions.Pressed(@event, InputActions.RideNext))
         {
-            if (riding && key.PhysicalKeycode is not (Key.Tab or Key.F3))
-            {
-                return;
-            }
-            switch (key.PhysicalKeycode)
-            {
-                case Key.Tab:
-                    RideNext();
-                    break;
-                case Key.V:
-                    _spaceView.Outside = !_spaceView.Outside;
-                    break;
-                case Key.L:
-                    DockOrLand();
-                    break;
-                case Key.C:
-                    _cruisePress = true;
-                    Matching = null;
-                    break;
-                case Key.F:
-                    // Match the speed of the ship ahead, or let a match go.
-                    Matching = Matching is null && FlyingFree(_session.System) ? SpeedMatch.Candidate(_session.System) : null;
-                    break;
-                case Key.F3:
-                    _debug.Shown = !_debug.Shown;
-                    break;
-            }
+            RideNext();
+        }
+        else if (InputActions.Pressed(@event, InputActions.DebugOverlay))
+        {
+            _debug.Shown = !_debug.Shown;
+        }
+        else if (riding)
+        {
+            return;
+        }
+        else if (InputActions.Pressed(@event, InputActions.View))
+        {
+            _spaceView.Outside = !_spaceView.Outside;
+        }
+        else if (InputActions.Pressed(@event, InputActions.Land))
+        {
+            DockOrLand();
+        }
+        else if (InputActions.Pressed(@event, InputActions.Cruise))
+        {
+            _cruisePress = true;
+            Matching = null;
+        }
+        else if (InputActions.Pressed(@event, InputActions.MatchSpeed))
+        {
+            // Match the speed of the ship ahead, or let a match go.
+            Matching = Matching is null && FlyingFree(_session.System) ? SpeedMatch.Candidate(_session.System) : null;
         }
     }
 
@@ -1299,11 +1295,7 @@ public partial class GameRoot : Node3D
                 Fire = scripted
             };
         }
-        static float Axis(Key negative, Key positive)
-        {
-            return (Input.IsPhysicalKeyPressed(positive) ? 1f : 0f) - (Input.IsPhysicalKeyPressed(negative) ? 1f : 0f);
-        }
-        float throttle = Axis(Key.S, Key.W);
+        float throttle = InputActions.Axis(InputActions.ThrottleDown, InputActions.ThrottleUp);
         // A match holds until W or S takes the throttle back, or its ship is gone or out of reach.
         float? match = Matching is null || throttle != 0f ? null : SpeedMatch.Speed(_session.System, Matching);
         if (match is null)
@@ -1320,13 +1312,13 @@ public partial class GameRoot : Node3D
             AimFrom = _spaceView.AimLine?.From,
             AimAlong = _spaceView.AimLine?.Along,
             Cruise = _cruisePress,
-            // The left mouse button, held, fires (while the mouse is captured for flying).
-            Fire = scripted || Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsMouseButtonPressed(MouseButton.Left),
-            // The mouse (or the arrow keys) pitch and yaw, screen down pitching down; Q and E roll.
+            // Fire, held, fires (while the mouse is captured for flying).
+            Fire = scripted || Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputActions.Fire),
+            // The mouse (or the pitch and yaw actions) pitch and yaw, screen down pitching down; then roll.
             Turn = new Vector3(
-                Mathf.Clamp(-look.Y + Axis(Key.Down, Key.Up), -1f, 1f),
-                Mathf.Clamp(-look.X + Axis(Key.Right, Key.Left), -1f, 1f),
-                Axis(Key.E, Key.Q))
+                Mathf.Clamp(-look.Y + InputActions.Axis(InputActions.PitchDown, InputActions.PitchUp), -1f, 1f),
+                Mathf.Clamp(-look.X + InputActions.Axis(InputActions.YawRight, InputActions.YawLeft), -1f, 1f),
+                InputActions.Axis(InputActions.RollRight, InputActions.RollLeft))
         };
     }
 

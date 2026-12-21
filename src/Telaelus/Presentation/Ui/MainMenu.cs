@@ -301,13 +301,13 @@ public partial class MainMenu : Node
     public override void _UnhandledInput(InputEvent @event)
     {
         // Escape goes back from New Game's choice, the list, or the Options screen.
-        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Escape } && !_column.Visible)
+        if (InputActions.Pressed(@event, InputActions.Menu) && !_column.Visible)
         {
             GetViewport().SetInputAsHandled();
             ShowButtons();
             return;
         }
-        if (@event is InputEventKey { Pressed: true, Echo: false } key && key.PhysicalKeycode is Key.Enter or Key.KpEnter)
+        if (InputActions.Pressed(@event, InputActions.Confirm))
         {
             GetViewport().SetInputAsHandled();
             if (_startPanel.Visible)

@@ -30,6 +30,9 @@ Read this index to find the right area, then open that blueprint for the detail.
 - **[saving.md](saving.md)** - Saving and loading: what a save holds, the versioned gzip JSON
   format, where saves go (named saves, two rotating autosaves, thumbnails), loading, and unsaved
   progress.
+- **[input.md](input.md)** - The input actions: every key and mouse button as a named action
+  with its context and default bindings, how code reads them, the labels text uses for keys, and
+  the check that keeps keys out of the code.
 - **[options.md](options.md)** - The Options screen and the player's settings: where it opens,
   its four sections, every setting with its default, range, and effect, and how the settings are
   kept and applied.

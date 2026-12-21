@@ -207,6 +207,9 @@ The two kinds place themselves:
 
 ### Patterns
 
+- **Key names in text** come from the input actions (`InputActions.Label` and `Bracketed`,
+  input.md), never written into the string, so a remapped key or a controller shows its own name.
+
 Which control or display does which job, so new UI picks from this list instead of inventing.
 
 1. **Status strip** (`StatusStrip`): small icons, each with a short value beside it (a number, a

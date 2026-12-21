@@ -39,7 +39,7 @@ public static class NotificationText
                     if (def.Unlocks is int tier)
                     {
                         toasts.Add(new Toastable(ToastStyle.Lasting, icon, $"Tier {tier} buildings and research are now available",
-                            "[B] to build"));
+                            $"{InputActions.Bracketed(InputActions.BuildMenu)} to build"));
                     }
                     break;
                 case SimEventKind.Blackout:

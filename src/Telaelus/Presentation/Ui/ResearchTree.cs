@@ -237,9 +237,9 @@ public partial class ResearchTree : Dialog
         Callable.From(() => _treeScroll.EnsureControlVisible(selected)).CallDeferred();
     }
 
-    public override void OnKey(Key key)
+    public override void OnKey(InputEventKey key)
     {
-        if (key == Key.T)
+        if (InputActions.Pressed(key, InputActions.Research))
         {
             Host.Close(this);
         }

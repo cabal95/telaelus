@@ -102,7 +102,7 @@ public partial class StationPanel : Dialog
         {
             Name = "Undock",
             Text = "Undock",
-            TooltipText = "Back out of the berth (L)",
+            TooltipText = $"Back out of the berth ({InputActions.Label(InputActions.Land)})",
             FocusMode = FocusModeEnum.None
         });
         _undock.Pressed += () => Undock?.Invoke();

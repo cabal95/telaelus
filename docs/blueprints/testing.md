@@ -729,6 +729,7 @@ pausing it and stepping frame by frame.
   else null), and `fits`: whether the title and buttons are inside the window and clear of the
   version line));
   `options` (every setting by section and key, as `option` takes them; options.md);
+  `actions` (every input action by id: its `context` and the `labels` of its bindings; input.md);
   `chat` (`open`, the chat line's `text`, its completion list's `choices`, how many log lines are
   `shown` now, the log's latest 12 `lines` (each `kind`: `message`, `command`, `reply`, or
   `error`, and `text`), and `adminCommands`, the admin commands run in the game);
@@ -947,6 +948,8 @@ pausing it and stepping frame by frame.
   checks that `scenario.schema.json` has no duplicate keys (JSON lets a later key silently replace
   an earlier one) and validates every scenario file against it with JsonSchema.Net, one test per
   file. This keeps the `$schema` that editors use accurate.
+- **Input source check:** `InputSourceTests`, also without Godot, fails when a presentation file
+  other than `InputActions.cs` and `ChatView.cs` names a key or reads one directly (input.md).
 - **Run:** `dotnet test src/Telaelus.Integration.Tests`, or `dotnet test Telaelus.slnx` for everything.
 - **What belongs here:** what only the running game can show (input reaching the right place,
   presentation state, views mirroring the sim). Sim rules belong in the unit tests. Screenshot
@@ -996,6 +999,8 @@ pausing it and stepping frame by frame.
   Demo first; Options shown and Back; `newGame`
   going into a game, and a second replacing it with a fresh world; a Learn to Play game on trainer step 1 with no question; windowed screenshots of the menu,
   the start choice, the list, Options, and the game),
+  `input` (the input actions' contexts and default labels on the menu and in a game; T reaching
+  the research action, opening the research tree and closing it),
   `options` (the game menu's Options opening the modal on Display; the sections switching; Direct
   clicked showing its row in place of the stick's; Invert Y-axis; Reset section restoring the
   defaults; render scale 50% showing the upscaler and naming "50% FSR" in the renderer; shadows Off;

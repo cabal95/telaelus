@@ -51,9 +51,18 @@ public partial class FlightHud : UiLayer
     /// <summary>Whether the line of keys shows now, for tests.</summary>
     public bool ControlsShown => _controls.Visible;
 
-    private const string FlightControls =
-        "W/S throttle   F match speed   Mouse turn   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
-    private const string RideControls = "Tab next ship (then your own)   F3 debug   Esc menu";
+    private static string FlightControls =>
+        $"{K(InputActions.ThrottleUp)}/{K(InputActions.ThrottleDown)} throttle   {K(InputActions.MatchSpeed)} match speed   Mouse turn   "
+        + $"{K(InputActions.Fire)} fire   {K(InputActions.RollLeft)}/{K(InputActions.RollRight)} roll   {K(InputActions.Cruise)} cruise   "
+        + $"{K(InputActions.View)} view   {K(InputActions.RideNext)} ride along   {K(InputActions.Menu)} menu";
+
+    private static string RideControls =>
+        $"{K(InputActions.RideNext)} next ship (then your own)   {K(InputActions.DebugOverlay)} debug   {K(InputActions.Menu)} menu";
+
+    private static string K(string action) => InputActions.Label(action);
+
+    /// <summary>"L: " with the land action's key, as the land and dock prompts start.</summary>
+    private static string LandKey => $"{K(InputActions.Land)}: ";
 
     /// <summary>The ride panel's text while riding along (for the snapshot); null when not riding.</summary>
     public string? RideText => _ride.Visible ? _ride.Text : null;
@@ -157,7 +166,7 @@ public partial class FlightHud : UiLayer
         _speed = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _altitude = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _hold = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
-        _land = UiTheme.MakeLabel("L: Land", UiTheme.TitleSize, UiTheme.Accent);
+        _land = UiTheme.MakeLabel(LandKey + "Land", UiTheme.TitleSize, UiTheme.Accent);
         _controls = UiTheme.MakeLabel(FlightControls, UiTheme.SmallSize, UiTheme.TextDim);
         _ride = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _ride.HorizontalAlignment = HorizontalAlignment.Center;
@@ -344,7 +353,7 @@ public partial class FlightHud : UiLayer
         Place(_land, size.X / 2f, bottom - 120f);
         // At a station's berth: "L: Dock at Home Station", the ease, or "L: Undock" while docked.
         // In a landing zone: "L: Land on III" (Home's reads "L: Land"), or why not.
-        string? dock = DockText(system) ?? (system.RecoverablePod is not null ? "L: Recover cargo" : null);
+        string? dock = DockText(system) ?? (system.RecoverablePod is not null ? LandKey + "Recover cargo" : null);
         _land.Visible = dock is not null || system.LandingPlanet is not null;
         if (dock is not null)
         {
@@ -353,7 +362,7 @@ public partial class FlightHud : UiLayer
         }
         else if (system.LandingPlanet is PlanetBody landing)
         {
-            _land.Text = cannotLand ?? (landing.Home ? "L: Land" : $"L: Land on {landing.Name}");
+            _land.Text = cannotLand ?? (landing.Home ? LandKey + "Land" : $"{LandKey}Land on {landing.Name}");
             _land.AddThemeColorOverride("font_color", cannotLand is null ? UiTheme.Accent : UiTheme.Short);
         }
 
@@ -370,7 +379,7 @@ public partial class FlightHud : UiLayer
         _match.Visible = ahead is not null;
         if (ahead is not null)
         {
-            _match.Text = matching is not null ? $"Matching {ahead.Def.Name}" : $"F: match {ahead.Def.Name}";
+            _match.Text = matching is not null ? $"Matching {ahead.Def.Name}" : $"{K(InputActions.MatchSpeed)}: match {ahead.Def.Name}";
             _match.AddThemeColorOverride("font_color", matching is not null ? UiTheme.Text : UiTheme.Accent);
             // Below the stick's ring, clear of a ship near the reticle.
             Place(_match, size.X / 2f, size.Y / 2f + size.Y * StickCue.RadiusShare + 30f);
@@ -472,10 +481,10 @@ public partial class FlightHud : UiLayer
     {
         return system.Dock switch
         {
-            DockState.Docked => "L: Undock",
+            DockState.Docked => LandKey + "Undock",
             DockState.Docking => $"Docking at {system.DockedAt?.Name}",
             DockState.Undocking => "Undocking",
-            _ => system.DockableStation is Station station ? $"L: Dock at {station.Name}" : null
+            _ => system.DockableStation is Station station ? $"{LandKey}Dock at {station.Name}" : null
         };
     }
 

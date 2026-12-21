@@ -32,6 +32,7 @@ public static class StateSnapshot
                 ["app"] = Camel(app.Current.ToString()),
                 ["loading"] = Round(app.LoadingProgress),
                 ["options"] = Options(),
+                ["actions"] = InputMap(),
                 ["ui"] = new JsonObject
                 {
                     ["open"] = app.Current == AppRoot.Stage.Menu ? "mainMenu" : null,
@@ -54,8 +55,24 @@ public static class StateSnapshot
         JsonObject snapshot = BuildGame(game, executor);
         snapshot["app"] = "game";
         snapshot["options"] = Options();
+        snapshot["actions"] = InputMap();
         snapshot["chat"] = Chat(game);
         return snapshot;
+    }
+
+    /// <summary>Every input action by id: its context and the labels of its bindings now (input.md).</summary>
+    public static JsonObject InputMap()
+    {
+        var input = new JsonObject();
+        foreach (InputAction action in InputActions.All)
+        {
+            input[action.Id] = new JsonObject
+            {
+                ["context"] = action.Context.ToString().ToLowerInvariant(),
+                ["labels"] = new JsonArray(InputActions.Labels(action.Id).Select(l => (JsonNode)l).ToArray())
+            };
+        }
+        return input;
     }
 
     /// <summary>Every setting by section and key, as saved (options.md).</summary>

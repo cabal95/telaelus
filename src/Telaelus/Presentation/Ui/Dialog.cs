@@ -104,8 +104,8 @@ public abstract partial class Dialog : PanelContainer
     {
     }
 
-    /// <summary>A key pressed while this modal is open (every key is swallowed either way).</summary>
-    public virtual void OnKey(Key key)
+    /// <summary>A key pressed while this modal is open (every key is swallowed either way); read it through its actions.</summary>
+    public virtual void OnKey(InputEventKey key)
     {
     }
 

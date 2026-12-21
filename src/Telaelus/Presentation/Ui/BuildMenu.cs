@@ -156,9 +156,9 @@ public partial class BuildMenu : Dialog
         }
     }
 
-    public override void OnKey(Key key)
+    public override void OnKey(InputEventKey key)
     {
-        if (key == Key.B)
+        if (InputActions.Pressed(key, InputActions.BuildMenu))
         {
             Host.Close(this);
         }

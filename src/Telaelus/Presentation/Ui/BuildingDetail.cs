@@ -605,7 +605,7 @@ public partial class BuildingDetail : Dialog
         _openResearch = UiTheme.SizeToLabel(new Button
         {
             Name = "OpenResearch",
-            Text = "Research tree [T]",
+            Text = $"Research tree {InputActions.Bracketed(InputActions.Research)}",
             FocusMode = FocusModeEnum.None
         });
         _openResearch.Pressed += () => ResearchRequested?.Invoke();

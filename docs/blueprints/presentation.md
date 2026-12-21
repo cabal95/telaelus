@@ -77,11 +77,11 @@ planned multiplayer feasible.
 - `GameRoot` (one per game) builds the world in code and owns the `Session` (the home planet's
   `Simulation` and the home system's `StarSystem`; space.md) and the `SimClock`. `GameRoot.Sim` is
   the home planet's `Simulation`.
-- Each `_Process(delta)`: read input into `PlayerIntent` (camera-relative move, held `E` harvest)
+- Each `_Process(delta)`: read input (through the input actions, input.md) into `PlayerIntent` (camera-relative move, held `harvest`)
   or, in space, `ShipIntent` (space.md, "Controls"), advance the clock and step the session (which
   steps only the context the player is in), then sync the views of that context from read-only
-  simulation state. `_UnhandledInput` handles mouse-wheel zoom on the planet and flight keys in
-  space.
+  simulation state. `_UnhandledInput` handles the planet's actions (zoom, the panels, the
+  overlays) and the flight actions in space.
 - **Two contexts.** On the planet the planet's views and UI show; in space they are hidden, not
   synced, and not processed (no planet node reads the planet sim, which a landing's catch-up steps
   on another thread), and the space view and its HUD show instead (`SpaceView`, `FlightHud`;

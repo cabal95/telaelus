@@ -1,0 +1,26 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "input",
+  "description": "The input actions (input.md): their contexts and default bindings' labels as the snapshot shows them, on the menu and in a game; the trainer's and the flight HUD's key names built from them.",
+  "steps": [
+    { "wait": 2 },
+    { "expect": "actions.menu.labels", "equals": ["Esc"] },
+    { "expect": "actions.confirm.context", "equals": "menus" },
+    { "expect": "actions.chat.labels", "equals": ["Enter", "Enter"] },
+    { "newGame": {} },
+    { "wait": 2 },
+    { "expect": "actions.research", "equals": { "context": "planet", "labels": ["T"] } },
+    { "expect": "actions.harvest", "equals": { "context": "planet", "labels": ["E"] } },
+    { "expect": "actions.roll_right", "equals": { "context": "space", "labels": ["E"] } },
+    { "expect": "actions.land.context", "equals": "world" },
+    { "expect": "actions.fire.labels", "equals": ["Click"] },
+    { "expect": "actions.zoom_in.labels", "equals": ["Wheel up"] },
+    { "expect": "actions.recenter.labels", "equals": ["Space"] },
+    { "comment": "T, through the research action, opens the research tree and closes it.", "press": "T" },
+    { "wait": 2 },
+    { "expect": "ui.open", "equals": "researchTree" },
+    { "press": "T" },
+    { "wait": 2 },
+    { "expect": "ui.open", "equals": null }
+  ]
+}

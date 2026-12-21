@@ -29,20 +29,20 @@ public partial class GameRoot : IChatHost
         _session.Chat.Host = this;
     }
 
-    /// <summary>Enter opens the chat line, and <c>/</c> opens it with the slash typed, unless a modal is up or the game is stood still; true when it opened.</summary>
+    /// <summary>Chat (Enter) opens the chat line, and chat command (<c>/</c>) opens it with the slash typed, unless a modal is up or the game is stood still; true when it opened.</summary>
     private bool OpenChat(InputEvent @event)
     {
         if (_chat.IsOpen || _dialogs.CapturesWorldInput || _dialogs.Current?.PausesGame == true
-            || @event is not InputEventKey { Pressed: true, Echo: false } key)
+            || @event is not InputEventKey)
         {
             return false;
         }
-        if (key.PhysicalKeycode is Key.Enter or Key.KpEnter)
+        if (InputActions.Pressed(@event, InputActions.Chat))
         {
             _chat.Open("");
             return true;
         }
-        if (key.PhysicalKeycode is Key.Slash or Key.KpDivide)
+        if (InputActions.Pressed(@event, InputActions.ChatCommand))
         {
             _chat.Open("/");
             return true;

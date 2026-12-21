@@ -63,7 +63,8 @@ public partial class ScoutingHud : HudOverlay
         }
         _title.Text = $"Scouting {_session.System.Layout.PlanetBodies[_session.Current].Name}";
         bool kit = _session.HasOutpostKit;
-        _deploy.Text = kit ? "B: Deploy Outpost Kit" : "B: needs an Outpost Kit in the hold";
+        string build = InputActions.Label(InputActions.BuildMenu);
+        _deploy.Text = kit ? $"{build}: Deploy Outpost Kit" : $"{build}: needs an Outpost Kit in the hold";
         _deploy.AddThemeColorOverride("font_color", kit ? UiTheme.Text : UiTheme.TextDim);
         _box.Size = Vector2.Zero;
         Vector2 size = _box.GetCombinedMinimumSize();

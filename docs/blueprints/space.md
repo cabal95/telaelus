@@ -1127,7 +1127,8 @@ ship does.
     **T** (research) does nothing.
   - Deploying raises the "Outpost founded" toast (lasting, the kit's icon): "The HQ and its Landing
     Pad stand, stocked with 50 Wood, 50 Stone, and 35 Iron. Your ship is on the pad."
-- **Controls** (read by `GameRoot`):
+- **Controls** (read by `GameRoot` through the input actions; the keys below are their defaults,
+  input.md):
   - W/S: throttle up and down (held); S held takes it to zero
   - F: match speed (`SpeedMatch`): the throttle holds at the speed of the awake AI ship nearest
     the reticle (within 30° of the nose) within 2 km, so a player closing from behind stops

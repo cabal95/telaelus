@@ -62,7 +62,7 @@ public partial class HintOverlay : HudOverlay
         };
         line.AddThemeConstantOverride("separation", 6);
         column.AddChild(line);
-        _verb = UiTheme.MakeLabel("[E] Harvest", UiTheme.BodySize, UiTheme.Accent);
+        _verb = UiTheme.MakeLabel($"{InputActions.Bracketed(InputActions.Harvest)} Harvest", UiTheme.BodySize, UiTheme.Accent);
         line.AddChild(_verb);
         _icon = MakeIcon(20f);
         _icon.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -85,7 +85,7 @@ public partial class HintOverlay : HudOverlay
         {
             type = moving;
             blocked = sim.InteractBlocked;
-            _verb.Text = "[E] Collect";
+            _verb.Text = $"{InputActions.Bracketed(InputActions.Harvest)} Collect";
             (float held, int more) = sim.InteractHeld();
             _name.Text = $"{ResourceDefs.For(moving).Name} ({Mathf.CeilToInt(held)})" + (more > 0 ? $" +{more} more" : "");
             _progress.Value = sim.InteractProgress;
@@ -94,7 +94,7 @@ public partial class HintOverlay : HudOverlay
         {
             type = field.Type;
             blocked = sim.HarvestBlocked;
-            _verb.Text = "[E] Harvest";
+            _verb.Text = $"{InputActions.Bracketed(InputActions.Harvest)} Harvest";
             _name.Text = ResourceDefs.For(field.Type).Name;
             _progress.Value = sim.HarvestProgress;
         }

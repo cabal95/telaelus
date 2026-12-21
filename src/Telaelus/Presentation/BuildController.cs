@@ -345,16 +345,16 @@ public partial class BuildController : Node3D
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (@event is InputEventKey key && key.Pressed && !key.Echo)
+        if (InputActions.Pressed(@event, InputActions.Rotate))
         {
-            // Escape in build mode leaves it (or a line drag) and goes no further: outside build mode
+            Facing = NextFacing();
+        }
+        else if (InputActions.Pressed(@event, InputActions.Menu) && InBuildMode)
+        {
+            // Menu in build mode leaves it (or a line drag) and goes no further: outside build mode
             // it opens the game menu.
-            bool consumed = key.PhysicalKeycode != Key.Escape || InBuildMode;
-            HandleKey(key.PhysicalKeycode);
-            if (consumed && key.PhysicalKeycode == Key.Escape)
-            {
-                GetViewport().SetInputAsHandled();
-            }
+            LeaveOrCancelLine();
+            GetViewport().SetInputAsHandled();
         }
         else if (@event is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left && !mb.CtrlPressed)
         {
@@ -446,23 +446,15 @@ public partial class BuildController : Node3D
         ShowHighlights(new List<ResourceField>());
     }
 
-    private void HandleKey(Key key)
+    private void LeaveOrCancelLine()
     {
-        switch (key)
+        if (_lineStart is not null)
         {
-            case Key.R:
-                Facing = NextFacing();
-                break;
-            case Key.Escape:
-                if (_lineStart is not null)
-                {
-                    _lineStart = null;
-                }
-                else
-                {
-                    Cancel();
-                }
-                break;
+            _lineStart = null;
+        }
+        else
+        {
+            Cancel();
         }
     }
 
