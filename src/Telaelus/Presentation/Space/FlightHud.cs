@@ -37,14 +37,18 @@ public partial class FlightHud : UiLayer
     private Label _noFuel = null!;
     private Label _message = null!;
     private Label _ride = null!;
+    private Label _match = null!;
     private ulong _messageUntil;
 
     private const string FlightControls =
-        "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
+        "W/S throttle   X stop   F match speed   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
     private const string RideControls = "Tab next ship (then your own)   F3 debug   Esc menu";
 
     /// <summary>The ride panel's text while riding along (for the snapshot); null when not riding.</summary>
     public string? RideText => _ride.Visible ? _ride.Text : null;
+
+    /// <summary>The match line ("F: match Patrol" or "Matching Patrol"; for the snapshot); null when hidden.</summary>
+    public string? MatchText => _match.Visible ? _match.Text : null;
     private ColorRect _fuelBar = null!;
     private ColorRect _fuelFill = null!;
     private ColorRect _hullBar = null!;
@@ -98,6 +102,8 @@ public partial class FlightHud : UiLayer
         _ride = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _ride.HorizontalAlignment = HorizontalAlignment.Center;
         _ride.Visible = false;
+        _match = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
+        _match.Visible = false;
         _bar = new ColorRect
         {
             Color = UiTheme.Cell,
@@ -135,7 +141,7 @@ public partial class FlightHud : UiLayer
         _hitMarker.Visible = false;
         (_fuelBar, _fuelFill) = MakeGauge();
         (_hullBar, _hullFill) = MakeGauge();
-        foreach (Control control in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar, _ride })
+        foreach (Control control in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar, _ride, _match })
         {
             control.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (control is Label label)
@@ -229,7 +235,7 @@ public partial class FlightHud : UiLayer
         Place(_message, size.X / 2f, size.Y / 2f - 90f);
     }
 
-    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null, CargoHold? hold = null)
+    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null, CargoHold? hold = null, AiShip? matching = null)
     {
         if (system.Ship is not Ship ship)
         {
@@ -264,6 +270,16 @@ public partial class FlightHud : UiLayer
         _altitude.Text = "Altitude " + DistanceText(altitude) + (nearest.Home ? "" : $" ({nearest.Name})");
 
         Place(_cruise, size.X / 2f, bottom - 150f);
+        // Matching speed, under the reticle: "F: match Patrol" while a ship is ahead within reach,
+        // "Matching Patrol" while F holds.
+        AiShip? ahead = matching ?? (cruise.State == CruiseState.Off && system.Dock == DockState.None ? SpeedMatch.Candidate(system) : null);
+        _match.Visible = ahead is not null;
+        if (ahead is not null)
+        {
+            _match.Text = matching is not null ? $"Matching {ahead.Def.Name}" : $"F: match {ahead.Def.Name}";
+            _match.AddThemeColorOverride("font_color", matching is not null ? UiTheme.Text : UiTheme.Accent);
+            Place(_match, size.X / 2f, size.Y / 2f + 56f);
+        }
         _cruise.Text = CruiseText(system, cruise);
         _cruise.AddThemeColorOverride("font_color", cruise.State == CruiseState.Off && (system.CruiseBlocker is not null || system.TankEmpty) ? UiTheme.TextDim : UiTheme.Text);
         _charge.Visible = cruise.State == CruiseState.Charging;
@@ -305,7 +321,7 @@ public partial class FlightHud : UiLayer
         {
             return;
         }
-        foreach (Control own in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _charge, _bar, _fuel, _hull, _fuelBar, _hullBar, _noFuel })
+        foreach (Control own in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _charge, _bar, _fuel, _hull, _fuelBar, _hullBar, _noFuel, _match })
         {
             own.Visible = false;
         }

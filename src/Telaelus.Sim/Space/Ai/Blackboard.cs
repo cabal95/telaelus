@@ -154,6 +154,17 @@ public sealed class Blackboard
     /// <summary>How near me the threat's nose was as the current break began (degrees): a break reverses only if the nose has followed.</summary>
     public float BreakNose = 180f;
 
+    /// <summary>A hard break at the full turn rate runs until this time; the next may start from <see cref="HardBreakReady"/>.</summary>
+    public double HardBreakUntil = double.NegativeInfinity;
+
+    public double HardBreakReady;
+
+    /// <summary>The heading an evading ship holds while it extends between breaks.</summary>
+    public Vector3 ExtendHeading;
+
+    /// <summary>The target's velocity as a late pilot sees it (<see cref="AiSettings.ReactionSeconds"/>); not saved.</summary>
+    public Vector3 LaggedVelocity;
+
     /// <summary>The pilot's goal last tick (to see a goal begin).</summary>
     public GoalKind LastGoal = GoalKind.Follow;
 

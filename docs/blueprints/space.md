@@ -295,7 +295,9 @@ space saves, and the space views.
   roll, -1 to 1).
 - **Flight assist is always on:**
   - **The throttle** is a target forward speed from 0 to top speed. Held throttle up or down moves
-    it over the whole range in 2 s; it stays where it was left. `ThrottleZero` sets it to 0.
+    it over the whole range in 2 s; it stays where it was left. `ThrottleZero` sets it to 0. A
+    match speed (`MatchSpeed`, the F key) moves it toward that speed at the same rate while no
+    throttle change is held.
   - **Turns carry the motion.** Each tick the ship's velocity turns by however much the ship
     turned the tick before, so a turn keeps the speed and the path follows the nose. (Without it
     the old motion carries on: the side thrust cannot redirect it as fast as the ship turns, and
@@ -550,10 +552,15 @@ only to the one below:
   lead pursuit's nose angle; the most a goal turns the velocity; and the dogfight's numbers: the
   turn speed, the pull's length, the least range, the gun range, the break's length, the wingmates'
   separation, and the progress window and the nose angle it counts (`turnSpeed`, `pullSeconds`,
-  `minRange`, `gunRange`, `breakSeconds`, `separation`, `stuckSeconds`, `stuckNose`).
+  `minRange`, `gunRange`, `breakSeconds`, `separation`, `stuckSeconds`, `stuckNose`); and the
+  pilot's effort: the share of the turn rate it asks for, the hard break's length and cooldown,
+  and the extension's length (`turnEffort`, `hardBreakSeconds`, `hardBreakCooldown`,
+  `extendSeconds`). Two more exist for the arena's stand-in for a player (`AiSettings.Pursuer`):
+  how late the target's velocity change is seen (`reaction`, 0) and whether aiming feeds the
+  lead's turn forward (`feedForward`, 1).
 - **Personality:** each ship flies its own numbers, `AiSettings.Default` (the constants named
   below) with the aim error, standoff, commit time, jink strength and time, break time, turn
-  speed, progress window, and least range each moved by up to 15% either way
+  speed, progress window, least range, turn effort, and extension each moved by up to 15% either way
   (`WithPersonality`, `PersonalityBand`), drawn once from a stream of the ship's own seed
   (`PersonalityStream`, kept apart from the blackboard's random, so drawing it moves nothing
   else). So two pilots never fight tick for tick alike, and a seed always gives the same pilot.
@@ -607,7 +614,7 @@ name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
 |         '- ? Fight
 |              |- -> Defend
 |              |    |- Defensive       the target's nose is on me
-|              |    '- Evade           break turns, reversing, and a weave
+|              |    '- Evade           break turns and straight extensions, a hard break under a gun
 |              |- -> Turn
 |              |    |- Turning         a turning fight I am not winning
 |              |    '- BreakCircle     tighten, pull out of the plane, or pass head on
@@ -689,21 +696,28 @@ and won far less than half its fights).
   rate, so the slower ship's nose comes round). Tightening is the one time a fight flies below the
   combat speed. Weapons stay free.
 - **Evade** (Defend): break turns at the top speed across the threat's line of sight, each lasting
-  4 s (`breakSeconds`). The first goes the way square to the line nearest the current velocity
-  (`FightGeometry.BreakDirection`; flying along the line, less than a fifth of the speed across
-  it, a seeded direction square to it, turned away from any rock or planet ahead). Each next one
-  reverses the last if the threat's nose has followed (is no farther off me than as the break
-  began), so it overshoots; one whose nose did not follow is held, so the ship does not cross
-  back over it. The direction weaves: turned round the line by the jink times 1.2
-  (`EvadeWeave`) and mixed with half the jink along the line. It jinks.
+  2 s (`breakSeconds`) and followed by an extension of 2 s (`extendSeconds`, `Extending`): the
+  velocity as the break ended held at the top speed, weaving by the jink at most 8°
+  (`ExtendWeave`, saved as `ExtendHeading`). The break's swing carries the path about 12° on in
+  the extension's first second, then it holds. The extension is the pursuer's window: the ship
+  flies nearly straight and the nose settles on it. The first break goes the way square to the
+  line nearest the current velocity (`FightGeometry.BreakDirection`; flying along the line, less
+  than a fifth of the speed across it, a seeded direction square to it, turned away from any rock
+  or planet ahead). Each next one reverses the last if the threat's nose has followed (is no
+  farther off me than as the break began), so it overshoots; one whose nose did not follow is
+  held, so the ship does not cross back over it. A break's direction weaves: turned round the
+  line by the jink times 1.2 (`EvadeWeave`) and mixed with half the jink along the line. It
+  jinks.
+- **The hard break** (`HardBreak`), while evading: with the threat's nose within 10° of the ship
+  (`HardBreakNose`) inside its gun range (1.2 km), the pilot turns at the full rate for up to
+  1.5 s (`hardBreakSeconds`), then cannot break hard again for 4 s (`hardBreakCooldown`). A hard
+  break during an extension starts a new break at once.
 - **SetUp** (Neutral): while in front of the target, pass it 300 m to the side already held
   (square to its path, above and below included; seeded when dead ahead), so a ship slightly
   above passes above; once past, turn onto its tail as Pursue does.
 - **Flee:** full throttle straight away from the threat, jinking while the threat's nose is within
   30° of it.
 - **Jinks:** a seeded strafe of up to 0.3 on both axes (`JinkStrength`), changed every second.
-  With the aim error in the nose, a stronger weave slows the break more than it spoils the aim:
-  in the arena a ship weaving at 1.2 is hit more.
 - **Wingmates keep apart** (`KeepApart`): in a fight, wingmates of one patrol within 150 m
   (`separation`) push the desired velocity away from each other.
 - **Arcs, never flips** (`Arc`): above the combat speed (150 m/s) the desired velocity is held
@@ -714,10 +728,17 @@ and won far less than half its fights).
   just past the hull, that on hitting a rock or planet bends the path away from its center, harder
   the nearer it is. It also bends round another AI ship within 40 m of the path
   (`ShipClearance`); for the ship's own target it looks only 0.5 s ahead and 15 m wide, so it can
-  still close and shoot but does not ram.
+  still close and shoot but does not ram. A ship that bends its path, or whose current path (3 s
+  of its velocity, `PathBlocked`) meets a rock or planet while the path it asks for is more than
+  15° off it, turns at the full rate.
+- **The pilot's effort** (`turnEffort`, 0.4): in a fight the pilot asks for at most this share of
+  the ship's turn rate (a Patrol about 32°/s, not 80°/s), so a player behind can follow its turns.
+  The ship is unchanged; only what the pilot asks for is limited. The full rate is kept for a hard
+  break, for tightening a turning fight (Turning), and for turning off a path into a rock. Out of
+  a fight (following its route, fleeing) it uses the full rate.
 - **The controller** (`Control`): the nose turns toward the desired direction at the rate it can
-  still stop from (the least of the turn rate, `sqrt(accel x angle)`, and 3 times the angle), pitch
-  and yaw together, so it settles without overshooting. Aiming (Pursue and tightening), the lead's
+  still stop from (the least of the rate allowed, `sqrt(accel x angle)`, and 3 times the angle),
+  pitch and yaw together, so it settles without overshooting. Aiming (Pursue and tightening), the lead's
   own turn rate is fed forward (`AimRate`, the last aim crossed with this one over the tick) and
   the gain is 6, so the nose holds a moving lead within about 1° instead of trailing it. Roll holds the route's up while
   following and is steady in a fight. The throttle is driven through `ThrottleChange` toward the
@@ -819,9 +840,12 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     grudge end, situation and since, random state, goal, jink and its end, break direction,
     branch, the gunner's `AimError` and `AimUntil`, and the dogfight's `NoseWindowStart`,
     `NoseLooks`, `NoseOn`, `Stuck`, `PullUntil`, `PullSign`, `BreakStarted`, `BreakTurn`,
-    `BreakNose`, `EvadeDirection`, `LastGoal`, and `LastForward`, absent in older saves: none). The
-    target's tracked velocity and acceleration and the last aim are not saved; a loaded ship
-    tracks afresh, so its first lead of a fight is a tick behind. Every ship, awake or not, also keeps its
+    `BreakNose`, `EvadeDirection`, `LastGoal`, and `LastForward`, absent in older saves: none),
+    and from Dogfight Tuning the hard break's end and readiness, the extension's heading, the
+    gunner's track (`TrackedTarget`, `TargetVelocity`, `TargetAccel`), the last aim, and the
+    body's rotation a tick before (`PreviousRotation`, which the flight assist turns the velocity
+    by), so a loaded fight flies on exactly as the unsaved one (absent in older saves: no hard
+    break, no extension, and the track starts afresh). Every ship, awake or not, also keeps its
     `Hull` (absent when whole) and `RespawnAt` (while destroyed); a destroyed ship loads with no
     body. The route is not saved (it comes from the seed), nor the tree (it ticks from the root,
     so the blackboard is all it needs). Absent: every patrol on rails. Spawned patrols are not
@@ -956,7 +980,9 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
     8,343 km/s to II   C: Drop out"
   - a reticle at the center, with the charge as a small bar above it, and a hit marker (an accent
-    cross over it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`)
+    cross over it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`);
+    under it the match line: "F: match Patrol" (accent) while an AI ship is ahead within reach,
+    "Matching Patrol" while F holds (`MatchText`)
   - in the outside view, at the bottom left, the Fuel and Hull gauges ("Fuel 214 / 300" over a
     bar; the bar in the warning color under 20% fuel or 25% hull; in the cockpit the console's
     screens show them, below); and on an empty tank "No fuel: 10% thrust" in the short color
@@ -1029,6 +1055,10 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     Pad stand, stocked with 50 Wood, 50 Stone, and 35 Iron. Your ship is on the pad."
 - **Controls** (read by `GameRoot`):
   - W/S: throttle up and down (held); X: throttle to zero
+  - F: match speed (`SpeedMatch`): the throttle holds at the speed of the awake AI ship nearest
+    the reticle (within 30° of the nose) within 2 km, so a player closing from behind stops
+    gaining at the distance they choose. F again, W, S, X, or C lets go, as does the ship being
+    destroyed or more than 4 km off, or the ship leaving free flight (`GameRoot.Matching`).
   - A/D: strafe left and right; Space/Ctrl: up and down
   - the mouse (or the arrow keys): pitch and yaw; Q/E: roll
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive

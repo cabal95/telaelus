@@ -35,8 +35,25 @@ public static class AiPilot
     /// <summary>Nearer the target than this (m) a pursuer asks for no more speed than the target's, so it drifts back.</summary>
     public const float MinRange = 250f;
 
-    /// <summary>A break turn lasts this long (s), then reverses.</summary>
-    public const double BreakSeconds = 4.0;
+    /// <summary>A break turn lasts this long (s), then the ship extends.</summary>
+    public const double BreakSeconds = 2.0;
+
+    /// <summary>Between breaks an evading ship flies near straight this long (s).</summary>
+    public const double ExtendSeconds = 2.0;
+
+    /// <summary>In a fight the pilot asks for at most this share of the turn rate, outside a hard break or a tightening turn.</summary>
+    public const float TurnEffort = 0.4f;
+
+    /// <summary>A hard break, at the full turn rate, lasts at most this long (s), then cannot start again for <see cref="HardBreakCooldown"/>.</summary>
+    public const double HardBreakSeconds = 1.5;
+
+    public const double HardBreakCooldown = 4.0;
+
+    /// <summary>A threat's nose this near me (degrees), within its gun range, makes an evading ship break hard.</summary>
+    public const float HardBreakNose = 10f;
+
+    /// <summary>Extending, the jink's weave turns the held heading by at most this (radians, about 8°), so the path stays within 10° of it.</summary>
+    private const float ExtendWeave = 0.14f;
 
     /// <summary>In a fight, wingmates of one patrol keep this far apart (m).</summary>
     public const float Separation = 150f;
@@ -105,10 +122,15 @@ public static class AiPilot
         board.LastGoal = goal;
         Vector3 lastAim = board.LastAim;
         board.LastAim = Vector3.Zero;
+        // In a fight the pilot turns at a share of the ship's rate; a hard break or tightening a
+        // turning fight asks for all of it.
+        bool fullRate = false;
+        bool feedForward = settings.AimFeedForward > 0.5f;
+        (Vector3 accel, Vector3? seen) = AiGunner.Seen(ai);
         switch (goal)
         {
             case GoalKind.Pursue:
-                desired = Pursue(ship, target!, def, settings, board.TargetAccel, board.AimError);
+                desired = Pursue(ship, target!, def, settings, accel, board.AimError, seen);
                 follow = AimRate(board, lastAim, desired, dt);
                 break;
             case GoalKind.BreakCircle:
@@ -117,9 +139,11 @@ public static class AiPilot
                 {
                     floor = settings.TurnSpeed;
                     follow = AimRate(board, lastAim, desired, dt);
+                    fullRate = true;
                 }
                 break;
             case GoalKind.Evade:
+                fullRate = HardBreak(ai, ship, target!, now);
                 desired = Evade(ai, ship, target!, def, now);
                 jink = true;
                 break;
@@ -142,7 +166,14 @@ public static class AiPilot
             desired += KeepApart(ai, ship, settings);
         }
         desired = Arc(ship, desired, combat, settings, floor);
+        Vector3 unavoided = desired;
         desired = Avoid(ai, ship, desired);
+        if (desired != unavoided || combat && !fullRate && PathBlocked(ai, ship, desired))
+        {
+            // Turning away from a rock, a planet, or a ship ahead takes the full rate, and so does
+            // turning off a path still headed for one.
+            fullRate = true;
+        }
         Vector2 strafe = Vector2.Zero;
         if (jink)
         {
@@ -153,7 +184,58 @@ public static class AiPilot
             }
             strafe = board.Jink;
         }
-        return Control(ship, def, desired, rollUp, strafe, combat, dt, settings, floor, follow);
+        if (!feedForward)
+        {
+            follow = Vector3.Zero;
+        }
+        float maxRate = combat && !fullRate ? def.TurnRate * Mathf.Clamp(settings.TurnEffort, 0.05f, 1f) : def.TurnRate;
+        return Control(ship, def, desired, rollUp, strafe, combat, dt, settings, floor, follow, maxRate);
+    }
+
+    /// <summary>
+    /// Whether an evading ship breaks hard (at the full turn rate) this tick: one already on runs
+    /// out after <see cref="AiSettings.HardBreakSeconds"/>; a new one starts when the threat's nose
+    /// is within <see cref="HardBreakNose"/> of the ship inside its gun range and the last has
+    /// cooled down (<see cref="AiSettings.HardBreakCooldown"/>). A hard break cuts an extension
+    /// short: the ship breaks at once, the way nearest its velocity.
+    /// </summary>
+    public static bool HardBreak(AiShip ai, Ship ship, Ship threat, double now)
+    {
+        Blackboard board = ai.Board;
+        AiSettings settings = ai.Settings;
+        if (now < board.HardBreakUntil)
+        {
+            return true;
+        }
+        if (settings.HardBreakSeconds <= 0 || now < board.HardBreakReady)
+        {
+            return false;
+        }
+        FightGeometry.Angles angles = FightGeometry.Measure(ship.Position, ship.Forward, threat.Position, threat.Forward);
+        if (angles.ItsNoseOnMe >= HardBreakNose || angles.Distance >= settings.GunRange)
+        {
+            return false;
+        }
+        board.HardBreakUntil = now + settings.HardBreakSeconds;
+        board.HardBreakReady = board.HardBreakUntil + settings.HardBreakCooldown;
+        if (Extending(ai, now))
+        {
+            board.BreakStarted = now;
+            board.BreakTurn = -1;
+        }
+        return true;
+    }
+
+    /// <summary>Whether an evading ship is in an extension (the near-straight stretch after each break) now.</summary>
+    public static bool Extending(AiShip ai, double now)
+    {
+        double cycle = ai.Settings.BreakSeconds + ai.Settings.ExtendSeconds;
+        if (cycle <= 0)
+        {
+            return false;
+        }
+        double into = (now - ai.Board.BreakStarted) % cycle;
+        return into >= ai.Settings.BreakSeconds;
     }
 
     /// <summary>
@@ -203,7 +285,8 @@ public static class AiPilot
             // Slow while the nose is off the lead; with it on, close at the pursuit's speed, so a
             // target running away is not let go.
             float off = Mathf.RadToDeg(ship.Forward.AngleTo(lead));
-            float chase = Pursue(ship, target, def, settings, ai.Board.TargetAccel, ai.Board.AimError).Length();
+            (Vector3 accel, Vector3? seen) = AiGunner.Seen(ai);
+            float chase = Pursue(ship, target, def, settings, accel, ai.Board.AimError, seen).Length();
             float on = Mathf.Clamp((off - TightenNoseOn) / TightenNoseOn, 0f, 1f);
             return (lead * Mathf.Lerp(chase, settings.TurnSpeed, on), true);
         }
@@ -259,7 +342,7 @@ public static class AiPilot
     /// velocity (lag pursuit). An armed ship with the target ahead within the laser's range flies at
     /// the station's speed along the gunner's lead instead (lead pursuit), so it can shoot.
     /// </summary>
-    public static Vector3 Pursue(Ship ship, Ship target, ShipDef def, AiSettings settings, Vector3 targetAccel = default, Vector2 aimError = default)
+    public static Vector3 Pursue(Ship ship, Ship target, ShipDef def, AiSettings settings, Vector3 targetAccel = default, Vector2 aimError = default, Vector3? targetVelocity = null)
     {
         SpacePos tail = target.Position + (-target.Forward * settings.PursueDistance);
         Vector3 station = StationVelocity(ship, tail, target.Velocity, def);
@@ -272,15 +355,17 @@ public static class AiPilot
         }
         if (def.Armed && distance <= Laser.Range && Mathf.RadToDeg(ship.Forward.AngleTo(line)) < settings.LeadPursuitNose)
         {
-            return AiGunner.Aimed(AiGunner.LeadDirection(ship, target, targetAccel), aimError) * Mathf.Max(speed, settings.CombatSpeed);
+            return AiGunner.Aimed(AiGunner.LeadDirection(ship, target, targetAccel, targetVelocity), aimError) * Mathf.Max(speed, settings.CombatSpeed);
         }
         return speed > 1e-3f ? station.Normalized() * speed : station;
     }
 
     /// <summary>
     /// Evade: break turns across the threat's line of sight at the top speed, each lasting
-    /// <see cref="BreakSeconds"/>. The first goes the way nearest the current velocity (flying along
-    /// the line, a seeded direction square to it, turned away from any rock or planet within
+    /// <see cref="BreakSeconds"/> and followed by an extension (<see cref="ExtendSeconds"/>) that
+    /// holds the heading the break ended on, weaving only a little: the window a pursuer gets. The
+    /// first break goes the way nearest the current velocity (flying along the line, a seeded
+    /// direction square to it, turned away from any rock or planet within
     /// <see cref="LookAheadSeconds"/>); each next one reverses the last if the threat's nose has
     /// followed it (one that has not, it holds, so it does not cross back over a nose that stayed
     /// put), so a defender jinks between breaks instead of holding one circle.
@@ -289,7 +374,23 @@ public static class AiPilot
     {
         Blackboard board = ai.Board;
         Vector3 line = (ship.Position - threat.Position).Normalized();
-        int turn = (int)((now - board.BreakStarted) / ai.Settings.BreakSeconds);
+        double cycle = Math.Max(ai.Settings.BreakSeconds + ai.Settings.ExtendSeconds, 1e-3);
+        int turn = (int)((now - board.BreakStarted) / cycle);
+        if (Extending(ai, now))
+        {
+            if (board.ExtendHeading.LengthSquared() < 0.5f)
+            {
+                // The path as the break ends; the break's swing carries it a few degrees on in the
+                // first half second.
+                board.ExtendHeading = ship.Velocity.LengthSquared() > 1f ? ship.Velocity.Normalized() : ship.Forward;
+            }
+            Vector3 right = FightGeometry.Square(board.ExtendHeading, ship.Rotation * Vector3.Right);
+            Vector3 upward = board.ExtendHeading.Cross(right).Normalized();
+            Vector3 weave = (right * board.Jink.X + upward * board.Jink.Y).LimitLength(1f) * ExtendWeave;
+            Vector3 held = (board.ExtendHeading + weave).Normalized();
+            return held * def.TopSpeed;
+        }
+        board.ExtendHeading = Vector3.Zero;
         if (turn != board.BreakTurn)
         {
             float nose = FightGeometry.Measure(ship.Position, ship.Forward, threat.Position, threat.Forward).ItsNoseOnMe;
@@ -429,6 +530,41 @@ public static class AiPilot
         return bent * Mathf.Max(speed, 1f);
     }
 
+    /// <summary>
+    /// Whether the ship's current path (its velocity, <see cref="BlockedPathSeconds"/> of travel)
+    /// meets a rock or planet while the path it asks for turns more than
+    /// <see cref="BlockedPathDegrees"/> off it: a ship turning at part of its rate would fly into
+    /// what the asked-for path misses.
+    /// </summary>
+    public static bool PathBlocked(AiShip ai, Ship ship, Vector3 desired)
+    {
+        float speed = ship.Velocity.Length();
+        if (speed < 50f || desired.LengthSquared() < 1e-6f)
+        {
+            return false;
+        }
+        Vector3 direction = ship.Velocity / speed;
+        if (Mathf.RadToDeg(direction.AngleTo(desired)) < BlockedPathDegrees)
+        {
+            return false;
+        }
+        float clearance = ai.Def.HalfExtents.Length() + 2f;
+        long started = ai.System.AiStats.Start();
+        bool blocked = ai.System.ObstacleAhead(ship.Position + direction * clearance, direction * (speed * BlockedPathSeconds), out _, out _);
+        if (ai.System.AiStats.Timing)
+        {
+            long spent = System.Diagnostics.Stopwatch.GetTimestamp() - started;
+            ai.System.AiStats.Move(AiLayer.Pilot, AiLayer.Rays, spent);
+        }
+        return blocked;
+    }
+
+    /// <summary>The asked-for path must turn at least this far off the velocity (degrees) for <see cref="PathBlocked"/> to look.</summary>
+    public const float BlockedPathDegrees = 15f;
+
+    /// <summary>How far <see cref="PathBlocked"/> looks along the current path (s of travel): farther than avoidance, since a ship turning at part of its rate needs longer to come off it.</summary>
+    public const float BlockedPathSeconds = 3f;
+
     /// <summary>How near the path another ship must pass (m) for avoidance to bend round it.</summary>
     public const float ShipClearance = 40f;
 
@@ -479,9 +615,10 @@ public static class AiPilot
     /// desired speed along the nose, less while the nose is far off (in a fight never below the
     /// combat speed); strafe trims the rest, plus any jink.
     /// </summary>
-    public static ShipIntent Control(Ship ship, ShipDef def, Vector3 desired, Vector3? rollUp, Vector2 jink, bool combat, float dt, AiSettings settings, float? floor = null, Vector3 follow = default)
+    public static ShipIntent Control(Ship ship, ShipDef def, Vector3 desired, Vector3? rollUp, Vector2 jink, bool combat, float dt, AiSettings settings, float? floor = null, Vector3 follow = default, float? maxRate = null)
     {
         float least = floor ?? settings.CombatSpeed;
+        float most = Mathf.Min(maxRate ?? def.TurnRate, def.TurnRate);
         Quaternion inverse = ship.Rotation.Inverse();
         float speed = desired.Length();
         Vector3 direction = speed > 0.5f ? desired / speed : ship.Forward;
@@ -497,12 +634,12 @@ public static class AiPilot
             axis = axis.Normalized();
         }
         float gain = follow != Vector3.Zero ? AimGain : NoseGain;
-        float rate = Mathf.Min(def.TurnRate, Mathf.Min(Mathf.Sqrt(def.AngularAccel * angle), gain * angle));
+        float rate = Mathf.Min(most, Mathf.Min(Mathf.Sqrt(def.AngularAccel * angle), gain * angle));
         Vector3 spin = axis * rate;
         if (follow != Vector3.Zero)
         {
             Vector3 extra = inverse * follow;
-            spin = (spin + new Vector3(extra.X, extra.Y, 0f)).LimitLength(def.TurnRate);
+            spin = (spin + new Vector3(extra.X, extra.Y, 0f)).LimitLength(most);
         }
         var turn = new Vector3(spin.X / def.TurnRate, spin.Y / def.TurnRate, 0f);
         if (rollUp is Vector3 up)

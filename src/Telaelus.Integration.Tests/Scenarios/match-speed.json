@@ -1,0 +1,26 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "match-speed",
+  "description": "Matching speed (space.md, \"Matching speed\"): with an AI ship ahead within 2 km the HUD offers F; F holds the throttle at that ship's speed and the line reads Matching; W takes the throttle back and ends the match.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 5 },
+    { "comment": "A Patrol 1.2 km ahead with a Scout on its tail.", "spawnFight": { "teams": "chase", "seed": 1, "fight": 1, "ahead": 1200 } },
+    { "wait": 2 },
+    { "expect": "space.matchLine", "matches": "^F: match (Patrol|Scout)$" },
+    { "expect": "space.match", "equals": null },
+    { "press": "F" },
+    { "comment": "Three seconds for the throttle to sweep up to the ship's speed.", "wait": 90 },
+    { "expect": "space.matchLine", "matches": "^Matching (Patrol|Scout)$" },
+    { "expect": "space.match.gap", "approx": 0, "tolerance": 5 },
+    { "expect": "space.throttle", "gte": 100 },
+    { "screenshot": "matching" },
+    { "comment": "W held takes the throttle back and ends the match.", "keyDown": "W" },
+    { "wait": 10 },
+    { "keyUp": "W" },
+    { "wait": 2 },
+    { "expect": "space.match", "equals": null }
+  ]
+}

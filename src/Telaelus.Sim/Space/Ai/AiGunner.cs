@@ -56,11 +56,15 @@ public static class AiGunner
         return second > 0f ? second : null;
     }
 
-    /// <summary>The direction to fire along so a bolt meets the target if it flies on as it is; straight at it when no lead exists.</summary>
-    public static Vector3 LeadDirection(Ship shooter, Ship target, Vector3 targetAccel = default)
+    /// <summary>
+    /// The direction to fire along so a bolt meets the target if it flies on as it is (or at
+    /// <paramref name="targetVelocity"/>, the velocity a late pilot sees); straight at it when no
+    /// lead exists.
+    /// </summary>
+    public static Vector3 LeadDirection(Ship shooter, Ship target, Vector3 targetAccel = default, Vector3? targetVelocity = null)
     {
         Vector3 offset = target.Position - shooter.Position;
-        Vector3 velocity = target.Velocity - shooter.Velocity;
+        Vector3 velocity = (targetVelocity ?? target.Velocity) - shooter.Velocity;
         float t = Intercept(offset, velocity, Laser.BoltSpeed) ?? offset.Length() / Laser.BoltSpeed;
         Vector3 lead = offset + velocity * t;
         if (targetAccel != Vector3.Zero)
@@ -91,21 +95,40 @@ public static class AiGunner
             board.TargetAccel = Vector3.Zero;
             return;
         }
+        float reaction = ai.Settings.ReactionSeconds;
         if (board.TrackedTarget == board.Target)
         {
             Vector3 seen = (target.Velocity - board.TargetVelocity) / dt;
             board.TargetAccel = board.TargetAccel.Lerp(seen, AccelSmoothing);
+            board.LaggedVelocity = reaction > 0f
+                ? board.LaggedVelocity.Lerp(target.Velocity, Mathf.Min(1f, dt / reaction))
+                : target.Velocity;
         }
         else
         {
             board.TargetAccel = Vector3.Zero;
             board.TrackedTarget = board.Target;
+            board.LaggedVelocity = target.Velocity;
         }
         board.TargetVelocity = target.Velocity;
     }
 
-    /// <summary>The lead for an AI ship's target, bent by the target's acceleration as tracked.</summary>
-    public static Vector3 LeadDirection(AiShip ai, Ship ship, Ship target) => LeadDirection(ship, target, ai.Board.TargetAccel);
+    /// <summary>
+    /// How an AI ship sees its target's motion for the lead: its tracked acceleration and its own
+    /// velocity; or, for a late pilot (<see cref="AiSettings.ReactionSeconds"/>), no acceleration
+    /// and the velocity as it was about that long ago (smoothed).
+    /// </summary>
+    public static (Vector3 Accel, Vector3? Velocity) Seen(AiShip ai) =>
+        ai.Settings.ReactionSeconds > 0f && ai.Board.TrackedTarget == ai.Board.Target
+            ? (Vector3.Zero, ai.Board.LaggedVelocity)
+            : (ai.Board.TargetAccel, null);
+
+    /// <summary>The lead for an AI ship's target, as it sees the target (<see cref="Seen"/>).</summary>
+    public static Vector3 LeadDirection(AiShip ai, Ship ship, Ship target)
+    {
+        (Vector3 accel, Vector3? velocity) = Seen(ai);
+        return LeadDirection(ship, target, accel, velocity);
+    }
 
     /// <summary>
     /// Whether to fire this tick: the ship is armed, its goal is one of the fight's (weapons free),

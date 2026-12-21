@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Godot;
 using Telaelus.Sim.Sessions;
 using Telaelus.Sim.Space;
@@ -348,5 +349,50 @@ public class PatrolTests
         Assert.Equal(0.0, loaded.Time);
         Assert.All(loaded.Patrols, p => Assert.False(p.Awake));
         Assert.All(loaded.AiShips, ai => Assert.False(ai.Board.HasGrudge(0.0)));
+    }
+
+    [Fact]
+    public void TheTuningFields_AreSaved_AndASaveWithoutThemLoads()
+    {
+        using StarSystem system = NearFieldA(2_000f, out Patrol patrol);
+        system.Step(Tick);
+        system.Provoke(patrol.Ships[0], Blackboard.PlayerTarget);
+        Step(system, 1f);
+        Blackboard board = patrol.Ships[0].Board;
+        board.HardBreakUntil = system.Time + 1.0;
+        board.HardBreakReady = system.Time + 5.0;
+        board.ExtendHeading = new Vector3(0f, 0.6f, -0.8f);
+
+        string json = JsonSerializer.Serialize(system.Save());
+        using StarSystem loaded = StarSystem.FromSave(JsonSerializer.Deserialize<SpaceSaveData>(json)!);
+        Blackboard again = loaded.Patrols[0].Ships[0].Board;
+        Assert.Equal(board.HardBreakUntil, again.HardBreakUntil);
+        Assert.Equal(board.HardBreakReady, again.HardBreakReady);
+        Assert.Equal(board.ExtendHeading, again.ExtendHeading);
+        Assert.Equal(board.LastAim, again.LastAim);
+        Assert.Equal(board.TrackedTarget, again.TrackedTarget);
+        Assert.Equal(board.TargetAccel, again.TargetAccel);
+
+        // A save from before Dogfight Tuning has none of them: no hard break, no extension, and
+        // the gunner's track starts again.
+        JsonNode root = JsonNode.Parse(json)!;
+        foreach (JsonNode? saved in root["Patrols"]!.AsArray())
+        {
+            foreach (JsonNode? ship in saved!["Ships"]!.AsArray())
+            {
+                JsonObject o = ship!.AsObject();
+                foreach (string name in new[] { "HardBreakUntil", "HardBreakReady", "ExtendHeading", "TrackedTarget", "TargetVelocity", "TargetAccel", "LastAim", "PreviousRotation" })
+                {
+                    Assert.True(o.Remove(name), $"no {name} in the save");
+                }
+            }
+        }
+        using StarSystem older = StarSystem.FromSave(JsonSerializer.Deserialize<SpaceSaveData>(root.ToJsonString())!);
+        Blackboard old = older.Patrols[0].Ships[0].Board;
+        Assert.Equal(double.NegativeInfinity, old.HardBreakUntil);
+        Assert.Equal(Vector3.Zero, old.ExtendHeading);
+        Assert.Equal(Blackboard.NoTarget, old.TrackedTarget);
+        Step(older, 1f);
+        Assert.True(older.Patrols[0].Awake);
     }
 }

@@ -744,7 +744,17 @@ slots), or a single Scout flown by the same AI as the first side, placed 3 km ap
 (`Separation`) on a random line, each side at a random heading moving at the combat speed, made
 enemies at once (`SetHostile`). Each ship's random stream comes from the fight's seed, its side,
 and its slot, so the same seed places and flies the same fight in any system. `ArenaTeams.Parse`
-reads "2v2", "1v3", or "scoutv2"; `Arena.FightSeed(arenaSeed, number)` is fight `number`'s seed.
+reads "2v2", "1v3", "scoutv2", or "chase"; `Arena.FightSeed(arenaSeed, number)` is fight
+`number`'s seed.
+
+**The chase** (`--teams chase`, `ArenaTeams.ChaseTeams`) asks whether a player can follow a
+patrol, with a stand-in for the player: one Patrol (the first side, which `--set` changes) and a
+Scout 500 m behind it on the same heading, 30 m/s faster (`ChaseDistance`, `ChaseClosing`), flown
+by the AI with a person's limits (`AiSettings.Pursuer`): it sees the target's velocity a quarter
+second late (`reaction`, a smoothed lag) with no acceleration term in its lead, and turns at 70% of
+its rate at most. Its lead turn is still fed forward: without it the pursuer hit 1.5% of its
+shots and held the tail 29% of the time, far below a person flying by eye. It keeps its own
+station behind the Patrol as Pursue does, which is what matching speed (F) gives a player.
 
 ### The `ai-arena` command
 
@@ -759,7 +769,8 @@ reads "2v2", "1v3", or "scoutv2"; `Arena.FightSeed(arenaSeed, number)` is fight 
 - **`--set`** changes a named AI number for the first team only (`AiSettings`; space.md):
   `aimError`, `fireCone`, `aimSeconds`, `combatSpeed`, `standoff`, `passOffset`, `jink`,
   `jinkSeconds`, `commitSeconds`, `fleeHull`, `leadNose`, `maxTurn`, `turnSpeed`, `pullSeconds`,
-  `minRange`, `gunRange`, `breakSeconds`, `separation`, `stuckSeconds`, `stuckNose`. `--set help`
+  `minRange`, `gunRange`, `breakSeconds`, `separation`, `stuckSeconds`, `stuckNose`, `turnEffort`,
+  `hardBreakSeconds`, `hardBreakCooldown`, `extendSeconds`, `reaction`, `feedForward`. `--set help`
   lists them with their defaults. Each ship flies its own personality round these (space.md,
   "Teams and the AI's settings"); **`--plain`** turns that off, every ship on the numbers as set.
 - **A side is out** when every ship of it is destroyed or fleeing (`ArenaFight.Winner`,
@@ -789,22 +800,31 @@ ranges were set from Dogfight's runs (below) and are held.
 | Stalemates: 60 s with no hits while both sides fight | under 5% of fights | 0.05 |
 | Rock and ship collisions per fight | rare: under 0.5 | 0.25 |
 | Lowest speed in a Fight branch, after the first 5 s and not within 5 s of Turning or a collision | at or above 140 m/s (the combat speed less 10) | 20 |
+| On the tail share: time a side's ships are within 1 km behind their target with the nose within 5° of the lead (`TailDistance`, `TailNose`; reported) | | 0.05 |
+| The chase only: the pursuer's on the tail share | at least 30% | 0.05 |
+| The chase only: the pursuer kills the Patrol within 60 s (`ChaseKillSeconds`) | over 50% of fights | 0.1 |
+| The chase only: the pursuer's time to kill, median (reported) | | 15 s |
 
 A hit's situation is the shooter's at the hit (the bolt flew up to 1.5 s). Shots at an evading or
 a steady target count only from behind (the shooter within 90° of the target's tail); a shot is
 "at an evading target" when its target's goal was Evade as it fired. Both hit-rate splits are
 reported only: with a lead that bends with the target's turn a head-on pass hits as often as a
 shot from behind, and a ship attacked from behind is nearly always evading, so the steady shots
-are mostly a wingmate's other fight; the `jink` check asks whether evading works instead.
+are mostly a wingmate's other fight; the `hardBreakSeconds` check asks whether evading works
+instead.
 
 ### Direction checks
 
 `--checks` runs the fights once as they are, then once per standard check
 (`ArenaCheck.Standard`) with its setting on the first team, and reports whether the first team's
 measure moved the expected way (`checks.md`): `aimError=0` raises its win share; `commitSeconds=0`
-raises its branch changes; `fireCone=0.5` lowers its shots; `jink=1.2` raises the hits it takes
-(weaving hard slows its break); `turnSpeed=150` lowers its win share (it never tightens a turning
-fight); `gunRange=400` lowers its shots. A setting that moves nothing is usually a setting nothing reads.
+raises its branch changes; `fireCone=0.5` lowers its shots; `turnEffort=1` raises its win share
+(it out-turns a team held to 40%); `hardBreakSeconds=0` raises the hits it takes; `gunRange=400`
+lowers its shots. With `--teams chase` the checks are `ArenaCheck.Chase`, on the Patrol:
+`turnEffort=1` and `extendSeconds=0` each lower the pursuer's time on the tail, and
+`hardBreakSeconds=0` raises the hits the Patrol takes. A setting that moves nothing is usually a
+setting nothing reads. (Dogfight's `jink=1.2` and `turnSpeed=150` checks stopped moving their
+measures once the pilot turned at 40%, and were replaced.)
 
 ### Trails
 
@@ -822,24 +842,33 @@ are in their team's color. With `ride: true` the camera rides along with the fir
 ship, its AI's situation and branch on the ride panel, and moves on to its killer when it is
 destroyed; Tab steps through the ships in range (space.md, "Riding along").
 
-### As of Dogfight: fights end
+### As of Dogfight Tuning: a patrol can be followed
 
-The runs that set the ranges (seed 1, Release, personality on, 200 fights each, 5-minute limit):
+The runs that set the ranges (seed 1, Release, personality on, 200 fights each, 5-minute limit),
+with the pilot turning at 40% of its rate (space.md, "The pilot's effort"):
 
 | Setup | Wins (first, second) | Ended | Median kill | Stalemates | Flips | Rock, ship collisions a fight |
 |---|---|---|---|---|---|---|
-| 1v1 | 46%, 53% | 99% | 69 s | 10% | 0 | 0.12, 0 |
-| 2v2 | 43%, 53% | 96% | 171 s | 2% | 0 | 0.44, 0.34 |
-| scoutv1 (the Scout first) | 98%, 2% | 100% | 39 s | 1.5% | 0 | 0.08, 0 |
-| scoutv2 | 49%, 51% | 100% | 128 s | 3.5% | 0 | 0.45, 0.02 |
+| 1v1 | 47%, 53% | 100% | 38 s | 0% | 0 | 0.03, 0 |
+| 2v2 | 45.5%, 54% | 99.5% | 96 s | 1.5% | 0 | 0.41, 0.01 |
+| scoutv1 (the Scout first) | 71%, 29% | 100% | 36 s | 0% | 0 | 0.21, 0.02 |
+| scoutv2 | 0.5%, 99.5% | 100% | 48 s | 0% | 0 | 0.33, 0 |
+| chase (the Patrol first) | 1%, 98% | 99% | 79 s | 3.5% | 0 | 0.36, 0 |
 
-Every 2v2 check held (`aimError=0` won 69.5% against 43%; `turnSpeed=150` won 16%). About half
-of fight time is Turning; a 2v2 hit rate is about 16%. Below the targets Dogfight set: 1v1
-stalemates (10%, against under 5%: two lone ships can circle past 60 s without a hit and still
-end), 4% of 2v2 fights reaching the limit, and the Scout winning 98% of `scoutv1` (against 70% to
-85%; `scoutv2` is even, as intended, and tuning the first down would move the second too). An
-armed `ai-bench` costs 35 µs a sim tick for 30 ships (21 µs before Dogfight; the pilot's ship
-avoidance is most of it), well within the 500 µs budget.
+Dogfight's three misses are met: 1v1 stalemates fell from 10% to none, 99.5% of 2v2 fights end
+(was 96%), and identical teams stay within 40% to 60%. The Scout's edge was its turn rate, so at
+40% it wins 71% of `scoutv1` (was 98%) and a pair of Patrols beats it (`scoutv2`, was even); the
+chase replaces both as the measure of the player's side. In the chase the pursuer holds the tail
+89% of the time (76% against a full-rate Patrol), but kills the Patrol within 60 s in only 27% of
+chases (median 79 s), short of "most": a Patrol takes 20 hits and a pursuer a quarter second late
+lands 5% of its shots (0.15 s late, 61% within 60 s; 0.1 s, 86%). Following is no longer the
+limit; aiming by eye is (the HUD has no lead marker).
+
+Every check held: in 2v2, `turnEffort=1` won 77% against 45.5% and `hardBreakSeconds=0` was hit
+8.5 times a ship-minute against 7.8; in the chase, `turnEffort=1` cut the pursuer's time on the
+tail from 89% to 76%, `extendSeconds=0` to 87.6%, and `hardBreakSeconds=0` doubled the hits the
+Patrol took (18.6 against 9.7). An armed `ai-bench` costs 39 µs a sim tick for 30 ships (35 µs
+before; the pilot's blocked-path ray is most of the rise), well within the 500 µs budget.
 
 ## Related
 

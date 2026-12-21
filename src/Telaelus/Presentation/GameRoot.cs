@@ -41,6 +41,9 @@ public partial class GameRoot : Node3D
     /// <summary>Sim ticks the scenario's <c>fire</c> command still holds the trigger for.</summary>
     public int FireTicks { get; set; }
     private bool _cruisePress;
+
+    /// <summary>The AI ship whose speed F holds the throttle at; null when not matching.</summary>
+    public Telaelus.Sim.Space.AiShip? Matching { get; private set; }
     private Location? _shownLocation;
     private AwaySummary _awaySummary = null!;
     private StationPanel _stationPanel = null!;
@@ -463,8 +466,13 @@ public partial class GameRoot : Node3D
         int steps = paused ? 0 : _clock.Advance(delta);
         if (inSpace && !FlyingFree(_session.System))
         {
-            // A ride needs the player's ship flying free: not cruising, not docking.
+            // A ride needs the player's ship flying free: not cruising, not docking; so does a match.
             _spaceView.Ride(null);
+            Matching = null;
+        }
+        if (!inSpace)
+        {
+            Matching = null;
         }
         if (inSpace && steps > 0)
         {
@@ -519,7 +527,7 @@ public partial class GameRoot : Node3D
                 : Input.MouseModeEnum.Visible;
             FollowDock();
             _spaceView.Sync(_clock.Alpha, (float)delta);
-            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand, _session.Hold);
+            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand, _session.Hold, Matching);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
             ShowHappened();
             _notifications.Paused = true;
@@ -1206,6 +1214,11 @@ public partial class GameRoot : Node3D
                     break;
                 case Key.C:
                     _cruisePress = true;
+                    Matching = null;
+                    break;
+                case Key.F:
+                    // Match the speed of the ship ahead, or let a match go.
+                    Matching = Matching is null && FlyingFree(_session.System) ? SpeedMatch.Candidate(_session.System) : null;
                     break;
                 case Key.F3:
                     _debug.Shown = !_debug.Shown;
@@ -1236,10 +1249,18 @@ public partial class GameRoot : Node3D
         {
             return (Input.IsPhysicalKeyPressed(positive) ? 1f : 0f) - (Input.IsPhysicalKeyPressed(negative) ? 1f : 0f);
         }
+        float throttle = Axis(Key.S, Key.W);
+        // A match holds until W, S, or X takes the throttle back, or its ship is gone or out of reach.
+        float? match = Matching is null || throttle != 0f || _throttleZero ? null : SpeedMatch.Speed(_session.System, Matching);
+        if (match is null)
+        {
+            Matching = null;
+        }
         return new ShipIntent
         {
-            ThrottleChange = Axis(Key.S, Key.W),
+            ThrottleChange = throttle,
             ThrottleZero = _throttleZero,
+            MatchSpeed = match,
             Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.Ctrl, Key.Space)),
             Cruise = _cruisePress,
             // The left mouse button, held, fires (while the mouse is captured for flying).

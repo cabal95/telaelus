@@ -88,6 +88,12 @@ public sealed class SideCounts
 
     public int HitsOnSteady { get; set; }
 
+    /// <summary>
+    /// Time this side's ships were on an enemy's tail: within <see cref="AiArena.TailDistance"/>
+    /// behind their target with the nose within <see cref="AiArena.TailNose"/> of the lead.
+    /// </summary>
+    public double OnTailSeconds { get; set; }
+
     /// <summary>Bolt hits this side took.</summary>
     public int HitsTaken { get; set; }
 
@@ -121,6 +127,7 @@ public sealed class SideCounts
         ShotsAtSteady += other.ShotsAtSteady;
         HitsOnSteady += other.HitsOnSteady;
         HitsTaken += other.HitsTaken;
+        OnTailSeconds += other.OnTailSeconds;
         Destroyed += other.Destroyed;
         RockCollisions += other.RockCollisions;
         ShipCollisions += other.ShipCollisions;
@@ -195,9 +202,17 @@ public sealed record ArenaCheck(string Setting, double Value, string Measure, in
         new("aimError", 0, "Win share", +1, "with no aim error the first team wins more"),
         new("commitSeconds", 0, "Branch changes per ship-second", +1, "with no commitment its branch changes rise"),
         new("fireCone", 0.5, "Shots per ship-minute", -1, "with a narrow cone it fires less"),
-        new("jink", 1.2, "Hits taken per ship-minute", +1, "weaving hard slows its break, so it is hit more"),
-        new("turnSpeed", 150, "Win share", -1, "never slowing to tighten a turning fight, it wins less"),
+        new("turnEffort", 1, "Win share", +1, "turning at its full rate, it wins more"),
+        new("hardBreakSeconds", 0, "Hits taken per ship-minute", +1, "never breaking hard, it is hit more"),
         new("gunRange", 400, "Shots per ship-minute", -1, "holding fire past 400 m, it fires less")
+    };
+
+    /// <summary>The list <c>--checks</c> runs for <c>--teams chase</c> (the setting on the Patrol).</summary>
+    public static readonly IReadOnlyList<ArenaCheck> Chase = new ArenaCheck[]
+    {
+        new("turnEffort", 1, "Pursuer on the tail share", -1, "turning at its full rate, the Patrol is harder to stay behind"),
+        new("extendSeconds", 0, "Pursuer on the tail share", -1, "never extending, it gives the pursuer no straight stretch"),
+        new("hardBreakSeconds", 0, "Hits taken per ship-minute", +1, "never breaking hard, it is hit more")
     };
 }
 
@@ -215,6 +230,14 @@ public static class AiArena
 
     /// <summary>The lowest combat speed is read only after this long into a fight, past the start at the combat speed (s).</summary>
     private const double SpeedGraceSeconds = 5;
+
+    /// <summary>A chase's pursuer should kill the Patrol within this long in most fights (s).</summary>
+    public const double ChaseKillSeconds = 60;
+
+    /// <summary>On a ship's tail: within this distance behind it (m) with the nose within <see cref="TailNose"/> of the lead (degrees).</summary>
+    public const float TailDistance = 1_000f;
+
+    public const float TailNose = 5f;
 
     /// <summary>Trail samples are this many ticks apart.</summary>
     private const int TrailTicks = 6;
@@ -317,6 +340,12 @@ public static class AiArena
                     default:
                         c.NeutralSeconds += Tick;
                         break;
+                }
+                if (ai.Def.Armed && AiSenses.Target(ai) is Ship aimed && Ai(system, ai.Board.Target) is AiShip enemy && FromBehind(ai, enemy)
+                    && SpacePos.Distance(ship.Position, aimed.Position) < TailDistance
+                    && Mathf.RadToDeg(ship.Forward.AngleTo(AiGunner.LeadDirection(ai, ship, aimed))) < TailNose)
+                {
+                    c.OnTailSeconds += Tick;
                 }
                 float speed = ship.Velocity.Length();
                 if (ai.Board.Branch != branches[ai.Id])
@@ -449,7 +478,7 @@ public static class AiArena
         all.Add(first);
         all.Add(second);
         int n = fights.Count;
-        bool identical = !options.Teams.Scout && options.Teams.First == options.Teams.Second && options.Settings.Count == 0;
+        bool identical = !options.Teams.Scout && !options.Teams.Chase && options.Teams.First == options.Teams.Second && options.Settings.Count == 0;
         double winFirst = n == 0 ? 0 : fights.Count(f => f.Winner == 0) / (double)n;
         double winSecond = n == 0 ? 0 : fights.Count(f => f.Winner == 1) / (double)n;
         List<double> kills = fights.Where(f => f.Winner is not null).Select(f => f.Seconds).OrderBy(s => s).ToList();
@@ -662,6 +691,16 @@ public static class AiArena
             },
             new()
             {
+                Name = "On the tail share",
+                First = first.ShipSeconds <= 0 ? null : first.OnTailSeconds / first.ShipSeconds,
+                Second = second.ShipSeconds <= 0 ? null : second.OnTailSeconds / second.ShipSeconds,
+                All = all.ShipSeconds <= 0 ? null : all.OnTailSeconds / all.ShipSeconds,
+                Correct = "",
+                Held = null,
+                Tolerance = 0.05
+            },
+            new()
+            {
                 Name = "Lowest combat speed (m/s)",
                 First = first.LowestCombatSpeed,
                 Second = second.LowestCombatSpeed,
@@ -671,6 +710,38 @@ public static class AiArena
                 Tolerance = 20
             }
         };
+        if (options.Teams.Chase)
+        {
+            // The chase: how well a player's stand-in (the second side, a Scout) stays behind a
+            // Patrol and kills it.
+            double? onTail = second.ShipSeconds <= 0 ? null : second.OnTailSeconds / second.ShipSeconds;
+            double quick = n == 0 ? 0 : fights.Count(f => f.Winner == 1 && f.Seconds <= ChaseKillSeconds) / (double)n;
+            List<double> chaseKills = fights.Where(f => f.Winner == 1).Select(f => f.Seconds).OrderBy(s => s).ToList();
+            measures.Add(new ArenaMeasure
+            {
+                Name = "Pursuer on the tail share",
+                All = onTail,
+                Correct = "at least 30%",
+                Held = onTail is double t ? t >= 0.3 : null,
+                Tolerance = 0.05
+            });
+            measures.Add(new ArenaMeasure
+            {
+                Name = "Pursuer kills within 60 s",
+                All = quick,
+                Correct = "most fights: over 50%",
+                Held = n == 0 ? null : quick > 0.5,
+                Tolerance = 0.1
+            });
+            measures.Add(new ArenaMeasure
+            {
+                Name = "Pursuer's time to kill, median (s)",
+                All = chaseKills.Count == 0 ? null : chaseKills[chaseKills.Count / 2],
+                Correct = "",
+                Held = null,
+                Tolerance = 15
+            });
+        }
         return new ArenaSummary
         {
             Teams = options.Teams.ToString(),
@@ -778,7 +849,7 @@ public static class AiArena
     public static List<CheckResult> Checks(ArenaOptions options, ArenaSummary without)
     {
         var results = new List<CheckResult>();
-        foreach (ArenaCheck check in ArenaCheck.Standard)
+        foreach (ArenaCheck check in options.Teams.Chase ? ArenaCheck.Chase : ArenaCheck.Standard)
         {
             ArenaOptions changed = options with
             {

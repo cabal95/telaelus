@@ -133,6 +133,9 @@ public struct ShipIntent
     /// <summary>A press that sets the throttle to zero.</summary>
     public bool ThrottleZero;
 
+    /// <summary>A speed to hold (matching another ship, F): the throttle sweeps to it while no throttle change is held; null leaves the throttle alone.</summary>
+    public float? MatchSpeed;
+
     /// <summary>Sideways (x) and vertical (y) speed asked for, each -1 to 1.</summary>
     public Vector2 Strafe;
 

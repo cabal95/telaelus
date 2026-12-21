@@ -74,6 +74,34 @@ public sealed record AiSettings
     /// <summary>How near the target the nose must be to count as progress (degrees).</summary>
     public float StuckNose { get; init; } = AiSenses.StuckNose;
 
+    /// <summary>The share of the ship's turn rate the pilot asks for in a fight, outside a hard break or a tightening turn.</summary>
+    public float TurnEffort { get; init; } = AiPilot.TurnEffort;
+
+    /// <summary>The longest a hard break at the full turn rate lasts (s); 0 never breaks hard.</summary>
+    public double HardBreakSeconds { get; init; } = AiPilot.HardBreakSeconds;
+
+    /// <summary>After a hard break, how long before the next may start (s).</summary>
+    public double HardBreakCooldown { get; init; } = AiPilot.HardBreakCooldown;
+
+    /// <summary>How long an evading ship flies near straight between breaks (s).</summary>
+    public double ExtendSeconds { get; init; } = AiPilot.ExtendSeconds;
+
+    /// <summary>How late the pilot and gunner see the target's velocity change (s); 0 sees it at once (the arena's human-like pursuer uses 0.25).</summary>
+    public float ReactionSeconds { get; init; }
+
+    /// <summary>Whether aiming feeds the lead's own turn forward (1) or only closes the angle (0), as a player must.</summary>
+    public float AimFeedForward { get; init; } = 1f;
+
+    /// <summary>
+    /// The arena's stand-in for a player (`--teams chase`): a quarter second late to see a turn,
+    /// 70% of the turn rate at most, and no lead turn fed forward.
+    /// </summary>
+    public static readonly AiSettings Pursuer = new()
+    {
+        ReactionSeconds = 0.25f,
+        TurnEffort = 0.7f
+    };
+
     /// <summary>A setting by the name a tool knows it by.</summary>
     public sealed record Named(string Name, string About, Func<AiSettings, double> Get, Func<AiSettings, double, AiSettings> Set);
 
@@ -98,6 +126,12 @@ public sealed record AiSettings
         new("gunRange", "the gunner holds fire past this (m)", s => s.GunRange, (s, v) => s with { GunRange = (float)v }),
         new("breakSeconds", "how long a break turn lasts before it reverses (s)", s => s.BreakSeconds, (s, v) => s with { BreakSeconds = v }),
         new("separation", "how far apart wingmates keep in a fight (m)", s => s.Separation, (s, v) => s with { Separation = (float)v }),
+        new("turnEffort", "the share of the turn rate asked for in a fight, outside a hard break or tightening", s => s.TurnEffort, (s, v) => s with { TurnEffort = (float)v }),
+        new("hardBreakSeconds", "the longest a hard break at the full turn rate lasts (s; 0 never)", s => s.HardBreakSeconds, (s, v) => s with { HardBreakSeconds = v }),
+        new("hardBreakCooldown", "after a hard break, how long before the next (s)", s => s.HardBreakCooldown, (s, v) => s with { HardBreakCooldown = v }),
+        new("extendSeconds", "how long an evading ship flies near straight between breaks (s)", s => s.ExtendSeconds, (s, v) => s with { ExtendSeconds = v }),
+        new("reaction", "how late the target's velocity change is seen (s)", s => s.ReactionSeconds, (s, v) => s with { ReactionSeconds = (float)v }),
+        new("feedForward", "whether aiming feeds the lead's turn forward (1) or not (0)", s => s.AimFeedForward, (s, v) => s with { AimFeedForward = (float)v }),
         new("stuckSeconds", "the window over which an attacking ship judges its progress (s)", s => s.StuckSeconds, (s, v) => s with { StuckSeconds = v }),
         new("stuckNose", "how near the target the nose must be to count as progress (degrees)", s => s.StuckNose, (s, v) => s with { StuckNose = (float)v })
     };
@@ -107,7 +141,7 @@ public sealed record AiSettings
 
     /// <summary>
     /// A ship's own numbers: the aim error, standoff, commit time, jink, break time, turn speed,
-    /// progress window, and least range each moved by up to <see cref="PersonalityBand"/> either
+    /// progress window, least range, turn effort, and extension each moved by up to <see cref="PersonalityBand"/> either
     /// way, drawn from its own stream (so two pilots never fight tick for tick alike, and a seed
     /// always gives the same pilot).
     /// </summary>
@@ -124,7 +158,9 @@ public sealed record AiSettings
             BreakSeconds = BreakSeconds * Scale(),
             TurnSpeed = TurnSpeed * Scale(),
             StuckSeconds = StuckSeconds * Scale(),
-            MinRange = MinRange * Scale()
+            MinRange = MinRange * Scale(),
+            TurnEffort = TurnEffort * Scale(),
+            ExtendSeconds = ExtendSeconds * Scale()
         };
     }
 

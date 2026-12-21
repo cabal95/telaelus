@@ -34,6 +34,34 @@ public class AiArenaTests
     }
 
     [Fact]
+    public void TheChase_Parses_Runs_AndReadsItsMeasures()
+    {
+        Assert.Equal(ArenaTeams.ChaseTeams, ArenaTeams.Parse("chase"));
+        Assert.Equal("chase", ArenaTeams.ChaseTeams.ToString());
+        ArenaOptions options = Small("chase");
+        ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
+
+        Assert.Equal("chase", summary.Teams);
+        double? onTail = summary.Measures.Single(m => m.Name == "Pursuer on the tail share").All;
+        Assert.True(onTail >= 0.3, $"the pursuer was on the tail {onTail:P0}");
+        Assert.NotNull(summary.Measures.Single(m => m.Name == "Pursuer kills within 60 s").All);
+    }
+
+    [Fact]
+    public void AFullRatePatrol_IsHarderToStayBehind()
+    {
+        ArenaOptions plain = Small("chase");
+        ArenaOptions full = plain with
+        {
+            Settings = new[] { ("turnEffort", 1.0) }
+        };
+        double? before = AiArena.Summarize(plain, AiArena.Run(plain)).Measures.Single(m => m.Name == "Pursuer on the tail share").All;
+        double? after = AiArena.Summarize(full, AiArena.Run(full)).Measures.Single(m => m.Name == "Pursuer on the tail share").All;
+
+        Assert.True(after < before, $"at its full turn rate the Patrol should be harder to follow: {before:P0} then {after:P0}");
+    }
+
+    [Fact]
     public void IdenticalTeams_EachWin30To70Percent_AndFightsEnd()
     {
         ArenaOptions options = Small("1v1") with
@@ -49,15 +77,16 @@ public class AiArenaTests
     }
 
     [Fact]
-    public void A2v2_HasNoStalemates()
+    public void A2v2_StalematesAreRare()
     {
-        ArenaOptions options = Small("2v2") with
+        ArenaOptions options = Small("2v2", fights: 40) with
         {
             MaxSeconds = 300
         };
         ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
 
-        Assert.Equal(0, summary.Measures.Single(m => m.Name == "Stalemate share").All);
+        // The arena's own target: under 5% of fights.
+        Assert.True(summary.Measures.Single(m => m.Name == "Stalemate share").All < 0.05);
     }
 
     [Fact]

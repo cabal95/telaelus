@@ -445,6 +445,12 @@ pausing it and stepping frame by frame.
     1.2 km gun range); a snap shot (a nose sweeping through the aim between ticks); a personality
     the same for a seed, different between seeds, and within its 15% band; and the ships of one
     patrol each flying their own, the same in two systems of one seed.
+  - `DogfightTuningTests`: an attacking ship's spin never over its turn effort (outside Turning and
+    a hard break); a gun on it within range starting a hard break at more than that rate, at most
+    1.5 s long, the next not within 4 s of its end; no hard break from a nose 1.6 km off; in the
+    arena's chase the Patrol both breaking and extending, the extension within 15° of its heading;
+    matching speed offering the ship ahead within 2 km (not one behind or 3 km off); and a match
+    speed holding the throttle at it until a throttle change takes it back.
   - `ArenaTests`: the teams (the player's, the patrols', an arena's); a grudge naming an AI ship;
     a patrol's bolts landing on another patrol's ship without a grudge; two arena teams fighting
     each other and never a third ship or the player; an arena ship turning on the next enemy when
@@ -468,7 +474,8 @@ pausing it and stepping frame by frame.
     bump being no attack; the node budget (at most 12 visits per tree tick on average and 25 at
     most, unarmed and armed); the same node counts every run, and timing changing no ship's path;
     the timing window filling while on; a save continuing an awake fight within 1 m; an older save
-    loading with every patrol on rails.
+    loading with every patrol on rails; the tuning's fields (the hard break, the extension, the
+    gunner's track, the last aim) saved, and a save without them loading with none.
 - `DebugTests`: each `Simulation.Debug` operation and the `MapChanged` event.
 
 ### Scenarios
@@ -497,7 +504,7 @@ pausing it and stepping frame by frame.
     ship at once; with `behind`, also puts the ship that far behind its leader along its path,
     nose along it, at the leader's velocity plus `closing` m/s, so a closing above 10 is a ram),
     `spawnFight` `{ teams?, seed?, fight?, ahead? }` (debug: the AI arena's fight of that arena seed
-    and fight number, default 1v1, seed 1, fight 1, centered `ahead` m (default 2000) in front of
+    and fight number, default 1v1 (or "scoutv2", or "chase"), seed 1, fight 1, centered `ahead` m (default 2000) in front of
     the ship's nose; with `ride: true`, riding along with the first side's first ship; bots.md, "AI
     arena"), `rideAlong` `{ ship? }` (rides along with the AI ship of that target id, the nearest
     in sensor range with none, or the player's own ship with 0; space.md, "Riding along"),
@@ -708,7 +715,9 @@ pausing it and stepping frame by frame.
   `aiShipsShown` (AI ship models drawn), `patrolMarkers` (the HUD's ship markers by id: `id`,
   `grudge`, `team`, and `text`), `aiLine` (the overlay's AI line while it shows, else null),
   `ride` (the AI ship ridden along with: `id`, `targetId`, `team`, `situation`, `branch`, and the
-  ride panel's text as `panel`; null on the player's own ship), `bolts` (laser bolts in flight),
+  ride panel's text as `panel`; null on the player's own ship), `match` (the AI ship F matches the
+  speed of: `id`, its `speed`, and `gap`, the player's throttle less it; null when not matching)
+  and `matchLine` (the HUD's "F: match Patrol" or "Matching Patrol"; null when hidden), `bolts` (laser bolts in flight),
   `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
   its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
@@ -853,7 +862,9 @@ pausing it and stepping frame by frame.
   (`AiArenaTests`, 2-minute fights to stay quick): no flips in 20 fights of 1v1 and of a Scout
   against one Patrol; the same seed giving the same `fights.jsonl` lines; a 15° fire cone on the
   first team firing more; identical 1v1 teams each winning 30% to 70% of 20 five-minute fights,
-  with 90% of them ended; no stalemates in 20 of 2v2; no aim error on the first team hitting
+  with 90% of them ended; under 5% stalemates in 40 of 2v2; the chase parsing, running, and
+  holding the tail at least 30%; a full-rate Patrol (`turnEffort=1`) held to less time on the
+  tail; no aim error on the first team hitting
   more; the baseline flagging a measure moved past its tolerance and not one
   inside it; the summary's JSON round-tripping; and a trail PNG written, the same bytes for the
   same fight.
@@ -1009,6 +1020,8 @@ pausing it and stepping frame by frame.
   `ride-along` (`spawnFight` with `ride`: the ride panel naming an Arena ship, one marker (its
   target); W held not opening the player's throttle; after the kill the ride on the ship left
   with no markers; Tab back to the player's cockpit),
+  `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
+  within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull
   down by 3 a hit, a grudge and a Fight branch; at 3 hull a last volley destroying it, leaving a
   "Salvage" pod with 10 minutes on it; L beside it recovering goods and Fuel; ten minutes on, the

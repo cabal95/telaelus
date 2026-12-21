@@ -353,6 +353,10 @@ public sealed partial class StarSystem : IDisposable
         }
         float sweep = def.TopSpeed / def.ThrottleSweepSeconds;
         ship.Throttle = Mathf.Clamp(ship.Throttle + Mathf.Clamp(intent.ThrottleChange, -1f, 1f) * sweep * dt, 0f, LimitOf(ship));
+        if (intent.MatchSpeed is float match && intent.ThrottleChange == 0f && !intent.ThrottleZero)
+        {
+            ship.Throttle = Mathf.MoveToward(ship.Throttle, Mathf.Clamp(match, 0f, LimitOf(ship)), sweep * dt);
+        }
         float thrust = player && TankEmpty ? def.EmptyThrust : 1f;
 
         Quaternion q = ship.Rotation;

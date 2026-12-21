@@ -549,6 +549,8 @@ public sealed partial class StarSystem
                 {
                     Fill(ship, ai.Slot, body.Position, body.Rotation, body.Velocity, body.Spin);
                     ship.Throttle = body.Throttle;
+                    Quaternion before = body.PreviousRotation;
+                    ship.PreviousRotation = new[] { before.X, before.Y, before.Z, before.W };
                 }
                 else
                 {
@@ -579,6 +581,13 @@ public sealed partial class StarSystem
                 ship.BreakTurn = b.BreakTurn;
                 ship.BreakNose = b.BreakNose;
                 ship.EvadeDirection = new[] { b.EvadeDirection.X, b.EvadeDirection.Y, b.EvadeDirection.Z };
+                ship.HardBreakUntil = double.IsFinite(b.HardBreakUntil) ? b.HardBreakUntil : null;
+                ship.HardBreakReady = b.HardBreakReady;
+                ship.ExtendHeading = new[] { b.ExtendHeading.X, b.ExtendHeading.Y, b.ExtendHeading.Z };
+                ship.TrackedTarget = b.TrackedTarget;
+                ship.TargetVelocity = new[] { b.TargetVelocity.X, b.TargetVelocity.Y, b.TargetVelocity.Z };
+                ship.TargetAccel = new[] { b.TargetAccel.X, b.TargetAccel.Y, b.TargetAccel.Z };
+                ship.LastAim = new[] { b.LastAim.X, b.LastAim.Y, b.LastAim.Z };
                 ship.LastGoal = b.LastGoal;
                 ship.LastForward = new[] { b.LastForward.X, b.LastForward.Y, b.LastForward.Z };
                 data.Ships.Add(ship);
@@ -636,6 +645,14 @@ public sealed partial class StarSystem
                 b.BreakTurn = ship.BreakTurn;
                 b.BreakNose = ship.BreakNose;
                 b.EvadeDirection = Vector3Of(ship.EvadeDirection);
+                b.HardBreakUntil = ship.HardBreakUntil ?? double.NegativeInfinity;
+                b.HardBreakReady = ship.HardBreakReady;
+                b.ExtendHeading = Vector3Of(ship.ExtendHeading);
+                b.TrackedTarget = ship.TrackedTarget;
+                b.TargetVelocity = Vector3Of(ship.TargetVelocity);
+                b.TargetAccel = Vector3Of(ship.TargetAccel);
+                b.LastAim = Vector3Of(ship.LastAim);
+                b.LaggedVelocity = b.TargetVelocity;
                 b.LastGoal = ship.LastGoal;
                 b.LastForward = Vector3Of(ship.LastForward);
                 ai.RespawnAt = ship.RespawnAt;
@@ -646,6 +663,10 @@ public sealed partial class StarSystem
                     AddAiBody(ai, position, rotation, velocity, ship.Throttle);
                     _physics.SetSpin(ai.Ship!.Body, spin);
                     ai.Ship.Spin = spin;
+                    if (ship.PreviousRotation is { Length: 4 } p)
+                    {
+                        ai.Ship.PreviousRotation = new Quaternion(p[0], p[1], p[2], p[3]).Normalized();
+                    }
                 }
             }
             patrol.Awake = data.Awake && patrol.Ships.Any(ai => ai.Awake);

@@ -79,6 +79,25 @@ public sealed class AiShipSaveData : BodySaveData
     public int BreakTurn { get; set; }
     public float BreakNose { get; set; } = 180f;
     public float[] EvadeDirection { get; set; } = new float[3];
+
+    /// <summary>A hard break's end (absent when none has been) and when the next may start, and the heading held while extending (Dogfight Tuning; absent in older saves).</summary>
+    public double? HardBreakUntil { get; set; }
+
+    public double HardBreakReady { get; set; }
+
+    public float[]? ExtendHeading { get; set; }
+
+    /// <summary>The gunner's track of its target (whose, its last velocity, its smoothed acceleration) and the pilot's last aim, so a loaded fight flies on exactly (absent in older saves: tracking starts again).</summary>
+    public int TrackedTarget { get; set; } = Ai.Blackboard.NoTarget;
+
+    public float[]? TargetVelocity { get; set; }
+
+    public float[]? TargetAccel { get; set; }
+
+    public float[]? LastAim { get; set; }
+
+    /// <summary>An awake ship's rotation a tick before, which the flight assist turns the velocity by (absent in older saves: the first tick turns none).</summary>
+    public float[]? PreviousRotation { get; set; }
     public Telaelus.Sim.Space.Ai.GoalKind LastGoal { get; set; }
     public float[] LastForward { get; set; } = new float[3];
 

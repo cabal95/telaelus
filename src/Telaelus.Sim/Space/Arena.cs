@@ -9,13 +9,21 @@ namespace Telaelus.Sim.Space;
 /// <summary>
 /// The two sides of an arena fight: "2v2", "1v3", and so on, of armed Patrol ships (at most
 /// <see cref="PatrolRoute.MaxShips"/> a side); with <see cref="Scout"/> the first side is a single
-/// Scout flown by the same AI.
+/// Scout flown by the same AI. <see cref="Chase"/> ("chase") is one Patrol with a Scout on its tail
+/// flown by the arena's stand-in for a player (<see cref="AiSettings.Pursuer"/>).
 /// </summary>
-public sealed record ArenaTeams(int First, int Second, bool Scout = false)
+public sealed record ArenaTeams(int First, int Second, bool Scout = false, bool Chase = false)
 {
-    /// <summary>Reads "2v2" (or "scoutv2", or "2v2" with <paramref name="scout"/>); throws on anything else.</summary>
+    /// <summary>The chase: one Patrol (the first side) and a human-like Scout 500 m behind it.</summary>
+    public static readonly ArenaTeams ChaseTeams = new(1, 1, Chase: true);
+
+    /// <summary>Reads "2v2" (or "scoutv2", or "2v2" with <paramref name="scout"/>, or "chase"); throws on anything else.</summary>
     public static ArenaTeams Parse(string text, bool scout = false)
     {
+        if (text.Trim().Equals("chase", StringComparison.OrdinalIgnoreCase))
+        {
+            return ChaseTeams;
+        }
         string[] sides = text.Trim().ToLowerInvariant().Split('v');
         if (sides.Length == 2 && sides[0] == "scout")
         {
@@ -25,12 +33,12 @@ public sealed record ArenaTeams(int First, int Second, bool Scout = false)
         if (sides.Length != 2 || !int.TryParse(sides[0], out int first) || !int.TryParse(sides[1], out int second)
             || first < 1 || second < 1 || first > PatrolRoute.MaxShips || second > PatrolRoute.MaxShips)
         {
-            throw new ArgumentException($"Teams are \"1v1\" to \"{PatrolRoute.MaxShips}v{PatrolRoute.MaxShips}\", or \"scoutv2\": not \"{text}\".");
+            throw new ArgumentException($"Teams are \"1v1\" to \"{PatrolRoute.MaxShips}v{PatrolRoute.MaxShips}\", \"scoutv2\", or \"chase\": not \"{text}\".");
         }
         return new ArenaTeams(scout ? 1 : first, second, scout);
     }
 
-    public override string ToString() => Scout ? $"scoutv{Second}" : $"{First}v{Second}";
+    public override string ToString() => Chase ? "chase" : Scout ? $"scoutv{Second}" : $"{First}v{Second}";
 }
 
 /// <summary>An arena fight set up in a system: its two sides, each a spawned patrol on its own team.</summary>
@@ -108,27 +116,45 @@ public static class Arena
     /// defaults; with <paramref name="personality"/> each ship's own drawn round them (the
     /// arena's <c>--plain</c> turns it off).
     /// </summary>
+    /// <summary>In a chase, how far behind the Patrol the Scout starts (m), and how much faster (m/s).</summary>
+    public const float ChaseDistance = 500f;
+
+    public const float ChaseClosing = 30f;
+
     public static ArenaFight Place(StarSystem system, ArenaTeams teams, SpacePos center, ulong seed, AiSettings? firstSettings = null, bool personality = true)
     {
         var random = new AiRandom(seed);
         Vector3 axis = random.NextDirection();
+        Vector3 chaseHeading = axis;
         int nextTeam = Math.Max(Team.Arena(0).Id, system.Patrols.Select(p => p.Team.Id + 1).DefaultIfEmpty(0).Max());
         var sides = new Patrol[2];
         for (int side = 0; side < 2; side++)
         {
             Vector3 heading = random.NextDirection();
             Vector3 up = FightGeometry.Square(heading, random.NextDirection());
-            Quaternion rotation = CruiseDrive.LookRotation(heading, up);
             SpacePos at = center + axis * (side == 0 ? -Separation / 2f : Separation / 2f);
-            ShipDef def = side == 0 && teams.Scout ? ShipDef.Scout : ShipDef.Patrol;
+            ShipDef def = side == 0 && teams.Scout || side == 1 && teams.Chase ? ShipDef.Scout : ShipDef.Patrol;
             int count = side == 0 ? teams.First : teams.Second;
-            Patrol patrol = system.SpawnPatrol(def, count, at, rotation, heading * AiPilot.CombatSpeed, routeSpeed: 0f);
+            Vector3 velocity = heading * AiPilot.CombatSpeed;
+            if (teams.Chase)
+            {
+                // The Patrol at the center flying along the line; the Scout 500 m behind it on the
+                // same heading, closing at 30 m/s.
+                heading = chaseHeading;
+                up = FightGeometry.Square(heading, up);
+                at = side == 0 ? center : center + -heading * ChaseDistance;
+                velocity = heading * (AiPilot.CombatSpeed + (side == 1 ? ChaseClosing : 0f));
+            }
+            Quaternion rotation = CruiseDrive.LookRotation(heading, up);
+            Patrol patrol = system.SpawnPatrol(def, count, at, rotation, velocity, routeSpeed: 0f);
             patrol.Team = new Team(nextTeam + side);
             foreach (AiShip ai in patrol.Ships)
             {
                 ulong shipSeed = seed ^ unchecked((ulong)(side * 4 + ai.Slot + 1) * 0xD1B54A32D192ED03UL);
                 ai.Board.Random = new AiRandom(shipSeed);
-                AiSettings settings = side == 0 && firstSettings is not null ? firstSettings : AiSettings.Default;
+                AiSettings settings = side == 0 && firstSettings is not null ? firstSettings
+                    : side == 1 && teams.Chase ? AiSettings.Pursuer
+                    : AiSettings.Default;
                 ai.Settings = personality ? settings.WithPersonality(AiSettings.PersonalityStream(shipSeed)) : settings;
             }
             sides[side] = patrol;

@@ -229,6 +229,17 @@ public static class StateSnapshot
                     ["panel"] = root.FlightHud.RideText
                 }
                 : null,
+            // The AI ship F matches the speed of (its speed, and the player's throttle less it), and
+            // the match line; null and null when neither.
+            ["match"] = root.Matching is Telaelus.Sim.Space.AiShip matched && matched.Ship is Telaelus.Sim.Space.Ship m && session.System.Ship is Telaelus.Sim.Space.Ship own
+                ? new JsonObject
+                {
+                    ["id"] = matched.Id,
+                    ["speed"] = Math.Round(m.Velocity.Length(), 1),
+                    ["gap"] = Math.Round(own.Throttle - m.Velocity.Length(), 1)
+                }
+                : null,
+            ["matchLine"] = root.FlightHud.MatchText,
             // Bolts in flight and drawn, and whether the reticle's hit marker shows.
             ["bolts"] = session.System.Bolts.Count,
             ["boltsShown"] = root.SpaceView.BoltsShown,
