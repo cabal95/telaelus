@@ -592,6 +592,15 @@ public sealed class CommandExecutor
     /// that far behind its leader (center to center) along the leader's path, nose along it, moving
     /// at the leader's velocity plus <paramref name="closing"/> m/s toward it (a ram when closing).
     /// </summary>
+    /// <summary>Debug: a target practice Patrol ahead of the player's ship (<see cref="Telaelus.Sim.Space.TargetPractice"/>).</summary>
+    public StepOutcome TargetPractice(float scale, float ahead, float speed)
+    {
+        Telaelus.Sim.Space.AiShip ai = _root.Session.System.SpawnPracticeTarget(scale, ahead, speed)
+            ?? throw new System.InvalidOperationException("targetPractice needs the ship in space");
+        _root.FlightHud.ShowMessage($"Target practice: a Patrol x{scale:0.##} at {speed:P0} speed (keys 1 to 0 set it)", 5.0);
+        return StepOutcome.Ok;
+    }
+
     /// <summary>
     /// Debug: sets up the arena's fight (its teams, arena seed, and fight number) centered a
     /// distance ahead of the player's ship, which no team holds a grudge against.

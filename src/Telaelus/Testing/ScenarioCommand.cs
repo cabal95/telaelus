@@ -308,6 +308,13 @@ public sealed class ScenarioCommand
                     float hull = (float)Number(Required(arg, "hull"), "hull");
                     return e => e.SetPatrol(hull);
                 }
+            case "targetPractice":
+                {
+                    float scale = arg.TryGetProperty("scale", out JsonElement sc) ? Number(sc, "scale") : 1f;
+                    float ahead = arg.TryGetProperty("ahead", out JsonElement ah) ? Number(ah, "ahead") : 1_000f;
+                    float speed = arg.TryGetProperty("speed", out JsonElement sp) ? Number(sp, "speed") : 0.5f;
+                    return e => e.TargetPractice(scale, ahead, speed);
+                }
             case "spawnFight":
                 {
                     string teams = arg.TryGetProperty("teams", out JsonElement t) ? t.GetString() ?? "1v1" : "1v1";

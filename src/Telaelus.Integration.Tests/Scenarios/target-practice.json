@@ -1,0 +1,30 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "target-practice",
+  "description": "Target practice (space.md, \"Target practice\"): a Patrol three times the size spawned 1 km ahead flies a box at half speed; key 3 sets it to 30%; it turns a quarter after 10 s. M switches the mouse mode and back.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 5 },
+    { "targetPractice": { "scale": 3 } },
+    { "wait": 2 },
+    { "expect": "space.practice[0].scale", "equals": 3 },
+    { "expect": "space.practice[0].speedShare", "equals": 0.5 },
+    { "expect": "space.practice[0].leg", "equals": 1 },
+    { "screenshot": "spawned" },
+    { "press": "Key3" },
+    { "comment": "Four seconds to slow to 120 m/s.", "wait": 120 },
+    { "expect": "space.practice[0].speedShare", "equals": 0.3 },
+    { "expect": "space.practice[0].speed", "approx": 120, "tolerance": 10 },
+    { "comment": "Past the first leg's 10 s, it heads off a quarter turn round.", "wait": 210 },
+    { "expect": "space.practice[0].leg", "equals": 2 },
+    { "expect": "space.stick.mode", "equals": "stick" },
+    { "press": "M" },
+    { "wait": 2 },
+    { "expect": "space.stick.mode", "equals": "direct" },
+    { "press": "M" },
+    { "wait": 2 },
+    { "expect": "space.stick.mode", "equals": "stick" }
+  ]
+}

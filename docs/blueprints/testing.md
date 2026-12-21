@@ -445,6 +445,11 @@ pausing it and stepping frame by frame.
     1.2 km gun range); a snap shot (a nose sweeping through the aim between ticks); a personality
     the same for a seed, different between seeds, and within its 15% band; and the ships of one
     patrol each flying their own, the same in two systems of one seed.
+  - `TargetPracticeTests`: a practice target spawned 1 km ahead at its speed share, its hull box
+    and `ModelScale` scaled and a 300 hull; flying straight for its first leg, a quarter turn
+    round on its second, and back within 600 m of its start after four; provoked, never firing
+    nor leaving its leg; the speed share set on every practice target; nothing spawned with the
+    ship out of space.
   - `DogfightTuningTests`: an attacking ship's spin never over its turn effort (outside Turning and
     a hard break); a gun on it within range starting a hard break at more than that rate, at most
     1.5 s long, the next not within 4 s of its end; no hard break from a nose 1.6 km off; in the
@@ -508,6 +513,9 @@ pausing it and stepping frame by frame.
     the ship's nose; with `ride: true`, riding along with the first side's first ship; bots.md, "AI
     arena"), `rideAlong` `{ ship? }` (rides along with the AI ship of that target id, the nearest
     in sensor range with none, or the player's own ship with 0; space.md, "Riding along"),
+    `targetPractice` `{ scale?, ahead?, speed? }` (debug: a target practice Patrol, `scale` times
+    the size (default 1), `ahead` m in front of the ship's nose (default 1000), flying its box at
+    `speed` of its top speed (default 0.5); space.md, "Target practice"),
     `flightStick` `{ mode?, x?, y?, center? }` (sets how the mouse turns the ship, `stick` or
     `direct`, and puts the stick at a point in its unit disc, x yaw and y pitch on screen axes,
     clamped to it, or with `center` at the center; injected mouse motion is not used, so the stick
@@ -720,7 +728,8 @@ pausing it and stepping frame by frame.
   `aiShipsShown` (AI ship models drawn), `patrolMarkers` (the HUD's ship markers by id: `id`,
   `grudge`, `team`, and `text`), `aiLine` (the overlay's AI line while it shows, else null),
   `ride` (the AI ship ridden along with: `id`, `targetId`, `team`, `situation`, `branch`, and the
-  ride panel's text as `panel`; null on the player's own ship), `match` (the AI ship F matches the
+  ride panel's text as `panel`; null on the player's own ship), `practice` (each target practice
+  ship: `id`, `scale`, `speedShare`, `speed`, `leg`, `heading`, and `hull`), `match` (the AI ship F matches the
   speed of: `id`, its `speed`, and `gap`, the player's throttle less it; null when not matching)
   and `matchLine` (the HUD's "F: match Patrol" or "Matching Patrol"; null when hidden), `bolts` (laser bolts in flight),
   `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), `stick` (how the
@@ -1031,6 +1040,8 @@ pausing it and stepping frame by frame.
   0.53 rad/s; the center settling the spin; a point inside the centering zone turning at once
   and back at the center within a second; the game menu centering it; Direct mode with no stick,
   cue, or turn; riding along centering it and hiding the cue),
+  `target-practice` (a x3 practice Patrol 1 km ahead at half speed, on its first leg; key 3
+  slowing it to 120 m/s; its second leg after 10 s; M switching the mouse to Direct and back),
   `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
   within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull

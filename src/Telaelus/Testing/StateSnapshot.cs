@@ -231,6 +231,17 @@ public static class StateSnapshot
                 : null,
             // The AI ship F matches the speed of (its speed, and the player's throttle less it), and
             // the match line; null and null when neither.
+            // Target practice ships (debug): their size, speed share, speed, and leg heading.
+            ["practice"] = new JsonArray(session.System.AiShips.Where(ai => ai.Practice is not null && ai.Ship is not null).Select(ai => (JsonNode)new JsonObject
+            {
+                ["id"] = ai.Id,
+                ["scale"] = Math.Round(ai.Def.ModelScale, 2),
+                ["speedShare"] = Math.Round(ai.Practice!.SpeedShare, 2),
+                ["speed"] = Math.Round(ai.Ship!.Velocity.Length(), 1),
+                ["leg"] = ai.Practice.Leg,
+                ["heading"] = new JsonArray(Math.Round(ai.Practice.Heading.X, 2), Math.Round(ai.Practice.Heading.Y, 2), Math.Round(ai.Practice.Heading.Z, 2)),
+                ["hull"] = Math.Round(ai.Hull, 1)
+            }).ToArray()),
             ["match"] = root.Matching is Telaelus.Sim.Space.AiShip matched && matched.Ship is Telaelus.Sim.Space.Ship m && session.System.Ship is Telaelus.Sim.Space.Ship own
                 ? new JsonObject
                 {

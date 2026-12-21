@@ -766,6 +766,21 @@ saved) whose loop is a 1500 m circle through the spawn point along the leader's 
 `routeSpeed` (0 keeps its place at the spawn point). `MoveAiShip` puts an awake ship at a pose and
 velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nearest the player.
 
+#### Target practice (`TargetPractice`, debug)
+
+A debug target for judging size, speed, and aim, not part of normal play.
+`SpawnPracticeTarget(scale, distance, speedShare)` (the scenario's `targetPractice`) puts a
+one-ship Patrol `distance` ahead of the player's ship on its heading, facing that way, at its
+speed (null when the player is not in space). Its type (`TargetPractice.Def`) is a Patrol with
+its hull box and its drawn model scaled by `scale` (`ShipDef.ModelScale`, 1 for every other ship)
+and a 300 hull. `AiShip.Practice` marks it (not saved): `StepPatrols` skips its senses, tree, and
+gunner and flies its box instead (`TargetPractice.Fly`): straight along its heading for
+`LegSeconds` (10 s), then a 90° yaw round the up it was spawned with (`Leg` counts the legs),
+and on round, at `SpeedShare` of its top speed, through `AiPilot.Control` and bent round rocks by
+`AiPilot.Avoid`. It never fires, and a hit's grudge changes nothing. `SetPracticeSpeed(share)`
+sets every practice target's share (keys 1 to 0, Controls). Destroyed, it goes as any spawned
+ship does.
+
 ### Lasers and combat (`Laser`, `StarSystemLasers.cs`, `Ai/AiGunner.cs`)
 
 - **The laser** (`Laser`), the Scout's and the Patrol's alike: bolts at 2,000 m/s relative to the
@@ -1068,7 +1083,8 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
   - A/D: strafe left and right; Space/Ctrl: up and down
   - the mouse (or the arrow keys): pitch and yaw, screen down pitching down; Q/E: roll. The
     arrow keys add their full deflection to the mouse's, clamped to 1. How the mouse turns
-    (`FlightStick`, `GameRoot.Stick`) is a setting (`mouseMode`, below), with no key for it:
+    (`FlightStick`, `GameRoot.Stick`) is a setting (`mouseMode`, below), and M switches it in flight (saving it, as editing the
+    file would, and centering the stick, with "Mouse: Stick" or "Mouse: Direct"):
     - **Stick** (the default): a virtual stick. Mouse motion moves a point in the unit disc
       (`StickTravel`, 300 pixels of motion, for full deflection) that stays where it is left, so
       the pointer's offset is a held turn: a trackpad holds a turn with one stroke and a lifted
@@ -1090,7 +1106,10 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
       `stickCenterZone` (0 to 0.4), `stickCenterSeconds` (0.25 to 5), `stickCurve` (1 to 3),
       `directSensitivity` (0.25 to 4), and `invertPitch`. A missing value takes its default and
       a number out of range is clamped. They are read as a game starts. There is no Options
-      screen yet, so they are changed by editing the file; test runs get the defaults.
+      screen yet, so they are changed by editing the file (M saves `mouseMode`); test runs get
+      the defaults and save nothing.
+  - 1 to 9 and 0 (debug): set every target practice ship to 10% to 90% of its top speed, 0 to
+    100%, with "Target speed 30% (120 m/s)"; with none, nothing.
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive
   - V: view; L: land, or at a station's berth dock (and undock when docked), or beside a cargo
     pod recover it; F3: the debug overlay, whose world line in space reads, for example,

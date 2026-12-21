@@ -480,7 +480,7 @@ public partial class SpaceView : Node3D
             SpacePos at = SpacePos.Lerp(ship.PreviousPosition, ship.Position, alpha);
             node.Visible = SpacePos.Distance(at, anchor) < Far;
             Quaternion rotation = ship.PreviousRotation.Slerp(ship.Rotation, alpha).Normalized();
-            node.Transform = new Transform3D(new Basis(rotation), at - anchor);
+            node.Transform = new Transform3D(new Basis(rotation).Scaled(Vector3.One * ai.Def.ModelScale), at - anchor);
         }
     }
 

@@ -45,7 +45,7 @@ public partial class FlightHud : UiLayer
     public bool StickCueShown => _stickCue.Visible;
 
     private const string FlightControls =
-        "W/S throttle   X stop   F match speed   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
+        "W/S throttle   X stop   F match speed   A/D strafe   Space/Ctrl up and down   Mouse turn   M mouse mode   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
     private const string RideControls = "Tab next ship (then your own)   F3 debug   Esc menu";
 
     /// <summary>The ride panel's text while riding along (for the snapshot); null when not riding.</summary>

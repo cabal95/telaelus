@@ -1197,7 +1197,8 @@ public partial class GameRoot : Node3D
 
     /// <summary>
     /// Flight input that arrives as events: the mouse moves the stick (or turns the ship directly), V switches the view, L lands,
-    /// X stops, C works the cruise drive, Tab rides along. Riding along, only Tab and F3 do anything.
+    /// X stops, C works the cruise drive, Tab rides along, M switches the mouse mode, 1 to 0 set the
+    /// practice targets' speed. Riding along, only Tab and F3 do anything.
     /// </summary>
     private void FlightInput(InputEvent @event)
     {
@@ -1223,6 +1224,12 @@ public partial class GameRoot : Node3D
                 case Key.V:
                     _spaceView.Outside = !_spaceView.Outside;
                     break;
+                case Key.M:
+                    // Switch the mouse between the virtual stick and turning directly, and keep the choice.
+                    Stick.Mode = Stick.Mode == FlightMouse.Stick ? FlightMouse.Direct : FlightMouse.Stick;
+                    UserSettings.SaveMouseMode(Stick.Mode);
+                    _flightHud.ShowMessage($"Mouse: {Stick.Mode}", 2.0);
+                    break;
                 case Key.L:
                     DockOrLand();
                     break;
@@ -1240,6 +1247,17 @@ public partial class GameRoot : Node3D
                 case Key.F3:
                     _debug.Shown = !_debug.Shown;
                     break;
+                case >= Key.Key0 and <= Key.Key9:
+                    {
+                        // Target practice (debug): 1 to 9 fly the practice ships at 10% to 90% of their top speed, 0 at 100%.
+                        int digit = (int)(key.PhysicalKeycode - Key.Key0);
+                        float share = digit == 0 ? 1f : digit / 10f;
+                        if (_session.System.SetPracticeSpeed(share) > 0)
+                        {
+                            _flightHud.ShowMessage($"Target speed {share:P0} ({ShipDef.Patrol.TopSpeed * share:0} m/s)", 2.0);
+                        }
+                        break;
+                    }
             }
         }
     }

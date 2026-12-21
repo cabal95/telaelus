@@ -40,6 +40,9 @@ public sealed record ShipDef
     /// <summary>Half the hull box's size (m): x across, y up, z along (the nose is -z).</summary>
     public required Vector3 HalfExtents { get; init; }
 
+    /// <summary>How much larger than its model the ship is drawn (1; target practice scales it with its hull box).</summary>
+    public float ModelScale { get; init; } = 1f;
+
     /// <summary>The hull's density (kg/m³).</summary>
     public required float Density { get; init; }
 

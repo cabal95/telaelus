@@ -98,6 +98,42 @@ public sealed partial class StarSystem
         return patrol;
     }
 
+    /// <summary>
+    /// Target practice (debug): a Patrol of <paramref name="scale"/> times the size, <paramref
+    /// name="distance"/> ahead of the player's ship on its heading, flying a box at <paramref
+    /// name="speedShare"/> of its top speed. Null when the player is not in space.
+    /// </summary>
+    public AiShip? SpawnPracticeTarget(float scale, float distance, float speedShare)
+    {
+        if (Ship is not Ship own)
+        {
+            return null;
+        }
+        Vector3 heading = own.Forward;
+        Vector3 up = own.Rotation * Vector3.Up;
+        ShipDef def = TargetPractice.Def(scale);
+        float speed = def.TopSpeed * speedShare;
+        Patrol patrol = SpawnPatrol(def, 1, own.Position + heading * distance, own.Rotation, heading * speed, routeSpeed: 0f);
+        AiShip ai = patrol.Ships[0];
+        ai.Practice = new TargetPractice(heading, up, speedShare, Time);
+        return ai;
+    }
+
+    /// <summary>Sets every practice ship's speed share (debug).</summary>
+    public int SetPracticeSpeed(float speedShare)
+    {
+        int count = 0;
+        foreach (AiShip ai in AiShips)
+        {
+            if (ai.Practice is TargetPractice practice)
+            {
+                practice.SpeedShare = speedShare;
+                count++;
+            }
+        }
+        return count;
+    }
+
     /// <summary>Setup the normal game never performs (tests, the arena): puts an awake AI ship at a pose and velocity, its throttle at that speed.</summary>
     public void MoveAiShip(AiShip ai, SpacePos position, Quaternion rotation, Vector3 velocity)
     {
@@ -381,6 +417,11 @@ public sealed partial class StarSystem
             {
                 if (ai.Ship is not Ship ship)
                 {
+                    continue;
+                }
+                if (ai.Practice is TargetPractice practice)
+                {
+                    ai.Intent = practice.Fly(ai, ship, Time, dt);
                     continue;
                 }
                 if ((tick + ai.Id) % PatrolTree.TickTicks == 0)

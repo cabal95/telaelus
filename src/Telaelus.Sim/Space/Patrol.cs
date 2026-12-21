@@ -241,6 +241,9 @@ public sealed class AiShip
     /// <summary>The pilot's input for this tick.</summary>
     public ShipIntent Intent;
 
+    /// <summary>Set on a target practice ship (debug): it flies its box instead of its tree. Not saved.</summary>
+    public TargetPractice? Practice { get; set; }
+
     /// <summary>Hits its body has taken (rocks, planets, ships) since the system was made or loaded.</summary>
     public int Collisions { get; internal set; }
 

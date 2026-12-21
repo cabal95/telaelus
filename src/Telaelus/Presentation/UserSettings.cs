@@ -63,6 +63,18 @@ public static class UserSettings
         }
     }
 
+    /// <summary>Saves the mouse mode to the flight section (the M key); a test run saves nothing.</summary>
+    public static void SaveMouseMode(FlightMouse mode)
+    {
+        if (TestRun)
+        {
+            return;
+        }
+        ConfigFile config = Read();
+        config.SetValue("flight", "mouseMode", mode == FlightMouse.Direct ? "direct" : "stick");
+        config.Save(Path);
+    }
+
     private static ConfigFile Read()
     {
         var config = new ConfigFile();
