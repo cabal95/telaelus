@@ -72,6 +72,36 @@ public sealed class ScenarioCommand
 
         string name = keys[0];
         JsonElement arg = step.GetProperty(name);
+        if (name == "pad" && arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("frames", out JsonElement padFrames))
+        {
+            // pad with frames holds the button: down, wait, up.
+            string button = Label(Required(arg, "button"), "button");
+            int frames = Int(padFrames, "frames");
+            return new[]
+            {
+                new ScenarioCommand(name, raw, e => e.PadDown(button)),
+                new ScenarioCommand(name, raw, e => e.Wait(frames)),
+                new ScenarioCommand(name, raw, e => e.PadUp(button))
+            };
+        }
+        if (name == "padStick")
+        {
+            // padStick expands to the stick pushed, wait, the stick let go.
+            string stick = Label(Required(arg, "stick"), "stick");
+            if (stick is not ("left" or "right"))
+            {
+                throw new FormatException("'stick' must be \"left\" or \"right\"");
+            }
+            float x = (float)Number(Required(arg, "x"), "x");
+            float y = (float)Number(Required(arg, "y"), "y");
+            int frames = Int(Required(arg, "frames"), "frames");
+            return new[]
+            {
+                new ScenarioCommand(name, raw, e => e.PadStick(stick, x, y)),
+                new ScenarioCommand(name, raw, e => e.Wait(frames)),
+                new ScenarioCommand(name, raw, e => e.PadStick(stick, 0f, 0f))
+            };
+        }
         if (name == "hold")
         {
             // hold expands to keyDown, wait, keyUp.
@@ -412,6 +442,21 @@ public sealed class ScenarioCommand
                 {
                     Key key = ParseKey(arg);
                     return e => e.Press(key);
+                }
+            case "pad":
+                {
+                    string button = Label(arg.ValueKind == System.Text.Json.JsonValueKind.Object ? Required(arg, "button") : arg, "button");
+                    return e => e.Pad(button);
+                }
+            case "padDown":
+                {
+                    string button = Label(arg, name);
+                    return e => e.PadDown(button);
+                }
+            case "padUp":
+                {
+                    string button = Label(arg, name);
+                    return e => e.PadUp(button);
                 }
             case "keyDown":
                 {

@@ -33,6 +33,8 @@ public static class StateSnapshot
                 ["loading"] = Round(app.LoadingProgress),
                 ["options"] = Options(),
                 ["actions"] = InputMap(),
+                ["device"] = Device(),
+                ["pointer"] = Pointer(app),
                 ["ui"] = new JsonObject
                 {
                     ["open"] = app.Current == AppRoot.Stage.Menu ? "mainMenu" : null,
@@ -56,6 +58,8 @@ public static class StateSnapshot
         snapshot["app"] = "game";
         snapshot["options"] = Options();
         snapshot["actions"] = InputMap();
+        snapshot["device"] = Device();
+        snapshot["pointer"] = Pointer(app);
         snapshot["chat"] = Chat(game);
         return snapshot;
     }
@@ -73,6 +77,20 @@ public static class StateSnapshot
             };
         }
         return input;
+    }
+
+    /// <summary>The device in use: "keyboardMouse" or "gamepad" (input.md).</summary>
+    public static string Device() => InputDevice.Current == InputDevice.Kind.Gamepad ? "gamepad" : "keyboardMouse";
+
+    /// <summary>The controller's pointer: whether it is the player's now, and where it is.</summary>
+    public static JsonObject Pointer(AppRoot app)
+    {
+        Vector2 at = app.Pointer.Position;
+        return new JsonObject
+        {
+            ["shown"] = app.Pointer.Shown,
+            ["position"] = new JsonArray(Mathf.Round(at.X), Mathf.Round(at.Y))
+        };
     }
 
     /// <summary>Every setting by section and key, as saved (options.md).</summary>
@@ -104,6 +122,7 @@ public static class StateSnapshot
         return screen is null ? null : new JsonObject
         {
             ["section"] = screen.Section,
+            ["scrolled"] = screen.Scrolled,
             ["rows"] = new JsonArray(screen.ShownKeys.Select(k => (JsonNode)k).ToArray())
         };
     }

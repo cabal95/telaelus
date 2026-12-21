@@ -93,6 +93,21 @@ Camera (the planet's camera):
 | Zoom speed | `zoomSpeed` | slider | x1 | 0.5 to 2, step 0.1 (scales the wheel's zoom step) |
 | Invert zoom | `invertZoom` | checkbox | off | |
 
+Gamepad (a controller; file section `gamepad`; input.md):
+
+| Setting | Key | Control | Default | Range |
+|---|---|---|---|---|
+| Stick deadzone | `deadzone` | slider | 0.15 | 0.05 to 0.4, step 0.01 |
+| Pointer speed | `pointerSpeed` | slider | x1 | 0.5 to 2, step 0.1 |
+| Flight sensitivity | `flightSensitivity` | slider | x1 | 0.5 to 2, step 0.1 (scales the right stick's turn) |
+| Invert Y-axis (flight) | `invertFlight` | checkbox | off | |
+| Vibration | `vibration` | checkbox | on | |
+
+- The deadzone is every stick action's in Godot's input map (`InputActions.SetDeadzone`), applied
+  at once. The keyboard's Invert Y-axis stays the mouse's; the controller has its own.
+- Flight sensitivity, Invert Y-axis (flight), and Vibration are read by controller flight and
+  rumble, which land with the last part of Gamepad Play (input.md, "Still to come").
+
 **Gameplay** (file section `gameplay`)
 
 | Setting | Key | Control | Default | Choices |
@@ -113,14 +128,16 @@ Camera (the planet's camera):
 ### In code
 
 - `Settings` (`Presentation/Settings.cs`): a record with one record per section
-  (`DisplaySettings`, `GraphicsSettings`, `FlightSettings`, `CameraSettings`, `GameplaySettings`),
+  (`DisplaySettings`, `GraphicsSettings`, `FlightSettings`, `CameraSettings`, `GamepadSettings`,
+  `GameplaySettings`),
   each with its defaults and `Clamped()`; `Reset(section, defaults)` for Reset section.
   `SettingKey` names each setting by section and key, with its read and write as a `Variant`.
 - `UserSettings`: `Current` (loaded once), `Defaults`, `Set(settings)` (clamps, saves, and raises
   `Changed` with the settings before the change; nothing when equal), and `Update(change)`. Test
   runs (`--scenario=`, `--control-port=`) start from the defaults and never read or write the
   file; a headless run reads it and never writes it.
-- `SettingsEffects` applies the display, render scale, frames, UI scale, and shadows, each only
+- `SettingsEffects` applies the display, render scale, frames, UI scale, shadows, and the stick
+  deadzone, each only
   when it changed; `GameRoot` applies the flight stick, the controls line, the zoom, the autosave
   interval, and the background pause; `AppRoot` remembers the window when the game closes.
 - The menu has no `DialogHost`, so `MainMenu.Controls` (`MenuControls`) implements the same
@@ -129,7 +146,7 @@ Camera (the planet's camera):
 ### Not here yet
 
 - The renderer choice (Forward+ or Mobile) stays parked in `changesets/future/graphics-settings.md`.
-- Key rebinding needs the keys moved onto Godot's input map first; sound, gamepad, and language
+- Key and button rebinding (the keys are on Godot's input map now, input.md); sound and language
   come with their own changesets.
 
 ## Related

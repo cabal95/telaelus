@@ -579,7 +579,12 @@ pausing it and stepping frame by frame.
     `cameraZoom` `{ size }` (the camera's zoom: world units across 720 pixels
     of window height, so at the 1280 x 720 scenario resolution it is the visible world height).
   - Input: `press` (key down now, up at the start of the next frame), `keyDown`, `keyUp`, `hold`
-    `{ key, frames }` (down, wait, up), `aimDrag` `{ from: [x, z], to: [x, z], button?: left|right,
+    `{ key, frames }` (down, wait, up), `pad` (a controller button by its Xbox name, `A`, `B`, `X`,
+    `Y`, `LB`, `RB`, `LT`, `RT` (a trigger pulled fully), `Start`, `View`, `L3`, `R3`, `DpadUp`,
+    `DpadDown`, `DpadLeft`, `DpadRight`: pressed for one frame, or `{ button, frames }` held),
+    `padDown` and `padUp` (a button down until up), `padStick` `{ stick: left|right, x, y, frames }`
+    (a stick held there, each -1 to 1 with y down positive, then let go; injected through `Input`
+    as a controller's events, so no controller need be connected), `aimDrag` `{ from: [x, z], to: [x, z], button?: left|right,
     shift? }` (world points: aims at `from` and presses now, aims at `to`, releases at the start
     of the next frame; fails if either end is outside the window; drives the line tools),
     `aimAt` `{ cell: [x, z] }` (a fine cell's center) or
@@ -636,7 +641,8 @@ pausing it and stepping frame by frame.
   `placeable` (the spot), `affordable` (the cost), or null, and `tooltip`: the placement
   tooltip's lines, or null; with a line tool instead, `line` (`Road` or `Bridge`), `drag`
   (`from`, `to`, `removes`) or null, and `tooltip`); `ui` (`open`: the open dialog's id or null,
-  `options`: the Options modal's `section` and shown `rows` while it is open, else null, `scale`:
+  `options`: the Options modal's `section`, how far its rows are `scrolled` (pixels), and shown
+  `rows` while it is open, else null, `scale`:
   the UI scale, `renderer`: the renderer line with the render scale and shadows, `width`: its width in UI units or null, `debug`: whether the debug overlay shows,
   `network`: `overlay` (whether N has it on), `shownHubs` (the ids of the hubs whose coverage is
   drawn), and `offlineMarkers` (how many offline markers are drawn),
@@ -725,11 +731,13 @@ pausing it and stepping frame by frame.
   the shown, enabled ones of the panel showing, `showing` (`buttons`, `start`, `load`, or
   `options`), `saves`: the main menu's save list (each `name`, `loadable`, and `outdated`, the
   demo first) while it shows, else null, `savesPrompt`, the list's question or null, `options`
-  (the Options screen's `section` and the keys of the setting `rows` it shows, while it shows,
+  (the Options screen's `section`, `scrolled`, and the keys of the setting `rows` it shows, while it shows,
   else null), and `fits`: whether the title and buttons are inside the window and clear of the
   version line));
   `options` (every setting by section and key, as `option` takes them; options.md);
   `actions` (every input action by id: its `context` and the `labels` of its bindings; input.md);
+  `device` (the device in use, `keyboardMouse` or `gamepad`); `pointer` (the controller's pointer:
+  `shown`, whether it is the player's now, and its `position` in window units);
   `chat` (`open`, the chat line's `text`, its completion list's `choices`, how many log lines are
   `shown` now, the log's latest 12 `lines` (each `kind`: `message`, `command`, `reply`, or
   `error`, and `text`), and `adminCommands`, the admin commands run in the game);
@@ -1001,6 +1009,10 @@ pausing it and stepping frame by frame.
   the start choice, the list, Options, and the game),
   `input` (the input actions' contexts and default labels on the menu and in a game; T reaching
   the research action, opening the research tree and closing it),
+  `gamepad-menus` (a controller on the main menu: A making it the device in use and showing the
+  pointer; A clicking New Game where the pointer rests; B backing out; the right stick moving the
+  pointer 30 units a frame at a full push; the left stick scrolling the Controls rows; A held
+  dragging the deadzone slider; the mouse moving making the keyboard and mouse the device again),
   `options` (the game menu's Options opening the modal on Display; the sections switching; Direct
   clicked showing its row in place of the stick's; Invert Y-axis; Reset section restoring the
   defaults; render scale 50% showing the upscaler and naming "50% FSR" in the renderer; shadows Off;

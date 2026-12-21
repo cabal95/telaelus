@@ -114,6 +114,9 @@ public partial class AppRoot : Node
     /// <summary>The game in play, or null on the loading screen and the menu.</summary>
     public GameRoot? Game { get; private set; }
 
+    /// <summary>The controller's pointer, and the tracker of the device in use.</summary>
+    public GamepadPointer Pointer { get; private set; } = null!;
+
     /// <summary>The menu while it shows, else null.</summary>
     public MainMenu? Menu => _menu;
 
@@ -127,6 +130,9 @@ public partial class AppRoot : Node
     {
         InputActions.Register();
         SettingsEffects.Start(GetTree().Root);
+        // The root's last child sees every input event first, before anything can handle it.
+        Pointer = new GamepadPointer(this);
+        GetTree().Root.CallDeferred(Node.MethodName.AddChild, Pointer);
         UserSettings.Changed += _ => UpdateBackground();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-planets") >= 0)
         {

@@ -788,6 +788,95 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>A controller button (or a trigger, pulled fully) down now and up a frame later, as <see cref="Press"/>.</summary>
+    public StepOutcome Pad(string button)
+    {
+        if (PadEvent(button, true) is not InputEvent down)
+        {
+            return UnknownPad(button);
+        }
+        Inject(down);
+        Release(PadEvent(button, false)!);
+        return StepOutcome.Ok;
+    }
+
+    public StepOutcome PadDown(string button)
+    {
+        if (PadEvent(button, true) is not InputEvent down)
+        {
+            return UnknownPad(button);
+        }
+        Inject(down);
+        return StepOutcome.Ok;
+    }
+
+    public StepOutcome PadUp(string button)
+    {
+        if (PadEvent(button, false) is not InputEvent up)
+        {
+            return UnknownPad(button);
+        }
+        Inject(up);
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Holds a stick at (x, y), each -1 to 1 (y down is positive, as Godot reads a stick); (0, 0) lets it go.</summary>
+    public StepOutcome PadStick(string stick, float x, float y)
+    {
+        bool left = stick == "left";
+        Inject(new InputEventJoypadMotion
+        {
+            Axis = left ? JoyAxis.LeftX : JoyAxis.RightX,
+            AxisValue = Mathf.Clamp(x, -1f, 1f)
+        });
+        Inject(new InputEventJoypadMotion
+        {
+            Axis = left ? JoyAxis.LeftY : JoyAxis.RightY,
+            AxisValue = Mathf.Clamp(y, -1f, 1f)
+        });
+        return StepOutcome.Ok;
+    }
+
+    private static StepOutcome UnknownPad(string button) =>
+        new(false, $"no controller button '{button}' (A, B, X, Y, LB, RB, LT, RT, Start, View, L3, R3, DpadUp, DpadDown, DpadLeft, DpadRight)");
+
+    private static InputEvent? PadEvent(string button, bool pressed)
+    {
+        if (button is "LT" or "RT")
+        {
+            return new InputEventJoypadMotion
+            {
+                Axis = button == "LT" ? JoyAxis.TriggerLeft : JoyAxis.TriggerRight,
+                AxisValue = pressed ? 1f : 0f
+            };
+        }
+        JoyButton? index = button switch
+        {
+            "A" => JoyButton.A,
+            "B" => JoyButton.B,
+            "X" => JoyButton.X,
+            "Y" => JoyButton.Y,
+            "LB" => JoyButton.LeftShoulder,
+            "RB" => JoyButton.RightShoulder,
+            "Start" => JoyButton.Start,
+            "View" => JoyButton.Back,
+            "L3" => JoyButton.LeftStick,
+            "R3" => JoyButton.RightStick,
+            "DpadUp" => JoyButton.DpadUp,
+            "DpadDown" => JoyButton.DpadDown,
+            "DpadLeft" => JoyButton.DpadLeft,
+            "DpadRight" => JoyButton.DpadRight,
+            _ => null
+        };
+        return index is JoyButton b
+            ? new InputEventJoypadButton
+            {
+                ButtonIndex = b,
+                Pressed = pressed
+            }
+            : null;
+    }
+
     public StepOutcome KeyDown(Key key)
     {
         _touchedKeys.Add(key);

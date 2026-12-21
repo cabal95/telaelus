@@ -94,6 +94,10 @@
         { "$ref": "#/definitions/keyDown" },
         { "$ref": "#/definitions/keyUp" },
         { "$ref": "#/definitions/hold" },
+        { "$ref": "#/definitions/pad" },
+        { "$ref": "#/definitions/padStick" },
+        { "$ref": "#/definitions/padDown" },
+        { "$ref": "#/definitions/padUp" },
         { "$ref": "#/definitions/aimAt" },
         { "$ref": "#/definitions/click" },
         { "$ref": "#/definitions/drag" },
@@ -930,6 +934,72 @@
       "additionalProperties": false,
       "properties": {
         "press": { "$ref": "#/definitions/key" },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "padButton": {
+      "type": "string",
+      "enum": ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Start", "View", "L3", "R3", "DpadUp", "DpadDown", "DpadLeft", "DpadRight"]
+    },
+    "pad": {
+      "description": "A controller button (a trigger pulled fully): pressed for one frame as a name, or held for the given frames.",
+      "type": "object",
+      "required": ["pad"],
+      "additionalProperties": false,
+      "properties": {
+        "pad": {
+          "oneOf": [
+            { "$ref": "#/definitions/padButton" },
+            {
+              "type": "object",
+              "required": ["button"],
+              "additionalProperties": false,
+              "properties": {
+                "button": { "$ref": "#/definitions/padButton" },
+                "frames": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "padDown": {
+      "description": "A controller button down (a trigger pulled fully) until padUp.",
+      "type": "object",
+      "required": ["padDown"],
+      "additionalProperties": false,
+      "properties": {
+        "padDown": { "$ref": "#/definitions/padButton" },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "padUp": {
+      "type": "object",
+      "required": ["padUp"],
+      "additionalProperties": false,
+      "properties": {
+        "padUp": { "$ref": "#/definitions/padButton" },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "padStick": {
+      "description": "Holds a controller stick at (x, y), each -1 to 1 with y down positive, for the given frames, then lets it go.",
+      "type": "object",
+      "required": ["padStick"],
+      "additionalProperties": false,
+      "properties": {
+        "padStick": {
+          "type": "object",
+          "required": ["stick", "x", "y", "frames"],
+          "additionalProperties": false,
+          "properties": {
+            "stick": { "enum": ["left", "right"] },
+            "x": { "type": "number", "minimum": -1, "maximum": 1 },
+            "y": { "type": "number", "minimum": -1, "maximum": 1 },
+            "frames": { "type": "integer", "minimum": 1 }
+          }
+        },
         "comment": { "$ref": "#/definitions/comment" }
       }
     },

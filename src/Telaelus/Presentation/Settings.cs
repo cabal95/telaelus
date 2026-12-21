@@ -75,6 +75,31 @@ public sealed record CameraSettings
     };
 }
 
+/// <summary>A controller: its sticks' deadzone, the pointer's speed, how the right stick flies, and vibration.</summary>
+public sealed record GamepadSettings
+{
+    /// <summary>How far a stick must move before the game sees it, 0.05 to 0.4.</summary>
+    public float Deadzone { get; init; } = 0.15f;
+
+    /// <summary>Times the pointer's speed, 0.5 to 2.</summary>
+    public float PointerSpeed { get; init; } = 1f;
+
+    /// <summary>Times the right stick's turn in flight, 0.5 to 2.</summary>
+    public float FlightSensitivity { get; init; } = 1f;
+
+    /// <summary>Whether pushing the right stick up pitches the nose up in flight (the controller's own, apart from the mouse's).</summary>
+    public bool InvertFlight { get; init; }
+
+    public bool Vibration { get; init; } = true;
+
+    public GamepadSettings Clamped() => this with
+    {
+        Deadzone = Mathf.Clamp(Mathf.Snapped(Deadzone, 0.01f), 0.05f, 0.4f),
+        PointerSpeed = Mathf.Clamp(PointerSpeed, 0.5f, 2f),
+        FlightSensitivity = Mathf.Clamp(FlightSensitivity, 0.5f, 2f)
+    };
+}
+
 /// <summary>Autosaves, pausing in the background, the flight HUD's controls line, and the trainer question.</summary>
 public sealed record GameplaySettings
 {
@@ -101,6 +126,7 @@ public sealed record Settings
     public GraphicsSettings Graphics { get; init; } = new();
     public FlightSettings Flight { get; init; } = new();
     public CameraSettings Camera { get; init; } = new();
+    public GamepadSettings Gamepad { get; init; } = new();
     public GameplaySettings Gameplay { get; init; } = new();
 
     public Settings Clamped() => this with
@@ -109,6 +135,7 @@ public sealed record Settings
         Graphics = Graphics.Clamped(),
         Flight = Flight.Clamped(),
         Camera = Camera.Clamped(),
+        Gamepad = Gamepad.Clamped(),
         Gameplay = Gameplay.Clamped()
     };
 
@@ -129,7 +156,8 @@ public sealed record Settings
         "controls" => this with
         {
             Flight = defaults.Flight,
-            Camera = defaults.Camera
+            Camera = defaults.Camera,
+            Gamepad = defaults.Gamepad
         },
         "gameplay" => this with
         {
@@ -265,6 +293,41 @@ public sealed record SettingKey(string Section, string Key, Func<Settings, Varia
             Camera = s.Camera with
             {
                 InvertZoom = v.AsBool()
+            }
+        }),
+        new("gamepad", "deadzone", s => s.Gamepad.Deadzone, (s, v) => s with
+        {
+            Gamepad = s.Gamepad with
+            {
+                Deadzone = (float)v.AsDouble()
+            }
+        }),
+        new("gamepad", "pointerSpeed", s => s.Gamepad.PointerSpeed, (s, v) => s with
+        {
+            Gamepad = s.Gamepad with
+            {
+                PointerSpeed = (float)v.AsDouble()
+            }
+        }),
+        new("gamepad", "flightSensitivity", s => s.Gamepad.FlightSensitivity, (s, v) => s with
+        {
+            Gamepad = s.Gamepad with
+            {
+                FlightSensitivity = (float)v.AsDouble()
+            }
+        }),
+        new("gamepad", "invertFlight", s => s.Gamepad.InvertFlight, (s, v) => s with
+        {
+            Gamepad = s.Gamepad with
+            {
+                InvertFlight = v.AsBool()
+            }
+        }),
+        new("gamepad", "vibration", s => s.Gamepad.Vibration, (s, v) => s with
+        {
+            Gamepad = s.Gamepad with
+            {
+                Vibration = v.AsBool()
             }
         }),
         new("gameplay", "autosaveMinutes", s => s.Gameplay.AutosaveMinutes, (s, v) => s with

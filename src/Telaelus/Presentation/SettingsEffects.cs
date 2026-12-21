@@ -70,6 +70,10 @@ public static class SettingsEffects
         {
             ShadowQuality.Apply(now.Graphics.Shadows);
         }
+        if (now.Gamepad.Deadzone != before.Gamepad.Deadzone)
+        {
+            InputActions.SetDeadzone(now.Gamepad.Deadzone);
+        }
         if (now.Graphics.RenderScale != before.Graphics.RenderScale || now.Graphics.Fsr != before.Graphics.Fsr)
         {
             ApplyRenderScale(now.Graphics);

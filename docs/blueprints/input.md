@@ -5,8 +5,9 @@
 Every key and mouse button the game acts on is a named action in Godot's input map, defined in one
 table in code (`InputActions`) with where it is read and its default bindings. Code reads actions,
 never keys by name, and text that names a key builds the name from the action, so remapping and
-controllers (both still to come) change one place. Pointing with the mouse (clicking, dragging,
-walking, turning the ship) is pointer input and stays outside the table.
+controllers change one place. Pointing with the mouse (clicking, dragging, walking, turning the
+ship) is pointer input and stays outside the table; a controller points with its own pointer,
+which moves the mouse.
 
 ## Current state
 
@@ -20,7 +21,12 @@ walking, turning the ship) is pointer input and stays outside the table.
   feel), replacing any of the same name. The actions are not in `project.godot`, so nothing there
   can drift from the table.
 - Keys are bound by their place on the keyboard (`PhysicalKeycode`), so WASD keeps its shape on
-  any layout.
+  any layout. Controller buttons and sticks are bound on any controller (device -1), by Godot's
+  standard mapping, and named by the Xbox controller's names.
+- Each stick action has the Gamepad settings' deadzone (`SetDeadzone`, options.md), set at launch
+  and again when it changes.
+- `Register` also takes the controller events off Godot's own `ui_` actions, which would otherwise
+  move focus between controls and press the focused one; the controller points and clicks instead.
 - One action is one meaning: a key that means two things in two places is two actions (E is
   `harvest` on the planet and `roll_right` in space), and a meaning used in two places is one
   action (`land`).
@@ -29,7 +35,8 @@ walking, turning the ship) is pointer input and stays outside the table.
 
 An action's context says where it is read. Two actions may share a binding only when their
 contexts never overlap; `Register` throws at launch when two that overlap share one
-(`InputActions.Conflicts`).
+(`InputActions.Conflicts`). Bindings are compared exactly: one key place, mouse button, controller
+button, or way of one stick (up and left on one stick are two).
 
 | Context | Read | Overlaps |
 |---|---|---|
@@ -37,13 +44,14 @@ contexts never overlap; `Register` throws at launch when two that overlap share 
 | `menus` | the main menu and modal dialogs | `global` |
 | `planet` | on the planet, outside modals | `global`, `world` |
 | `space` | in space, outside modals | `global`, `world` |
-| `world` | on the planet and in space | `global`, `planet`, `space` |
+| `world` | on the planet and in space | `global`, `planet`, `space`, `pointer` |
+| `pointer` | wherever the controller's pointer works: the main menu, modals, and the planet | `global`, `menus`, `planet`, `world` |
 
 ### The actions
 
 | Action | Context | Default | Does |
 |---|---|---|---|
-| `menu` | global | Esc | Back out of what is open; with nothing open, the game menu |
+| `menu` | global | Esc, Start, B | Back out of what is open; with nothing open, the game menu |
 | `confirm` | menus | Enter, keypad Enter | New Game on the main menu, close the away summary |
 | `chat` | world | Enter, keypad Enter | Open the chat line (chat.md) |
 | `chat_command` | world | /, keypad / | Open it with `/` typed |
@@ -67,6 +75,9 @@ contexts never overlap; `Register` throws at launch when two that overlap share 
 | `match_speed` | space | F | Match the ship ahead |
 | `view` | space | V | Cockpit or outside view |
 | `ride_next` | space | Tab | Ride along with the next ship |
+| `pointer_left`, `pointer_right`, `pointer_up`, `pointer_down` | pointer | right stick | Move the controller's pointer |
+| `pointer_click` | pointer | A | Click with the controller's pointer (held, a drag) |
+| `scroll_left`, `scroll_right`, `scroll_up`, `scroll_down` | menus | left stick | Scroll what is under the pointer |
 
 Esc is always among `menu`'s bindings, so a player can never be locked out of the menus.
 
@@ -84,14 +95,49 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
   in flight; the wheel over the minimap), and the chat line's text editing keys (`ChatView`:
   Escape, Tab, Up, Down while typing).
 
+### The device in use
+
+- `InputDevice.Current` is `KeyboardMouse` or `Gamepad`: the device of the last meaningful input.
+  A key or mouse button pressed, or the mouse moving more than 4 pixels, is the keyboard and mouse;
+  a controller button pressed, or a stick or trigger past the deadzone, is the controller. It
+  switches freely, mid-game, and raises `Changed`. It starts as the keyboard and mouse.
+- Events the controller's pointer makes carry `InputDevice.PointerDevice` and never count, nor does
+  the mouse motion its warp causes (`Warped`).
+
+### The controller's pointer
+
+`GamepadPointer`, the root window's last child (so it sees every input event first; it also feeds
+`InputDevice`), lets a controller point and click wherever the game uses the mouse to point.
+
+- **Where it works** (`Active`): the main menu, any dialog, and the planet; not in flight, where the
+  sticks will fly the ship. It is the player's (`Shown`) while it works and the controller is the
+  device in use.
+- **Moving:** the right stick moves the real mouse pointer (`Viewport.WarpMouse`, and a mouse motion
+  event through `Input`), at up to 900 units a second at a full push on a 720-unit-high window
+  (scaled with the height, times the Pointer speed setting), by the push squared so a small push
+  moves it finely. It stays inside the window. Its position is wherever the mouse last moved, by
+  the mouse or the stick, so it never jumps.
+- **Clicking:** `pointer_click` (A) is the left mouse button at the pointer, down and up with the
+  button, so holding A and moving drags (a slider, a road line). Handled before anything else sees
+  the button.
+- **Scrolling:** in the main menu and modal dialogs (`Scrolls`), the left stick turns the wheel
+  under the pointer: up to 12 ticks a second at a full push, up and down and sideways.
+- Its mouse events go through `Input`, so hover, tooltips, the build ghost, clicks, drags, and
+  sliders work through the code that handles the mouse; they carry `PointerDevice`, so the mouse
+  bindings (`fire`, `zoom_in`, `zoom_out`) never match them.
+
 ### Labels
 
-- `InputActions.Label(id)` is how the action's first binding reads: the key printed at that place
+- `InputActions.Label(id)` is how the action's first binding for the device in use reads (its
+  first binding of any device when it has none for this one): on a controller "A", "RB", "Start",
+  "View", "L3", "D-pad up", "Left stick", "LT"; on the keyboard and mouse the key printed at that place
   on the player's keyboard (`DisplayServer.KeyboardGetKeycodeFromPhysical`, so "Z" where a French
   keyboard has it), "Esc", "Enter", "/", "Click", "Right click", "Wheel up". Test runs and
   headless runs name the US key, so text there never depends on the machine.
   `Bracketed(id)` is "[T]", as prompts show a key; `Labels(id)` lists every binding.
-- Every on-screen text that names a key builds it from these: the trainer's steps, the hint
+- The flight HUD and the hint overlay rebuild their text each frame, so they follow the device in
+  use; the rest is built when it shows (the trainer's steps when the trainer starts). Every
+  on-screen text that names a key builds it from these: the trainer's steps, the hint
   overlay ("[E] Harvest"), the flight HUD's controls line and its land, dock, recover, and match
   prompts ("L: Land on III", "F: match Patrol"), the ride-along controls line, the station
   panel's Undock tooltip, the scouting HUD's deploy line, the tier notification ("[B] to build"),
@@ -102,14 +148,20 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
 - `InputSourceTests` (integration test project, no Godot): no presentation file but
   `InputActions.cs` and `ChatView.cs` names a key (`Key.X`) or asks for one directly
   (`PhysicalKeycode`, `IsPhysicalKeyPressed`, `IsKeyPressed`).
-- The snapshot's `actions` lists every action's context and binding labels; the `input` scenario
-  checks them and that a key reaches its action.
+- The snapshot's `actions` lists every action's context and binding labels, `device` the device in
+  use, and `pointer` whether the pointer is the player's and where it is; the `input` scenario
+  checks the table and that a key reaches its action, and `gamepad-menus` the device, the pointer,
+  clicking, backing out, dragging, and scrolling on the main menu. The scenario commands `pad`,
+  `padDown`, `padUp`, and `padStick` press a controller's buttons and push its sticks
+  (testing.md).
 
 ### Still to come
 
-Key remapping in Options (a player's bindings kept in `settings.cfg` over the defaults), gamepad
-bindings for flight, the planet, and the UI, and labels and glyphs that follow the device last
-used. See "What comes after" in `changesets/completed/2612211633-input-actions.md`.
+Gamepad Play (`changesets/gamepad-play.md`) lands in three parts; the first (the device, the
+pointer, menus, labels by device, and the Gamepad settings) is in. Still to come: walking with the
+left stick, zooming and panning with a trigger held, and the planet's buttons; then flying with the
+sticks, the flight buttons, and rumble. Then key and button remapping in Options, and button
+glyphs.
 
 ## Related
 

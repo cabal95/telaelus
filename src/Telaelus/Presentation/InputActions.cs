@@ -21,7 +21,10 @@ public enum InputContext
     Space,
 
     /// <summary>On the planet and in space.</summary>
-    World
+    World,
+
+    /// <summary>Wherever the controller's pointer shows: the main menu, modal dialogs, and the planet (not flight).</summary>
+    Pointer
 }
 
 /// <summary>One named action: its id in Godot's input map, its label for Options, where it is read, and its default bindings.</summary>
@@ -63,13 +66,19 @@ public static class InputActions
     public const string MatchSpeed = "match_speed";
     public const string View = "view";
     public const string RideNext = "ride_next";
-
-    /// <summary>The stick deadzone every action is registered with (keys are 0 or 1, so it only matters for sticks).</summary>
-    private const float Deadzone = 0.2f;
+    public const string PointerLeft = "pointer_left";
+    public const string PointerRight = "pointer_right";
+    public const string PointerUp = "pointer_up";
+    public const string PointerDown = "pointer_down";
+    public const string PointerClick = "pointer_click";
+    public const string ScrollLeft = "scroll_left";
+    public const string ScrollRight = "scroll_right";
+    public const string ScrollUp = "scroll_up";
+    public const string ScrollDown = "scroll_down";
 
     public static IReadOnlyList<InputAction> All { get; } = new[]
     {
-        Action(Menu, "Menu and back", InputContext.Global, KeyAt(Key.Escape)),
+        Action(Menu, "Menu and back", InputContext.Global, KeyAt(Key.Escape), Pad(JoyButton.Start), Pad(JoyButton.B)),
         Action(Confirm, "Confirm", InputContext.Menus, KeyAt(Key.Enter), KeyAt(Key.KpEnter)),
         Action(Chat, "Chat", InputContext.World, KeyAt(Key.Enter), KeyAt(Key.KpEnter)),
         Action(ChatCommand, "Chat command", InputContext.World, KeyAt(Key.Slash), KeyAt(Key.KpDivide)),
@@ -97,8 +106,21 @@ public static class InputActions
         Action(Cruise, "Cruise drive", InputContext.Space, KeyAt(Key.C)),
         Action(MatchSpeed, "Match speed", InputContext.Space, KeyAt(Key.F)),
         Action(View, "Cockpit or outside view", InputContext.Space, KeyAt(Key.V)),
-        Action(RideNext, "Ride along", InputContext.Space, KeyAt(Key.Tab))
+        Action(RideNext, "Ride along", InputContext.Space, KeyAt(Key.Tab)),
+        Action(PointerLeft, "Pointer left", InputContext.Pointer, Stick(JoyAxis.RightX, -1f)),
+        Action(PointerRight, "Pointer right", InputContext.Pointer, Stick(JoyAxis.RightX, 1f)),
+        Action(PointerUp, "Pointer up", InputContext.Pointer, Stick(JoyAxis.RightY, -1f)),
+        Action(PointerDown, "Pointer down", InputContext.Pointer, Stick(JoyAxis.RightY, 1f)),
+        Action(PointerClick, "Click", InputContext.Pointer, Pad(JoyButton.A)),
+        Action(ScrollLeft, "Scroll left", InputContext.Menus, Stick(JoyAxis.LeftX, -1f)),
+        Action(ScrollRight, "Scroll right", InputContext.Menus, Stick(JoyAxis.LeftX, 1f)),
+        Action(ScrollUp, "Scroll up", InputContext.Menus, Stick(JoyAxis.LeftY, -1f)),
+        Action(ScrollDown, "Scroll down", InputContext.Menus, Stick(JoyAxis.LeftY, 1f))
     };
+
+    /// <summary>The stick actions, whose deadzone is the Gamepad settings' (keys and buttons are 0 or 1).</summary>
+    private static IEnumerable<InputAction> StickActions =>
+        All.Where(a => a.Defaults.Any(e => e is InputEventJoypadMotion));
 
     private static readonly Dictionary<string, InputAction> ById = All.ToDictionary(a => a.Id);
 
@@ -118,11 +140,37 @@ public static class InputActions
             {
                 InputMap.EraseAction(action.Id);
             }
-            InputMap.AddAction(action.Id, Deadzone);
+            InputMap.AddAction(action.Id);
             foreach (InputEvent bound in action.Defaults)
             {
                 InputMap.ActionAddEvent(action.Id, bound);
             }
+        }
+        SetDeadzone(UserSettings.Current.Gamepad.Deadzone);
+        // Godot's own ui_ actions move focus between controls with the d-pad and sticks and press the
+        // focused one with A; the controller points and clicks instead, so they keep only their keys.
+        foreach (StringName builtIn in InputMap.GetActions())
+        {
+            if (!builtIn.ToString().StartsWith("ui_"))
+            {
+                continue;
+            }
+            foreach (InputEvent bound in InputMap.ActionGetEvents(builtIn))
+            {
+                if (bound is InputEventJoypadButton or InputEventJoypadMotion)
+                {
+                    InputMap.ActionEraseEvent(builtIn, bound);
+                }
+            }
+        }
+    }
+
+    /// <summary>The stick deadzone (the Gamepad settings'): how far a stick must move before its actions see it.</summary>
+    public static void SetDeadzone(float deadzone)
+    {
+        foreach (InputAction action in StickActions)
+        {
+            InputMap.ActionSetDeadzone(action.Id, deadzone);
         }
     }
 
@@ -137,9 +185,9 @@ public static class InputActions
                 {
                     continue;
                 }
-                foreach (string binding in All[i].Defaults.Select(Name).Intersect(All[j].Defaults.Select(Name)))
+                foreach (InputEvent binding in All[i].Defaults.Where(a => All[j].Defaults.Any(b => Same(a, b))))
                 {
-                    yield return (All[i], All[j], binding);
+                    yield return (All[i], All[j], Name(binding));
                 }
             }
         }
@@ -147,9 +195,20 @@ public static class InputActions
 
     public static InputAction Find(string id) => ById[id];
 
-    /// <summary>How the action's first binding reads in text: "T", "Esc", "Space", "Click".</summary>
-    public static string Label(string id) =>
-        InputMap.HasAction(id) && InputMap.ActionGetEvents(id) is { Count: > 0 } events ? Name(events[0]) : Name(Find(id).Defaults[0]);
+    /// <summary>
+    /// How the action's first binding for the device in use reads in text: "T", "Esc", "Click" on the
+    /// keyboard and mouse, "A", "RB", "Start" on a controller; the first binding of any device when it
+    /// has none for this one.
+    /// </summary>
+    public static string Label(string id)
+    {
+        IList<InputEvent> bindings = InputMap.HasAction(id) && InputMap.ActionGetEvents(id) is { Count: > 0 } events
+            ? events
+            : Find(id).Defaults.ToList();
+        bool pad = InputDevice.Current == InputDevice.Kind.Gamepad;
+        InputEvent first = bindings.FirstOrDefault(b => IsPad(b) == pad) ?? bindings[0];
+        return Name(first);
+    }
 
     /// <summary>The labels of every binding the action has now.</summary>
     public static IEnumerable<string> Labels(string id) =>
@@ -164,10 +223,53 @@ public static class InputActions
     /// <summary>The held pair as an axis: -1 for the negative action, 1 for the positive, their difference when both are held.</summary>
     public static float Axis(string negative, string positive) => Input.GetAxis(negative, positive);
 
-    private static bool Overlap(InputContext a, InputContext b) =>
-        a == InputContext.Global || b == InputContext.Global || a == b
-        || (a == InputContext.World && b is InputContext.Planet or InputContext.Space)
-        || (b == InputContext.World && a is InputContext.Planet or InputContext.Space);
+    /// <summary>Whether two bindings are the same input: one key place, mouse button, controller button, or way of one stick.</summary>
+    private static bool Same(InputEvent a, InputEvent b) => (a, b) switch
+    {
+        (InputEventKey x, InputEventKey y) => KeyName(x) == KeyName(y),
+        (InputEventMouseButton x, InputEventMouseButton y) => x.ButtonIndex == y.ButtonIndex,
+        (InputEventJoypadButton x, InputEventJoypadButton y) => x.ButtonIndex == y.ButtonIndex,
+        (InputEventJoypadMotion x, InputEventJoypadMotion y) => x.Axis == y.Axis && Mathf.Sign(x.AxisValue) == Mathf.Sign(y.AxisValue),
+        _ => false
+    };
+
+    /// <summary>Whether a binding is a controller's button or stick.</summary>
+    public static bool IsPad(InputEvent binding) => binding is InputEventJoypadButton or InputEventJoypadMotion;
+
+    private static bool Overlap(InputContext a, InputContext b) => Reach(a).Overlaps(Reach(b));
+
+    /// <summary>The places a context is read in: the main menu and modals, the planet, and flight.</summary>
+    private static HashSet<string> Reach(InputContext context) => context switch
+    {
+        InputContext.Global => new()
+        {
+            "menus",
+            "planet",
+            "space"
+        },
+        InputContext.Menus => new()
+        {
+            "menus"
+        },
+        InputContext.Planet => new()
+        {
+            "planet"
+        },
+        InputContext.Space => new()
+        {
+            "space"
+        },
+        InputContext.World => new()
+        {
+            "planet",
+            "space"
+        },
+        _ => new()
+        {
+            "menus",
+            "planet"
+        }
+    };
 
     private static InputAction Action(string id, string label, InputContext context, params InputEvent[] defaults) =>
         new(id, label, context, true, defaults);
@@ -183,6 +285,24 @@ public static class InputActions
         ButtonIndex = button
     };
 
+    /// <summary>A controller button, on any controller.</summary>
+    private static InputEventJoypadButton Pad(JoyButton button) => new()
+    {
+        ButtonIndex = button,
+        Device = AnyDevice
+    };
+
+    /// <summary>One way of a stick or a trigger (-1 or 1), on any controller.</summary>
+    private static InputEventJoypadMotion Stick(JoyAxis axis, float direction) => new()
+    {
+        Axis = axis,
+        AxisValue = direction,
+        Device = AnyDevice
+    };
+
+    // InputMap's ALL_DEVICES: a binding with it matches every controller.
+    private const int AnyDevice = -1;
+
     private static string Name(InputEvent binding) => binding switch
     {
         InputEventKey key => KeyName(key),
@@ -191,6 +311,32 @@ public static class InputActions
         InputEventMouseButton { ButtonIndex: MouseButton.Middle } => "Middle click",
         InputEventMouseButton { ButtonIndex: MouseButton.WheelUp } => "Wheel up",
         InputEventMouseButton { ButtonIndex: MouseButton.WheelDown } => "Wheel down",
+        InputEventJoypadButton button => button.ButtonIndex switch
+        {
+            JoyButton.A => "A",
+            JoyButton.B => "B",
+            JoyButton.X => "X",
+            JoyButton.Y => "Y",
+            JoyButton.LeftShoulder => "LB",
+            JoyButton.RightShoulder => "RB",
+            JoyButton.LeftStick => "L3",
+            JoyButton.RightStick => "R3",
+            JoyButton.Start => "Start",
+            JoyButton.Back => "View",
+            JoyButton.DpadUp => "D-pad up",
+            JoyButton.DpadDown => "D-pad down",
+            JoyButton.DpadLeft => "D-pad left",
+            JoyButton.DpadRight => "D-pad right",
+            _ => binding.AsText()
+        },
+        InputEventJoypadMotion motion => motion.Axis switch
+        {
+            JoyAxis.LeftX or JoyAxis.LeftY => "Left stick",
+            JoyAxis.RightX or JoyAxis.RightY => "Right stick",
+            JoyAxis.TriggerLeft => "LT",
+            JoyAxis.TriggerRight => "RT",
+            _ => binding.AsText()
+        },
         _ => binding.AsText()
     };
 

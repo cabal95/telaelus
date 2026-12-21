@@ -46,6 +46,11 @@ public partial class OptionsScreen : VBoxContainer
     /// <summary>The section shown, as its id.</summary>
     public string Section => Sections[_lastSection].Id;
 
+    /// <summary>How far the rows are scrolled down, in pixels (for the snapshot).</summary>
+    public int Scrolled => _scroll?.ScrollVertical ?? 0;
+
+    private ScrollContainer? _scroll;
+
     /// <summary>The settings' keys whose rows show now (for tests: rows that only apply to one mouse mode hide).</summary>
     public IReadOnlyList<string> ShownKeys => _shownKeys;
 
@@ -65,6 +70,7 @@ public partial class OptionsScreen : VBoxContainer
             SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
+        _scroll = scroll;
         AddChild(scroll);
         _rows = new VBoxContainer
         {
@@ -225,6 +231,7 @@ public partial class OptionsScreen : VBoxContainer
                         InvertZoom = v
                     }
                 }));
+                GamepadRows(s.Gamepad);
                 break;
             default:
                 int[] minutes = { 0, 2, 5, 10, 15 };
@@ -318,6 +325,48 @@ public partial class OptionsScreen : VBoxContainer
             Flight = x.Flight with
             {
                 InvertPitch = v
+            }
+        }));
+    }
+
+    private void GamepadRows(GamepadSettings g)
+    {
+        Heading("Gamepad");
+        Slider("deadzone", "Stick deadzone", "How far a stick moves before the game sees it", g.Deadzone, 0.05f, 0.4f, 0.01f, v => $"{v:0.00}",
+            v => Change(x => x with
+            {
+                Gamepad = x.Gamepad with
+                {
+                    Deadzone = v
+                }
+            }));
+        Slider("pointerSpeed", "Pointer speed", null, g.PointerSpeed, 0.5f, 2f, 0.1f, v => $"x{v:0.0}", v => Change(x => x with
+        {
+            Gamepad = x.Gamepad with
+            {
+                PointerSpeed = v
+            }
+        }));
+        Slider("flightSensitivity", "Flight sensitivity", "How fast the right stick turns the ship", g.FlightSensitivity, 0.5f, 2f, 0.1f,
+            v => $"x{v:0.0}", v => Change(x => x with
+            {
+                Gamepad = x.Gamepad with
+                {
+                    FlightSensitivity = v
+                }
+            }));
+        Check("invertFlight", "Invert Y-axis (flight)", "Pushing the right stick up pitches the nose down", g.InvertFlight, v => Change(x => x with
+        {
+            Gamepad = x.Gamepad with
+            {
+                InvertFlight = v
+            }
+        }));
+        Check("vibration", "Vibration", null, g.Vibration, v => Change(x => x with
+        {
+            Gamepad = x.Gamepad with
+            {
+                Vibration = v
             }
         }));
     }

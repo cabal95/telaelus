@@ -4,7 +4,7 @@
   "description": "The input actions (input.md): their contexts and default bindings' labels as the snapshot shows them, on the menu and in a game; the trainer's and the flight HUD's key names built from them.",
   "steps": [
     { "wait": 2 },
-    { "expect": "actions.menu.labels", "equals": ["Esc"] },
+    { "expect": "actions.menu.labels", "equals": ["Esc", "Start", "B"] },
     { "expect": "actions.confirm.context", "equals": "menus" },
     { "expect": "actions.chat.labels", "equals": ["Enter", "Enter"] },
     { "newGame": {} },
