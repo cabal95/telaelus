@@ -43,7 +43,8 @@ public enum ResearchProject
     NetworkExpansion2,
     BetterCrushing,
     ExtendedReach1,
-    ExtendedReach2
+    ExtendedReach2,
+    OutpostKits
 }
 
 /// <summary>Where a project stands for the player.</summary>
@@ -108,6 +109,9 @@ public sealed record ResearchDef(
     /// largest complete project's part counts, never a sum.
     /// </summary>
     public float Reaches { get; init; }
+
+    /// <summary>The recipes completing it unlocks, by their output (the Outpost Kit); a recipe no project names is always open.</summary>
+    public IReadOnlyList<ResourceType> UnlocksRecipes { get; init; } = Array.Empty<ResourceType>();
 }
 
 public static class ResearchDefs
@@ -532,6 +536,26 @@ public static class ResearchDefs
             {
                 ResearchProject.NetworkExpansion1
             }),
+        [ResearchProject.OutpostKits] = new ResearchDef(
+            "Outpost Kits",
+            "The Assembly Plant can make the Outpost Kit, carried in a ship's hold to found a base on another planet.",
+            2400f,
+            new ResourceAmount[]
+            {
+                new(ResourceType.SteelBeam, 20f),
+                new(ResourceType.Circuit, 20f),
+                new(ResourceType.HullPlate, 10f)
+            },
+            Array.Empty<ResearchProject>(),
+            0,
+            12)
+        {
+            Tier = 4,
+            UnlocksRecipes = new[]
+            {
+                ResourceType.OutpostKit
+            }
+        },
         [ResearchProject.BetterDrilling2] = SpeedProject("Better Drilling II", BuildingType.OilWell, "Oil Wells", 0.5f, 3, 1500f, new ResourceAmount[]
             {
                 new(ResourceType.Steel, 60f),
@@ -616,6 +640,22 @@ public static class ResearchDefs
             foreach (BuildingType unlocked in Table[project].UnlocksBuildings)
             {
                 if (unlocked == type)
+                {
+                    return project;
+                }
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The project that unlocks the recipe making a resource, or null for a recipe that is always open.</summary>
+    public static ResearchProject? UnlockingRecipe(ResourceType output)
+    {
+        foreach (ResearchProject project in All)
+        {
+            foreach (ResourceType unlocked in Table[project].UnlocksRecipes)
+            {
+                if (unlocked == output)
                 {
                     return project;
                 }

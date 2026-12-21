@@ -418,6 +418,13 @@ public sealed partial class Simulation
     /// </summary>
     private void UpdateInteraction()
     {
+        if (Scouting)
+        {
+            // The ship harvests and collects nothing.
+            HarvestTarget = null;
+            InteractTarget = null;
+            return;
+        }
         UpdateHarvestTarget();
         float fieldDistance = HarvestTarget is ResourceField field ? DistanceToField(Player.Position, field) : float.MaxValue;
 

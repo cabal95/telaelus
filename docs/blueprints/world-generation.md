@@ -207,7 +207,10 @@ second hash picks the type by weight, and the field takes the biome's amount for
   mountain, or river, so the edge of the clearing can be another region's (a coast's water, a
   swamp's Mud). No field lies within `SpawnFieldGap` (2) cells of it.
 - The HQ stands just north of the spawn (`HqAnchor`, see buildings.md): no field is placed on a
-  map cell under its footprint, the same way none is placed near the spawn.
+  map cell under its footprint, the same way none is placed near the spawn. A world made for
+  scouting (`WorldSettings.Scouting`: a planet landed on with no base, space.md) is generated the
+  same, ground kept clear under where the HQ would go, but no HQ is placed; the player places one
+  later from an Outpost Kit.
 - **The starter set** (`StarterSet`: Wood, Wood, Stone; `StarterFields` lists where they went) is
   the one thing placed for the player: building materials only, so ores, Coal, and Crude Oil are
   found by exploring. With the spawn chosen, its already generated chunks are searched for open

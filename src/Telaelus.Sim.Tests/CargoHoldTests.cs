@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Telaelus.Sim.Planets;
+using Telaelus.Sim.Planets.Surface;
 using Telaelus.Sim.Resources;
 using Telaelus.Sim.Saves;
 using Telaelus.Sim.Sessions;
@@ -32,6 +33,8 @@ public class CargoHoldTests
     private static Session DockedAtHome(out Station station)
     {
         Session session = Session.NewInSpace(1);
+        // The "In space" start's Outpost Kit is not part of these tests.
+        session.Hold.Take(ResourceType.OutpostKit, 1f);
         station = session.System.AddStation(session.System.Home);
         session.System.MoveShip(station.Berth + new Vector3(-100f, 0f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(session.System.TryDock());
@@ -181,6 +184,8 @@ public class CargoHoldTests
         session.Hold.Add(ResourceType.Glass, 4f);
         Assert.True(session.TryLand());
         Simulation outpost = session.Planet;
+        (int x, int z) = outpost.KitSpotNear(outpost.Player.Position, Facing.South)!.Value;
+        Assert.NotNull(session.DeployOutpostKit(x, z, Facing.South));
         Assert.Same(outpost.ShipPad, outpost.ShipStandsAt);
 
         Assert.Equal(4f, session.UnloadHold(ResourceType.Glass, 4f));
@@ -256,6 +261,7 @@ public class CargoHoldTests
     public void AnOlderSave_LoadsWithAnEmptyHold_AndNoUpgrades()
     {
         using Session session = Session.NewInSpace(1);
+        session.Hold.Take(ResourceType.OutpostKit, 1f);
         SessionSaveData data = session.Save();
         Assert.Null(data.Hold);
         Assert.Null(data.Upgrades);

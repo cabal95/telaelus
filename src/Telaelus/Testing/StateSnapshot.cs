@@ -131,6 +131,19 @@ public static class StateSnapshot
             ["planet"] = session.System.PlanetBodies[session.Current].Name,
             ["planets"] = new JsonArray(session.Planets.Keys.Select(i => (JsonNode)session.System.PlanetBodies[i].Name).ToArray()),
             ["outpost"] = session.Planet.IsOutpost,
+            // Scouting a planet with no base: the HUD's title and deploy key, and the ghost when B was pressed.
+            ["scouting"] = session.Scouting ? new JsonObject
+            {
+                ["title"] = root.ScoutingHud.Title,
+                ["deploy"] = root.ScoutingHud.DeployText,
+                ["kitGhost"] = root.Builder.Kit && root.Builder.CurrentGhost() is var ghost && ghost is not null
+                    ? new JsonObject
+                    {
+                        ["anchor"] = new JsonArray(ghost.Value.AnchorX, ghost.Value.AnchorZ),
+                        ["placeable"] = ghost.Value.Placeable
+                    }
+                    : null
+            } : null,
             ["shipOnPad"] = session.Planet.ShipPad is not null,
             ["landText"] = root.FlightHud.LandText,
             // The ship's hold (its contents and fill, kept wherever the ship is), its upgrades, and

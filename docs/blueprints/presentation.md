@@ -214,7 +214,9 @@ ui-style.md. There is no text HUD; the screen holds:
   research are now available", "[B] to build"); a
   capacity in blackout (lasting, its icon, "Blackout: Water", "Demand 2 over supply 0"); a ship
   launched (lasting, the Shipyard's picture, "Ship launched", "Ships launched: 2"); a station
-  deployed (lasting, the Station Core's icon, "Station deployed", what to do with it); cargo
+  deployed (lasting, the Station Core's icon, "Station deployed", what to do with it); an
+  outpost founded from a kit (lasting, the Outpost Kit's icon, "Outpost founded", its stock,
+  space.md); cargo
   launched (brief, the Cargo Launcher's picture, "Cargo launched to the station", "Station: 63
   Cargo free"); buildings a
   load removed (lasting, their picture, "Water Wheels removed: 2", "They now stand beside a river,
@@ -327,7 +329,7 @@ ui-style.md. There is no text HUD; the screen holds:
   its cards, link lines, and buttons. The Research Lab's detail panel adds a Research row and a
   "Research tree [T]" button.
 - **Build menu** (`BuildMenu`, a modal titled "Buildings"): B opens it (leaving build
-  mode) and B, Escape, the Close button, or a click on the backdrop closes it. At its top a
+  mode; while scouting a planet with no base B takes up an Outpost Kit's ghost instead, space.md) and B, Escape, the Close button, or a click on the backdrop closes it. At its top a
   segmented tier picker (`buildMenu/tier`: "Tier 1" to "Tier 4"); a tier not yet unlocked
   (research.md) is dimmed (`TextDim`) but can still be chosen, its tooltip naming its research
   ("Unlocked by Steel Works research"). A locked tier chosen shows a line under the picker in
@@ -453,7 +455,8 @@ ui-style.md. There is no text HUD; the screen holds:
        and `buildingDetail/hold/unloadEverything`. The station's panel has the same section
        (`station/hold/...`), trading with the station's storage (space.md).
      - **Production** (processors): a Recipe dropdown (`buildingDetail/recipe`) when the building
-       has several recipes. On a queueing processor (buildings.md) it chooses what to queue,
+       has several recipes. A recipe behind research not yet complete here (research.md) shows as
+       "Outpost Kit (locked)", disabled, with the tooltip "Needs research: Outpost Kits". On a queueing processor (buildings.md) it chooses what to queue,
        starting on the recipe the building runs; on the three that run without a queue it calls
        `SetRecipe`. Under it a dim line spells out the chosen recipe ("1 Iron Ore to 1 Iron, 16
        s"), each input storage holds less than a cycle's worth of in `Danger` (an input with

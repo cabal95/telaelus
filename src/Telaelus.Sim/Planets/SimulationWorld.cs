@@ -114,6 +114,7 @@ public sealed partial class Simulation
         ShipsLanded = 0;
         _shipPads.Clear();
         IsOutpost = false;
+        Scouting = settings.Scouting;
         TimeOfDay = StartTimeOfDay;
         _revealedFrom = null;
         ExploredCount = 0;
@@ -131,8 +132,11 @@ public sealed partial class Simulation
             DiscoverChunkWithoutFog(_chunks[(0, 0)]);
         }
 
-        (int hqX, int hqZ) = HqAnchor;
-        AddBuilding(BuildingType.Hq, hqX, hqZ, Facing.South);
+        if (!settings.Scouting)
+        {
+            (int hqX, int hqZ) = HqAnchor;
+            AddBuilding(BuildingType.Hq, hqX, hqZ, Facing.South);
+        }
         StopWalking();
         Player.Position = SpawnPoint;
         EnsureChunksAroundPlayer();

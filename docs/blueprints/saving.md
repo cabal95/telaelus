@@ -35,7 +35,9 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   - every truck (id, Depot, bay, state, position, heading, cargo, target, timer, and its path with
     the point it is heading for), and the collectors trucks found unreachable (without when: a
     loaded entry waits a full retry delay);
-  - the stockpile, discovered resources, ships launched and landed (`ShipsLanded`; 0 when absent), the time of day,
+  - the stockpile, discovered resources, ships launched and landed (`ShipsLanded`; 0 when absent),
+    whether the planet is being scouted (`Scouting`, space.md; false when absent, so a planet in an
+    older save keeps its base and one never landed on is scouted on its first landing), the time of day,
     research (active project, progress, paid fees, completed), road cells (`RoadCells`; an older
     save's 2 x 2 `RoadTiles` load as their four cells) and bridges, the player's
     position, the id counters, and the last capacity readings.

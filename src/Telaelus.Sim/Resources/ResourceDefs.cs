@@ -122,7 +122,8 @@ public static class ResourceDefs
         [ResourceType.SensorArray] = Refined("Sensor Array", 4, ResourceStorage.Pooled(4f)),
         [ResourceType.HullSection] = Refined("Hull Section", 4, ResourceStorage.Pooled(20f)),
         [ResourceType.Engine] = Refined("Engine", 4, ResourceStorage.Pooled(25f)),
-        [ResourceType.StationCore] = Refined("Station Core", 4, ResourceStorage.Pooled(30f))
+        [ResourceType.StationCore] = Refined("Station Core", 4, ResourceStorage.Pooled(30f)),
+        [ResourceType.OutpostKit] = Refined("Outpost Kit", 4, ResourceStorage.Pooled(20f))
     };
 
     // The table by type number, for the lookups the sim makes every tick (null where a type has no definition).

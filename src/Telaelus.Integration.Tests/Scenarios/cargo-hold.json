@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "cargo-hold",
-  "description": "The ship's hold and upgrades: Home Station gets Thruster parts by Cargo Launcher; the ship launches, lands back beside the Shipyard, and the Shipyard's panel shows the Hold section; Iron and Glass go aboard; in space the HUD shows the hold; docked at Home Station, Glass goes into the station's storage, Thrusters 1 is fitted (top speed 625 m/s) and Glass comes back aboard; at III the hold unloads into the outpost's storage from the Landing Pad's panel.",
+  "description": "The ship's hold and upgrades: Home Station gets Thruster parts by Cargo Launcher; the ship launches, lands back beside the Shipyard, and the Shipyard's panel shows the Hold section; Iron and Glass go aboard; in space the HUD shows the hold; docked at Home Station, Glass goes into the station's storage, Thrusters 1 is fitted (top speed 625 m/s) and Glass comes back aboard; at III (its outpost founded without a kit, debug) the hold unloads into the outpost's storage from the Landing Pad's panel.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -123,8 +123,11 @@
     { "land": {} },
     { "wait": 40 },
     { "expect": "space.planet", "equals": "III" },
+    { "expect": "space.scouting.title", "equals": "Scouting III" },
+    { "comment": "The hold is too full for a kit (20 Cargo), so the outpost is founded without one (debug).", "deployKit": { "free": true } },
+    { "wait": 2 },
     { "expect": "space.shipOnPad", "equals": true },
-    { "comment": "The ship stands on III's Landing Pad: its panel shows the hold.", "aimAt": { "world": [142, 119] } },
+    { "comment": "The ship stands on III's Landing Pad: its panel shows the hold.", "aimAt": { "world": [137, 125] } },
     { "wait": 1 },
     { "click": {} },
     { "wait": 2 },

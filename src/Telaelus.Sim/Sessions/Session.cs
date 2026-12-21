@@ -78,11 +78,14 @@ public sealed partial class Session : IDisposable
 
     /// <summary>
     /// A new game that starts in space (for testing the space work): the same new world, with the
-    /// ship at the launch point. No launch is counted and nothing is taken from storage.
+    /// ship at the launch point and one Outpost Kit in the hold. No launch is counted and nothing is
+    /// taken from storage.
     /// </summary>
     public static Session NewInSpace(int seed)
     {
         Session session = NewOnPlanet(seed);
+        // A testing start, so it can found an outpost on the first planet it lands on.
+        session.Hold.Add(ResourceType.OutpostKit, 1f);
         session.System.PlaceShipAtLaunch(session.ShipDef);
         session.Location = Location.Space;
         // The planet was left at the start, so the first landing catches up on the whole flight.
@@ -191,14 +194,15 @@ public sealed partial class Session : IDisposable
     }
 
     /// <summary>
-    /// Whether the player can launch: on a planet, with the ship standing on a Landing Pad there, or
-    /// with the next launch's cost and a Shipyard.
+    /// Whether the player can launch: on a planet, scouting it (the ship leaves for nothing), with the
+    /// ship standing on a Landing Pad there, or with the next launch's cost and a Shipyard.
     /// </summary>
-    public bool CanLaunch => Location == Location.Planet && (Planet.ShipPad is not null || Planet.CanLaunchShip());
+    public bool CanLaunch => Location == Location.Planet && CatchUpTicks == 0
+        && (Planet.Scouting || Planet.ShipPad is not null || Planet.CanLaunchShip());
 
     /// <summary>
-    /// Launches into the home system, at the launch point over the planet the player is on: from the
-    /// Landing Pad the ship stands on (for nothing), else from the planet's Shipyard.
+    /// Launches into the home system, at the launch point over the planet the player is on: from
+    /// scouting or the Landing Pad the ship stands on (for nothing), else from the planet's Shipyard.
     /// </summary>
     public bool TryLaunch()
     {
@@ -206,7 +210,13 @@ public sealed partial class Session : IDisposable
         {
             return false;
         }
-        if (Planet.ShipPad is Building pad)
+        if (Planet.Scouting)
+        {
+            Planet.StopWalking();
+            _launchPad = null;
+            _launchShipyard = null;
+        }
+        else if (Planet.ShipPad is Building pad)
         {
             Planet.TryLaunchFromPad();
             _launchPad = pad.Id;
@@ -235,10 +245,11 @@ public sealed partial class Session : IDisposable
 
     /// <summary>
     /// Why the player cannot land here, or null when they can or are not in a landing zone: a planet
-    /// with a base needs a free Landing Pad (Home always has room).
+    /// with a base needs a free Landing Pad (Home always has room); one with no base (never landed
+    /// on, or scouted) has room.
     /// </summary>
     public string? CannotLand => LandingPlanet is PlanetBody planet && planet.Index != 0
-        && _planets.TryGetValue(planet.Index, out Simulation? sim) && sim.FreePad(PreferredPad(planet.Index)) is null
+        && _planets.TryGetValue(planet.Index, out Simulation? sim) && !sim.Scouting && sim.FreePad(PreferredPad(planet.Index)) is null
         ? $"No free landing pad on {planet.Name}"
         : null;
 
@@ -247,9 +258,9 @@ public sealed partial class Session : IDisposable
 
     /// <summary>
     /// Lands the ship on the planet whose landing zone it is in: it leaves the system and the player
-    /// is on that planet. A planet never landed on is generated and the outpost kit unpacks there
-    /// (an HQ and a Landing Pad with the ship on it); nothing is owed. A planet with a base owes the
-    /// time the player was away from it, up to <see cref="CatchUpCap"/> (<see cref="CatchUpTicks"/>),
+    /// is on that planet. A planet never landed on is generated with no base, and the player scouts
+    /// it from over its spawn; nothing is owed. A planet visited before owes the time the player was
+    /// away from it, up to <see cref="CatchUpCap"/> (<see cref="CatchUpTicks"/>),
     /// which <see cref="CatchUp"/> steps before finishing the landing. With nothing owed the landing
     /// finishes at once.
     /// </summary>
@@ -264,12 +275,7 @@ public sealed partial class Session : IDisposable
         Current = planet.Index;
         if (!_planets.ContainsKey(planet.Index))
         {
-            Simulation sim = NewPlanet(planet);
-            AddPlanet(planet.Index, sim);
-            if (sim.UnpackOutpostKit() is null)
-            {
-                sim.LandShip(null);
-            }
+            AddPlanet(planet.Index, NewPlanet(planet));
             _leftAt.Remove(Current);
             Happened?.Invoke(SessionEvent.Landed);
             return true;
@@ -324,15 +330,20 @@ public sealed partial class Session : IDisposable
     }
 
     /// <summary>
-    /// The ship comes down: on the Landing Pad it launched from when that is on this planet and
-    /// free, else on Home at the Shipyard it launched from, else on a free pad (the nearest the HQ),
-    /// else (Home only) beside the HQ, ready to relaunch from a Shipyard for its fuel.
+    /// The ship comes down: over the spawn to scout a planet with no base, on the Landing Pad it
+    /// launched from when that is on this planet and free, else on Home at the Shipyard it launched
+    /// from, else on a free pad (the nearest the HQ), else (Home only) beside the HQ, ready to
+    /// relaunch from a Shipyard for its fuel.
     /// </summary>
     private void FinishLanding()
     {
         Simulation planet = Planet;
         bool cameFromHere = _launchPlanet == Current;
-        if (cameFromHere && _launchShipyard is int shipyard)
+        if (planet.Scouting)
+        {
+            planet.ArriveScouting();
+        }
+        else if (cameFromHere && _launchShipyard is int shipyard)
         {
             planet.LandShip(shipyard);
         }
@@ -354,12 +365,16 @@ public sealed partial class Session : IDisposable
     private PlanetBody Body(int index) => System.Layout.PlanetBodies[index];
 
     /// <summary>
-    /// A planet's world: its own seed from the system's and its index (Home keeps the world's), and
-    /// its kind's biome mix with a day as long as its size gives (<see cref="DaySeconds"/>).
+    /// A planet's world, made for scouting (no HQ): its own seed from the system's and its index
+    /// (Home keeps the world's), and its kind's biome mix with a day as long as its size gives
+    /// (<see cref="DaySeconds"/>).
     /// </summary>
     private Simulation NewPlanet(PlanetBody planet)
     {
-        return new Simulation(WorldSettings.Generated(PlanetSeed(System.Seed, planet.Index), PlanetDefOf(planet)));
+        return new Simulation(WorldSettings.Generated(PlanetSeed(System.Seed, planet.Index), PlanetDefOf(planet)) with
+        {
+            Scouting = true
+        });
     }
 
     /// <summary>A planet's world seed: Home's is the system's; every other planet's is hashed from it and the planet's index.</summary>

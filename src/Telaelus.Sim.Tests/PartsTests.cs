@@ -11,7 +11,7 @@ public class PartsTests
     [Theory]
     [InlineData(BuildingType.Fabricator, "Hull Plate,Steel Beam,Aluminum Frame,Machine Parts,Composite Panel,Magnet,Electric Motor,Armor Plate")]
     [InlineData(BuildingType.ElectronicsWorks, "Copper Wire,Circuit,Insulated Cable,Battery")]
-    [InlineData(BuildingType.AssemblyPlant, "Control Module,Thruster Assembly,Fuel Tank,Computer,Heat Shield,Life Support Unit,Sensor Array")]
+    [InlineData(BuildingType.AssemblyPlant, "Control Module,Thruster Assembly,Fuel Tank,Computer,Heat Shield,Life Support Unit,Sensor Array,Outpost Kit")]
     [InlineData(BuildingType.Shipyard, "Hull Section,Engine,Station Core")]
     public void EachPartsBuilding_RunsItsRecipes(BuildingType type, string names)
     {

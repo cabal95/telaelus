@@ -70,7 +70,7 @@ public sealed partial class Simulation
     public bool WalkTo(float x, float z)
     {
         Player.Target = new Vector3(x, 0f, z);
-        return PlanWalk();
+        return Scouting ? PlanFlight() : PlanWalk();
     }
 
     /// <summary>Stops the player where they stand.</summary>
@@ -215,6 +215,11 @@ public sealed partial class Simulation
         Player.Heading = Vector2.Zero;
         if (Player.Target is null)
         {
+            return;
+        }
+        if (Scouting)
+        {
+            Fly(dt);
             return;
         }
         Vector3 p = Player.Position;

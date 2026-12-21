@@ -652,6 +652,26 @@ def station_core(_rnd):
     return m, mat.mats
 
 
+def outpost_kit(_rnd):
+    """An Outpost Kit: a crate on skids with a folded landing pad section strapped on top,
+    hazard stripes down its front, and a small green beacon on one corner."""
+    m, mat = Mesh(), Materials()
+    for z in (-0.26, 0.26):
+        obox(m, mat("metal_dark"), 0, z, 0.0, 0.07, 0.46, 0.05, 0.0)
+    obox(m, mat("hull"), 0, 0, 0.07, 0.52, 0.42, 0.32, 0.0, mat_top=mat("hull_dark"))
+    for x in (-0.3, -0.1, 0.1, 0.3):
+        quad(m, mat("band_yellow" if round((x + 0.3) / 0.2) % 2 == 0 else "metal_dark"),
+             (x - 0.1, 0.12, 0.322), (x + 0.1, 0.12, 0.322), (x + 0.1, 0.24, 0.322), (x - 0.1, 0.24, 0.322), (0, 0, 1))
+    obox(m, mat("concrete_dark"), 0, 0, 0.52, 0.64, 0.38, 0.28, 0.0, mat_top=mat("concrete"))
+    quad(m, mat("band_yellow"), (-0.26, 0.641, -0.02), (0.26, 0.641, -0.02), (0.26, 0.641, 0.02), (-0.26, 0.641, 0.02), (0, 1, 0))
+    quad(m, mat("band_yellow"), (-0.02, 0.641, -0.18), (0.02, 0.641, -0.18), (0.02, 0.641, 0.18), (-0.02, 0.641, 0.18), (0, 1, 0))
+    for x in (-0.22, 0.22):
+        obox(m, mat("band_red"), x, 0, 0.5, 0.66, 0.03, 0.33, 0.0)
+    cylinder(m, mat("metal"), (0.34, 0.64, -0.22), (0.34, 0.74, -0.22), 0.03, segs=6)
+    cylinder(m, mat("led"), (0.34, 0.74, -0.22), (0.34, 0.8, -0.22), 0.05, segs=8, mat_cap=mat("led"))
+    return m, mat.mats
+
+
 def engine(_rnd):
     """A complete engine: a tank-fed body over a large bell nozzle."""
     m, mat = Mesh(), Materials()
@@ -733,6 +753,7 @@ ITEMS = {
     "item_hull_section": (hull_section, 62),
     "item_engine": (engine, 63),
     "item_station_core": (station_core, 64),
+    "item_outpost_kit": (outpost_kit, 65),
 }
 
 

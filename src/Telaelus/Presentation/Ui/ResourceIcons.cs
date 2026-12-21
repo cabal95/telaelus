@@ -31,7 +31,8 @@ public partial class ResourceIcons : Node
     private static bool HasOwnIcon(ResearchProject project)
     {
         ResearchDef def = ResearchDefs.For(project);
-        return def.UnlocksLevel is null && def.Speeds is null && def.Reaches == 0f && def.UnlocksBuildings.Count == 0 && def.HubSlots == 0;
+        return def.UnlocksLevel is null && def.Speeds is null && def.Reaches == 0f && def.UnlocksBuildings.Count == 0 && def.HubSlots == 0
+            && def.UnlocksRecipes.Count == 0;
     }
 
     /// <summary>The model a UI icon is drawn from: <c>icons/&lt;name&gt;</c>, or another model for a picture icon.</summary>

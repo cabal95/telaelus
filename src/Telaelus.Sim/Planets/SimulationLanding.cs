@@ -8,15 +8,14 @@ using Telaelus.Sim.Resources;
 namespace Telaelus.Sim.Planets;
 
 /// <summary>
-/// Landing Pads and the outpost kit. A Landing Pad holds one ship: the ship lands on a free, built
-/// pad and launches from the pad it stands on, for nothing (fuel comes with the ship's tank, in a
-/// later milestone). The outpost kit is what a first landing on a planet with no base unpacks: the
-/// world's HQ (placed as on any new world), a Landing Pad beside it with the ship on it, and a
-/// starting stock (<see cref="KitStock"/>). See docs/blueprints/space.md.
+/// Landing Pads. A Landing Pad holds one ship: the ship lands on a free, built pad and launches
+/// from the pad it stands on, for nothing (fuel comes with the ship's tank, in a later milestone).
+/// A planet with no base is scouted first, and its base comes from an Outpost Kit
+/// (SimulationScouting.cs). See docs/blueprints/space.md.
 /// </summary>
 public sealed partial class Simulation
 {
-    /// <summary>What the outpost kit stocks the new HQ with: half its Wood and Stone, and 35 Iron.</summary>
+    /// <summary>What a deployed Outpost Kit stocks the new HQ with: half its Wood and Stone, and 35 Iron (paid for in the kit's recipe).</summary>
     public static readonly IReadOnlyList<ResourceAmount> KitStock = new ResourceAmount[]
     {
         new(ResourceType.Wood, 50f),
@@ -27,7 +26,7 @@ public sealed partial class Simulation
     // The pads with a ship standing on them, by building id.
     private readonly HashSet<int> _shipPads = new();
 
-    /// <summary>Whether this planet's base came from the outpost kit (any planet but Home).</summary>
+    /// <summary>Whether this planet's base came from an Outpost Kit (any planet but Home).</summary>
     public bool IsOutpost { get; private set; }
 
     /// <summary>The pad the ship stands on here, or null.</summary>
@@ -76,56 +75,5 @@ public sealed partial class Simulation
         ShipsLaunched++;
         Raise(new SimEvent(SimEventKind.ShipLaunched));
         return true;
-    }
-
-    /// <summary>
-    /// Unpacks the outpost kit on a new world: a Landing Pad on clear ground east of the HQ (the
-    /// nearest spot that takes it), the kit's stock, and the ship standing on the pad. Returns the
-    /// pad, or null when no spot near the HQ takes one (the ship then lands beside the HQ).
-    /// </summary>
-    public Building? UnpackOutpostKit()
-    {
-        IsOutpost = true;
-        foreach (ResourceAmount amount in KitStock)
-        {
-            AddToStockpile(amount.Type, amount.Amount);
-        }
-        Building? pad = PlaceKitPad();
-        if (pad is not null)
-        {
-            LandShipOnPad(pad);
-        }
-        return pad;
-    }
-
-    // Tries anchors in rings out from just east of the HQ, nearest first.
-    private Building? PlaceKitPad()
-    {
-        if (_buildings.Find(b => b.Def.Storage == StorageRole.Hq) is not Building hq)
-        {
-            return null;
-        }
-        int startX = hq.AnchorX + hq.Width + 3;
-        int startZ = hq.AnchorZ + (hq.Depth - BuildingDefs.For(BuildingType.LandingPad).Depth) / 2;
-        for (int ring = 0; ring <= 24; ring++)
-        {
-            for (int dx = -ring; dx <= ring; dx++)
-            {
-                for (int dz = -ring; dz <= ring; dz++)
-                {
-                    if (System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dz)) != ring)
-                    {
-                        continue;
-                    }
-                    int x = startX + dx;
-                    int z = startZ + dz;
-                    if (CanPlace(BuildingType.LandingPad, x, z, Facing.South))
-                    {
-                        return AddBuilding(BuildingType.LandingPad, x, z, Facing.South);
-                    }
-                }
-            }
-        }
-        return null;
     }
 }

@@ -106,6 +106,11 @@ public static class Recipes
         (ResourceType.HullSection, 2f), (ResourceType.ControlModule, 1f), (ResourceType.LifeSupportUnit, 2f),
         (ResourceType.SensorArray, 1f), (ResourceType.SolarCell, 15f));
 
+    // The kit a new planet's base is deployed from; its Wood, Stone, and Iron are the stock it unpacks.
+    private static readonly Recipe OutpostKit = Make(90f, ResourceType.OutpostKit,
+        (ResourceType.SteelBeam, 6f), (ResourceType.HullPlate, 4f), (ResourceType.ControlModule, 1f),
+        (ResourceType.Wood, 50f), (ResourceType.Stone, 50f), (ResourceType.Iron, 35f));
+
     /// <summary>
     /// The recipes a building type runs at a level, default first; empty for one that is not a
     /// processor. A higher level keeps every recipe of the level below, in the same order, and adds
@@ -138,7 +143,7 @@ public static class Recipes
             BuildingType.ChemicalPlant => new[] { Plastic, Rubber, CarbonFiber, SulfuricAcid },
             BuildingType.Fabricator => new[] { HullPlate, SteelBeam, AluminumFrame, MachineParts, CompositePanel, Magnet, ElectricMotor, ArmorPlate },
             BuildingType.ElectronicsWorks => new[] { CopperWire, Circuit, InsulatedCable, Battery },
-            BuildingType.AssemblyPlant => new[] { ControlModule, ThrusterAssembly, FuelTank, Computer, HeatShield, LifeSupportUnit, SensorArray },
+            BuildingType.AssemblyPlant => new[] { ControlModule, ThrusterAssembly, FuelTank, Computer, HeatShield, LifeSupportUnit, SensorArray, OutpostKit },
             BuildingType.Shipyard => new[] { HullSection, Engine, StationCore },
             BuildingType.Sawmill => new[] { Lumber },
             BuildingType.ConcreteMixer => new[] { Concrete },

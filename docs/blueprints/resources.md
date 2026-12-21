@@ -10,7 +10,8 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 
 ### Resource types
 
-- `ResourceType` has 64 values, the catalog planned in 2611141757-resource-tree, ordered by tier
+- `ResourceType` has 65 values, the catalog planned in 2611141757-resource-tree (with the Outpost
+  Kit after it), ordered by tier
   and then catalog order. `ResourceDefs.For(type)` gives each a display name, a `Kind`, a **tier**
   (0 for raw, 1 to 4 for made goods, the tier of the buildings that make them, buildings.md;
   `ResourceDefs.MaxTier` is 4), whether the player can harvest
@@ -45,7 +46,9 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   Charcoal, its Cement Kiln level Cement too, and its Tile Kiln level Ceramic Tile too; the Fabricator Hull
   Plate, Steel Beam, Aluminum Frame, Machine Parts, and Composite Panel; the Electronics Works
   Copper Wire and Circuit; the Assembly Plant Control Module, Thruster Assembly, and Fuel Tank; the
-  Shipyard Hull Section, Engine, and Station Core. The later tiers: the Sawmill Lumber; the Concrete Mixer
+  Shipyard Hull Section, Engine, and Station Core; the Assembly Plant also the Outpost Kit, once the
+  Outpost Kits project is complete (research.md; carried in the ship's hold to found an outpost,
+  space.md). The later tiers: the Sawmill Lumber; the Concrete Mixer
   Concrete (from Cement and Sand); the Chemical Plant also Sulfuric Acid; the Enrichment Plant Enriched Uranium and Fuel
   Rod; the Fabricator also Magnet, Electric Motor, and Armor Plate; the Electronics Works also Insulated Cable and Battery; the Semiconductor Fab Silicon
   Wafer, Processor, and Solar Cell; the Assembly Plant also Computer, Heat Shield, Life Support
@@ -56,7 +59,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   | 1 | Iron, Copper, Glass, Lumber, Charcoal, Cement |
   | 2 | RocketFuel, Steel, Concrete, Kerosene, Plastic, Hydrogen, LiquidOxygen, Aluminum, Silicon, SulfuricAcid, Rubber, Titanium, CarbonFiber |
   | 3 | HullPlate, SteelBeam, CopperWire, Circuit, InsulatedCable, MachineParts, SiliconWafer, Processor, Magnet, ElectricMotor, Battery, SolarCell, CompositePanel, CeramicTile, AluminumFrame, ArmorPlate |
-  | 4 | EnrichedUranium, ControlModule, Computer, ThrusterAssembly, FuelTank, HeatShield, FuelRod, LifeSupportUnit, SensorArray, HullSection, Engine, StationCore |
+  | 4 | EnrichedUranium, ControlModule, Computer, ThrusterAssembly, FuelTank, HeatShield, FuelRod, LifeSupportUnit, SensorArray, HullSection, Engine, StationCore, OutpostKit |
 
 - **Fuels** have a burn time (`ResourceDef.BurnSeconds`): Fuel Rod 300 s, Coal 40 s, Charcoal
   30 s, Wood 10 s (placeholders); and a speed (`ResourceDef.FuelSpeed`) for a building that makes
@@ -216,7 +219,7 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   Titanium, Machine Parts, Battery, Solar Cell; 2 for Concrete, Hull Plate, Electric Motor,
   Composite Panel, Computer; 3 for Steel Beam, Aluminum Frame, Armor Plate; Control Module and
   Sensor Array 4, Heat Shield and Life Support Unit 6, Thruster Assembly 8, Fuel Tank 10, Hull
-  Section 20, Engine 25, Station Core 30.
+  Section 20, Outpost Kit 20, Engine 25, Station Core 30.
 - **Hold weight** (`ResourceDefs.HoldWeight`) is what a unit takes up in the ship's hold, a
   station's storage, or a launch's payload (space.md, buildings.md "Cargo Launcher"): a Cargo resource its Cargo weight
   above, any Bulk, Fluid, or Secure resource 0.5 (`RawHoldWeight`), and Water infinite: it cannot

@@ -89,7 +89,7 @@ pausing it and stepping frame by frame.
   deposits sit on free walkable cells, apart, from their biome, at its amount (the starter fields at their own); the biome mix follows the
   planet's weights on average (the starter planet's, Barren's, and Ice's); chunks generate around the player and on demand; a generated world
   has no edge while bounded worlds keep theirs; resets switch the world kind.
-- `ResourceTests`: the resource definitions (63 by tier, raw resources at tier 0, the new
+- `ResourceTests`: the resource definitions (65 by tier, raw resources at tier 0, the new
   deposits' gather times, an item model file for each, `items/<resource>.glb`), biome deposits, the Mine and Oil Well, and
   hand-harvest rules.
 - `WorldGenTests` (added for the field rebalance): the starter set on ten seeds (two Wood and one
@@ -328,8 +328,9 @@ pausing it and stepping frame by frame.
   cycle; the Electrolyzer's two gases and the Fuel Plant's Rocket
   Fuel; the Chemical Plant's and the Smelter levels' recipes; two Electric Smelters on Aluminum
   drawing 30 Power each.
-- `CraftingQueueTests`: a Charcoal Kiln taking only the Wood its order needs, then idle "Queue
-  empty"; a later order of the same recipe going after another's, one in a row growing the last;
+- `CraftingQueueTests`: the Outpost Kit recipe (its bill and 90 s) refused by `QueueCraft` and
+  `SetHold` until Outpost Kits is researched on that planet, then made; a Charcoal Kiln taking
+  only the Wood its order needs, then idle "Queue empty"; a later order of the same recipe going after another's, one in a row growing the last;
   four orders at most; orders running in turn, the first waiting for its inputs; a Copper Wire
   order counted in whole cycles; cancelling the running order returning its inputs, and a later one
   leaving the running one alone; an idle Electric Smelter still drawing its 30 Power; an idle
@@ -372,9 +373,16 @@ pausing it and stepping frame by frame.
   dropping out to the throttle's speed; a save mid-cruise loading mid-cruise and finishing the
   same trip.
 - `OutpostTests` (space.md): a landing zone over every landable planet of 12 systems and none
-  over the others; a first landing unpacking the kit (the planet's own seed and def, an HQ, a
-  built Landing Pad with the ship on it and the player beside it, exactly the kit's stock) while
-  Home stands still; a launch from the pad taking nothing, freeing it, and starting 20 km over
+  over the others; a first landing scouting the planet over its spawn with no base and no kit
+  used (the planet's own seed and def, no buildings or stock, no hold transfers); deploying the
+  kit (the HQ at the anchor and its pad where `KitPadAnchor` puts it, both built, exactly the
+  kit's stock, the ship on the pad, the kit gone from the hold, `OutpostFounded` with the HQ's
+  id); with no kit aboard nothing deployed though the spot fits; a spot refused under the fog or
+  with the pad's footprint blocked; the pad 3 cells off the HQ's side, centered, for each facing;
+  the ship flying straight at twice walking speed and seeing 1.5 times as far; nothing built
+  while scouting; leaving while scouting for nothing, keeping the explored cells, and landing
+  again over the spawn after a catch-up; a scouted planet saving and loading still scouting with
+  its fog; a launch from the pad taking nothing, freeing it, and starting 20 km over
   that planet; coming back catching up on that planet's own time away and landing on the same
   pad; Home catching up on all its time away after a visit elsewhere; no landing, and why, with no
   free pad; a new outpost starting with no research, and research completed there not counting on Home; a Shipyard not launching while the
@@ -433,7 +441,11 @@ pausing it and stepping frame by frame.
   - Other setup: `placeBuilding` `{ type, anchor, facing?, level?, built? }` (the spatial placement rule,
     free and whether or not unlocked; level 1 by default; already built unless `built` is false,
     then under construction; a click through the build menu places under construction, as a
-    player does), `teleportPlayer` `{ x, z }` (the camera jumps onto the player too), `seedStockpile` `{ type, amount }`, `fillBuffer` `{ anchor, type, amount }` (sets one
+    player does), `teleportPlayer` `{ x, z }` (the camera jumps onto the player too), `seedStockpile` `{ type, amount }`, `seedHold` `{ type, amount }` (debug: puts resources in
+    the ship's hold, as far as it has room for whole units), `deployKit` `{ anchor?, facing?, free? }`
+    (while scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
+    nearest spot to the ship that takes it, facing South unless given; `free: true` founds the
+    outpost as a kit would without taking one, debug; fails when it cannot), `fillBuffer` `{ anchor, type, amount }` (sets one
     resource in the output buffer of the building at that anchor; 0 removes it), `setRecipe`
     `{ anchor, index }` (chooses the recipe of the running processor at that anchor, as its picker
     does; a queueing processor refuses it), `queueCraft` `{ anchor, recipe, count }` (queues an
@@ -873,8 +885,11 @@ pausing it and stepping frame by frame.
   cruising; the streaks at half strength or more after 90 s; dropped out 30 km above II with the
   streaks gone; C dropping out by hand on the way to Field B; Home's landing zone blocking the
   drive), `outposts` (seed 1's III, a Barren world: "L: Land on III" over it; the first landing
-  handing over to a game for III with the kit's HQ, pad, ship, and 50 Wood, 50 Stone, and 35
-  Iron; a launch from the pad taking nothing and starting 20 km up; landing back on the same pad;
+  handing over to a game for III, scouting with no base ("Scouting III", "B: Deploy Outpost Kit",
+  the kit in the hold); a right click flying the ship 12 units and exploring 46 more cells; L
+  leaving and a later landing coming down over the spawn with the explored cells kept; B and two
+  R presses showing the kit's ghost placeable facing South, and a click deploying it: the HQ, pad,
+  ship, and 50 Wood, 50 Stone, and 35 Iron, the kit gone; a launch from the pad taking nothing and starting 20 km up; landing back on the same pad;
   landing on Home as before; a save and load keeping both planets), `away-time` (5 minutes in space leaving the planet still; the
   landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
   after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
@@ -889,8 +904,9 @@ pausing it and stepping frame by frame.
   `cargo-hold` (Thruster parts launched to Home Station; no hold before the first launch; the ship
   landed back at Home, the Shipyard's panel showing the Hold section, Iron and Glass loaded; the
   HUD's "Hold 20 / 25" in space; docked, Glass unloaded into the station, Thrusters 1 fitted (top
-  speed 625 m/s, its bill gone) and Glass loaded back; at III the Landing Pad's panel with the
-  hold, and Unload everything putting it all in the outpost's storage),
+  speed 625 m/s, its bill gone) and Glass loaded back; at III, scouting, the outpost founded
+  without a kit (`deployKit` `free`, the hold being too full for one), the Landing Pad's panel with
+  the hold, and Unload everything putting it all in the outpost's storage),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and

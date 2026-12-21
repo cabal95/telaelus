@@ -6,6 +6,7 @@ using Telaelus.Sim.Planets;
 using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Surface;
 using Telaelus.Sim.Resources;
+using Telaelus.Sim.Sessions;
 using Godot;
 
 namespace Telaelus.Presentation;
@@ -43,6 +44,13 @@ public partial class BuildController : Node3D
     private StandardMaterial3D _highlightMaterial = null!;
     private readonly List<MeshInstance3D> _highlights = new();
 
+    // An Outpost Kit's second ghost: its Landing Pad, beside the HQ's.
+    private Node3D _padGhost = null!;
+    private Node3D? _padGhostModel;
+    private Facing? _padGhostFacing;
+    private BoxMesh _padPlateMesh = null!;
+    private MeshInstance3D _padPlate = null!;
+
     public BuildingType? Selected { get; private set; }
 
     /// <summary>The level of the building selected for placement (1 for a building without levels).</summary>
@@ -53,6 +61,15 @@ public partial class BuildController : Node3D
 
     /// <summary>Whether build mode is on: a building or a line tool selected.</summary>
     public bool InBuildMode => Selected is not null || Line is not null;
+
+    /// <summary>The session, for deploying an Outpost Kit (set by GameRoot).</summary>
+    public Session? Session { get; set; }
+
+    /// <summary>
+    /// Whether the ghost is an Outpost Kit, deployed from the hold while scouting: the HQ
+    /// (<see cref="Selected"/>) and its Landing Pad beside it, placed together.
+    /// </summary>
+    public bool Kit { get; private set; }
 
     // A line drag in progress: its start cell and whether it removes.
     private (int X, int Z)? _lineStart;
@@ -154,6 +171,22 @@ public partial class BuildController : Node3D
         };
         _ghost.AddChild(_ghostPlate);
 
+        _padGhost = new Node3D
+        {
+            Name = "KitPadGhost",
+            Visible = false
+        };
+        AddChild(_padGhost);
+        _padPlateMesh = new BoxMesh();
+        _padPlate = new MeshInstance3D
+        {
+            Name = "FootprintPlate",
+            Mesh = _padPlateMesh,
+            MaterialOverride = _ghostMaterial,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        };
+        _padGhost.AddChild(_padPlate);
+
         _workAreaMesh = new CylinderMesh
         {
             Height = 0.02f,
@@ -221,6 +254,7 @@ public partial class BuildController : Node3D
         _ghostPlateMesh.Size = new Vector3(g.Width, PlateHeight, g.Depth);
         _ghostPlate.Position = new Vector3(0f, PlateHeight * 0.5f, 0f);
         _ghostMaterial.AlbedoColor = g.Placeable && g.Affordable ? ValidColor : InvalidColor;
+        ShowKitPad(g);
 
         if (def.IsExtractor)
         {
@@ -233,9 +267,34 @@ public partial class BuildController : Node3D
         }
     }
 
+    /// <summary>The kit's Landing Pad ghost beside the HQ's, in the same tint; hidden for any other ghost.</summary>
+    private void ShowKitPad(GhostInfo g)
+    {
+        _padGhost.Visible = Kit;
+        if (!Kit)
+        {
+            return;
+        }
+        BuildingDef pad = BuildingDefs.For(BuildingType.LandingPad);
+        (int padX, int padZ) = Simulation.KitPadAnchor(g.AnchorX, g.AnchorZ, g.Facing);
+        (int width, int depth) = pad.Footprint(g.Facing);
+        _padGhost.Position = pad.Center(padX, padZ, g.Facing);
+        _padPlateMesh.Size = new Vector3(width, PlateHeight, depth);
+        _padPlate.Position = new Vector3(0f, PlateHeight * 0.5f, 0f);
+        if (_padGhostFacing != g.Facing)
+        {
+            _padGhostModel?.QueueFree();
+            _padGhostModel = BuildingModels.Create(BuildingType.LandingPad, g.Facing, 1);
+            _padGhostFacing = g.Facing;
+            TintAll(_padGhostModel);
+            _padGhost.AddChild(_padGhostModel);
+        }
+    }
+
     /// <summary>Returns build mode to its starting state: nothing selected, facing North, real mouse.</summary>
     public void ResetBuildMode()
     {
+        Kit = false;
         Selected = null;
         Line = null;
         _lineStart = null;
@@ -257,6 +316,11 @@ public partial class BuildController : Node3D
         BuildingDef def = BuildingDefs.For(Selected.Value, SelectedLevel);
         (int width, int depth) = def.Footprint(facing);
         Vector3 center = def.Center(anchorX, anchorZ, facing);
+        if (Kit)
+        {
+            return new GhostInfo(anchorX, anchorZ, width, depth, center,
+                Session?.CanDeployOutpostKit(anchorX, anchorZ, facing) == true, Session?.HasOutpostKit == true, 0, true, facing);
+        }
         int fieldsInRange = def.IsExtractor
             ? _sim.FieldsInRange(center, _sim.WorkRadius(def), def.Works).Count
             : 0;
@@ -377,6 +441,7 @@ public partial class BuildController : Node3D
     private void HideGhost()
     {
         _ghost.Visible = false;
+        _padGhost.Visible = false;
         _workArea.Visible = false;
         ShowHighlights(new List<ResourceField>());
     }
@@ -545,11 +610,22 @@ public partial class BuildController : Node3D
         return TryGetMouseGround(out Vector3 ground) ? ground : null;
     }
 
+    /// <summary>Selects an Outpost Kit for deploying (while scouting with one aboard): the HQ and its Landing Pad.</summary>
+    public void SelectKit()
+    {
+        Selected = BuildingType.Hq;
+        SelectedLevel = 1;
+        Kit = true;
+        Line = null;
+        _lineStart = null;
+    }
+
     /// <summary>Selects a building (at a level) for placement; a locked building or level cannot be selected.</summary>
     public void Select(BuildingType type, int level = 1)
     {
         if (_sim.IsUnlocked(type, level))
         {
+            Kit = false;
             Selected = type;
             SelectedLevel = level;
             Line = null;
@@ -560,6 +636,7 @@ public partial class BuildController : Node3D
     /// <summary>Selects the road or bridge line tool.</summary>
     public void SelectLine(LineTool tool)
     {
+        Kit = false;
         Selected = null;
         Line = tool;
         _lineStart = null;
@@ -568,6 +645,7 @@ public partial class BuildController : Node3D
     /// <summary>Leaves build mode (the facing is kept).</summary>
     public void Cancel()
     {
+        Kit = false;
         Selected = null;
         Line = null;
         _lineStart = null;
@@ -841,6 +919,10 @@ public partial class BuildController : Node3D
         {
             return lines;
         }
+        if (Kit)
+        {
+            return KitLines();
+        }
         BuildingDef def = BuildingDefs.For(type, SelectedLevel);
         lines.Add(new TipLine(def.Name, UiTheme.Accent));
         lines.AddRange(BuildMenu.CostLines(_sim, type, SelectedLevel));
@@ -888,6 +970,23 @@ public partial class BuildController : Node3D
         return lines;
     }
 
+    /// <summary>The placement tooltip for an Outpost Kit: what it founds, what it uses, and why it cannot go here.</summary>
+    private List<TipLine> KitLines()
+    {
+        var lines = new List<TipLine>
+        {
+            new("Outpost Kit", UiTheme.Accent),
+            new("HQ and Landing Pad, with 50 Wood, 50 Stone, 35 Iron"),
+            new("Uses 1 Outpost Kit from the hold")
+        };
+        if (CurrentGhost() is GhostInfo ghost && !ghost.Placeable)
+        {
+            lines.Add(new TipLine("Both need clear, explored ground", UiTheme.Warning));
+        }
+        lines.Add(new TipLine("R rotate   Esc cancel", UiTheme.TextDim));
+        return lines;
+    }
+
     /// <summary>What a storing building holds and how fast it gives it back: "Stores 9000 Power, gives up to 50 at a time".</summary>
     public static string StoreText(BuildingDef def)
     {
@@ -898,6 +997,14 @@ public partial class BuildController : Node3D
     {
         if (Selected is null || !TryGetGhostAnchor(Selected.Value, out int anchorX, out int anchorZ, out Facing facing))
         {
+            return;
+        }
+        if (Kit)
+        {
+            if (Session?.DeployOutpostKit(anchorX, anchorZ, facing) is not null)
+            {
+                Cancel();
+            }
             return;
         }
         _sim.TryPlaceBuilding(Selected.Value, anchorX, anchorZ, facing, SelectedLevel);

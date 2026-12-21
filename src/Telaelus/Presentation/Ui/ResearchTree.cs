@@ -102,7 +102,8 @@ public partial class ResearchTree : Dialog
     /// <summary>
     /// A project's picture: its icon model; for a project that unlocks a level, that level's building
     /// picture; for a speed project, its family's level 1 picture; for a reach project, the Mine's; for one that unlocks buildings (the
-    /// Outposts project), the first one's picture; for a network project, the hub slots icon.
+    /// Outposts project), the first one's picture; for a network project, the hub slots icon; for one
+    /// that unlocks recipes (Outpost Kits), the first recipe's output's icon.
     /// </summary>
     public static Texture2D? Picture(ResearchProject project, ResourceIcons icons, BuildingPictures pictures)
     {
@@ -112,6 +113,7 @@ public partial class ResearchTree : Dialog
             : def.Reaches > 0f ? pictures.Color(BuildingType.Mine, 1)
             : def.UnlocksBuildings.Count > 0 ? pictures.Color(def.UnlocksBuildings[0], 1)
             : def.HubSlots > 0 ? icons.Icon("hub_slots")
+            : def.UnlocksRecipes.Count > 0 ? icons.For(def.UnlocksRecipes[0])
             : icons.Icon(ResearchIconName(project));
     }
 

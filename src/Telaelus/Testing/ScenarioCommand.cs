@@ -298,6 +298,19 @@ public sealed class ScenarioCommand
                     float amount = Number(Required(arg, "amount"), "amount");
                     return e => e.SeedStockpile(type, amount);
                 }
+            case "seedHold":
+                {
+                    ResourceType type = ParseEnum<ResourceType>(Required(arg, "type"));
+                    float amount = Number(Required(arg, "amount"), "amount");
+                    return e => e.SeedHold(type, amount);
+                }
+            case "deployKit":
+                {
+                    (int X, int Z)? anchor = arg.TryGetProperty("anchor", out JsonElement an) ? Pair(an, "anchor") : null;
+                    Facing facing = arg.TryGetProperty("facing", out JsonElement f) ? ParseEnum<Facing>(f) : Facing.South;
+                    bool free = arg.TryGetProperty("free", out JsonElement fr) && fr.GetBoolean();
+                    return e => e.DeployKit(anchor, facing, free);
+                }
             case "startTrainer":
                 {
                     int step = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("step", out var at)

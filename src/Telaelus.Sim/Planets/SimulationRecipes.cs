@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Telaelus.Sim.Planets.Buildings;
+using Telaelus.Sim.Planets.Research;
 using Telaelus.Sim.Resources;
 
 namespace Telaelus.Sim.Planets;
@@ -18,14 +19,24 @@ public sealed partial class Simulation
     public const int MaxQueue = 4;
 
     /// <summary>
+    /// Whether this planet may run a recipe: true unless a research project unlocks it
+    /// (<see cref="ResearchDef.UnlocksRecipes"/>) and that project is not complete here.
+    /// </summary>
+    public bool IsRecipeUnlocked(Recipe recipe)
+    {
+        return ResearchDefs.UnlockingRecipe(recipe.Outputs[0].Type) is not ResearchProject project || IsResearched(project);
+    }
+
+    /// <summary>
     /// Adds an order of a recipe to a queueing processor: the count in items, rounded up to whole
     /// cycles. It grows the last order when that is the same recipe, else goes after the others.
-    /// False for a building that does not queue, a recipe it lacks, a count under 1, or a full queue.
+    /// False for a building that does not queue, a recipe it lacks or has not researched, a count under 1, or a full queue.
     /// </summary>
     public bool QueueCraft(int id, int recipeIndex, int count)
     {
         Building? building = BuiltById(id);
-        if (building is null || !building.Queues || recipeIndex < 0 || recipeIndex >= building.Recipes.Count || count < 1)
+        if (building is null || !building.Queues || recipeIndex < 0 || recipeIndex >= building.Recipes.Count || count < 1
+            || !IsRecipeUnlocked(building.Recipes[recipeIndex]))
         {
             return false;
         }
@@ -69,12 +80,13 @@ public sealed partial class Simulation
     /// storage holds less than the target and idling once it holds that many. The queue empties;
     /// coming from Queue mode, a running cycle of another recipe stops and returns what it took. In
     /// Hold already, it changes the recipe or target, and a running cycle of the old recipe finishes
-    /// first. False for a building that does not queue, a recipe it lacks, or a target under 1.
+    /// first. False for a building that does not queue, a recipe it lacks or has not researched, or a target under 1.
     /// </summary>
     public bool SetHold(int id, int recipeIndex, int target)
     {
         Building? building = BuiltById(id);
-        if (building is null || !building.Queues || recipeIndex < 0 || recipeIndex >= building.Recipes.Count || target < 1)
+        if (building is null || !building.Queues || recipeIndex < 0 || recipeIndex >= building.Recipes.Count || target < 1
+            || !IsRecipeUnlocked(building.Recipes[recipeIndex]))
         {
             return false;
         }
@@ -265,7 +277,7 @@ public sealed partial class Simulation
     public bool SetRecipe(int id, int index)
     {
         Building? building = BuiltById(id);
-        if (building is null || building.Queues || index < 0 || index >= building.Recipes.Count)
+        if (building is null || building.Queues || index < 0 || index >= building.Recipes.Count || !IsRecipeUnlocked(building.Recipes[index]))
         {
             return false;
         }

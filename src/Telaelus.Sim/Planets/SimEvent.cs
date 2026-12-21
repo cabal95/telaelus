@@ -25,6 +25,9 @@ public enum SimEventKind
     /// <summary>A Cargo Launcher sent the Station Core up, making the planet's station (<see cref="SimEvent.BuildingId"/>).</summary>
     StationCoreLaunched,
 
+    /// <summary>An Outpost Kit was deployed, founding the planet's base (<see cref="SimEvent.BuildingId"/> is the HQ).</summary>
+    OutpostFounded,
+
     /// <summary>
     /// A load removed buildings of a type that no longer fit their placement rule, refunding them
     /// in full (Water Wheels from before they faced rivers); <see cref="SimEvent.Count"/> says how many.

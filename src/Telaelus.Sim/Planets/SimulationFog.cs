@@ -81,7 +81,8 @@ public sealed partial class Simulation
         }
         _revealedFrom = from;
 
-        int reach = Mathf.CeilToInt(SightRadius / FineCellsPerMapCell) + 1;
+        float sight = Sight;
+        int reach = Mathf.CeilToInt(sight / FineCellsPerMapCell) + 1;
         var revealed = new List<(int, int)>();
         for (int mapX = from.X - reach; mapX <= from.X + reach; mapX++)
         {
@@ -94,7 +95,7 @@ public sealed partial class Simulation
                 Vector3 center = MapCellCenter(mapX, mapZ);
                 float dx = center.X - position.X;
                 float dz = center.Z - position.Z;
-                if (dx * dx + dz * dz > SightRadius * SightRadius)
+                if (dx * dx + dz * dz > sight * sight)
                 {
                     continue;
                 }

@@ -30,6 +30,42 @@ public class CraftingQueueTests
     }
 
     [Fact]
+    public void TheOutpostKit_IsLockedUntilItsProjectIsResearchedHere_ThenMade()
+    {
+        Simulation sim = Plant();
+        Building plant = sim.Debug.PlaceBuilding(BuildingType.AssemblyPlant, 56, 8, Facing.North);
+        int kit = plant.Recipes.ToList().FindIndex(r => r.Outputs[0].Type == ResourceType.OutpostKit);
+        Recipe recipe = plant.Recipes[kit];
+        Assert.Equal(
+            "6 SteelBeam, 4 HullPlate, 1 ControlModule, 50 Wood, 50 Stone, 35 Iron",
+            string.Join(", ", recipe.Inputs.Select(i => $"{i.Amount} {i.Type}")));
+        Assert.Equal(90f, recipe.CycleTime);
+        Assert.Equal(Telaelus.Sim.Planets.Research.ResearchProject.OutpostKits,
+            Telaelus.Sim.Planets.Research.ResearchDefs.UnlockingRecipe(ResourceType.OutpostKit));
+        Assert.Null(Telaelus.Sim.Planets.Research.ResearchDefs.UnlockingRecipe(ResourceType.ControlModule));
+
+        Assert.False(sim.IsRecipeUnlocked(recipe));
+        Assert.False(sim.QueueCraft(plant.Id, kit, 1));
+        Assert.False(sim.SetHold(plant.Id, kit, 1));
+        Assert.True(sim.QueueCraft(plant.Id, 0, 1));
+        Assert.True(sim.CancelCraft(plant.Id, 0));
+
+        var project = Telaelus.Sim.Planets.Research.ResearchProject.OutpostKits;
+        sim.Debug.SetResearchProgress(project, Telaelus.Sim.Planets.Research.ResearchDefs.For(project).Work);
+        sim.Debug.SeedStockpile(ResourceType.SteelBeam, 6f);
+        sim.Debug.SeedStockpile(ResourceType.HullPlate, 4f);
+        sim.Debug.SeedStockpile(ResourceType.ControlModule, 1f);
+        sim.Debug.SeedStockpile(ResourceType.Wood, 50f);
+        sim.Debug.SeedStockpile(ResourceType.Stone, 50f);
+        sim.Debug.SeedStockpile(ResourceType.Iron, 35f);
+
+        Assert.True(sim.IsRecipeUnlocked(recipe));
+        Assert.True(sim.QueueCraft(plant.Id, kit, 1));
+        SimTestHelpers.Seconds(sim, 95.0);
+        Assert.Equal(1f, SimTestHelpers.Stock(sim, ResourceType.OutpostKit));
+    }
+
+    [Fact]
     public void ACharcoalKiln_TakesOnlyWhatItsOrderNeeds_ThenIdles()
     {
         Simulation sim = Plant();

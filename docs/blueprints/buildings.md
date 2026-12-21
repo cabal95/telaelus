@@ -146,7 +146,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Chemical Plant | 2 | 8 x 8 | 40 Steel, 20 Copper | 15 Power, 2 Water |  |  | 2 Crude Oil → 1 Plastic (10 s)<br>1 Crude Oil + 1 Sulfur → 1 Rubber (12 s)<br>2 Plastic → 1 Carbon Fiber (15 s)<br>1 Sulfur → 2 Sulfuric Acid (8 s) |
 | Fabricator | 3 | 8 x 8 | 40 Steel, 20 Copper | 20 Power |  |  | 2 Steel → 1 Hull Plate (12 s)<br>3 Steel → 1 Steel Beam (15 s)<br>2 Aluminum → 1 Aluminum Frame (12 s)<br>2 Steel + 1 Rubber → 1 Machine Parts (15 s)<br>2 Carbon Fiber + 1 Aluminum → 1 Composite Panel (20 s)<br>1 Rare Earths + 1 Iron → 2 Magnet (12 s)<br>1 Steel + 2 Copper Wire + 1 Magnet → 1 Electric Motor (15 s)<br>2 Steel + 1 Titanium → 1 Armor Plate (15 s) |
 | Electronics Works | 3 | 8 x 8 | 30 Steel, 30 Copper, 10 Glass | 15 Power, 2 Water |  |  | 1 Copper → 2 Copper Wire (6 s)<br>2 Copper Wire + 1 Plastic → 1 Circuit (10 s)<br>2 Copper Wire + 1 Rubber → 2 Insulated Cable (8 s)<br>1 Lithium + 1 Copper + 1 Plastic → 1 Battery (15 s) |
-| Assembly Plant | 4 | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 30 Power |  |  | 4 Circuit + 2 Hull Plate + 2 Glass → 1 Control Module (40 s)<br>4 Titanium + 2 Machine Parts + 6 Ceramic Tile → 1 Thruster Assembly (45 s)<br>4 Aluminum Frame + 4 Composite Panel → 1 Fuel Tank (40 s)<br>2 Processor + 2 Circuit + 2 Insulated Cable → 1 Computer (40 s)<br>6 Ceramic Tile + 2 Composite Panel → 1 Heat Shield (40 s)<br>2 Electric Motor + 2 Machine Parts + 2 Glass → 1 Life Support Unit (45 s)<br>1 Processor + 2 Magnet + 2 Glass → 1 Sensor Array (40 s) |
+| Assembly Plant | 4 | 10 x 10 | 20 Steel Beam, 20 Hull Plate, 10 Circuit | 30 Power |  |  | 4 Circuit + 2 Hull Plate + 2 Glass → 1 Control Module (40 s)<br>4 Titanium + 2 Machine Parts + 6 Ceramic Tile → 1 Thruster Assembly (45 s)<br>4 Aluminum Frame + 4 Composite Panel → 1 Fuel Tank (40 s)<br>2 Processor + 2 Circuit + 2 Insulated Cable → 1 Computer (40 s)<br>6 Ceramic Tile + 2 Composite Panel → 1 Heat Shield (40 s)<br>2 Electric Motor + 2 Machine Parts + 2 Glass → 1 Life Support Unit (45 s)<br>1 Processor + 2 Magnet + 2 Glass → 1 Sensor Array (40 s)<br>6 Steel Beam + 4 Hull Plate + 1 Control Module + 50 Wood + 50 Stone + 35 Iron → 1 Outpost Kit (90 s) |
 | Shipyard | 4 | 12 x 20 | 40 Steel Beam, 20 Hull Plate, 10 Circuit | 45 Power |  |  | 4 Hull Plate + 2 Steel Beam → 1 Hull Section (60 s)<br>2 Thruster Assembly + 2 Fuel Tank + 4 Machine Parts → 1 Engine (90 s)<br>2 Hull Section + 1 Control Module + 2 Life Support Unit + 1 Sensor Array + 15 Solar Cell → 1 Station Core (120 s) |
 | Sawmill | 1 | 6 x 6 | 30 Wood, 20 Stone |  |  |  | 2 Wood → 1 Lumber (8 s) |
 | Concrete Mixer | 2 | 6 x 6 | 30 Iron, 20 Lumber | 5 Power, 1 Water |  |  | 1 Cement + 2 Sand → 2 Concrete (10 s) |
@@ -262,7 +262,9 @@ Recipes marked "(capacity only)" use only the Water they draw.
   when one is in range. Any number of them may work the same site, so four Deep Mines, one on each
   edge, all work one worked-out cell.
 - `TryPlaceBuilding(type, anchorX, anchorZ, facing, level)` is placement as the player does it (at
-  level 1 by default): the spot must pass `CanPlace` and the level must be unlocked and affordable. It deducts the cost, adds
+  level 1 by default): the spot must pass `CanPlace` and the level must be unlocked and affordable,
+  and the planet must not be being scouted (a planet with no base builds only from an Outpost Kit,
+  space.md). It deducts the cost, adds
   the building under construction (see Construction below), and marks every footprint cell
   occupied; a refused placement changes nothing.
   `Debug.PlaceBuilding(type, anchorX, anchorZ, facing, level, built)` places by `CanPlace` alone, free and
@@ -577,6 +579,10 @@ Recipes marked "(capacity only)" use only the Water they draw.
     Hold mode. The recipe changes only between orders, so
     `SetRecipe` and `PendingRecipe` are for the three that run without a queue: `SetRecipe`
     changes their recipe at once between cycles, or, during a cycle, when it finishes.
+- **Recipes behind research:** a recipe a research project unlocks (`ResearchDef.UnlocksRecipes`,
+  research.md; today the Assembly Plant's Outpost Kit, behind Outpost Kits) runs only once that
+  project is complete on the planet (`IsRecipeUnlocked`): `QueueCraft`, `SetHold`, and `SetRecipe`
+  refuse it until then.
 - **Alternative inputs:** a recipe input may be filled by any of several types in the same amount
   (`Recipe.Alternatives`, `OptionsFor`; Steel's and Silicon's carbon is Coal or Charcoal).
   `SetInputChoice(id, recipe, input, type)` picks one for one of the building's recipes

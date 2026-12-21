@@ -132,7 +132,7 @@ public sealed partial class Simulation
         {
             Interact(dt);
         }
-        else if (Intent.Harvest)
+        else if (Intent.Harvest && !Scouting)
         {
             Harvest(dt);
         }
@@ -402,7 +402,7 @@ public sealed partial class Simulation
     /// </summary>
     public bool TryPlaceBuilding(BuildingType type, int anchorX, int anchorZ, Facing facing, int level = 1)
     {
-        if (!CanPlace(type, anchorX, anchorZ, facing) || NoHubSlotFor(type, anchorX, anchorZ, facing)
+        if (Scouting || !CanPlace(type, anchorX, anchorZ, facing) || NoHubSlotFor(type, anchorX, anchorZ, facing)
             || !IsUnlocked(type, level) || !CanAfford(type, level))
         {
             return false;

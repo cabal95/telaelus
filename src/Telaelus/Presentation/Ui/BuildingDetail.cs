@@ -941,14 +941,22 @@ public partial class BuildingDetail : Dialog
         _recipe.Visible = many;
         if (many)
         {
-            string signature = string.Join("|", building.Recipes.Select(r => r.Name));
+            string signature = string.Join("|", building.Recipes.Select(r => r.Name + (_sim.IsRecipeUnlocked(r) ? "" : "!")));
             if (signature != _recipeSignature)
             {
                 _recipeSignature = signature;
                 _recipe.Clear();
                 foreach (Recipe option in building.Recipes)
                 {
-                    _recipe.AddItem(option.Name);
+                    // A recipe a research project unlocks shows locked, and cannot be chosen, until it is researched here.
+                    bool locked = !_sim.IsRecipeUnlocked(option);
+                    _recipe.AddItem(locked ? $"{option.Name} (locked)" : option.Name);
+                    if (locked)
+                    {
+                        int at = _recipe.ItemCount - 1;
+                        _recipe.SetItemDisabled(at, true);
+                        _recipe.SetItemTooltip(at, $"Needs research: {LockedBy(option)}");
+                    }
                 }
             }
             _recipe.Selected = building.Queues ? _selected : building.PendingRecipe ?? building.RecipeIndex;
@@ -999,6 +1007,12 @@ public partial class BuildingDetail : Dialog
             _inputNote.Text = $"Auto: uses {ResourceDefs.For(uses).Name} ("
                 + string.Join(", ", options.Select(o => $"{ResourceDefs.For(o).Name} {Mathf.FloorToInt(_sim.AtHand(building, o))}")) + ")";
         }
+    }
+
+    /// <summary>The name of the research project a recipe waits on ("Outpost Kits").</summary>
+    public static string LockedBy(Recipe recipe)
+    {
+        return ResearchDefs.UnlockingRecipe(recipe.Outputs[0].Type) is ResearchProject project ? ResearchDefs.For(project).Name : "";
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Research;
 using Telaelus.Sim.Planets.Surface;
 using Telaelus.Sim.Resources;
+using Telaelus.Sim.Sessions;
 using Godot;
 
 namespace Telaelus.Testing;
@@ -564,6 +565,31 @@ public sealed class CommandExecutor
     public StepOutcome SeedStockpile(ResourceType type, float amount)
     {
         _root.Sim.Debug.SeedStockpile(type, amount);
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Debug: puts resources in the ship's hold, as far as it has room for whole units.</summary>
+    public StepOutcome SeedHold(ResourceType type, float amount)
+    {
+        _root.Session.Hold.Add(type, System.MathF.Min(amount, _root.Session.Hold.RoomFor(type)));
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>
+    /// While scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
+    /// nearest spot to the ship that takes it; with <paramref name="free"/>, founds the outpost as a
+    /// kit would without taking one (debug). Throws when it cannot.
+    /// </summary>
+    public StepOutcome DeployKit((int X, int Z)? anchor, Facing facing, bool free = false)
+    {
+        Session session = _root.Session;
+        (int X, int Z)? at = anchor ?? session.Planet.KitSpotNear(session.Planet.Player.Position, facing);
+        bool deployed = at is (int x, int z)
+            && (free ? session.Planet.DeployOutpostKit(x, z, facing) : session.DeployOutpostKit(x, z, facing)) is not null;
+        if (!deployed)
+        {
+            throw new System.InvalidOperationException("cannot deploy an Outpost Kit: not scouting, no kit in the hold, or no room there");
+        }
         return StepOutcome.Ok;
     }
 

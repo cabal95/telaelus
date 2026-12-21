@@ -24,7 +24,8 @@ storage only by hand or by truck.
   project the raw resources it carries (`Transfers`), the building types it unlocks itself
   (`UnlocksBuildings`; `ResearchDefs.UnlockingBuilding` finds it), for a network project the
   hub slots it adds to every anchor (`HubSlots`), and for a reach project the part it widens every
-  extractor's work radius by (`Reaches`).
+  extractor's work radius by (`Reaches`), and for a recipe project the recipes it unlocks, by their
+  output (`UnlocksRecipes`; `ResearchDefs.UnlockingRecipe` finds it).
 
 | Project | Tier | Work | Fee | Prerequisites | Place | Unlocks or transfers |
 |---|---|---|---|---|---|---|
@@ -53,6 +54,7 @@ storage only by hand or by truck.
 | Large Hubs | 4 | 2400 s | 40 Steel, 30 Circuit, 20 Electric Motor | Medium Hubs | column 0, row 10 | Small Hub level 3, Large Hub |
 | Network Expansion I | 3 | 1500 s | 40 Steel, 30 Concrete, 10 Electric Motor | none | column 0, row 11 | +2 hub slots at every anchor |
 | Network Expansion II | 4 | 2400 s | 40 Steel, 30 Circuit, 20 Concrete | Network Expansion I | column 0, row 11 | +2 more hub slots at every anchor |
+| Outpost Kits | 4 | 2400 s | 20 Steel Beam, 20 Circuit, 10 Hull Plate | none | column 0, row 12 | the Assembly Plant's Outpost Kit recipe |
 
 (placeholders; a game day is `Simulation.DayLength`, 600 s. The unlock projects' fees are modest
 because they will later gain prerequisites of their own.)
@@ -71,6 +73,13 @@ because they will later gain prerequisites of their own.)
   2) to every anchor's slots; completing one recomputes the network, so hubs waiting for a slot
   come online. Each is described as "The HQ and every Outpost hold 2 more hubs." and shows the
   `hub_slots` icon. Large Hubs and Network Expansion II are the first tier 4 projects.
+- **Recipe projects** (Outpost Kits) unlock a building's recipe rather than a building: until the
+  project is complete on the planet, `Simulation.IsRecipeUnlocked(recipe)` is false and
+  `QueueCraft`, `SetHold`, and `SetRecipe` refuse it (buildings.md, Recipes and refining); the
+  recipe picker shows it locked (presentation.md). A recipe no project names is always open.
+  Outpost Kits is described as "The Assembly Plant can make the Outpost Kit, carried in a ship's
+  hold to found a base on another planet." and its card, drawer, and toast show the Outpost Kit's
+  item icon.
 - **Speed projects** make a family work faster at every level, level 1 included (buildings.md,
   Capacity): two steps per family, the second needing the first and replacing its part, not
   adding to it. Each is described as "Mines work 25% faster, at every level." (the second "...,

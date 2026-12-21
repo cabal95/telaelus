@@ -414,9 +414,9 @@ Two changesets, both done: "A generated system", then "Outposts".
   [changesets/completed/2612201018-generated-system.md](changesets/completed/2612201018-generated-system.md).
 - **Outposts:** every landable planet can be landed on from its landing zone; the ship never
   flies down through the atmosphere, it comes down on a Landing Pad (a new building that holds one
-  ship). The first landing on a planet with no base unpacks the outpost kit, free and automatic
-  for now: a full HQ placed by the world, a Landing Pad beside it with the ship on it, and 50
-  Wood, 50 Stone, and 35 Iron. The session holds every planet landed on, each paused while away
+  ship). The first landing on a planet with no base unpacked the outpost kit, free and automatic
+  at first: a full HQ placed by the world, a Landing Pad beside it with the ship on it, and 50
+  Wood, 50 Stone, and 35 Iron (now an Outpost Kit carried in the hold, below). The session holds every planet landed on, each paused while away
   and caught up on its own time away; each researches on its own. A planet's kind sets its
   biome mix, and its size its day (360 s to 900 s). See
   [changesets/completed/2612201120-outposts.md](changesets/completed/2612201120-outposts.md).
@@ -450,8 +450,15 @@ Done in two changesets: "Station", then "The hold and upgrades".
   Cargo), what the station is made of (a Station Core, launched whole), the hold's size and where
   it trades, upgrades fitted from a bill with no time or research, and speed as a top speed and a
   time to reach it.
-- Moved on: station research with its own upgrade tree (the later way to unlock upgrades), and
-  the outpost kit as cargo (the next changeset).
+- Moved on: station research with its own upgrade tree (the later way to unlock upgrades).
+- **The Outpost Kit as cargo:** the kit is a resource (20 Cargo), made at the Assembly Plant once
+  the tier 4 Outpost Kits project unlocks its recipe (the first project that unlocks a recipe),
+  its bill including the starting stock. Landing on a planet with no base scouts it: the ship
+  hovers and flies like the player walks, over any terrain and into the fog, at twice walking
+  speed and 1.5 times the sight. L leaves (the explored ground stays explored; every landing
+  comes down over the spawn); B deploys a kit from the hold, the HQ and its Landing Pad placed
+  together wherever the player chooses, so a new planet's HQ goes where the player wants it. See
+  [changesets/completed/2612201733-outpost-kit.md](changesets/completed/2612201733-outpost-kit.md).
 
 ### Part B, Milestone 5: Fuel and hull
 

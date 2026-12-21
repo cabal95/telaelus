@@ -70,5 +70,6 @@ public enum ResourceType
     SensorArray,
     HullSection,
     Engine,
-    StationCore
+    StationCore,
+    OutpostKit
 }

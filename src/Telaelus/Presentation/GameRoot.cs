@@ -82,6 +82,7 @@ public partial class GameRoot : Node3D
     private DebugOverlay _debug = null!;
     private TopBar _topBar = null!;
     private HintOverlay _hint = null!;
+    private ScoutingHud _scoutingHud = null!;
     private Notifications _notifications = null!;
     private Minimap _minimap = null!;
     private readonly System.Collections.Generic.List<SimEvent> _happened = new();
@@ -128,6 +129,7 @@ public partial class GameRoot : Node3D
     public DebugOverlay Debug => _debug;
     public TopBar TopBar => _topBar;
     public HintOverlay Hint => _hint;
+    public ScoutingHud ScoutingHud => _scoutingHud;
     public Notifications Notifications => _notifications;
     public Minimap Minimap => _minimap;
     public PointerRing Pointer => _pointer;
@@ -497,7 +499,7 @@ public partial class GameRoot : Node3D
             return;
         }
 
-        _playerView.UpdateFrom(_sim.Player.Position, _sim.Player.Heading, delta);
+        _playerView.UpdateFrom(_sim.Player.Position, _sim.Player.Heading, delta, _sim.Scouting);
         _walkMarker.Sync(_sim.Player, delta);
         _camera.SetTarget(_sim.Player.Position);
         DayLight.Apply(_light, _sim.TimeOfDay, _sim.Planet.Day);
@@ -509,6 +511,7 @@ public partial class GameRoot : Node3D
         _standViews.Sync(_sim, delta);
         _topBar.Refresh(_sim, _dialogs.UiSize);
         _hint.Refresh(_sim, _dialogs.UiSize);
+        _scoutingHud.Refresh(_sim, _dialogs.UiSize);
         _notifications.Paused = paused;
         _notifications.Covered = _dialogs.CapturesWorldInput;
         _notifications.Refresh(_sim, _dialogs.UiSize);
@@ -637,6 +640,10 @@ public partial class GameRoot : Node3D
         {
             OpenBuildMenu();
         }
+        else if (@event is InputEventKey l && l.Pressed && !l.Echo && l.PhysicalKeycode == Key.L && _session.Scouting)
+        {
+            _session.TryLaunch();
+        }
         else if (@event is InputEventKey i && i.Pressed && !i.Echo && i.PhysicalKeycode == Key.I)
         {
             ToggleInventory();
@@ -655,16 +662,31 @@ public partial class GameRoot : Node3D
         }
     }
 
-    /// <summary>Opens the build menu, leaving build mode.</summary>
+    /// <summary>
+    /// Opens the build menu, leaving build mode. While scouting there is nothing to build: B
+    /// deploys an Outpost Kit from the hold instead (nothing with none aboard).
+    /// </summary>
     public void OpenBuildMenu()
     {
         _buildController.Cancel();
+        if (_session.Scouting)
+        {
+            if (_session.HasOutpostKit)
+            {
+                _buildController.SelectKit();
+            }
+            return;
+        }
         _dialogs.Open(_buildMenu);
     }
 
-    /// <summary>Opens the research tree, leaving build mode.</summary>
+    /// <summary>Opens the research tree, leaving build mode (nothing while scouting: there is no base to research at).</summary>
     public void OpenResearchTree()
     {
+        if (_session.Scouting)
+        {
+            return;
+        }
         _buildController.Cancel();
         _dialogs.Open(_researchTree);
     }
@@ -791,7 +813,7 @@ public partial class GameRoot : Node3D
             _playerView, _walkMarker, _pointer, _network, _buildController
         });
         // Notifications are covered in space instead (they show and hide themselves).
-        _planetOverlays.AddRange(new CanvasItem[] { _topBar, _hint, _minimap });
+        _planetOverlays.AddRange(new CanvasItem[] { _topBar, _hint, _scoutingHud, _minimap });
     }
 
     /// <summary>
@@ -941,7 +963,8 @@ public partial class GameRoot : Node3D
             _landingScreen = null;
         }
         _lastSpaceFrame = null;
-        AwayReport? summary = report is not null && report.CaughtUpTicks >= SummaryAfterTicks ? report : null;
+        // A planet being scouted has nothing that worked while the player was away: no summary.
+        AwayReport? summary = report is not null && report.CaughtUpTicks >= SummaryAfterTicks && !_session.Planet.Scouting ? report : null;
         if (_session.Planet != _sim)
         {
             HandOff(summary);
@@ -1207,6 +1230,7 @@ public partial class GameRoot : Node3D
             Name = "BuildController"
         };
         _buildController.Initialize(_sim, _camera);
+        _buildController.Session = _session;
         AddChild(_buildController);
 
         _debug = new DebugOverlay
@@ -1233,6 +1257,12 @@ public partial class GameRoot : Node3D
         };
         _hint.Initialize(_icons);
         _dialogs.AddOverlay(_hint);
+        _scoutingHud = new ScoutingHud
+        {
+            Name = "ScoutingHud"
+        };
+        _scoutingHud.Initialize(_session);
+        _dialogs.AddOverlay(_scoutingHud);
         _notifications = new Notifications
         {
             Name = "Notifications"

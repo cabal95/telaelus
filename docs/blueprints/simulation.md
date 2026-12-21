@@ -155,8 +155,8 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 - **Fog of war (reveal once):** in a world with fog (`WorldSettings.Fog`: always for a generated
   world; the bounded maps only when asked), each map cell has an explored flag, stored in its
   chunk. When the player enters a map cell (and when the world is built), every map cell whose
-  center lies within `SightRadius` (24 units, 6 map cells; one constant) of the player becomes
-  explored, for good: nothing is ever hidden again, and only the player reveals. `IsExplored(mapX,
+  center lies within `Sight` of the player becomes explored, for good (`SightRadius`, 24 units, 6
+  map cells; 1.5 times that, 36 units, while the ship scouts a planet with no base, space.md): nothing is ever hidden again, and only the player reveals. `IsExplored(mapX,
   mapZ)` reads it (out of bounds: false; in a world without fog every in-bounds cell is explored),
   `ExploredCount` counts the explored cells, `ExploredBounds` is the smallest rectangle of map
   cells holding them all (display only; the free camera stays inside it), and `CellsRevealed`

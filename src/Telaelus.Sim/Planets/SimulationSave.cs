@@ -42,6 +42,7 @@ public sealed partial class Simulation
             ShipsLanded = ShipsLanded,
             ShipPads = _shipPads.Count > 0 ? _shipPads.Order().ToList() : null,
             Outpost = IsOutpost,
+            Scouting = Scouting,
             TimeOfDay = TimeOfDay,
             Player = Floats(Player.Position),
             RevealedFrom = _revealedFrom is (int rx, int rz) ? new[] { rx, rz } : null,
@@ -347,6 +348,7 @@ public sealed partial class Simulation
         _shipPads.Clear();
         _shipPads.UnionWith(data.ShipPads ?? new List<int>());
         IsOutpost = data.Outpost;
+        Scouting = data.Scouting;
         TimeOfDay = data.TimeOfDay;
         ActiveResearch = data.Research.Active;
         foreach (ResearchProgressData p in data.Research.Projects)

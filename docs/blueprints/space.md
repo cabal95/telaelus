@@ -6,7 +6,8 @@ Space is the game's second context: a solar system the player flies through in a
 from the planet puts the ship in the starter system, generated from the world's seed: Home (the
 starter planet), up to five more planets, and asteroid fields. The player flies the ship in 3D
 from a cockpit, crosses the system with the cruise drive, and lands on any landable planet: back
-on Home, or on a new world, where the outpost kit sets up an HQ and a Landing Pad. A planet's
+on Home, or on a new world, which the ship scouts until an Outpost Kit from its hold founds a base
+there (an HQ and a Landing Pad, placed where the player chooses). A planet's
 Cargo Launcher can put a station in orbit over it, send it cargo, and the ship can dock there.
 This blueprint covers the session that owns the planets and the system, the system's generator,
 sim, and physics, the ship, its flight model and cruise drive, outposts, stations and docking,
@@ -25,7 +26,8 @@ space saves, and the space views.
 - **Made by:**
   - `Session.NewOnPlanet(seed)`: a new generated world, on the planet.
   - `Session.NewInSpace(seed)`: the same new world (the planet with only its HQ), then the ship at
-    the launch point with `Location` `Space`. No launch is counted and nothing leaves storage:
+    the launch point with `Location` `Space` and one Outpost Kit in the hold (below), so it can
+    found an outpost on the first planet it lands on. No launch is counted and nothing leaves storage:
     `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. Home counts as left at tick 0, so the
     first landing there catches up on the whole flight. This is New Game's "In space"
     (presentation.md).
@@ -45,29 +47,32 @@ space saves, and the space views.
   outpost starts with nothing researched, and a project completed on one planet unlocks nothing
   on another.
 - **Commands:**
-  - `CanLaunch` and `TryLaunch()`: from the Landing Pad the ship stands on, if it stands on one
-    (`Simulation.TryLaunchFromPad`, for nothing), else from the planet's Shipyard
+  - `CanLaunch` and `TryLaunch()` (no catch-up owed): while scouting (below), the ship leaves for
+    nothing (no launch counted, no pad or Shipyard remembered); else from the Landing Pad the ship
+    stands on, if it stands on one (`Simulation.TryLaunchFromPad`, for nothing), else from the planet's Shipyard
     (`TryLaunchShip`, buildings.md, "Ship launch", which takes the next launch's cost). The session
     remembers where it launched from (`LaunchPlanet`, and `LaunchShipyard` or `LaunchPad`), puts
     the Scout at the launch point over the planet the player was on, records the tick it left
     that planet, and sets `Location` to `Space`.
   - `LandingPlanet`: the planet whose landing zone the ship is in (below). `CannotLand`: why the
     player cannot land there, or null: a planet with a base needs a free Landing Pad ("No free
-    landing pad on III"); Home always has room.
+    landing pad on III"); Home always has room, and so does a planet with no base (never landed
+    on, or scouted).
   - `CanLand` and `TryLand()`: need the ship in a landing zone, room there, and no catch-up owed.
     Landing removes the ship from the system, sets `Location` to `Planet` and `Current` to that
     planet.
-    - **A planet never landed on** is generated (its world from `PlanetSeed(seed, index)` and
-      `PlanetDefOf(planet)`, below) and unpacks the outpost kit
-      (`UnpackOutpostKit`, below), with the ship on the new pad and the player beside it. Nothing
-      is owed; the landing finishes at once.
-    - **A planet with a base** owes its own time away, up to the cap (`CatchUpTicks`); with nothing
-      owed the landing finishes at once.
+    - **A planet never landed on** is generated for scouting (its world from `PlanetSeed(seed,
+      index)` and `PlanetDefOf(planet)`, below, with `WorldSettings.Scouting`: no HQ), and the
+      player scouts it from over its spawn (below). Nothing is owed; the landing finishes at once.
+    - **A planet visited before** (with a base, or scouted) owes its own time away, up to the cap
+      (`CatchUpTicks`); with nothing owed the landing finishes at once.
   - `CatchUp(progress)`: steps the planet for the ticks owed, with no player input, collecting its
     events and the stock before and after, then finishes the landing. It runs on any one thread,
     and nothing else may touch the planet meanwhile. The optional progress callback hears 0 to 1.
     It returns an `AwayReport`, or null when nothing was owed.
-  - **Finishing a landing** puts the ship down: at the Shipyard it launched from, when it launched
+  - **Finishing a landing** on a planet being scouted brings the ship down over the spawn again
+    (`ArriveScouting`: every landing there comes down at the spawn, which holds up with several
+    players). On any other planet it puts the ship down: at the Shipyard it launched from, when it launched
     from one on this planet (the planet's `LandShip`, player.md); else on a free Landing Pad, the
     one it launched from if that is on this planet and free, else the one nearest the HQ
     (`LandShipOnPad`); else (Home with no free pad) beside the HQ, ready to relaunch from a
@@ -90,13 +95,35 @@ space saves, and the space views.
   size gives: `DaySeconds(radius)` is Home's 600 s scaled by the radius over Home's 200 km, so the
   landable planets' days run from 360 s (120 km) to 900 s (300 km). Home keeps the starter
   planet's def exactly.
-- **The outpost kit** (`Simulation.UnpackOutpostKit`, in `SimulationLanding.cs`) is free and
-  automatic: on the first landing on a planet, the world has already placed the HQ beside the
-  spawn (as on any new world, world-generation.md); the kit adds a Landing Pad on the nearest
-  clear ground east of the HQ (rings out from 3 cells past its east side, `CanPlace`), the ship on
-  it, and a starting stock (`KitStock`): 50 Wood and 50 Stone (half the HQ's base storage of each)
-  and 35 Iron. The planet is then an outpost (`IsOutpost`). With no spot for a pad near the HQ,
-  the ship lands beside the HQ. (Later the kit is researched, built, and carried in the hold.)
+- **Scouting** (`Simulation.Scouting`, in `SimulationScouting.cs`; `Session.Scouting` while the
+  player is on such a planet with no catch-up owed): a planet landed on with no base yet. The
+  player is the ship, hovering over the ground:
+  - it flies straight where it is sent (`WalkTo`, player.md), over any terrain (water, lava,
+    mountains, fields, river channels) and into the fog, at `ScoutSpeed` (12 units a second,
+    twice walking, with no terrain or road speeds), stopping at the edge of a bounded map;
+  - it sees `ScoutSightFactor` (1.5) times as far as the player on foot (`Sight`, 36 units), so
+    the fog clears around it as it flies;
+  - nothing is built (`TryPlaceBuilding` refuses), harvested, or collected (no interaction
+    target), and there is nothing to research;
+  - leaving (L, `TryLaunch` above) keeps everything explored: the planet's sim is kept and saved
+    like any visited planet's, and its time catches up on the next landing (only its time of
+    day moves).
+- **The Outpost Kit** (`ResourceType.OutpostKit`, resources.md) is made at the Assembly Plant once
+  the Outpost Kits project is complete on that planet (research.md) and carried in the hold like
+  any Cargo resource (20 Cargo a kit). While scouting with one aboard (`HasOutpostKit`), the
+  player deploys it (`Session.DeployOutpostKit(x, z, facing)`, `CanDeployOutpostKit`), which
+  takes one from the hold and calls the planet's `DeployOutpostKit`:
+  - the HQ stands at the anchor and a Landing Pad beside it, both built at once: the pad
+    `KitPadGap` (3) cells off one side of the HQ, centered on it (`KitPadAnchor`; facing South
+    it is east of the HQ, and the pair turns together). Both footprints must pass `CanPlace`
+    (explored, buildable, clear). The pad's place is fixed; moving buildings comes later.
+  - the kit's starting stock (`KitStock`, paid for in its recipe) goes into storage: 50 Wood and
+    50 Stone (half the HQ's base storage of each) and 35 Iron;
+  - the ship lands on the pad (`LandShipOnPad`) with the player beside it, scouting ends, and the
+    planet is an outpost (`IsOutpost`); `OutpostFounded` is raised (the HQ's id). The session
+    remembers the pad as where the ship stands.
+  - `KitSpotNear(point, facing)` finds the HQ anchor nearest a point where a kit fits (rings out
+    from the HQ centered on it), for tests, scenarios, and the debug `deployKit`.
 - **Landing Pads** (buildings.md) hold one ship each: `ShipPad` (the pad the ship stands on here),
   `HasShipOn(pad)`, and `FreePad(preferred)` (a built pad with no ship: the one named if it still
   is one, else the nearest the HQ). While the ship stands on a pad, a Shipyard on that planet does
@@ -519,12 +546,30 @@ space saves, and the space views.
   screen black, stops stepping and drawing, and `AppRoot.ContinueSession` replaces it with a new
   `GameRoot` over the same live session (`GameRoot.Continue`), as loading a save does but with no
   file: the pins, zoom, minimap, trainer step, and play time carry over, and the away summary of
-  a catch-up, if any, opens once the planet fades in. The new game pins whatever the planet holds
-  (an outpost's kit stock) while the top bar has room. The game handing over neither disposes the
+  a catch-up, if any, opens once the planet fades in (never for a planet being scouted, where
+  nothing worked). The new game pins whatever the planet holds while the top bar has room. The game handing over neither disposes the
   session nor steps it again; it counts as catching up (`CatchingUp`) until it is gone, so a
   scenario waits for the new game.
 - **The ship on a pad.** While the ship stands on a Landing Pad, the Scout model stands on its
   deck (`DisplayStandViews`, at 0.55 scale, nose to the pad's front).
+- **Scouting** (on a planet being scouted, `GameRoot`):
+  - **The ship is the player:** `PlayerView` shows the Scout (at the pad's 0.55 scale) in place of
+    the character, hovering `HoverHeight` (4 units) over the ground with a slow bob, nose to its
+    heading; the camera follows it as it follows the character. A right click (or Ctrl + left)
+    sends it flying, as walking (player.md).
+  - **`ScoutingHud`** (`Ui/ScoutingHud.cs`, an overlay) centered near the bottom: "Scouting III"
+    in the title size and accent, over "L: Leave orbit" and "B: Deploy Outpost Kit" (with no kit
+    aboard, "B: needs an Outpost Kit in the hold", dim).
+  - **L** leaves for orbit (`Session.TryLaunch`). **B** deploys a kit instead of opening the build
+    menu (nothing with none aboard): the build controller's kit ghost (`BuildController.Kit`,
+    `SelectKit`) is the HQ's ghost with the Landing Pad's ghost beside it where `KitPadAnchor`
+    puts it, both in the valid or invalid tint as `Session.CanDeployOutpostKit` answers; R turns
+    the pair, Escape cancels, and a left click deploys it (`Session.DeployOutpostKit`). Its tooltip
+    reads "Outpost Kit", "HQ and Landing Pad, with 50 Wood, 50 Stone, 35 Iron", "Uses 1 Outpost
+    Kit from the hold", and where it does not fit "Both need clear, explored ground" (warning).
+    **T** (research) does nothing.
+  - Deploying raises the "Outpost founded" toast (lasting, the kit's icon): "The HQ and its Landing
+    Pad stand, stocked with 50 Wood, 50 Stone, and 35 Iron. Your ship is on the pad."
 - **Controls** (read by `GameRoot`):
   - W/S: throttle up and down (held); X: throttle to zero
   - A/D: strafe left and right; Space/Ctrl: up and down

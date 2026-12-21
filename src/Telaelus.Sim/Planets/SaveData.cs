@@ -32,6 +32,9 @@ public sealed class SaveData
 
     /// <summary>Whether the base came from the outpost kit (absent in older saves: Home).</summary>
     public bool Outpost { get; set; }
+
+    /// <summary>Whether the planet is being scouted: landed on, with no base yet (older saves: false).</summary>
+    public bool Scouting { get; set; }
     public float TimeOfDay { get; set; }
     public ResearchData Research { get; set; } = new();
     /// <summary>The paved road cells, each [x, z], by row.</summary>

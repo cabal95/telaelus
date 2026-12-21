@@ -1,0 +1,28 @@
+newmtl metal_dark
+Kd 0.300 0.310 0.340
+
+newmtl hull
+Kd 0.800 0.820 0.840
+
+newmtl hull_dark
+Kd 0.580 0.600 0.640
+
+newmtl band_yellow
+Kd 0.940 0.800 0.180
+
+newmtl concrete_dark
+Kd 0.540 0.540 0.520
+
+newmtl concrete
+Kd 0.660 0.660 0.640
+
+newmtl band_red
+Kd 0.820 0.240 0.200
+
+newmtl metal
+Kd 0.580 0.600 0.630
+
+newmtl led
+Kd 0.400 0.950 0.500
+Ke 0.200 0.475 0.250
+

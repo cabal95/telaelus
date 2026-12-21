@@ -53,5 +53,11 @@ public sealed record WorldSettings(WorldKind Kind, int Seed, PlanetDef? Planet)
     /// <summary>Whether the world starts hidden and is revealed as the player sees it.</summary>
     public bool Fog { get; init; }
 
+    /// <summary>
+    /// A world made for scouting (a planet landed on with no base): it has no HQ, and the player is
+    /// the ship, scouting over the spawn (Simulation.Scouting).
+    /// </summary>
+    public bool Scouting { get; init; }
+
     public bool IsBounded => Kind != WorldKind.Generated;
 }

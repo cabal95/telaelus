@@ -8,6 +8,8 @@ namespace Telaelus.Presentation;
 /// based on movement. All model-specific wiring (skeleton, animations, skin) lives
 /// in the scene, so swapping the character is an asset change, not a code change.
 /// Clips are matched by name containing "idle" and "walk"/"run" (case-insensitive).
+/// While the player scouts a planet with no base, the player is the ship: the Scout hovers
+/// <see cref="HoverHeight"/> over the ground in place of the character, nose to its heading.
 /// </summary>
 public partial class PlayerView : Node3D
 {
@@ -18,15 +20,29 @@ public partial class PlayerView : Node3D
     private string _idleAnim = "";
     private string _walkAnim = "";
     private float _yaw;
+    private Node3D? _ship;
+    private double _bob;
+
+    /// <summary>How high the Scout hovers while scouting, in world units.</summary>
+    public const float HoverHeight = 4f;
+
+    /// <summary>Whether the ship is shown in place of the character (scouting).</summary>
+    public bool Scouting { get; private set; }
 
     public override void _Ready()
     {
         Build();
     }
 
-    public void UpdateFrom(Vector3 position, Vector2 moveDir, double delta)
+    public void UpdateFrom(Vector3 position, Vector2 moveDir, double delta, bool scouting = false)
     {
+        ShowShip(scouting);
         Position = position;
+        if (scouting)
+        {
+            _bob += delta;
+            _ship!.Position = new Vector3(0f, HoverHeight + 0.25f * Mathf.Sin((float)_bob * 1.6f), 0f);
+        }
 
         bool moving = moveDir.LengthSquared() > 0.0001f;
         if (moving)
@@ -40,6 +56,33 @@ public partial class PlayerView : Node3D
         }
 
         PlayAnimation(moving ? _walkAnim : _idleAnim);
+    }
+
+    // Swaps the character for the hovering Scout (built on first use) and back.
+    private void ShowShip(bool scouting)
+    {
+        if (scouting == Scouting)
+        {
+            return;
+        }
+        Scouting = scouting;
+        if (scouting && _ship is null)
+        {
+            _ship = new Node3D
+            {
+                Name = "ScoutShip"
+            };
+            // Nose toward +Z at no yaw, as the character faces.
+            Node3D model = ModelLibrary.Instance("ships/scout", ModelLibrary.EdgeYaw(Telaelus.Sim.Planets.Surface.Facing.South));
+            model.Scale = Vector3.One * DisplayStandViews.PadShipScale;
+            _ship.AddChild(model);
+            AddChild(_ship);
+        }
+        if (_ship is not null)
+        {
+            _ship.Visible = scouting;
+        }
+        _visual.Visible = !scouting;
     }
 
     private void PlayAnimation(string name)

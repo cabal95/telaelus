@@ -36,7 +36,7 @@
     "terrain": { "enum": ["Grass", "Sand", "Snow", "Rock", "Mud", "ShallowWater", "DeepWater", "Lava", "SaltFlat"] },
     "biome": { "enum": ["Grassland", "Forest", "Highlands", "Desert", "Swamp", "Tundra", "Volcanic", "Ocean"] },
     "feature": { "enum": ["None", "Mountain", "River"] },
-    "resource": { "enum": ["Wood", "Stone", "IronOre", "CopperOre", "Coal", "CrudeOil", "Bauxite", "Limestone", "Quartz", "TitaniumOre", "Sulfur", "RareEarths", "UraniumOre", "Crystals", "Sand", "Water", "Lithium", "Iron", "RocketFuel", "Copper", "Steel", "Glass", "Lumber", "Charcoal", "Cement", "Concrete", "Kerosene", "Plastic", "Hydrogen", "LiquidOxygen", "Aluminum", "Silicon", "SulfuricAcid", "Rubber", "Titanium", "CarbonFiber", "EnrichedUranium", "HullPlate", "SteelBeam", "CopperWire", "Circuit", "InsulatedCable", "MachineParts", "SiliconWafer", "Processor", "Magnet", "ElectricMotor", "Battery", "SolarCell", "CompositePanel", "CeramicTile", "AluminumFrame", "ArmorPlate", "ControlModule", "Computer", "ThrusterAssembly", "FuelTank", "HeatShield", "FuelRod", "LifeSupportUnit", "SensorArray", "HullSection", "Engine", "StationCore"] },
+    "resource": { "enum": ["Wood", "Stone", "IronOre", "CopperOre", "Coal", "CrudeOil", "Bauxite", "Limestone", "Quartz", "TitaniumOre", "Sulfur", "RareEarths", "UraniumOre", "Crystals", "Sand", "Water", "Lithium", "Iron", "RocketFuel", "Copper", "Steel", "Glass", "Lumber", "Charcoal", "Cement", "Concrete", "Kerosene", "Plastic", "Hydrogen", "LiquidOxygen", "Aluminum", "Silicon", "SulfuricAcid", "Rubber", "Titanium", "CarbonFiber", "EnrichedUranium", "HullPlate", "SteelBeam", "CopperWire", "Circuit", "InsulatedCable", "MachineParts", "SiliconWafer", "Processor", "Magnet", "ElectricMotor", "Battery", "SolarCell", "CompositePanel", "CeramicTile", "AluminumFrame", "ArmorPlate", "ControlModule", "Computer", "ThrusterAssembly", "FuelTank", "HeatShield", "FuelRod", "LifeSupportUnit", "SensorArray", "HullSection", "Engine", "StationCore", "OutpostKit"] },
     "building": { "enum": ["Mine", "SandPit", "LumberCamp", "Smelter", "Refinery", "OilWell", "Hq", "Silo", "Stockyard", "TankFarm", "Warehouse", "Vault", "SmallHub", "Relay", "WaterWheel", "BurnerGenerator", "WaterPump", "SandCollector", "Glassworks", "Depot", "Forester", "Quarry", "Kiln", "RockCrusher", "Electrolyzer", "FuelPlant", "ChemicalPlant", "Fabricator", "ElectronicsWorks", "AssemblyPlant", "Shipyard", "Sawmill", "ConcreteMixer", "BrineWell", "SemiconductorFab", "EnrichmentPlant", "SolarArray", "BatteryBank", "FissionReactor", "ResearchLab", "LandingPad", "CargoLauncher"] },
     "facing": { "enum": ["North", "East", "South", "West"] },
     "comment": { "type": "string", "description": "Ignored; documents the step." },
@@ -52,6 +52,8 @@
         { "$ref": "#/definitions/placeBuilding" },
         { "$ref": "#/definitions/teleportPlayer" },
         { "$ref": "#/definitions/seedStockpile" },
+        { "$ref": "#/definitions/seedHold" },
+        { "$ref": "#/definitions/deployKit" },
         { "$ref": "#/definitions/fillBuffer" },
         { "$ref": "#/definitions/placeMotherlode" },
         { "$ref": "#/definitions/setRecipe" },
@@ -644,6 +646,42 @@
           "properties": {
             "type": { "$ref": "#/definitions/resource" },
             "amount": { "type": "number" }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "seedHold": {
+      "description": "Debug: put resources in the ship's hold (as far as it has room for whole units).",
+      "type": "object",
+      "required": ["seedHold"],
+      "additionalProperties": false,
+      "properties": {
+        "seedHold": {
+          "type": "object",
+          "required": ["type", "amount"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "$ref": "#/definitions/resource" },
+            "amount": { "type": "number" }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "deployKit": {
+      "description": "While scouting, deploy an Outpost Kit from the hold with the HQ at the anchor (or the nearest spot to the ship that takes it, without one); with free, found the outpost as a kit would without taking one (debug). Fails when it cannot.",
+      "type": "object",
+      "required": ["deployKit"],
+      "additionalProperties": false,
+      "properties": {
+        "deployKit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "anchor": { "$ref": "#/definitions/pair" },
+            "facing": { "$ref": "#/definitions/facing" },
+            "free": { "type": "boolean" }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

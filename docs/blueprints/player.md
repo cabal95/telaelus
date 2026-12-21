@@ -13,6 +13,11 @@ on-screen character and camera.
 - The simulation holds a `Player` with a world `Position` and a `Speed` (6 units per second). The
   player spawns at the bounded map's center, `(32, 0, 32)`, or at a generated world's spawn point
   (see world-generation.md).
+- **While scouting** a planet with no base (space.md) the player is the ship: `WalkTo` plans a
+  straight flight to the point itself (`PlanFlight`), over any terrain and into the fog, and each
+  tick the ship flies along it at `ScoutSpeed` (12 units a second, twice walking, no terrain or
+  road speeds), seeing 1.5 times as far (`Sight`); it stops at the edge of a bounded map. The rest
+  of this section is walking on foot.
 - **Walking** is a command: `Simulation.WalkTo(x, z)` sends the player to a world point and
   `StopWalking()` stops them (`SimulationWalking.cs`). The player holds the `Target` asked for, the
   `Path` still to walk (the last point is the `Destination`), `Walking`, and the `Heading` moved this
@@ -55,6 +60,8 @@ on-screen character and camera.
   the player walking into it as it clears.
 - Teleporting (`Debug.TeleportPlayer`), a world reset, and loading a save stop a walk; a walk is
   not saved.
+- **On a landing to scout** (`ArriveScouting`, space.md) the walk stops and the ship hovers over
+  the spawn. On deploying an Outpost Kit the player stands beside its new Landing Pad.
 - **After a landing** (`Simulation.LandShip(shipyardId)`, from the session; space.md) the walk
   stops and the player stands on the walkable cell beside the Shipyard the ship launched from
   (`IsBeside`) nearest the middle of its front, or beside the HQ when that Shipyard is gone or the

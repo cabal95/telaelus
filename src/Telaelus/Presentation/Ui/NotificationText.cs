@@ -56,6 +56,10 @@ public static class NotificationText
                     toasts.Add(new Toastable(ToastStyle.Lasting, pictures.Color(BuildingType.Shipyard), "Ship launched",
                         $"Ships launched: {sim.ShipsLaunched}"));
                     break;
+                case SimEventKind.OutpostFounded:
+                    toasts.Add(new Toastable(ToastStyle.Lasting, icons.For(ResourceType.OutpostKit), "Outpost founded",
+                        "The HQ and its Landing Pad stand, stocked with 50 Wood, 50 Stone, and 35 Iron. Your ship is on the pad."));
+                    break;
                 case SimEventKind.StationCoreLaunched:
                     toasts.Add(new Toastable(ToastStyle.Lasting, icons.For(ResourceType.StationCore), "Station deployed",
                         "The Station Core is in orbit. Launch the ship to dock at it, or send it cargo from a Cargo Launcher."));
