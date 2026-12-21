@@ -26,8 +26,17 @@ public static class Laser
     /// <summary>The hull a bolt costs the ship it hits.</summary>
     public const float Damage = 3f;
 
-    /// <summary>How far past the hull's nose a bolt starts (m), so it never starts inside its own ship.</summary>
+    /// <summary>How far ahead of the wing's leading edge a gun's muzzle is (m).</summary>
     public const float MuzzleGap = 1f;
+
+    /// <summary>Where the two guns' bolts cross the line of the nose with no target (m).</summary>
+    public const float DefaultConvergence = 600f;
+
+    /// <summary>The nearest the guns converge (m): a target nearer than this is met by bolts still closing.</summary>
+    public const float NearestConvergence = 50f;
+
+    /// <summary>The player's target (the lead marker's, and where the guns converge): an AI ship within this of the nose (degrees) and within <see cref="Range"/>.</summary>
+    public const float TargetCone = 30f;
 }
 
 /// <summary>
@@ -48,6 +57,9 @@ public sealed class Bolt
     public SpacePos PreviousPosition { get; internal set; }
 
     public Vector3 Velocity { get; init; }
+
+    /// <summary>The gun it left: -1 the left wing's, 1 the right's.</summary>
+    public int Side { get; init; }
 
     /// <summary>The system clock (s) it is gone at.</summary>
     public double ExpiresAt { get; init; }

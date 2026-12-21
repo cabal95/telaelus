@@ -59,6 +59,8 @@ public sealed class TargetPractice
     {
         HalfExtents = ShipDef.Patrol.HalfExtents * scale,
         ModelScale = scale,
+        GunPoint = ShipDef.Patrol.GunPoint * scale,
+        EyePoint = ShipDef.Patrol.EyePoint * scale,
         Hull = PracticeHull
     };
 }

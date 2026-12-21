@@ -49,6 +49,9 @@ public sealed record ShipDef
     /// <summary>The pilot's eye in the ship's frame (m), where the cockpit camera sits.</summary>
     public required Vector3 EyePoint { get; init; }
 
+    /// <summary>The right wing's gun, in the ship's frame (m); the left's is its mirror (x negated). The guns fire in turn.</summary>
+    public required Vector3 GunPoint { get; init; }
+
     /// <summary>Seconds for a held throttle control to move the throttle over its whole range.</summary>
     public float ThrottleSweepSeconds { get; init; } = 2f;
 
@@ -98,6 +101,7 @@ public sealed record ShipDef
         HalfExtents = new Vector3(8f, 2.25f, 8f),
         Density = 80f,
         EyePoint = new Vector3(0f, 0.9f, -4f),
+        GunPoint = new Vector3(7.4f, -0.375f, 2.7f),
         FuelCapacity = 300f,
         Hull = 100f,
         Armed = true
@@ -118,6 +122,7 @@ public sealed record ShipDef
         HalfExtents = new Vector3(11.5f, 3f, 11.5f),
         Density = 80f,
         EyePoint = new Vector3(0f, 1.2f, -5.75f),
+        GunPoint = new Vector3(10.9f, 0f, 6.4f),
         FuelCapacity = 0f,
         Hull = 60f,
         Armed = true
@@ -150,6 +155,9 @@ public struct ShipIntent
 
     /// <summary>The trigger held: the laser fires whenever it is ready.</summary>
     public bool Fire;
+
+    /// <summary>The AI ship (by target id) the player's guns favor as their target, the one F matches; null leaves it to <see cref="StarSystem.GunTarget"/>.</summary>
+    public int? Focus;
 }
 
 /// <summary>
@@ -173,6 +181,9 @@ public sealed class Ship
 
     /// <summary>World angular velocity (rad/s).</summary>
     public Vector3 Spin { get; internal set; }
+
+    /// <summary>The gun that fires next: -1 the left, 1 the right; each shot passes to the other.</summary>
+    public int NextGun { get; internal set; } = -1;
 
     /// <summary>The forward speed the ship holds, 0 up to its top speed (m/s).</summary>
     public float Throttle { get; internal set; }

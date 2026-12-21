@@ -1292,6 +1292,8 @@ public partial class GameRoot : Node3D
             ThrottleChange = throttle,
             ThrottleZero = _throttleZero,
             MatchSpeed = match,
+            // The guns converge on the ship F matches, if any (else the sim's own pick, the HUD's target).
+            Focus = Matching?.TargetId,
             Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.Ctrl, Key.Space)),
             Cruise = _cruisePress,
             // The left mouse button, held, fires (while the mouse is captured for flying).

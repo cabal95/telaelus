@@ -53,35 +53,89 @@ public sealed partial class StarSystem
     }
 
     /// <summary>
-    /// Fires a bolt from a ship's nose when its laser is ready: it leaves just past the hull at the
-    /// ship's velocity plus <see cref="Laser.BoltSpeed"/> along the nose.
+    /// Fires a bolt when a ship's laser is ready, from its wing guns in turn (<see
+    /// cref="ShipDef.GunPoint"/>, <see cref="Ship.NextGun"/>): it leaves the muzzle at the ship's
+    /// velocity plus <see cref="Laser.BoltSpeed"/>, aimed to cross the line of the nose <paramref
+    /// name="converge"/> m ahead, so either gun's bolt meets what the nose is on at that distance.
     /// </summary>
-    private void Fire(Ship ship, int owner, ref double nextShot)
+    private void Fire(Ship ship, int owner, ref double nextShot, float converge)
     {
         if (!ship.Def.Armed || Time < nextShot)
         {
             return;
         }
         nextShot = Time + Laser.ShotInterval;
-        SpacePos muzzle = ship.Position + ship.Forward * (ship.Def.HalfExtents.Z + Laser.MuzzleGap);
+        int side = ship.NextGun;
+        ship.NextGun = -side;
+        Vector3 gun = Muzzle(ship.Def, side);
+        Vector3 meet = new(0f, 0f, -Mathf.Clamp(converge, Laser.NearestConvergence, Laser.Range));
+        Vector3 aim = ship.Rotation * (meet - gun).Normalized();
+        SpacePos muzzle = ship.Position + ship.Rotation * gun;
         _bolts.Add(new Bolt
         {
             Id = ++_boltIds,
             Owner = owner,
+            Side = side,
             Position = muzzle,
             PreviousPosition = muzzle,
-            Velocity = ship.Velocity + ship.Forward * Laser.BoltSpeed,
+            Velocity = ship.Velocity + aim * Laser.BoltSpeed,
             ExpiresAt = Time + Laser.BoltSeconds
         });
         AddEffect(SpaceEffectKind.Shot, muzzle, owner, Blackboard.NoTarget);
     }
 
-    /// <summary>The player's trigger: fires while flying free (not cruising or docking) and armed.</summary>
+    /// <summary>A gun's muzzle in the ship's frame: the right wing's for side 1, mirrored for -1.</summary>
+    public static Vector3 Muzzle(ShipDef def, int side) => new(def.GunPoint.X * side, def.GunPoint.Y, def.GunPoint.Z);
+
+    /// <summary>Where a ship's guns converge on its target (or the default with none), m ahead.</summary>
+    private static float Convergence(Ship ship, Ship? target) =>
+        target is null ? Laser.DefaultConvergence : (float)SpacePos.Distance(ship.Position, target.Position);
+
+    /// <summary>
+    /// The player's target: the AI ship the player's <paramref name="focus"/> names (the one F
+    /// matches) while it is within laser range, else the awake AI ship nearest the nose within
+    /// <see cref="Laser.TargetCone"/> of it and within range. The guns converge on it and the HUD
+    /// draws its lead (space.md, "The laser"). Null with none, or with the ship not in space.
+    /// </summary>
+    public AiShip? GunTarget(int? focus = null)
+    {
+        if (Ship is not Ship own)
+        {
+            return null;
+        }
+        AiShip? best = null;
+        float bestAngle = Laser.TargetCone;
+        foreach (AiShip ai in AiShips)
+        {
+            if (ai.Ship is not Ship other || ai.Destroyed)
+            {
+                continue;
+            }
+            Vector3 offset = other.Position - own.Position;
+            if (offset.Length() > Laser.Range)
+            {
+                continue;
+            }
+            if (focus == ai.TargetId)
+            {
+                return ai;
+            }
+            float angle = Mathf.RadToDeg(own.Forward.AngleTo(offset));
+            if (angle <= bestAngle)
+            {
+                best = ai;
+                bestAngle = angle;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>The player's trigger: fires while flying free (not cruising or docking) and armed, converging on its target.</summary>
     private void FirePlayer(Ship ship)
     {
         if (Intent.Fire && Cruise.State == CruiseState.Off && Dock == DockState.None)
         {
-            Fire(ship, Blackboard.PlayerTarget, ref _playerNextShot);
+            Fire(ship, Blackboard.PlayerTarget, ref _playerNextShot, Convergence(ship, GunTarget(Intent.Focus)?.Ship));
         }
     }
 

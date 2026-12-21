@@ -463,6 +463,11 @@ pausing it and stepping frame by frame.
     a Scout side; `ArenaTeams.Parse`; the named settings defaulting to the constants; a setting
     reaching only the first team and changing how it flies; and a fleeing ship out of the fight,
     so the other side wins.
+  - `CombatHudTests`: the player's bolts leaving the left and right wingtip guns in turn, four a
+    second; with no target either gun's bolt crossing the nose line 600 m ahead; with a target
+    900 m ahead converging at its distance and hitting it; the target being the ship nearest the
+    nose within 30° and 3 km (not one 45° off or 3.5 km out), the focus winning within range; an
+    AI ship firing from its wingtips in turn and hitting the player.
   - `LaserTests`: the intercept; a crossing Scout hit by every aimed bolt; the seeded aim error the
     same in two runs; a bolt at 67 m a tick never missing and costing 3 hull; a 2.8 km shot landing
     and a 3.3 km one not; 4 shots a second; a bolt hit making the whole patrol fight and fire; an
@@ -731,7 +736,11 @@ pausing it and stepping frame by frame.
   ride panel's text as `panel`; null on the player's own ship), `practice` (each target practice
   ship: `id`, `scale`, `speedShare`, `speed`, `leg`, `heading`, and `hull`), `match` (the AI ship F matches the
   speed of: `id`, its `speed`, and `gap`, the player's throttle less it; null when not matching)
-  and `matchLine` (the HUD's "F: match Patrol" or "Matching Patrol"; null when hidden), `bolts` (laser bolts in flight),
+  and `matchLine` (the HUD's "F: match Patrol" or "Matching Patrol"; null when hidden) with
+  `matchAt` (its top on screen, UI units), `bolts` (laser bolts in flight), `boltSides` (the
+  player's bolts in flight by gun, -1 left and 1 right), `target` (the HUD's target: `id`, `lead`
+  the lead marker's place on screen or null, and `marks` with the corner marks' `center` and
+  `size`; null with none), `faded` (the labels of points' markers faded near the reticle),
   `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), `stick` (how the
   mouse turns the ship: `mode`, `stick` or `direct`; the stick's point `x` and `y`; the length of
   its shaped `turn`, 0 in Direct mode; and `cue`, whether the HUD draws its rings), and with the
@@ -1044,6 +1053,10 @@ pausing it and stepping frame by frame.
   slowing it to 60 m/s; its second leg after 10 s; M switching the mouse to Direct and back),
   `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
   within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
+  `combat-hud` (6 km over Field A, nose toward it: with no target two shots from the left gun
+  then the right; a practice Patrol 400 m ahead the target, its corner marks centered on it at
+  least 25 units across, the lead marker near the center, the match line below the stick's ring,
+  and Home's and Field A's markers faded; destroyed, no target and nothing faded),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull
   down by 3 a hit, a grudge and a Fight branch; at 3 hull a last volley destroying it, leaving a
   "Salvage" pod with 10 minutes on it; L beside it recovering goods and Fuel; ten minutes on, the

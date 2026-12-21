@@ -791,10 +791,23 @@ ship does.
 ### Lasers and combat (`Laser`, `StarSystemLasers.cs`, `Ai/AiGunner.cs`)
 
 - **The laser** (`Laser`), the Scout's and the Patrol's alike: bolts at 2,000 m/s relative to the
-  ship (`BoltSpeed`; the shooter's velocity plus the nose's direction times it), 4 a second
+  ship (`BoltSpeed`; the shooter's velocity plus the bolt's aim times it), 4 a second
   (`ShotInterval` 0.25 s), alive 1.5 s (`BoltSeconds`, so a 3 km range), 3 hull a hit (`Damage`).
-  It needs no ammunition, fuel, or power. A bolt leaves 1 m past the nose (`MuzzleGap`). `Fire`
-  needs `Def.Armed` and keeps each shooter's next shot time.
+  It needs no ammunition, fuel, or power. `Fire` needs `Def.Armed` and keeps each shooter's next
+  shot time.
+- **Wingtip guns.** Bolts leave a gun on each wingtip in turn, left first (`Ship.NextGun`;
+  `Bolt.Side` -1 or 1), so each side fires twice a second and the middle of the view stays clear.
+  The right gun is at the type's `GunPoint` (the Scout's (7.4, -0.375, 2.7), the Patrol's (10.9,
+  0, 6.4): a little in from the hull's side, level with the wing, 1 m (`MuzzleGap`) ahead of the
+  tip's leading edge), the left its mirror (`Muzzle`). Each bolt is aimed to cross the line of
+  the nose at the **convergence** distance (`Convergence`): the shooter's target's distance (the
+  player's `GunTarget`, an AI ship's target), or 600 m with none (`DefaultConvergence`), never
+  nearer than 50 m (`NearestConvergence`) or past the range. So a shot with the nose (or the lead
+  marker) on a ship meets it from either wing.
+- **The player's target** (`GunTarget(focus)`): the AI ship the intent's `Focus` names (the one F
+  matches, `ShipIntent.Focus`) while it is within laser range, else the awake AI ship nearest the
+  nose within 30° of it (`TargetCone`) and within range; none otherwise. The guns converge on it
+  and the HUD draws its lead.
 - **The player fires** while `ShipIntent.Fire` is set (the left mouse button), flying free: not
   cruising, not docking (`FirePlayer`, each step before `Fly`).
 - **Bolts** (`Bolt`: id, owner as a target id, position and the last one, velocity, expiry) have no
@@ -916,7 +929,7 @@ ship does.
   - **lasers** (`LaserView`, presentation only): each bolt a glowing 20 x 0.9 m streak between its
     last two positions along its velocity, cyan for a Scout's and red for a Patrol's (two
     MultiMeshes, `BoltsShown`); from the effects not yet seen, a muzzle flash riding the
-    shooter's nose (0.07 s), a spark where a bolt lands (0.3 s), and for a destroyed ship a flash
+    gun that fired (its place in the shooter's frame, 0.07 s), a spark where a bolt lands (0.3 s), and for a destroyed ship a flash
     (0.6 s) and 7 dark pieces that drift and tumble away, fading over their last half (3 s)
   - 1500 backdrop stars
   - 1500 dust motes in a 400 m cube that wraps around the ship, so motion reads at any speed
@@ -1012,8 +1025,16 @@ ship does.
     8,343 km/s to II   C: Drop out"
   - a reticle at the center, with the charge as a small bar above it, and a hit marker (an accent
     cross over it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`);
-    under it the match line: "F: match Patrol" (accent) while an AI ship is ahead within reach,
-    "Matching Patrol" while F holds (`MatchText`)
+    below the stick's ring (30 units under it, `MatchAt`), clear of a ship near the reticle, the
+    match line: "F: match Patrol" (accent) while an AI ship is ahead within reach, "Matching
+    Patrol" while F holds (`MatchText`)
+  - **the lead marker** (`PlaceLead`, `LeadAt`): for the player's target (`Target`, the sim's
+    `GunTarget` with the ship F matches as its focus), a 14-unit accent ring where to put the
+    reticle so a bolt fired now meets the target if it flies on as it is: the intercept of its
+    velocity relative to the player's at the bolt's speed (`AiGunner.Intercept`, with no turn,
+    which a player could not follow), and a faint accent line from the target to it while they
+    are apart. It is help, not a guarantee: a turning target leaves it, and no bolt is bent toward
+    it. Hidden with no target, riding along, or with the lead off screen.
   - in Stick mode (Controls, below), the stick's cue round the reticle (`StickCue`,
     `StickCueShown`): a dim ring at full deflection (0.18 of the screen's height, about 130
     pixels at 720 lines), a fainter ring for the centering zone, and the pointer at the stick's
@@ -1035,12 +1056,17 @@ ship does.
     color. A band along the bottom (215 UI units) is kept clear of markers, labels there go above
     their dot, and labels placed top-down move down past any they would overlap. A salvage pod's
     label adds its time left after the distance ("1.2 km  4:32"), in the warning color in its last
-    minute.
-  - **ship markers** (`ShipMarkers`): a hollow 18-unit frame round each awake AI ship within
-    sensor range (4 km) of the player's, so the ship shows inside it, with "Patrol" and its
-    distance below; dim while neutral, in the danger color while it holds a grudge against the
-    player. Pinned to the edge like the others when off screen; made as a ship comes into range
-    and freed as it leaves.
+    minute. **In a fight** (an armed AI ship within 3 km, not riding along) a point's marker within
+    150 units of the reticle fades to a quarter (`FadedMarkers`), so the target shows; ship
+    markers and the lead marker never fade.
+  - **ship markers** (`ShipMarkers`, `ShipMarks`): four corner marks round each awake AI ship
+    within sensor range (4 km) of the player's, spanning its hull box's outline on screen (its
+    eight corners projected) with a 4-unit margin, at least 20 units across, so the ship shows
+    between them; "Patrol" and its distance to the right of the marks (below them where the right
+    would leave the screen), never over the ship; dim while neutral, in the danger color while it
+    holds a grudge against the player, an arena team's color in an arena fight. Off screen,
+    20-unit marks pinned to the edge like the other markers; made as a ship comes into range and
+    freed as it leaves.
 - **`ScreenFade`** (`ScreenFade.cs`) fades from black over 0.6 s on a launch, a landing, or a
   wreck's tow.
 - **The cockpit gauges** (`CockpitGauges.cs`, children of the cockpit model): the console's left

@@ -1,0 +1,32 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "combat-hud",
+  "description": "The combat HUD (space.md, \"The laser\" and the HUD): bolts leave the left and right wingtips in turn; a Patrol ahead is the HUD's target, with corner marks round it (not a dot over it), a lead marker, and the match line below the stick's ring; Field A's marker behind it fades while the armed Patrol is near and not once it is destroyed.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "comment": "6 km over Field A, nose toward it, so its marker is at the reticle.", "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 5 },
+    { "expect": "space.target", "equals": null },
+    { "expect": "space.faded", "equals": [] },
+    { "comment": "With no target, two shots: the left gun, then the right.", "fire": { "seconds": 0.4 } },
+    { "wait": 15 },
+    { "expect": "space.boltSides[0]", "equals": -1 },
+    { "expect": "space.boltSides[1]", "equals": 1 },
+    { "wait": 60 },
+    { "targetPractice": { "ahead": 400, "speed": 0.1 } },
+    { "wait": 3 },
+    { "expect": "space.target.id", "gte": 0 },
+    { "expect": "space.target.marks.center[0]", "approx": 640, "tolerance": 40 },
+    { "expect": "space.target.marks.size[0]", "gte": 25 },
+    { "expect": "space.target.lead[0]", "approx": 640, "tolerance": 60 },
+    { "expect": "space.matchLine", "matches": "^F: match Patrol$" },
+    { "expect": "space.matchAt", "gte": 480 },
+    { "comment": "Home (the planet below) and Field A sit near the reticle.", "expect": "space.faded", "equals": ["Home", "Field A"] },
+    { "screenshot": "target" },
+    { "setPatrol": { "hull": 0 } },
+    { "wait": 3 },
+    { "expect": "space.target", "equals": null },
+    { "expect": "space.faded", "equals": [] }
+  ]
+}

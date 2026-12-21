@@ -53,6 +53,9 @@ public partial class FlightHud : UiLayer
 
     /// <summary>The match line ("F: match Patrol" or "Matching Patrol"; for the snapshot); null when hidden.</summary>
     public string? MatchText => _match.Visible ? _match.Text : null;
+
+    /// <summary>The match line's top left while it shows (UI units), for tests.</summary>
+    public Vector2? MatchAt => _match.Visible ? _match.Position : null;
     private ColorRect _fuelBar = null!;
     private ColorRect _fuelFill = null!;
     private ColorRect _hullBar = null!;
@@ -61,14 +64,60 @@ public partial class FlightHud : UiLayer
     /// <summary>The fuel and hull bars' width.</summary>
     private const float GaugeWidth = 160f;
     private readonly List<(PointOfInterest Point, Control Box, ColorRect Dot, Label Text)> _markers = new();
-    private readonly Dictionary<AiShip, (Control Box, ReferenceRect Frame, Label Text)> _shipMarkers = new();
+    private readonly Dictionary<AiShip, ShipMarker> _shipMarkers = new();
 
-    /// <summary>A ship marker's frame: hollow, so the ship shows inside it.</summary>
-    private const float ShipFrame = 18f;
+    /// <summary>An AI ship's marker: four corner marks round the ship (so the ship shows between them) and its text beside them.</summary>
+    private sealed class ShipMarker
+    {
+        public required Control Box { get; init; }
+        public required ColorRect[] Marks { get; init; }
+        public required Label Text { get; init; }
+        public Color Color;
+
+        /// <summary>The marks' size on screen (UI units): the ship's outline with a margin.</summary>
+        public Vector2 Size;
+    }
+
+    /// <summary>The fewest UI units a ship's corner marks span, however far the ship is.</summary>
+    private const float ShipMarksLeast = 20f;
+
+    /// <summary>The space between a ship's outline and its corner marks (UI units).</summary>
+    private const float ShipMarksMargin = 4f;
+
+    /// <summary>A corner mark's arm, at most (UI units), and its thickness.</summary>
+    private const float ShipMarkArm = 8f;
+    private const float ShipMarkWidth = 2f;
 
     /// <summary>The AI ships' markers shown now: each ship's id, whether it holds a grudge against the player, its team, and its text.</summary>
     public IEnumerable<(int Id, bool Grudge, string Team, string Text)> ShipMarkers =>
-        _shipMarkers.Select(m => (m.Key.Id, m.Value.Frame.BorderColor == UiTheme.Danger, m.Key.Team.ToString(), m.Value.Text.Text));
+        _shipMarkers.Select(m => (m.Key.Id, m.Value.Color == UiTheme.Danger, m.Key.Team.ToString(), m.Value.Text.Text));
+
+    /// <summary>The AI ships' corner marks on screen: each ship's id, the marks' center, and their size (UI units).</summary>
+    public IEnumerable<(int Id, Vector2 Center, Vector2 Size)> ShipMarks =>
+        _shipMarkers.Select(m => (m.Key.Id, m.Value.Box.Position, m.Value.Size));
+
+    /// <summary>The player's target (<see cref="StarSystem.GunTarget"/>): the ship the lead marker leads and the guns converge on; null with none or riding along.</summary>
+    public AiShip? Target { get; private set; }
+
+    /// <summary>Where the lead marker is on screen (UI units), or null while it is hidden.</summary>
+    public Vector2? LeadAt => _lead.Visible ? _lead.Position + _lead.Size / 2f : null;
+
+    /// <summary>The lead marker: a small ring where to aim so a bolt fired now meets the target, and a line from the target to it.</summary>
+    private Panel _lead = null!;
+    private Line2D _leadLine = null!;
+
+    /// <summary>The lead marker's diameter (UI units).</summary>
+    private const float LeadSize = 14f;
+
+    /// <summary>While an armed AI ship is this near (m), points' markers near the reticle fade.</summary>
+    private const double FightNear = 3_000;
+
+    /// <summary>A point's marker within this of the reticle (UI units) fades in a fight, to this strength.</summary>
+    private const float FadeRadius = 150f;
+    private const float FadeStrength = 0.25f;
+
+    /// <summary>The points' markers faded now (by label), for tests.</summary>
+    public IEnumerable<string> FadedMarkers => _markers.Where(m => m.Box.Modulate.A < 1f).Select(m => m.Point.Label);
 
     /// <summary>An arena team's marker color, alternating blue and orange by team (patrols in play are dim or the danger color).</summary>
     public static Color TeamColor(Team team) => team.Id % 2 == 0 ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.62f, 0.25f);
@@ -108,6 +157,34 @@ public partial class FlightHud : UiLayer
         _ride.Visible = false;
         _match = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _match.Visible = false;
+        _leadLine = new Line2D
+        {
+            Width = 1.5f,
+            DefaultColor = new Color(UiTheme.Accent, 0.55f),
+            Visible = false
+        };
+        _lead = new Panel
+        {
+            Size = new Vector2(LeadSize, LeadSize),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false
+        };
+        _lead.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0f, 0f, 0f, 0f),
+            BorderColor = UiTheme.Accent,
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = (int)(LeadSize / 2f),
+            CornerRadiusTopRight = (int)(LeadSize / 2f),
+            CornerRadiusBottomLeft = (int)(LeadSize / 2f),
+            CornerRadiusBottomRight = (int)(LeadSize / 2f),
+            AntiAliasing = true
+        });
+        Root.AddChild(_leadLine);
+        Root.AddChild(_lead);
         _bar = new ColorRect
         {
             Color = UiTheme.Cell,
@@ -253,7 +330,7 @@ public partial class FlightHud : UiLayer
         }
         CruiseDrive cruise = system.Cruise;
         Aimed = cruise.State == CruiseState.Cruising ? null : AimedAt(system, ship);
-        PlaceMarkers(system, view);
+        PlaceMarkers(system, view, matching);
         Vector2 size = UiSize;
         float bottom = size.Y - 24f;
         Place(_controls, size.X / 2f, bottom);
@@ -288,7 +365,8 @@ public partial class FlightHud : UiLayer
         {
             _match.Text = matching is not null ? $"Matching {ahead.Def.Name}" : $"F: match {ahead.Def.Name}";
             _match.AddThemeColorOverride("font_color", matching is not null ? UiTheme.Text : UiTheme.Accent);
-            Place(_match, size.X / 2f, size.Y / 2f + 56f);
+            // Below the stick's ring, clear of a ship near the reticle.
+            Place(_match, size.X / 2f, size.Y / 2f + size.Y * StickCue.RadiusShare + 30f);
         }
         _cruise.Text = CruiseText(system, cruise);
         _cruise.AddThemeColorOverride("font_color", cruise.State == CruiseState.Off && (system.CruiseBlocker is not null || system.TankEmpty) ? UiTheme.TextDim : UiTheme.Text);
@@ -441,7 +519,7 @@ public partial class FlightHud : UiLayer
     }
 
     /// <summary>A marker on each point of interest: where it is on screen, or pinned to the edge toward it.</summary>
-    private void PlaceMarkers(StarSystem system, SpaceView view)
+    private void PlaceMarkers(StarSystem system, SpaceView view, AiShip? matching)
     {
         // A marker per point: made again whenever the list changes (a station deployed, a pod left or recovered).
         if (_markers.Count != system.Points.Count || _markers.Where((m, i) => m.Point != system.Points[i]).Any())
@@ -494,9 +572,14 @@ public partial class FlightHud : UiLayer
             return (at, onScreen);
         }
 
+        // In a fight (an armed AI ship near), points' markers near the reticle fade, so the target shows.
+        Ship? own = system.Ship;
+        bool fight = view.Ridden is null && own is not null && system.AiShips.Any(a => a.Ship is Ship s && a.Def.Armed && !a.Destroyed
+            && SpacePos.Distance(s.Position, own.Position) < FightNear);
         foreach ((PointOfInterest point, Control box, ColorRect dot, Label text) in _markers)
         {
             (Vector2 at, bool onScreen) = Project(CruiseDrive.Direction(eye, point.Center));
+            box.Modulate = new Color(1f, 1f, 1f, fight && at.DistanceTo(middle) < FadeRadius ? FadeStrength : 1f);
             bool highlighted = point == locked || point == Aimed;
             Color color = highlighted ? UiTheme.Accent : onScreen ? UiTheme.Text : UiTheme.TextDim;
             dot.Color = color;
@@ -521,7 +604,8 @@ public partial class FlightHud : UiLayer
             box.Position = at;
             spots.Add((box, text, at));
         }
-        PlaceShipMarkers(system, eye, Project, spots, view.Ridden);
+        PlaceShipMarkers(system, eye, Project, view.Ridden);
+        PlaceLead(system, eye, Project, view.Ridden is null ? matching : null, view.Ridden is not null);
         // Each marker's text sits below its dot (above it at the bottom), kept on screen. Placed from the top down, a text
         // that would touch one above it (or a dot) moves down past it, so no two overlap.
         spots.Sort((a, b) => a.At.Y.CompareTo(b.At.Y));
@@ -573,31 +657,67 @@ public partial class FlightHud : UiLayer
         return (box, dot, text);
     }
 
-    /// <summary>A ship's marker: a hollow frame around the ship (a dot would hide it) and its text.</summary>
-    private (Control Box, ReferenceRect Frame, Label Text) MakeShipMarker()
+    /// <summary>A ship's marker: four corner marks round the ship (a dot or a frame would hide it) and its text.</summary>
+    private ShipMarker MakeShipMarker()
     {
         (Control box, ColorRect dot, Label text) = MakeMarker();
         dot.QueueFree();
-        var frame = new ReferenceRect
+        var marks = new ColorRect[8];
+        for (int i = 0; i < marks.Length; i++)
         {
-            EditorOnly = false,
-            BorderWidth = 2f,
-            Size = new Vector2(ShipFrame, ShipFrame),
-            Position = new Vector2(-ShipFrame / 2f, -ShipFrame / 2f),
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            marks[i] = new ColorRect
+            {
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            box.AddChild(marks[i]);
+        }
+        return new ShipMarker
+        {
+            Box = box,
+            Marks = marks,
+            Text = text
         };
-        box.AddChild(frame);
-        return (box, frame, text);
+    }
+
+    /// <summary>Lays a marker's eight arms out as four corners of a rectangle of this size, centered on the box.</summary>
+    private static void SetCorners(ShipMarker marker, Vector2 size, Color color)
+    {
+        float arm = Mathf.Min(ShipMarkArm, Mathf.Min(size.X, size.Y) / 3f);
+        Vector2 half = size / 2f;
+        int k = 0;
+        foreach (float sx in new[] { -1f, 1f })
+        {
+            foreach (float sy in new[] { -1f, 1f })
+            {
+                Vector2 corner = new(sx * half.X, sy * half.Y);
+                // The horizontal arm, then the vertical, each running in from the corner.
+                ColorRect across = marker.Marks[k++];
+                across.Size = new Vector2(arm, ShipMarkWidth);
+                across.Position = new Vector2(sx < 0f ? corner.X : corner.X - arm, sy < 0f ? corner.Y : corner.Y - ShipMarkWidth);
+                ColorRect down = marker.Marks[k++];
+                down.Size = new Vector2(ShipMarkWidth, arm);
+                down.Position = new Vector2(sx < 0f ? corner.X : corner.X - ShipMarkWidth, sy < 0f ? corner.Y : corner.Y - arm);
+            }
+        }
+        foreach (ColorRect mark in marker.Marks)
+        {
+            mark.Color = color;
+        }
+        marker.Size = size;
+        marker.Color = color;
     }
 
     /// <summary>
-    /// A marker on each awake AI ship within sensor range of the player's ship: a hollow frame
-    /// round it, grey with its name while neutral, in the danger color while it holds a grudge
-    /// against the player, with its distance. Made when it comes into range and freed when it leaves.
+    /// A marker on each awake AI ship within sensor range of the player's ship: four corner marks
+    /// round its hull box's outline on screen (at least <see cref="ShipMarksLeast"/> across), grey
+    /// while neutral, in the danger color while it holds a grudge against the player, an arena
+    /// team's color in an arena fight; its name and distance to the right of the marks (below them
+    /// if that would leave the screen). Off screen, small marks pinned to the edge toward it. Made
+    /// when it comes into range and freed when it leaves.
     /// </summary>
-    private void PlaceShipMarkers(StarSystem system, SpacePos eye, Func<Vector3, (Vector2 At, bool OnScreen)> project,
-        List<(Control Box, Label Text, Vector2 At)> spots, AiShip? ridden)
+    private void PlaceShipMarkers(StarSystem system, SpacePos eye, Func<Vector3, (Vector2 At, bool OnScreen)> project, AiShip? ridden)
     {
+        Vector2 screen = UiSize;
         foreach (AiShip ai in system.AiShips)
         {
             // Riding along, markers are taken round the ridden ship, which has none of its own.
@@ -606,29 +726,96 @@ public partial class FlightHud : UiLayer
                 && SpacePos.Distance(near.Position, center.Position) < AiSenses.SensorRange;
             if (!inRange)
             {
-                if (_shipMarkers.Remove(ai, out (Control Box, ReferenceRect Frame, Label Text) gone))
+                if (_shipMarkers.Remove(ai, out ShipMarker? gone))
                 {
                     gone.Box.QueueFree();
                 }
                 continue;
             }
-            if (!_shipMarkers.TryGetValue(ai, out (Control Box, ReferenceRect Frame, Label Text) marker))
+            if (!_shipMarkers.TryGetValue(ai, out ShipMarker? marker))
             {
                 marker = MakeShipMarker();
                 _shipMarkers[ai] = marker;
             }
             Ship ship = ai.Ship!;
-            (Vector2 at, _) = project(CruiseDrive.Direction(eye, ship.Position));
+            (Vector2 at, bool onScreen) = project(CruiseDrive.Direction(eye, ship.Position));
+            Vector2 size = new(ShipMarksLeast, ShipMarksLeast);
+            if (onScreen && Outline(ship, eye, project) is Rect2 outline)
+            {
+                at = outline.GetCenter();
+                size = (outline.Size + Vector2.One * ShipMarksMargin * 2f).Max(size);
+            }
             bool grudge = ai.Board.HasGrudge(system.Time) && ai.Board.Target == Blackboard.PlayerTarget;
             bool arena = ai.Team != Team.Patrols;
             Color color = grudge ? UiTheme.Danger : arena ? TeamColor(ai.Team) : UiTheme.TextDim;
-            marker.Frame.BorderColor = color;
+            SetCorners(marker, size, color);
             marker.Text.Text = $"{ai.Def.Name}\n{DistanceText(SpacePos.Distance(eye, ship.Position))}";
             marker.Text.AddThemeColorOverride("font_color", color);
-            marker.Text.HorizontalAlignment = HorizontalAlignment.Center;
-            marker.Text.Size = marker.Text.GetCombinedMinimumSize();
+            marker.Text.HorizontalAlignment = HorizontalAlignment.Left;
+            Vector2 text = marker.Text.GetCombinedMinimumSize();
+            marker.Text.Size = text;
+            // Beside the marks, never over the ship; below them where the right side runs off the screen.
+            marker.Text.Position = at.X + size.X / 2f + 6f + text.X <= screen.X - 4f
+                ? new Vector2(size.X / 2f + 6f, -text.Y / 2f)
+                : new Vector2(-text.X / 2f, size.Y / 2f + 4f);
             marker.Box.Position = at;
-            spots.Add((marker.Box, marker.Text, at));
+        }
+    }
+
+    /// <summary>The screen rectangle round a ship's hull box (its eight corners projected); null when a corner is off screen or behind the eye.</summary>
+    private static Rect2? Outline(Ship ship, SpacePos eye, Func<Vector3, (Vector2 At, bool OnScreen)> project)
+    {
+        Vector3 h = ship.Def.HalfExtents;
+        Rect2? outline = null;
+        foreach (float x in new[] { -h.X, h.X })
+        {
+            foreach (float y in new[] { -h.Y, h.Y })
+            {
+                foreach (float z in new[] { -h.Z, h.Z })
+                {
+                    (Vector2 at, bool onScreen) = project(CruiseDrive.Direction(eye, ship.Position + ship.Rotation * new Vector3(x, y, z)));
+                    if (!onScreen)
+                    {
+                        return null;
+                    }
+                    outline = outline is Rect2 r ? r.Expand(at) : new Rect2(at, Vector2.Zero);
+                }
+            }
+        }
+        return outline;
+    }
+
+    /// <summary>
+    /// The lead marker (space.md, "The laser"): for the player's target, a ring where to put the
+    /// reticle so a bolt fired now meets the target if it flies on as it is (the intercept of its
+    /// velocity relative to the player's at the bolt's speed, with no turn), and a line to it from
+    /// the target while they are apart. Hidden with no target, riding along, or off screen.
+    /// </summary>
+    private void PlaceLead(StarSystem system, SpacePos eye, Func<Vector3, (Vector2 At, bool OnScreen)> project, AiShip? matching, bool riding)
+    {
+        Target = riding ? null : system.GunTarget(matching?.TargetId);
+        _lead.Visible = false;
+        _leadLine.Visible = false;
+        if (Target?.Ship is not Ship target || system.Ship is not Ship own)
+        {
+            return;
+        }
+        Vector3 offset = target.Position - own.Position;
+        Vector3 velocity = target.Velocity - own.Velocity;
+        float t = AiGunner.Intercept(offset, velocity, Laser.BoltSpeed) ?? offset.Length() / Laser.BoltSpeed;
+        (Vector2 lead, bool leadOnScreen) = project(CruiseDrive.Direction(eye, target.Position + velocity * t));
+        if (!leadOnScreen)
+        {
+            return;
+        }
+        (Vector2 at, _) = project(CruiseDrive.Direction(eye, target.Position));
+        _lead.Visible = true;
+        _lead.Position = lead - _lead.Size / 2f;
+        if (at.DistanceTo(lead) > LeadSize)
+        {
+            _leadLine.Visible = true;
+            Vector2 toward = (lead - at).Normalized();
+            _leadLine.Points = new[] { at, lead - toward * LeadSize / 2f };
         }
     }
 

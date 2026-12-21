@@ -70,6 +70,11 @@ public class ArenaTests
         system.MoveShip(Duel.Open + new Vector3(0f, 0f, -1_000f), Quaternion.Identity, Vector3.Zero);
         Patrol shooter = system.SpawnPatrol(ShipDef.Patrol, 1, Duel.Open, Quaternion.Identity, Vector3.Zero, 0f);
         Patrol between = system.SpawnPatrol(ShipDef.Patrol, 1, Duel.Open + new Vector3(0f, 0f, -300f), Quaternion.Identity, Vector3.Zero, 0f);
+        // No aim error, so its bolts go where it aims (its 5° would scatter them past the ship).
+        shooter.Ships[0].Settings = shooter.Ships[0].Settings with
+        {
+            AimErrorDegrees = 0f
+        };
         system.Provoke(shooter.Ships[0], Blackboard.PlayerTarget);
 
         Step(system, 2);

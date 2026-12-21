@@ -52,6 +52,9 @@ public partial class LaserView : Node3D
         public required float From { get; init; }
         public required float To { get; init; }
         public int RidesOn { get; init; } = Blackboard.NoTarget;
+
+        /// <summary>Where on the ship it rides (its muzzle), in the ship's frame.</summary>
+        public Vector3 Local { get; init; }
         public float Age;
     }
 
@@ -182,6 +185,10 @@ public partial class LaserView : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         AddChild(node);
+        // A muzzle flash keeps its place on the gun that fired, as the ship moves on.
+        Vector3 local = ridesOn != Blackboard.NoTarget && ShipOf(ridesOn) is Ship shooter
+            ? shooter.Rotation.Inverse() * (at - shooter.Position)
+            : Vector3.Zero;
         _flares.Add(new Flare
         {
             Node = node,
@@ -189,7 +196,8 @@ public partial class LaserView : Node3D
             Seconds = seconds,
             From = from,
             To = to,
-            RidesOn = ridesOn
+            RidesOn = ridesOn,
+            Local = local
         });
     }
 
@@ -272,7 +280,7 @@ public partial class LaserView : Node3D
             {
                 SpacePos center = SpacePos.Lerp(ship.PreviousPosition, ship.Position, alpha);
                 Quaternion rotation = ship.PreviousRotation.Slerp(ship.Rotation, alpha).Normalized();
-                flare.At = center + rotation * new Vector3(0f, 0f, -(ship.Def.HalfExtents.Z + Laser.MuzzleGap));
+                flare.At = center + rotation * flare.Local;
             }
             float t = flare.Age / flare.Seconds;
             flare.Node.Position = flare.At - anchor;

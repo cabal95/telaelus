@@ -462,7 +462,7 @@ public sealed partial class StarSystem
                 }
                 if (ai.Intent.Fire)
                 {
-                    Fire(ship, ai.TargetId, ref ai.NextShot);
+                    Fire(ship, ai.TargetId, ref ai.NextShot, Convergence(ship, AiSenses.Target(ai)));
                 }
                 Fly(ship, ai.Intent, dt);
             }

@@ -253,6 +253,25 @@ public static class StateSnapshot
             ["matchLine"] = root.FlightHud.MatchText,
             // Bolts in flight and drawn, and whether the reticle's hit marker shows.
             ["bolts"] = session.System.Bolts.Count,
+            // The player's bolts in flight by the gun that fired them (-1 left, 1 right).
+            ["boltSides"] = new JsonArray(session.System.Bolts.Where(b => b.Owner == Telaelus.Sim.Space.Ai.Blackboard.PlayerTarget).Select(b => (JsonNode)b.Side).ToArray()),
+            // The HUD's target (the lead marker's, where the guns converge): its id, its marks'
+            // center and size, and the lead marker's place on screen (UI units); null with none.
+            ["target"] = root.FlightHud.Target is Telaelus.Sim.Space.AiShip aimed
+                ? new JsonObject
+                {
+                    ["id"] = aimed.Id,
+                    ["lead"] = root.FlightHud.LeadAt is Vector2 lead ? new JsonArray(Math.Round(lead.X, 1), Math.Round(lead.Y, 1)) : null,
+                    ["marks"] = root.FlightHud.ShipMarks.Where(m => m.Id == aimed.Id).Select(m => (JsonNode)new JsonObject
+                    {
+                        ["center"] = new JsonArray(Math.Round(m.Center.X, 1), Math.Round(m.Center.Y, 1)),
+                        ["size"] = new JsonArray(Math.Round(m.Size.X, 1), Math.Round(m.Size.Y, 1))
+                    }).FirstOrDefault()
+                }
+                : null,
+            // Points' markers faded near the reticle in a fight, by label.
+            ["faded"] = new JsonArray(root.FlightHud.FadedMarkers.Select(l => (JsonNode)l).ToArray()),
+            ["matchAt"] = root.FlightHud.MatchAt is Vector2 matchAt ? Math.Round(matchAt.Y, 1) : null,
             ["boltsShown"] = root.SpaceView.BoltsShown,
             ["hitMarker"] = root.FlightHud.HitMarkerShown,
             // How the mouse turns the ship: the mode, the stick's point, its shaped turn's length, and
