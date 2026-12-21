@@ -156,6 +156,20 @@ public sealed partial class Session : IDisposable
     public event Action<SessionEvent>? Happened;
 
     /// <summary>
+    /// Debug (scenarios): counts some game time as passed in space without stepping anything, so
+    /// the planets' away time grows while the ship, rocks, and stations stay as they were. Throws
+    /// on a planet.
+    /// </summary>
+    public void AdvanceClock(double seconds)
+    {
+        if (Location != Location.Space)
+        {
+            throw new InvalidOperationException("AdvanceClock needs the player in space");
+        }
+        Ticks += (long)Math.Round(seconds * TicksPerSecond);
+    }
+
+    /// <summary>
     /// Advances the context the player is in by one tick; the rest stand still. While a catch-up
     /// is owed nothing steps: the planet waits for <see cref="CatchUp"/>.
     /// </summary>

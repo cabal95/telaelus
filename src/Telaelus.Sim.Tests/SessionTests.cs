@@ -339,4 +339,21 @@ public class SessionTests
         Assert.Null(loaded.System.Ship);
         Assert.Equal(0, loaded.Planet.ShipsLanded);
     }
+
+    [Fact]
+    public void AdvancingTheClock_InSpace_GrowsTheAwayTime_AndMovesNothing()
+    {
+        using Session session = Session.NewInSpace(1);
+        SpacePos ship = session.System.Ship!.Position;
+        long systemTicks = session.System.Ticks;
+
+        session.AdvanceClock(2100);
+
+        Assert.Equal(2100 * Session.TicksPerSecond, session.AwayTicks);
+        Assert.Equal(ship, session.System.Ship!.Position);
+        Assert.Equal(systemTicks, session.System.Ticks);
+
+        using Session onPlanet = Session.NewOnPlanet(1);
+        Assert.Throws<System.InvalidOperationException>(() => onPlanet.AdvanceClock(10));
+    }
 }

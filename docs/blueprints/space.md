@@ -39,7 +39,8 @@ space saves, and the space views.
   player is on a planet. While a catch-up is owed, `Step` does nothing.
 - **Away time.** The session keeps the tick each planet was left at, for every planet the player
   is not standing on. `PlanetLeftAt` is `Planet`'s (null while on it) and `AwayTicks` is `Ticks`
-  less that.
+  less that. `AdvanceClock(seconds)` (debug, scenarios; in space only) adds to `Ticks` without
+  stepping anything, so away time grows while nothing in space moves.
 - **Research is per planet.** Each planet's sim keeps its own research (research.md): a new
   outpost starts with nothing researched, and a project completed on one planet unlocks nothing
   on another.

@@ -191,7 +191,8 @@ public sealed class ScenarioCommand
             case "advanceSpaceTime":
                 {
                     float seconds = (float)Number(Required(arg, "seconds"), "seconds");
-                    return e => e.AdvanceSpaceTime(seconds);
+                    bool clockOnly = arg.TryGetProperty("clockOnly", out JsonElement only) && only.GetBoolean();
+                    return e => e.AdvanceSpaceTime(seconds, clockOnly);
                 }
             case "aimShip":
                 {

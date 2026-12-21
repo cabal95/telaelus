@@ -426,6 +426,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612201413-sun-size](completed/2612201413-sun-size.md): the star has a radius (1,500 km) and its disc is drawn at the angle that covers from the ship, with a soft halo, so the sun grows as the ship closes in.
 - [2612201531-station](completed/2612201531-station.md): A tier 4 Cargo Launcher launches a Station Core (made at the Shipyard) to deploy its planet's station, one per planet, 8 km off the launch point with 100 Cargo of storage and 50 Power; then it loads a manifest of up to 50 Cargo and launches it there, by hand or on repeat, for 100 Rocket Fuel and 40 Liquid Oxygen. The ship docks at a station's berth (L, in range and slow) and sees its storage.
 - [2612201638-hold-and-upgrades](completed/2612201638-hold-and-upgrades.md): The Scout gets a 25 Cargo hold, loaded and unloaded with a quantity picker wherever the ship stands on a planet and at a docked station. Docked, the ship is fitted with Cargo Racks (hold 50, then 75) and Thrusters (top speed x 1.25, then x 1.5) from the station's storage. A ship type states its top speed and its time to reach it; the cruise drive scales with the top speed, so the stock Scout cruises 50% slower and Thrusters 2 restore the old speed.
+- [2612201658-clock-only-away-time](completed/2612201658-clock-only-away-time.md): `advanceSpaceTime` gains `clockOnly`, counting time as passed in space without stepping it (`Session.AdvanceClock`); `away-time` uses it and drops from about 68 s, past the 60 s test limit, to about 2 s.
 
 ## Adding a changeset
 

@@ -448,8 +448,10 @@ pausing it and stepping frame by frame.
     meters from a point of interest's center, "Home Station", at rest with its nose toward it), `aimShip` `{ at }` (debug:
     turns the ship's nose to a point of interest by name, "II", "Field B", or "Star", at rest
     where it is, keeping its throttle; fails on the planet or for an unknown name), `advanceSpaceTime`
-    `{ seconds }` (debug: steps the game in space for that much game time within one frame, the
-    ship flying as set; fails on the planet), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
+    `{ seconds, clockOnly? }` (debug: steps the game in space for that much game time within one
+    frame, the ship flying as set; with `clockOnly: true` only counts the time as passed
+    (`Session.AdvanceClock`: the planets' away time grows, nothing moves), for tests of away time
+    that do not need a minute of rock physics; fails on the planet), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
     dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next command runs
     once the loaded game is in play; fails when the save cannot be loaded), `loadDemo` (`{}`;
     loads the demo save, as the menu's Demo does), `setTimeOfDay` (a number from 0 up to 1, 0.5 midday), `placeRoad` and `placeBridge`

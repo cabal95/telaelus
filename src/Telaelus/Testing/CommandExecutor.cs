@@ -318,12 +318,17 @@ public sealed class CommandExecutor
     /// Debug: steps the session in space for a stretch of game time within one frame, flying as the
     /// ship is set (for a long trip in a scenario). Throws on the planet.
     /// </summary>
-    public StepOutcome AdvanceSpaceTime(float seconds)
+    public StepOutcome AdvanceSpaceTime(float seconds, bool clockOnly = false)
     {
         Telaelus.Sim.Sessions.Session session = _root.Session;
         if (session.Location != Telaelus.Sim.Sessions.Location.Space)
         {
             throw new System.InvalidOperationException("advanceSpaceTime needs the player in space");
+        }
+        if (clockOnly)
+        {
+            session.AdvanceClock(seconds);
+            return StepOutcome.Ok;
         }
         int ticks = (int)System.Math.Round(seconds * Telaelus.Sim.Sessions.Session.TicksPerSecond);
         for (int i = 0; i < ticks; i++)
