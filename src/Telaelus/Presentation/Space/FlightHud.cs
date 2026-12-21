@@ -25,7 +25,8 @@ public partial class FlightHud : UiLayer
     private Label _hold = null!;
     private Label _land = null!;
     private Label _controls = null!;
-    private Label _reticle = null!;
+    /// <summary>The reticle: a crosshair drawn from rectangles round the screen's exact center, where the guns aim (<see cref="ShipIntent.AimFrom"/>).</summary>
+    private Control _reticle = null!;
     private ColorRect _bar = null!;
     private ColorRect _fill = null!;
     private ColorRect _target = null!;
@@ -135,7 +136,7 @@ public partial class FlightHud : UiLayer
     /// <summary>How long the hit marker shows after the player's bolt lands (s).</summary>
     private const double HitMarkerSeconds = 0.25;
 
-    private Label _hitMarker = null!;
+    private Control _hitMarker = null!;
     private long _seenEffect = -1;
     private ulong _hitMarkerUntil;
 
@@ -146,7 +147,7 @@ public partial class FlightHud : UiLayer
     {
         base._Ready();
         Layer = 5;
-        _reticle = UiTheme.MakeLabel("+", UiTheme.TitleSize, UiTheme.Text);
+        _reticle = MakeCross(UiTheme.Text, gap: 4f, arm: 6f, turned: false);
         _speed = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _altitude = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _hold = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
@@ -218,7 +219,7 @@ public partial class FlightHud : UiLayer
         _noFuel = UiTheme.MakeLabel("No fuel: 10% thrust", UiTheme.BodySize, UiTheme.Short);
         _message = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _message.Visible = false;
-        _hitMarker = UiTheme.MakeLabel("\u00d7", UiTheme.TitleSize * 2, UiTheme.Accent);
+        _hitMarker = MakeCross(UiTheme.Accent, gap: 7f, arm: 9f, turned: true);
         _hitMarker.Visible = false;
         _stickCue = new StickCue
         {
@@ -386,9 +387,9 @@ public partial class FlightHud : UiLayer
         float top = ship.Def.TopSpeed;
         _fill.Size = new Vector2(BarWidth * Mathf.Clamp(Mathf.Max(ship.ForwardSpeed, 0f) / top, 0f, 1f), BarHeight);
         _target.Position = new Vector2(BarWidth * Mathf.Clamp(ship.Throttle / top, 0f, 1f) - 1.5f, -4f);
-        Place(_reticle, size.X / 2f, size.Y / 2f + 10f);
+        _reticle.Position = size / 2f;
         ShowHitMarker(system);
-        Place(_hitMarker, size.X / 2f, size.Y / 2f + 10f);
+        _hitMarker.Position = size / 2f;
         // In Stick mode, the stick's rings and pointer round the reticle (hidden riding along, below).
         _stickCue.Visible = false;
         if (stick is { Mode: FlightMouse.Stick })
@@ -842,6 +843,39 @@ public partial class FlightHud : UiLayer
     }
 
     /// <summary>Centers a label on a point (its baseline near y).</summary>
+    /// <summary>
+    /// A cross centered on its control's position (place the control at the point): four arms
+    /// <paramref name="arm"/> long and 2 units thick round a <paramref name="gap"/> across the
+    /// middle, upright or <paramref name="turned"/> 45° (an "×").
+    /// </summary>
+    private static Control MakeCross(Color color, float gap, float arm, bool turned)
+    {
+        var cross = new Control
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Rotation = turned ? Mathf.Pi / 4f : 0f
+        };
+        const float thick = 2f;
+        float from = gap / 2f;
+        foreach ((Vector2 position, Vector2 size) in new[]
+        {
+            (new Vector2(-from - arm, -thick / 2f), new Vector2(arm, thick)),
+            (new Vector2(from, -thick / 2f), new Vector2(arm, thick)),
+            (new Vector2(-thick / 2f, -from - arm), new Vector2(thick, arm)),
+            (new Vector2(-thick / 2f, from), new Vector2(thick, arm))
+        })
+        {
+            cross.AddChild(new ColorRect
+            {
+                Color = color,
+                Position = position,
+                Size = size,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+        }
+        return cross;
+    }
+
     private static void Place(Label label, float x, float y)
     {
         Vector2 min = label.GetCombinedMinimumSize();

@@ -1,0 +1,29 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "guns-on-the-reticle",
+  "description": "The guns aim down the reticle's line of sight (space.md, \"The laser\"): the intent carries the cockpit eye's line, then the chase camera's; a Patrol dead ahead on the nose is hit from the cockpit, and from the outside view (where it sits below the reticle) the bolts pass over it.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 5 },
+    { "comment": "The cockpit: the line runs from the eye point, straight ahead.", "expect": "space.aimLine.from[1]", "approx": 0.9, "tolerance": 0.05 },
+    { "expect": "space.aimLine.from[2]", "approx": -4, "tolerance": 0.05 },
+    { "expect": "space.aimLine.along[2]", "approx": -1, "tolerance": 0.001 },
+    { "targetPractice": { "ahead": 400, "speed": 0.01 } },
+    { "wait": 3 },
+    { "expect": "space.target.lead[1]", "approx": 361, "tolerance": 2 },
+    { "fire": { "seconds": 2 } },
+    { "wait": 75 },
+    { "comment": "All 8 bolts, aimed down the eye's line, meet the Patrol on the nose (3 hull each).", "expect": "space.practice[0].hull", "equals": 276 },
+    { "press": "V" },
+    { "wait": 60 },
+    { "comment": "The outside view: the chase camera's line, 7.2 m above and 35.2 m behind.", "expect": "space.aimLine.from[1]", "approx": 7.2, "tolerance": 0.1 },
+    { "expect": "space.aimLine.from[2]", "approx": 35.2, "tolerance": 0.1 },
+    { "comment": "The Patrol now sits about 8 units below the reticle.", "expect": "space.target.lead[1]", "approx": 368, "tolerance": 2 },
+    { "screenshot": "outside" },
+    { "fire": { "seconds": 2 } },
+    { "wait": 75 },
+    { "comment": "The bolts go where the reticle looks, over the Patrol: its hull is as it was.", "expect": "space.practice[0].hull", "equals": 276 }
+  ]
+}

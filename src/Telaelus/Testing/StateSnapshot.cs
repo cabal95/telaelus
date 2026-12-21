@@ -254,6 +254,14 @@ public static class StateSnapshot
             // Bolts in flight and drawn, and whether the reticle's hit marker shows.
             ["bolts"] = session.System.Bolts.Count,
             // The player's bolts in flight by the gun that fired them (-1 left, 1 right).
+            // The reticle's line of sight the guns aim down, in the ship's frame (m and a unit vector); null with none.
+            ["aimLine"] = session.System.Intent.AimFrom is Vector3 aimFrom && session.System.Intent.AimAlong is Vector3 aimAlong
+                ? new JsonObject
+                {
+                    ["from"] = new JsonArray(Math.Round(aimFrom.X, 2), Math.Round(aimFrom.Y, 2), Math.Round(aimFrom.Z, 2)),
+                    ["along"] = new JsonArray(Math.Round(aimAlong.X, 3), Math.Round(aimAlong.Y, 3), Math.Round(aimAlong.Z, 3))
+                }
+                : null,
             ["boltSides"] = new JsonArray(session.System.Bolts.Where(b => b.Owner == Telaelus.Sim.Space.Ai.Blackboard.PlayerTarget).Select(b => (JsonNode)b.Side).ToArray()),
             // The HUD's target (the lead marker's, where the guns converge): its id, its marks'
             // center and size, and the lead marker's place on screen (UI units); null with none.

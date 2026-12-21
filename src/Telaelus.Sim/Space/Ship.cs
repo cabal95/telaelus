@@ -158,6 +158,14 @@ public struct ShipIntent
 
     /// <summary>The AI ship (by target id) the player's guns favor as their target, the one F matches; null leaves it to <see cref="StarSystem.GunTarget"/>.</summary>
     public int? Focus;
+
+    /// <summary>
+    /// The reticle's line of sight in the ship's frame: where the player's view is (<see
+    /// cref="AimFrom"/>) and which way its center looks (<see cref="AimAlong"/>, a unit vector). The
+    /// guns aim down it, so what is under the reticle is what is hit; null aims them down the nose line.
+    /// </summary>
+    public Vector3? AimFrom;
+    public Vector3? AimAlong;
 }
 
 /// <summary>

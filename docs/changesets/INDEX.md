@@ -440,6 +440,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612211128-target-practice](completed/2612211128-target-practice.md): a debug target practice Patrol (the `targetPractice` command: scaled hull box and model, flying a 10 s box at a share of its top speed, never fighting), keys 1 to 0 setting its speed, `ShipDef.ModelScale`, `space.practice`, and M switching the mouse mode in flight (saved).
 - [2612211148-ship-scale](completed/2612211148-ship-scale.md): ships at half speed and sized to fight (the Scout 16 x 4.5 x 16 m, the Patrol 23 x 6 x 23 m, both rebuilt with wings to the hull's sides), running lights and an AI rim light, the berth and pad ship resized, the chase camera by ship length, and the AI's aim error 5° (arena results in bots.md, "As of Ship Scale").
 - [2612211159-combat-hud](completed/2612211159-combat-hud.md): wingtip guns firing in turn and converging on the player's target (`GunTarget`, the ship F matches first), the HUD's lead marker, corner marks round AI ships with their text beside, points' markers fading near the reticle in a fight, the match line below the stick's ring, and the `combat-hud` scenario.
+- [2612211417-guns-on-the-reticle](completed/2612211417-guns-on-the-reticle.md): the player's guns aim down the reticle's line of sight (`ShipIntent.AimFrom`, `AimAlong`, `GunAim`, a 10° swing), the reticle and hit marker as exactly centered crosses, and the `guns-on-the-reticle` scenario.
 
 ## Adding a changeset
 

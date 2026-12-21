@@ -802,8 +802,14 @@ ship does.
   tip's leading edge), the left its mirror (`Muzzle`). Each bolt is aimed to cross the line of
   the nose at the **convergence** distance (`Convergence`): the shooter's target's distance (the
   player's `GunTarget`, an AI ship's target), or 600 m with none (`DefaultConvergence`), never
-  nearer than 50 m (`NearestConvergence`) or past the range. So a shot with the nose (or the lead
-  marker) on a ship meets it from either wing.
+  nearer than 50 m (`NearestConvergence`) or past the range. An AI ship's guns cross the line of
+  its nose there. **The player's guns aim down the reticle's line** instead (`GunAim`): the
+  intent carries the view's line of sight in the ship's frame (`ShipIntent.AimFrom`, `AimAlong`:
+  the cockpit eye looking ahead, or the chase camera with its lag; none riding along), and each
+  bolt crosses that line where it is the convergence distance ahead of the ship, so a shot with
+  the reticle on the lead marker meets the target from either wing, in either view. A gun swings
+  at most 10° from the nose (`Laser.GunSwing`); past that it holds the limit toward the reticle.
+  With no aim line the player's guns cross the nose line like an AI ship's.
 - **The player's target** (`GunTarget(focus)`): the AI ship the intent's `Focus` names (the one F
   matches, `ShipIntent.Focus`) while it is within laser range, else the awake AI ship nearest the
   nose within 30° of it (`TargetCone`) and within range; none otherwise. The guns converge on it
@@ -1023,8 +1029,10 @@ ship does.
     cruise line ("No fuel to cruise", dim, on an empty tank): "C: Cruise", "C: Cruise to II" when
     a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
     8,343 km/s to II   C: Drop out"
-  - a reticle at the center, with the charge as a small bar above it, and a hit marker (an accent
-    cross over it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`);
+  - a reticle at the exact center, a crosshair drawn from rectangles (four arms 6 units long
+    and 2 thick round a 4-unit gap), marking the line the guns aim down (`SpaceView.AimLine`),
+    with the charge as a small bar above it, and a hit marker (an accent
+    "×" of four arms, centered on it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`);
     below the stick's ring (30 units under it, `MatchAt`), clear of a ship near the reticle, the
     match line: "F: match Patrol" (accent) while an AI ship is ahead within reach, "Matching
     Patrol" while F holds (`MatchText`)

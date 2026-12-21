@@ -55,10 +55,13 @@ public sealed partial class StarSystem
     /// <summary>
     /// Fires a bolt when a ship's laser is ready, from its wing guns in turn (<see
     /// cref="ShipDef.GunPoint"/>, <see cref="Ship.NextGun"/>): it leaves the muzzle at the ship's
-    /// velocity plus <see cref="Laser.BoltSpeed"/>, aimed to cross the line of the nose <paramref
-    /// name="converge"/> m ahead, so either gun's bolt meets what the nose is on at that distance.
+    /// velocity plus <see cref="Laser.BoltSpeed"/>, aimed to cross the aim line (the player's
+    /// reticle's line of sight, <paramref name="aimFrom"/> along <paramref name="aimAlong"/> in the
+    /// ship's frame; else the line of the nose) where it is <paramref name="converge"/> m ahead, so
+    /// either gun's bolt meets what the line is on at that distance. A gun swings at most <see
+    /// cref="Laser.GunSwing"/> from the nose.
     /// </summary>
-    private void Fire(Ship ship, int owner, ref double nextShot, float converge)
+    private void Fire(Ship ship, int owner, ref double nextShot, float converge, Vector3? aimFrom = null, Vector3? aimAlong = null)
     {
         if (!ship.Def.Armed || Time < nextShot)
         {
@@ -68,8 +71,7 @@ public sealed partial class StarSystem
         int side = ship.NextGun;
         ship.NextGun = -side;
         Vector3 gun = Muzzle(ship.Def, side);
-        Vector3 meet = new(0f, 0f, -Mathf.Clamp(converge, Laser.NearestConvergence, Laser.Range));
-        Vector3 aim = ship.Rotation * (meet - gun).Normalized();
+        Vector3 aim = ship.Rotation * GunAim(gun, Mathf.Clamp(converge, Laser.NearestConvergence, Laser.Range), aimFrom, aimAlong);
         SpacePos muzzle = ship.Position + ship.Rotation * gun;
         _bolts.Add(new Bolt
         {
@@ -82,6 +84,23 @@ public sealed partial class StarSystem
             ExpiresAt = Time + Laser.BoltSeconds
         });
         AddEffect(SpaceEffectKind.Shot, muzzle, owner, Blackboard.NoTarget);
+    }
+
+    /// <summary>
+    /// A gun's aim in the ship's frame: toward the point on the aim line that is <paramref
+    /// name="converge"/> m ahead of the ship (on the nose line with no aim line, or one not looking
+    /// ahead), held within <see cref="Laser.GunSwing"/> of the nose.
+    /// </summary>
+    public static Vector3 GunAim(Vector3 gun, float converge, Vector3? aimFrom = null, Vector3? aimAlong = null)
+    {
+        Vector3 meet = new(0f, 0f, -converge);
+        if (aimFrom is Vector3 from && aimAlong is Vector3 along && along.Z < -0.1f)
+        {
+            meet = from + along * ((-converge - from.Z) / along.Z);
+        }
+        Vector3 aim = (meet - gun).Normalized();
+        float angle = Mathf.RadToDeg(aim.AngleTo(Vector3.Forward));
+        return angle > Laser.GunSwing ? Vector3.Forward.Slerp(aim, Laser.GunSwing / angle).Normalized() : aim;
     }
 
     /// <summary>A gun's muzzle in the ship's frame: the right wing's for side 1, mirrored for -1.</summary>
@@ -135,7 +154,7 @@ public sealed partial class StarSystem
     {
         if (Intent.Fire && Cruise.State == CruiseState.Off && Dock == DockState.None)
         {
-            Fire(ship, Blackboard.PlayerTarget, ref _playerNextShot, Convergence(ship, GunTarget(Intent.Focus)?.Ship));
+            Fire(ship, Blackboard.PlayerTarget, ref _playerNextShot, Convergence(ship, GunTarget(Intent.Focus)?.Ship), Intent.AimFrom, Intent.AimAlong);
         }
     }
 

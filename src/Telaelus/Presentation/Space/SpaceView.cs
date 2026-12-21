@@ -158,6 +158,13 @@ public partial class SpaceView : Node3D
     /// <summary>Where the scene's origin is in the system this frame (the ship, drawn between ticks).</summary>
     public SpacePos Anchor { get; private set; }
 
+    /// <summary>
+    /// The reticle's line of sight in the player's ship's frame as last drawn: the camera's place
+    /// and its center's direction (the chase camera's lag included). Null riding along. The player's
+    /// guns aim down it (<see cref="ShipIntent.AimFrom"/>).
+    /// </summary>
+    public (Vector3 From, Vector3 Along)? AimLine { get; private set; }
+
     /// <summary>The streaks' strength this frame, 0 to 1 (for the snapshot).</summary>
     public float Streak => _streak;
 
@@ -354,6 +361,8 @@ public partial class SpaceView : Node3D
         }
 
         Anchor = anchor;
+        Quaternion toShip = shipRotation.Inverse();
+        AimLine = riding ? null : (toShip * _camera.Position, (toShip * -_camera.Basis.Z).Normalized());
         _drawn = true;
         CruiseDrive cruise = _system.Cruise;
         if (cruise.State == CruiseState.Charging && !Outside && !riding)

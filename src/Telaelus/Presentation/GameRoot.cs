@@ -1294,6 +1294,9 @@ public partial class GameRoot : Node3D
             MatchSpeed = match,
             // The guns converge on the ship F matches, if any (else the sim's own pick, the HUD's target).
             Focus = Matching?.TargetId,
+            // The guns aim down the reticle's line of sight (the cockpit eye's, or the chase camera's).
+            AimFrom = _spaceView.AimLine?.From,
+            AimAlong = _spaceView.AimLine?.Along,
             Strafe = new Vector2(Axis(Key.A, Key.D), Axis(Key.Ctrl, Key.Space)),
             Cruise = _cruisePress,
             // The left mouse button, held, fires (while the mouse is captured for flying).

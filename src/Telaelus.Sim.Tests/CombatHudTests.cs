@@ -24,7 +24,7 @@ public class CombatHudTests
     }
 
     /// <summary>Holds the trigger for some ticks; returns the player's bolts fired, oldest first, as each was first seen.</summary>
-    private static List<(int Side, SpacePos At, Vector3 Velocity)> Fire(StarSystem system, int ticks, int? focus = null)
+    private static List<(int Side, SpacePos At, Vector3 Velocity)> Fire(StarSystem system, int ticks, int? focus = null, Vector3? aimFrom = null, Vector3? aimAlong = null)
     {
         var seen = new Dictionary<long, (int, SpacePos, Vector3)>();
         for (int i = 0; i < ticks; i++)
@@ -32,7 +32,9 @@ public class CombatHudTests
             system.Intent = new ShipIntent
             {
                 Fire = true,
-                Focus = focus
+                Focus = focus,
+                AimFrom = aimFrom,
+                AimAlong = aimAlong
             };
             system.Step(Duel.Tick);
             foreach (Bolt bolt in system.Bolts.Where(b => b.Owner == Blackboard.PlayerTarget))
@@ -118,6 +120,41 @@ public class CombatHudTests
         Assert.Same(wide.Ships[0], system.GunTarget(wide.Ships[0].TargetId));
         Assert.Same(near.Ships[0], system.GunTarget(far.Ships[0].TargetId));
         Assert.NotSame(off.Ships[0], system.GunTarget());
+    }
+
+    [Fact]
+    public void WithAnAimLine_EitherGunsBolt_CrossesThatLine_AtTheConvergenceDistance()
+    {
+        using StarSystem system = PlayerAtRest();
+        // The chase camera's place: 7.2 m above and 35.2 m behind, looking along the nose.
+        var from = new Vector3(0f, 7.2f, 35.2f);
+
+        List<(int Side, SpacePos At, Vector3 Velocity)> bolts = Fire(system, 10, aimFrom: from, aimAlong: Vector3.Forward);
+
+        Assert.Equal(2, bolts.Count);
+        foreach ((int _, SpacePos at, Vector3 velocity) in bolts)
+        {
+            // Where the bolt is 600 m ahead of the ship: on the aim line, 7.2 m above the nose line.
+            Vector3 start = at - Duel.Open;
+            Vector3 there = start + velocity * ((-Laser.DefaultConvergence - start.Z) / velocity.Z);
+            Assert.Equal(0f, there.X, 0.2f);
+            Assert.Equal(7.2f, there.Y, 0.2f);
+        }
+    }
+
+    [Fact]
+    public void AnAimLineFarOffTheNose_SwingsTheGunsOnlyTenDegrees()
+    {
+        using StarSystem system = PlayerAtRest();
+        Vector3 along = Vector3.Forward.Rotated(Vector3.Up, Mathf.DegToRad(20f));
+
+        List<(int Side, SpacePos At, Vector3 Velocity)> bolts = Fire(system, 10, aimFrom: Vector3.Zero, aimAlong: along);
+
+        Assert.Equal(2, bolts.Count);
+        foreach ((int _, SpacePos _, Vector3 velocity) in bolts)
+        {
+            Assert.Equal(Laser.GunSwing, Mathf.RadToDeg(velocity.AngleTo(North)), 0.2f);
+        }
     }
 
     [Fact]

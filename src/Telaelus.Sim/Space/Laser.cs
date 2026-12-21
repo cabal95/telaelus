@@ -37,6 +37,9 @@ public static class Laser
 
     /// <summary>The player's target (the lead marker's, and where the guns converge): an AI ship within this of the nose (degrees) and within <see cref="Range"/>.</summary>
     public const float TargetCone = 30f;
+
+    /// <summary>The most a gun swings from the nose to aim down the player's aim line (degrees).</summary>
+    public const float GunSwing = 10f;
 }
 
 /// <summary>

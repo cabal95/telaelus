@@ -8,7 +8,6 @@
     { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
     { "wait": 10 },
     { "expect": "space.patrols[0].awake", "equals": true },
-    { "press": "V" },
 
     { "comment": "300 m behind the ship along its path, nose on it, matching its speed.", "wakePatrol": { "behind": 300 } },
     { "wait": 2 },
@@ -29,6 +28,7 @@
     { "fire": { "seconds": 0.5 } },
     { "wait": 8 },
     { "expect": "space.patrols[0].ships[0].destroyed", "equals": true },
+    { "comment": "Fired from the cockpit, where the reticle's line is near the nose's (the outside view's runs 7 m above it); the rest from outside.", "press": "V" },
     { "screenshot": "destroyed" },
     { "expect": "space.pods[0].name", "equals": "Salvage" },
     { "comment": "Its countdown: 10 minutes of play.", "expect": "space.pods[0].timeLeft", "gte": 590 },
