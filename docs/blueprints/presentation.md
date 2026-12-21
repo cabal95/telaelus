@@ -184,6 +184,10 @@ planned multiplayer feasible.
 The kinds of UI (modals, panels, overlays), their look, layers, and input rules are in
 ui-style.md. There is no text HUD; the screen holds:
 
+- **The chat** (`ChatView`, chat.md), over the planet and space views alike: the log and, opened
+  with Enter or `/`, the chat line with its completion list, in the bottom-right corner. While the line is open the world reads no polled keys
+  (`worldInput`).
+
 - **Top bar** (`TopBar`, always shown): the pinned resources (`ResourcePins`, saved with the game;
   at most 8, `ResourcePins.Max`, kept in table order; none at start: a new game pins what it
   discovered around the HQ, in table order, and each later first discovery pins itself while the
@@ -223,7 +227,9 @@ ui-style.md. There is no text HUD; the screen holds:
   facing it. Their cost was refunded.", raised on the first step after the load). A frame's
   discoveries merge into one toast ("Discovered: Coal, Sulfur", the first one's icon, no detail). A new
   world and a load notify nothing. `GameRoot` sets `Notifications.Covered` while a modal is open,
-  hiding the stack and holding its timers (ui-style.md).
+  hiding the stack and holding its timers (ui-style.md), and `Notifications.Top`, where the stack
+  starts: `Gap` under the minimap while it shows (`Minimap.Bottom`), else `Gap` under the top bar;
+  when it changes the toasts slide to their new places.
 - **Trainer** (`Trainer`): teaches the controls and the opening, one step at a time on the step
   card (ui-style.md). Each step is done by doing it and reads "Done" for a second before the next;
   a step already done when it comes up completes at once. The steps (`TrainerStep`: text, hint,
@@ -258,7 +264,8 @@ ui-style.md. There is no text HUD; the screen holds:
   `GameRoot.StartTrainer`), never asking, and sets `TrainerAsked` too. Stopping it asks "Stop the
   trainer? Learn to Play on the main menu starts it again." Test runs (`--scenario=` or `--control-port=`)
   never ask and never read or write the settings file.
-- **Minimap** (`Minimap`, look in ui-style.md): a disc in the bottom-right corner showing the
+- **Minimap** (`Minimap`, look in ui-style.md): a disc in the top-right corner, under the top
+  bar, showing the
   explored world around the camera's ground point (`CameraRig.GroundCenter`), turned to match the
   screen: the rotation comes from `CameraRig.Offset` (`CameraRig.ScreenTurn`), so the direction
   the camera looks along the ground points up and screen right is +x, -z. Its scale is 1, 2, or 4

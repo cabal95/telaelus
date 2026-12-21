@@ -196,6 +196,50 @@ public sealed partial class StarSystem : IDisposable
         PlaceShip(ship.Def, position, rotation, velocity, Vector3.Zero, Mathf.Clamp(throttle ?? ship.Throttle, 0f, ship.Def.TopSpeed));
     }
 
+    /// <summary>Setup (scenarios, admin commands): puts the ship at an offset (m) from a point's center, at rest with its nose toward the point, keeping its throttle.</summary>
+    public void MoveShipNear(PointOfInterest point, Vector3 offset)
+    {
+        Vector3 direction = offset.LengthSquared() > 0f ? -offset.Normalized() : Vector3.Forward;
+        MoveShip(point.Center + offset, Facing(direction), Vector3.Zero);
+    }
+
+    /// <summary>Setup (scenarios, admin commands): turns the ship's nose to a point, at rest where it is, keeping its throttle.</summary>
+    public void FaceShip(PointOfInterest point)
+    {
+        if (Ship is not Ship ship)
+        {
+            throw new InvalidOperationException("No ship in this system to turn.");
+        }
+        MoveShip(ship.Position, Facing(CruiseDrive.Direction(ship.Position, point.Center)), Vector3.Zero);
+    }
+
+    /// <summary>A rotation with the nose along a direction, level where it can be.</summary>
+    private static Quaternion Facing(Vector3 direction)
+    {
+        Vector3 up = Mathf.Abs(direction.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
+        return CruiseDrive.LookRotation(direction, up);
+    }
+
+    /// <summary>The awake AI ship nearest the player's ship, or null with none awake or no ship.</summary>
+    public AiShip? NearestAwakeAiShip()
+    {
+        if (Ship is not Ship own)
+        {
+            return null;
+        }
+        AiShip? nearest = null;
+        double best = double.MaxValue;
+        foreach (AiShip ai in AiShips)
+        {
+            if (ai.Ship is Ship body && SpacePos.Distance(body.Position, own.Position) is double distance && distance < best)
+            {
+                best = distance;
+                nearest = ai;
+            }
+        }
+        return nearest;
+    }
+
     /// <summary>Takes the ship out of the system (it landed); every patrol goes back on rails.</summary>
     public void RemoveShip()
     {

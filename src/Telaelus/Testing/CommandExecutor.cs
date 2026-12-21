@@ -365,9 +365,7 @@ public sealed class CommandExecutor
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
         Telaelus.Sim.Space.PointOfInterest point = system.Point(near)
             ?? throw new System.InvalidOperationException($"moveShip: no point of interest named \"{near}\" (there are {string.Join(", ", System.Linq.Enumerable.Select(system.Points, p => p.Name))})");
-        Vector3 direction = offset.LengthSquared() > 0f ? -offset.Normalized() : Vector3.Forward;
-        Vector3 up = Mathf.Abs(direction.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
-        system.MoveShip(point.Center + offset, Basis.LookingAt(direction, up).GetRotationQuaternion(), Vector3.Zero);
+        system.MoveShipNear(point, offset);
         return StepOutcome.Ok;
     }
 
@@ -375,15 +373,13 @@ public sealed class CommandExecutor
     public StepOutcome AimShip(string at)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
-        if (system.Ship is not Telaelus.Sim.Space.Ship ship)
+        if (system.Ship is null)
         {
             throw new System.InvalidOperationException("aimShip needs the ship in space");
         }
         Telaelus.Sim.Space.PointOfInterest point = system.Point(at)
             ?? throw new System.InvalidOperationException($"aimShip: no point of interest named \"{at}\" (there are {string.Join(", ", System.Linq.Enumerable.Select(system.Points, p => p.Name))})");
-        Vector3 direction = Telaelus.Sim.Space.CruiseDrive.Direction(ship.Position, point.Center);
-        Vector3 up = Mathf.Abs(direction.Dot(Vector3.Up)) > 0.99f ? Vector3.Back : Vector3.Up;
-        system.MoveShip(ship.Position, Basis.LookingAt(direction, up).GetRotationQuaternion(), Vector3.Zero);
+        system.FaceShip(point);
         return StepOutcome.Ok;
     }
 
@@ -669,6 +665,20 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>Sends a chat line as the player would (Enter on it), or with <paramref name="send"/> false types it into the open chat line without sending.</summary>
+    public StepOutcome Chat(string text, bool send)
+    {
+        if (send)
+        {
+            _root.Chat.Submit(text);
+        }
+        else
+        {
+            _root.Chat.Type(text);
+        }
+        return StepOutcome.Ok;
+    }
+
     /// <summary>Holds the ship's trigger for some seconds of sim time, as the left mouse button held would.</summary>
     public StepOutcome Fire(float seconds)
     {
@@ -680,20 +690,11 @@ public sealed class CommandExecutor
     public StepOutcome SetPatrol(float hull)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
-        if (system.Ship is not Telaelus.Sim.Space.Ship ship)
+        if (system.Ship is null)
         {
             throw new System.InvalidOperationException("setPatrol needs the ship in space");
         }
-        Telaelus.Sim.Space.AiShip? nearest = null;
-        double best = double.MaxValue;
-        foreach (Telaelus.Sim.Space.AiShip ai in system.AiShips)
-        {
-            if (ai.Ship is Telaelus.Sim.Space.Ship body && Telaelus.Sim.Space.SpacePos.Distance(body.Position, ship.Position) < best)
-            {
-                best = Telaelus.Sim.Space.SpacePos.Distance(body.Position, ship.Position);
-                nearest = ai;
-            }
-        }
+        Telaelus.Sim.Space.AiShip? nearest = system.NearestAwakeAiShip();
         if (nearest is null)
         {
             throw new System.InvalidOperationException("setPatrol: no AI ship is awake");

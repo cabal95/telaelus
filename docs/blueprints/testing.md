@@ -463,6 +463,15 @@ pausing it and stepping frame by frame.
     a Scout side; `ArenaTeams.Parse`; the named settings defaulting to the constants; a setting
     reaching only the first team and changing how it flies; and a fleeing ship out of the fight,
     so the other side wins.
+  - `ChatCommandsTests`: a plain line a message; commands without regard to case, an unknown one
+    suggesting, a missing or bad argument replying with the usage, a misspelled resource
+    suggesting the nearest names; `/give` to the room on a planet (60 Iron Ore at the start, the
+    rest cut with "storage full"), `all` and `raw` leaving out the Cargo pool, a factory item into
+    the hold in space; `/take`; `/fuel`, `/hull`, `/repair`; space commands refused on a planet and
+    planet ones in space; `/tp` outside a field's arrival sphere, nose toward it; `/research
+    complete`; `/time`; `/speed` and `/field` through a stand-in view, and refused without one;
+    a non-admin refused; admin commands counted and the count saved; completion (the top matches
+    for the word in each place); names with underscores.
   - `CombatHudTests`: the player's bolts leaving the left and right wingtip guns in turn, four a
     second; with no target either gun's bolt crossing the nose line 600 m ahead; with a target
     900 m ahead converging at its distance and hitting it; the target being the ship nearest the
@@ -529,7 +538,9 @@ pausing it and stepping frame by frame.
     is set directly; space.md, "Controls"),
     `setPatrol` `{ hull }` (debug: sets the hull of the awake AI ship nearest the player's ship; 0
     destroys it, leaving its salvage), `fire` `{ seconds }` (holds the ship's trigger for that much
-    sim time, as the left mouse button would),
+    sim time, as the left mouse button would), `chat` `"line"` (sends a chat line as Enter would:
+    a message, or a `/` command and its reply; chat.md) or `{ type }` (types it into the chat line,
+    opening it, without sending, so the completion list shows),
     `deployKit` `{ anchor?, facing?, free? }`
     (while scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
     nearest spot to the ship that takes it, facing South unless given; `free: true` founds the
@@ -631,7 +642,8 @@ pausing it and stepping frame by frame.
   `store` (the Battery Banks' readout, or null with none), `hint`: the hint's `text`, `progress`,
   and `storageFull` or null, `toasts`: the notifications shown, newest first, each `style`
   (`brief` or `lasting`), `title`, `detail` (or null), `remaining` seconds (one decimal), and
-  `shown` (false while the stack is hidden under a modal),
+  `shown` (false while the stack is hidden under a modal), `toastsTop` (where the stack starts, UI
+  units from the top: under the minimap while it shows, else under the top bar),
   `trainer`: the trainer's `step` (1-based) and `total`, its card's `header`, `text`, and `hint`,
   `done` (the card reads Done), and the pointer ring's `pointer` [x, z] or null; or null with the
   trainer off, `choice`: the choice dialog's question while it is open, or null, `tooltip`: the hover
@@ -707,6 +719,9 @@ pausing it and stepping frame by frame.
   progress, 0 to 1), and `ui` with `open` (`mainMenu` on the menu) and `menu` (`title`, `version` (the version label), `buttons`:
   the shown, enabled ones, `saves`: the main menu's save list (each `name`, `loadable`, and
   `outdated`) while it shows, else null, and `savesPrompt`, the list's question or null));
+  `chat` (`open`, the chat line's `text`, its completion list's `choices`, how many log lines are
+  `shown` now, the log's latest 12 `lines` (each `kind`: `message`, `command`, `reply`, or
+  `error`, and `text`), and `adminCommands`, the admin commands run in the game);
   `stockpile` (every resource); `capacity` (`power` and `water`, each with `supply`,
   `demand`, `speed`, and `state`: `normal`, `brownout`, or `blackout`, and once there is a Battery
   Bank, `stored`, `storeCapacity`, and `storeFlow`); `timeOfDay` and `daylight`; `research` (its
@@ -941,7 +956,8 @@ pausing it and stepping frame by frame.
   teleports reveals a path; a click 10 pixels above the disc's center moves the camera 5 map cells
   along the view, detached, without walking; a drag moves it with the pointer; a click far into
   the dark stops at the explored area's edge; a right click on it does not walk; the wheel steps
-  the scale to 1 and then 4 without zooming the camera; M hides and shows it; the build menu hides
+  the scale to 1 and then 4 without zooming the camera; M hides and shows it, the notifications
+  starting under the top bar while it is hidden and under the disc while it shows; the build menu hides
   it; its hidden state and scale come back through a save and load),
   `fog` (on the empty map with fog, a field beyond sight is not drawn and cannot be hovered;
   coming into sight reveals it, and it stays revealed after the player leaves),
@@ -1056,6 +1072,12 @@ pausing it and stepping frame by frame.
   slowing it to 60 m/s; its second leg after 10 s; M switching the mouse to Direct and back),
   `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
   within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
+  `chat` (Enter opening the chat line and Escape closing it without the game menu; `/give
+  iron_ore 50` and `/give hull_plate 20` replying and filling storage; a misspelled resource's
+  suggestion; the completion list for `/give hu`; the log's panel fading after 10 s and a new
+  line bringing it back with the older lines; in space `/spawn
+  practice`, `/fuel 10`, `/repair`, `/tp field_b`, and W not flying the ship while the chat line
+  is open, then flying it once closed),
   `combat-hud` (6 km over Field A, nose toward it: with no target two shots from the left gun
   then the right; a practice Patrol 400 m ahead the target, its corner marks centered on it at
   least 25 units across, the lead marker near the center, the match line below the stick's ring,

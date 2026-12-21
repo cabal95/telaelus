@@ -30,6 +30,8 @@ Read this index to find the right area, then open that blueprint for the detail.
 - **[saving.md](saving.md)** - Saving and loading: what a save holds, the versioned gzip JSON
   format, where saves go (named saves, two rotating autosaves, thumbnails), loading, and unsaved
   progress.
+- **[chat.md](chat.md)** - The chat line and log, `/` commands and their names, the admin
+  check, and the admin command list.
 - **[player.md](player.md)** - The player's simulation state and movement, camera-relative input,
   and the on-screen character and follow camera.
 - **[presentation.md](presentation.md)** - The presentation layer: the frame loop and view-sync

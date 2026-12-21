@@ -49,7 +49,30 @@ public static class StateSnapshot
         }
         JsonObject snapshot = BuildGame(game, executor);
         snapshot["app"] = "game";
+        snapshot["chat"] = Chat(game);
         return snapshot;
+    }
+
+    /// <summary>
+    /// The chat (chat.md): whether its line is open, what is typed there and the completion list, how
+    /// many log lines show, the log's latest 12 lines (kind and text), and the admin commands run.
+    /// </summary>
+    private static JsonObject Chat(GameRoot root)
+    {
+        Telaelus.Sim.Sessions.Chat.ChatCommands chat = root.Session.Chat;
+        return new JsonObject
+        {
+            ["open"] = root.Chat.IsOpen,
+            ["text"] = root.Chat.Text,
+            ["choices"] = new JsonArray(root.Chat.Choices.Select(c => (JsonNode)c).ToArray()),
+            ["shown"] = root.Chat.LinesShown,
+            ["lines"] = new JsonArray(chat.Log.Lines.TakeLast(12).Select(l => (JsonNode)new JsonObject
+            {
+                ["kind"] = Camel(l.Kind.ToString()),
+                ["text"] = l.Text
+            }).ToArray()),
+            ["adminCommands"] = root.Session.AdminCommandsUsed
+        };
     }
 
     private static JsonObject BuildGame(GameRoot root, CommandExecutor executor)
@@ -518,6 +541,7 @@ public static class StateSnapshot
             });
         }
         ui["toasts"] = toasts;
+        ui["toastsTop"] = root.Notifications.Top;
         ui["trainer"] = root.Trainer.Step is int step && root.Notifications.Step is StepCardInfo card
             ? new JsonObject
             {

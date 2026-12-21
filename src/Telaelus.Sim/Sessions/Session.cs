@@ -5,6 +5,7 @@ using Telaelus.Sim.Planets.Buildings;
 using Telaelus.Sim.Planets.Generation;
 using Telaelus.Sim.Resources;
 using Telaelus.Sim.Space;
+using Telaelus.Sim.Sessions.Chat;
 
 namespace Telaelus.Sim.Sessions;
 
@@ -59,7 +60,17 @@ public sealed partial class Session : IDisposable
         System = system;
         Location = location;
         AddPlanet(0, home);
+        Chat = new ChatCommands(this);
     }
+
+    /// <summary>The chat: its log and the runner for <c>/</c> commands (docs/blueprints/chat.md).</summary>
+    public ChatCommands Chat { get; }
+
+    /// <summary>Whether a chat sender may run admin commands: the local player may, and no one else yet (multiplayer will bring a real check).</summary>
+    public bool IsAdmin(string sender) => sender == ChatCommands.Player;
+
+    /// <summary>How many admin commands have run in this game (saved), so a save shaped by them says so.</summary>
+    public int AdminCommandsUsed { get; internal set; }
 
     /// <summary>Holds a planet's sim, linked to its station in orbit (<see cref="StationLink"/>).</summary>
     private void AddPlanet(int index, Simulation sim)
@@ -112,6 +123,7 @@ public sealed partial class Session : IDisposable
         var loaded = new Session(home, system, location)
         {
             Ticks = session.Ticks,
+            AdminCommandsUsed = session.AdminCommandsUsed,
             _launchPlanet = session.LaunchPlanet,
             _launchShipyard = session.LaunchShipyard,
             _launchPad = session.LaunchPad
@@ -460,7 +472,8 @@ public sealed partial class Session : IDisposable
             Current = Current,
             Planets = others.Count > 0 ? others : null,
             Hold = SaveHold(),
-            Upgrades = SaveUpgrades()
+            Upgrades = SaveUpgrades(),
+            AdminCommandsUsed = AdminCommandsUsed
         };
     }
 
@@ -535,6 +548,9 @@ public sealed class SessionSaveData
 
     /// <summary>The upgrades fitted (absent: none).</summary>
     public List<UpgradeSaveData>? Upgrades { get; set; }
+
+    /// <summary>Admin commands run in the game so far (0 in older saves).</summary>
+    public int AdminCommandsUsed { get; set; }
 }
 
 /// <summary>A planet other than Home in a save: its index in the system, its sim, and the tick the player left it (null while on it).</summary>

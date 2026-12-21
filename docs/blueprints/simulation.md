@@ -32,6 +32,7 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 | `Resources` | Resource types and their rules: `ResourceType`, `ResourceDefs`, `ResourceAmount`, `ResourceStorage` |
 | `Saves` | The save file: `SaveFormat`, `SaveFile`, `SaveHeader` |
 | `Sessions` | The session that owns the home planet and the home system and steps the one the player is in: `Session`, `Location`, `SessionEvent`, `SessionSaveData` (space.md) |
+| `Sessions/Chat` | The chat's log and command runner: `ChatLog`, `ChatCommands`, `ChatCommand`, `ChatNames`, `IChatHost`, and the admin commands (chat.md) |
 | `Space` | One solar system's simulation: `StarSystem`, `SystemGenerator`, `Ship`, `ShipDef`, `ShipIntent`, `Rock`, `SpacePos`, `SpacePhysics` (the only file that names Box3D), `SpaceSaveData`, and patrols: `Patrol`, `PatrolRoute`, `AiShip` (space.md) |
 | `Space/Ai` | How AI ships think: the generic behavior tree (`BehaviorTree`, its nodes, `NodeStatus`), `PatrolTree`, `Blackboard`, `AiSenses`, `FightGeometry`, `AiPilot`, `AiStats` ("AI ships" in space.md) |
 | `Planets` | One planet's simulation and its units: the `Simulation` partial class (all its `Simulation*.cs` files), `Player`, `PlayerIntent`, `Truck`, `SimEvent`, `SaveData` (one planet's saved state), `PlanetDef`, `DayCycle` |
@@ -84,7 +85,9 @@ any context can use (resources, saves, the clock) is apart from code only a plan
   the views.
 - `SimClock` runs a fixed tick of **30 Hz**. It accumulates real frame time and releases it in
   fixed `1/30 s` steps, clamping the backlog to 8 steps so a stall cannot trigger a runaway
-  catch-up.
+  catch-up. Its `Speed` (1 normally; 0.25 to 8 by `/speed`, chat.md) multiplies the time each
+  frame feeds it, so a faster game runs more fixed steps a frame, never longer ones, and the
+  backlog cap grows with it.
 - `Simulation.Step(dt)` runs in order: move the player, update the harvest target, harvest (if
   intended), advance the time of day, then step buildings (capacity, then each building, then
   research and the transfer from collectors; research.md), then trucks.

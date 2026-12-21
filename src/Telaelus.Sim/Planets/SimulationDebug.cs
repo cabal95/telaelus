@@ -314,6 +314,17 @@ public sealed partial class Simulation
             _sim.AddToStockpile(type, amount);
         }
 
+        /// <summary>Takes up to an amount of a resource out of storage; returns what was taken.</summary>
+        public float TakeFromStockpile(ResourceType type, float amount)
+        {
+            float taken = Math.Min(amount, _sim.Stockpile.TryGetValue(type, out float have) ? have : 0f);
+            if (taken > 0f)
+            {
+                _sim.AddToStockpile(type, -taken);
+            }
+            return taken;
+        }
+
         private void RequireMapCell(int mapX, int mapZ)
         {
             if (!_sim.MapInBounds(mapX, mapZ))

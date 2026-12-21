@@ -455,9 +455,10 @@ public partial class GameRoot : Node3D
             _summaryAfterFade = null;
             _awaySummary.Show(waiting, _sim, _icons, _buildingPictures);
         }
-        // A modal takes all input, so the world reads none.
-        bool worldInput = !_dialogs.CapturesWorldInput;
+        // A modal takes all input, so the world reads none; so does the chat line while it is open.
+        bool worldInput = !_dialogs.CapturesWorldInput && !_chat.IsOpen;
         bool inSpace = _session.Location == Location.Space;
+        _chat.Place(inSpace);
         _sim.Intent = new PlayerIntent
         {
             Harvest = !inSpace && worldInput && Input.IsPhysicalKeyPressed(Key.E)
@@ -566,8 +567,9 @@ public partial class GameRoot : Node3D
         _scoutingHud.Refresh(_sim, _dialogs.UiSize);
         _notifications.Paused = paused;
         _notifications.Covered = _dialogs.CapturesWorldInput;
-        _notifications.Refresh(_sim, _dialogs.UiSize);
         _minimap.Visible = _minimap.Shown && !_dialogs.CapturesWorldInput;
+        _notifications.Top = _minimap.Visible ? Minimap.Bottom : TopBar.Height + UiTheme.Gap;
+        _notifications.Refresh(_sim, _dialogs.UiSize);
         _minimap.Refresh(_sim, _dialogs.UiSize);
         ShowHappened();
         _trainer.Update(delta);
@@ -642,6 +644,11 @@ public partial class GameRoot : Node3D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (_catchingUp)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (OpenChat(@event))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -853,6 +860,7 @@ public partial class GameRoot : Node3D
             Visible = false
         };
         AddChild(_flightHud);
+        BuildChat();
         _fade = new ScreenFade
         {
             Name = "ScreenFade"
@@ -1181,18 +1189,19 @@ public partial class GameRoot : Node3D
     }
 
     /// <summary>Rides along with the AI ship of that target id, the nearest in range with none, or the player's own ship with 0 (or when none is found).</summary>
-    public void RideWith(int? targetId)
+    public bool RideWith(int? targetId)
     {
         StarSystem system = _session.System;
         if (!FlyingFree(system) || targetId == Telaelus.Sim.Space.Ai.Blackboard.PlayerTarget)
         {
             _spaceView.Ride(null);
-            return;
+            return false;
         }
         AiShip? ai = targetId is int id
             ? system.AiShips.FirstOrDefault(s => s.TargetId == id && s.Ship is not null)
             : RideAlong.Choices(system).FirstOrDefault();
         _spaceView.Ride(ai);
+        return ai is not null;
     }
 
     /// <summary>

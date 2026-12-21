@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "minimap",
-  "description": "The minimap in the bottom-right corner: shown at scale 2 around the camera's ground point, with every terrain and deposit colored; a left click on it moves the camera there (detached, inside the explored area) without walking; a drag scrubs the camera; a right click on it does not walk; the wheel over it steps the scale; M hides and shows it; a modal hides it; and its state comes back with a save.",
+  "description": "The minimap in the top-right corner, under the top bar: shown at scale 2 around the camera's ground point, with every terrain and deposit colored; a left click on it moves the camera there (detached, inside the explored area) without walking; a drag scrubs the camera; a right click on it does not walk; the wheel over it steps the scale; M hides and shows it; a modal hides it; and its state comes back with a save.",
   "steps": [
     { "newGame": {} },
     { "initMap": { "generate": 1 } },
@@ -48,7 +48,7 @@
     { "wait": 15 },
     { "screenshot": "trail" },
 
-    { "comment": "The disc's center is (1144, 584) at 1280 x 720. A click 10 pixels above it is 5 map cells (20 units) along the view, toward -x and -z: about 14.1 units on each.", "drag": { "button": "left", "from": [1144, 574], "to": [1144, 574], "frames": 1 } },
+    { "comment": "The disc's center is (1144, 172) at 1280 x 720. A click 10 pixels above it is 5 map cells (20 units) along the view, toward -x and -z: about 14.1 units on each.", "drag": { "button": "left", "from": [1144, 162], "to": [1144, 162], "frames": 1 } },
     { "expect": "camera.detached", "equals": true },
     { "expect": "camera.target[0]", "approx": 193.9, "tolerance": 0.6 },
     { "expect": "camera.target[1]", "approx": 171.9, "tolerance": 0.6 },
@@ -60,21 +60,21 @@
     { "wait": 15 },
     { "expect": "camera.detached", "equals": false },
 
-    { "comment": "A drag from 5 pixels right of center to 10 pixels right: the camera follows the pointer, toward +x and -z, while the map holds still.", "drag": { "button": "left", "from": [1149, 584], "to": [1154, 584], "frames": 5 } },
+    { "comment": "A drag from 5 pixels right of center to 10 pixels right: the camera follows the pointer, toward +x and -z, while the map holds still.", "drag": { "button": "left", "from": [1149, 172], "to": [1154, 172], "frames": 5 } },
     { "expect": "camera.detached", "equals": true },
     { "expect": "camera.target[0]", "approx": 222.1, "tolerance": 0.6 },
     { "expect": "camera.target[1]", "approx": 171.9, "tolerance": 0.6 },
     { "press": "Space" },
     { "wait": 15 },
 
-    { "comment": "A click far out in the dark lands on the explored area's edge.", "drag": { "button": "left", "from": [1144, 470], "to": [1144, 470], "frames": 1 } },
+    { "comment": "A click far out in the dark lands on the explored area's edge.", "drag": { "button": "left", "from": [1144, 58], "to": [1144, 58], "frames": 1 } },
     { "expect": "camera.detached", "equals": true },
     { "expect": "camera.target[0]", "gte": 100 },
     { "expect": "camera.target[1]", "gte": 100 },
     { "press": "Space" },
     { "wait": 15 },
 
-    { "comment": "A right click on the minimap does not walk.", "drag": { "button": "right", "from": [1144, 620], "to": [1144, 620], "frames": 1 } },
+    { "comment": "A right click on the minimap does not walk.", "drag": { "button": "right", "from": [1144, 208], "to": [1144, 208], "frames": 1 } },
     { "wait": 5 },
     { "expect": "player.walking", "equals": false },
     { "expect": "player.position", "equals": [208, 186] },
@@ -92,10 +92,12 @@
     { "comment": "M hides it and shows it again.", "press": "M" },
     { "wait": 2 },
     { "expect": "minimap.shown", "equals": false },
+    { "comment": "Hidden, the notifications start under the top bar.", "expect": "ui.toastsTop", "equals": 44 },
     { "screenshot": "hidden" },
     { "press": "M" },
     { "wait": 2 },
     { "expect": "minimap.shown", "equals": true },
+    { "comment": "Shown, they start under the disc (44 + 256 + 8).", "expect": "ui.toastsTop", "equals": 308 },
 
     { "comment": "A modal hides it.", "press": "B" },
     { "wait": 2 },

@@ -72,6 +72,7 @@
         { "$ref": "#/definitions/land" },
         { "$ref": "#/definitions/moveShip" },
         { "$ref": "#/definitions/aimShip" },
+        { "$ref": "#/definitions/chat" },
         { "$ref": "#/definitions/advanceSpaceTime" },
         { "$ref": "#/definitions/saveGame" },
         { "$ref": "#/definitions/loadGame" },
@@ -356,6 +357,28 @@
             "seconds": { "type": "number", "exclusiveMinimum": 0 },
             "clockOnly": { "type": "boolean" }
           }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "chat": {
+      "description": "Send a chat line as the player would (a message, or a / command and its reply; docs/blueprints/chat.md), or with type, type it into the chat line (opening it) without sending, so the completion list shows.",
+      "type": "object",
+      "required": ["chat"],
+      "additionalProperties": false,
+      "properties": {
+        "chat": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "required": ["type"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "type": "string" }
+              }
+            }
+          ]
         },
         "comment": { "$ref": "#/definitions/comment" }
       }

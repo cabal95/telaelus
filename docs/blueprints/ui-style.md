@@ -165,7 +165,7 @@ The two kinds place themselves:
   unit, or "Storage full" (14 units, `Warning`, centered) in place of the bar; the verb reads
   "[E] Harvest" or "[E] Collect" for the target.
 - **Notifications** (`Notifications`): toasts stacked against the right edge, `Gap` in from it
-  and `Gap` below the top bar, newest on top, at most 4. Each is a card 280 units wide in the
+  and `Gap` below the top bar, or `Gap` below the minimap while it shows, newest on top, at most 4. Each is a card 280 units wide in the
   panel style (`PanelBox`, `Gap` + 2 padding): a 28-unit icon at the left, a title in `BodySize`
   `Text`, and an optional detail line in `SmallSize` `TextDim`, both wrapping. Two styles:
   - **Brief:** gone after 5 seconds; no close button.
@@ -189,7 +189,7 @@ The two kinds place themselves:
 - **Pointer ring** (`PointerRing`): the trainer's marker on the ground, an `Accent` ring 2.4
   units across that pulses (its size by 8% and its opacity between 0.45 and 0.85, every 1.2 s).
 - **Minimap** (`Minimap`): a disc 256 units across (`Minimap.Diameter`), `Gap` in from the
-  right and bottom edges, filled with `MinimapColors.Unexplored` (0.04, 0.05, 0.05) and edged by a
+  right edge and `Gap` below the top bar (`Minimap.Top`), filled with `MinimapColors.Unexplored` (0.04, 0.05, 0.05) and edged by a
   1-unit `TextDim` rim; the map is clipped to the disc. Markers, not scaled with the map: the
   player a 3-unit-radius `Accent` dot with a 1-unit `Unexplored` outline, the HQ a 6-unit `Text`
   square, the main view's footprint a 1-unit `Text` outline at 60%. Every minimap color (terrain,

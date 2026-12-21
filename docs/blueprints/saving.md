@@ -53,7 +53,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   ship launched from (the planet, and its Shipyard or Landing Pad), the session's ticks and when
   the player left each planet (for the catch-up on landing), every planet other than Home (each
   its own sim's state, as the save's `Sim` holds Home's), what the ship's hold holds and the
-  upgrades fitted to it, and the home system's state (its seed, the ship in space, the dynamic rocks, every station and
+  upgrades fitted to it, how many admin commands have run in the game (`AdminCommandsUsed`,
+  chat.md; 0 in older saves), and the home system's state (its seed, the ship in space, the dynamic rocks, every station and
   its storage, the station the ship is docked at, the ship's fuel and hull, every cargo pod
   with its goods, Fuel, and expiry, the system clock, and each patrol: on rails, or awake with
   each AI ship's body and blackboard, and every ship's hull and respawn time; bolts in flight are

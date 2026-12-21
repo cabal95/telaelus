@@ -298,6 +298,16 @@ public sealed class ScenarioCommand
                     float amount = Number(Required(arg, "amount"), "amount");
                     return e => e.SeedStockpile(type, amount);
                 }
+            case "chat":
+                {
+                    if (arg.ValueKind == JsonValueKind.String)
+                    {
+                        string line = arg.GetString()!;
+                        return e => e.Chat(line, send: true);
+                    }
+                    string typed = Required(arg, "type").GetString() ?? "";
+                    return e => e.Chat(typed, send: false);
+                }
             case "fire":
                 {
                     float seconds = (float)Number(Required(arg, "seconds"), "seconds");

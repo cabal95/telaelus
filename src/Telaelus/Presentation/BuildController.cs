@@ -492,6 +492,13 @@ public partial class BuildController : Node3D
         return PointingAtWorld && TryGetExploredPointerCell(out int x, out int z) ? (x, z) : null;
     }
 
+    /// <summary>The fine cell under the pointer on the ground (explored or not), or null; for admin commands.</summary>
+    public (int X, int Z)? GroundCell() => TryGetMouseGround(out Vector3 hit) ? Simulation.CellAt(hit.X, hit.Z) : null;
+
+    /// <summary>Where the build tool would place a building under the pointer (its anchor and facing), or null; for admin commands.</summary>
+    public (int X, int Z, Facing Facing)? AnchorFor(BuildingType type) =>
+        TryGetGhostAnchor(type, out int x, out int z, out Facing facing) ? (x, z, facing) : null;
+
     /// <summary>The fine cell under the pointer, when its map cell is explored.</summary>
     private bool TryGetExploredPointerCell(out int x, out int z)
     {

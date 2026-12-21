@@ -50,6 +50,9 @@ public partial class Notifications : HudOverlay
     private DialogHost _host = null!;
     private Vector2 _uiSize;
 
+    /// <summary>Where the stack starts (UI units from the top): under the top bar, or under the minimap while it shows.</summary>
+    public float Top { get; set; } = TopBar.Height + UiTheme.Gap;
+
     /// <summary>The toasts on screen, newest first (closing ones and the step card excluded).</summary>
     public IReadOnlyList<ToastInfo> Shown => _toasts
         .Where(t => !t.Closing && t.Style != ToastStyle.Step)
@@ -186,7 +189,7 @@ public partial class Notifications : HudOverlay
     /// <summary>Moves each toast toward its place in the stack, sliding in from the right while new.</summary>
     private void Layout(bool snap, float delta = 0f)
     {
-        float y = TopBar.Height + UiTheme.Gap;
+        float y = Top;
         float right = (_uiSize.X > 0f ? _uiSize.X : GetViewportRect().Size.X) - UiTheme.Gap;
         foreach (Toast toast in _toasts)
         {

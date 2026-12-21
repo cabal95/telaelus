@@ -24,6 +24,12 @@ public partial class Minimap : HudOverlay
     /// <summary>The disc's diameter in UI units.</summary>
     public const float Diameter = 256f;
 
+    /// <summary>The disc's top (UI units): just under the top bar, at the window's right.</summary>
+    public const float Top = TopBar.Height + UiTheme.Gap;
+
+    /// <summary>Just under the disc, where the notifications start while it shows.</summary>
+    public const float Bottom = Top + Diameter + UiTheme.Gap;
+
     /// <summary>The scales (UI units per map cell) the wheel steps through.</summary>
     public static readonly int[] Scales = { 1, 2, 4 };
 
@@ -92,7 +98,7 @@ public partial class Minimap : HudOverlay
 
     public override void Refresh(Simulation sim, Vector2 uiSize)
     {
-        Position = uiSize - new Vector2(Diameter + UiTheme.Gap, Diameter + UiTheme.Gap);
+        Position = new Vector2(uiSize.X - Diameter - UiTheme.Gap, Top);
         Size = new Vector2(Diameter, Diameter);
         if (!Visible)
         {
