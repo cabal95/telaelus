@@ -243,13 +243,31 @@ public static class StateSnapshot
             // Bolts in flight and drawn, and whether the reticle's hit marker shows.
             ["bolts"] = session.System.Bolts.Count,
             ["boltsShown"] = root.SpaceView.BoltsShown,
-            ["hitMarker"] = root.FlightHud.HitMarkerShown
+            ["hitMarker"] = root.FlightHud.HitMarkerShown,
+            // How the mouse turns the ship: the mode, the stick's point, its shaped turn's length, and
+            // whether the HUD draws its rings and pointer.
+            ["stick"] = new JsonObject
+            {
+                ["mode"] = Camel(root.Stick.Mode.ToString()),
+                ["x"] = Math.Round(root.Stick.Point.X, 3),
+                ["y"] = Math.Round(root.Stick.Point.Y, 3),
+                ["turn"] = Math.Round(root.Stick.StickTurn.Length(), 3),
+                ["cue"] = root.FlightHud.StickCueShown
+            }
         };
         if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
         {
             space["altitude"] = Math.Round(session.System.Altitude, 1);
             space["speed"] = Math.Round(ship.Velocity.Length(), 1);
             space["throttle"] = Math.Round(ship.Throttle, 1);
+            // The ship's spin in its own frame (rad/s): pitch, yaw, and roll.
+            Vector3 spin = ship.Rotation.Inverse() * ship.Spin;
+            space["spin"] = new JsonObject
+            {
+                ["pitch"] = Math.Round(spin.X, 3),
+                ["yaw"] = Math.Round(spin.Y, 3),
+                ["roll"] = Math.Round(spin.Z, 3)
+            };
             space["canLand"] = session.CanLand;
             space["view"] = root.SpaceView.Outside ? "outside" : "cockpit";
             space["nearest"] = session.System.NearestPlanet.Name;

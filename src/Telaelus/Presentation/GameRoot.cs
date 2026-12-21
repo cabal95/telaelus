@@ -35,8 +35,10 @@ public partial class GameRoot : Node3D
     private readonly List<CanvasItem> _planetOverlays = new();
     private readonly List<Node3D> _planetNodes = new();
     private readonly Dictionary<GodotObject, bool> _shownBeforeSpace = new();
-    private Vector2 _mouseLook;
     private bool _throttleZero;
+
+    /// <summary>How the mouse turns the ship: the stick, or Direct motion (space.md, "Controls").</summary>
+    public FlightStick Stick { get; } = new(UserSettings.Flight);
 
     /// <summary>Sim ticks the scenario's <c>fire</c> command still holds the trigger for.</summary>
     public int FireTicks { get; set; }
@@ -474,6 +476,17 @@ public partial class GameRoot : Node3D
         {
             Matching = null;
         }
+        // The stick turns the ship only while flight input reaches it: no dialog, no ride, not
+        // cruising, docking, or docked. Otherwise it waits at the center; inside the centering zone it
+        // drifts home.
+        if (inSpace && worldInput && _dialogs.Current is null && _spaceView.Ridden is null && Steerable(_session.System))
+        {
+            Stick.Drift((float)delta);
+        }
+        else
+        {
+            Stick.Center();
+        }
         if (inSpace && steps > 0)
         {
             _session.System.Intent = ReadShipIntent(worldInput && _spaceView.Ridden is null);
@@ -527,7 +540,7 @@ public partial class GameRoot : Node3D
                 : Input.MouseModeEnum.Visible;
             FollowDock();
             _spaceView.Sync(_clock.Alpha, (float)delta);
-            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand, _session.Hold, Matching);
+            _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand, _session.Hold, Matching, Stick);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
             ShowHappened();
             _notifications.Paused = true;
@@ -876,7 +889,7 @@ public partial class GameRoot : Node3D
             _dialogs.Close(panel);
         }
         _buildController.Cancel();
-        _mouseLook = Vector2.Zero;
+        Stick.Center();
         ShowLocation();
         _fade.FadeFromBlack();
     }
@@ -1152,6 +1165,10 @@ public partial class GameRoot : Node3D
     private static bool FlyingFree(StarSystem system) =>
         system.Ship is not null && system.Cruise.State == CruiseState.Off && system.Dock == DockState.None;
 
+    /// <summary>Whether the player's turns reach the ship: in space, not cruising, not docking or docked (a charge still aims).</summary>
+    private static bool Steerable(StarSystem system) =>
+        system.Ship is not null && system.Cruise.State != CruiseState.Cruising && system.Dock == DockState.None;
+
     /// <summary>Tab rides along with the next AI ship in range, then the player's own again (space.md, "Riding along").</summary>
     public void RideNext()
     {
@@ -1179,7 +1196,7 @@ public partial class GameRoot : Node3D
     }
 
     /// <summary>
-    /// Flight input that arrives as events: the mouse turns the ship, V switches the view, L lands,
+    /// Flight input that arrives as events: the mouse moves the stick (or turns the ship directly), V switches the view, L lands,
     /// X stops, C works the cruise drive, Tab rides along. Riding along, only Tab and F3 do anything.
     /// </summary>
     private void FlightInput(InputEvent @event)
@@ -1189,7 +1206,7 @@ public partial class GameRoot : Node3D
         {
             if (!riding)
             {
-                _mouseLook += motion.Relative;
+                Stick.Move(motion.Relative);
             }
         }
         else if (@event is InputEventKey { Pressed: true, Echo: false } key)
@@ -1227,14 +1244,10 @@ public partial class GameRoot : Node3D
         }
     }
 
-    /// <summary>Mouse look: turn rate (full deflection) per pixel of mouse motion in a frame.</summary>
-    private const float MouseTurn = 0.02f;
-
-    /// <summary>The ship's intent from the held keys and the mouse motion since the last step.</summary>
+    /// <summary>The ship's intent from the held keys and the stick (or the mouse motion since the last step).</summary>
     private ShipIntent ReadShipIntent(bool worldInput)
     {
-        Vector2 look = _mouseLook * MouseTurn;
-        _mouseLook = Vector2.Zero;
+        Vector2 look = Stick.TakeTurn();
         bool scripted = FireTicks > 0;
         if (!worldInput)
         {
@@ -1265,7 +1278,7 @@ public partial class GameRoot : Node3D
             Cruise = _cruisePress,
             // The left mouse button, held, fires (while the mouse is captured for flying).
             Fire = scripted || Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsMouseButtonPressed(MouseButton.Left),
-            // Mouse (or the arrow keys) pitch and yaw; Q and E roll.
+            // The mouse (or the arrow keys) pitch and yaw, screen down pitching down; Q and E roll.
             Turn = new Vector3(
                 Mathf.Clamp(-look.Y + Axis(Key.Down, Key.Up), -1f, 1f),
                 Mathf.Clamp(-look.X + Axis(Key.Right, Key.Left), -1f, 1f),

@@ -252,7 +252,8 @@ ui-style.md. There is no text HUD; the screen holds:
   overlay, and the open dialog.
 - **Starting the trainer:** the first New Game on a machine asks "Learn to play?" (Start trainer /
   Skip) once the game opens (`GameRoot.AskTrainer`, set by `AppRoot` when no save is loading and
-  `UserSettings.TrainerAsked` is false; asking sets it, in `user://settings.cfg`). The main menu's
+  `UserSettings.TrainerAsked` is false; asking sets it, in `user://settings.cfg`, whose `flight`
+  section holds the flight settings, space.md "Controls"). The main menu's
   Learn to Play starts a new game with it on its first step (`AppRoot.NewGame(seed, trainer: true)`,
   `GameRoot.StartTrainer`), never asking, and sets `TrainerAsked` too. Stopping it asks "Stop the
   trainer? Learn to Play on the main menu starts it again." Test runs (`--scenario=` or `--control-port=`)

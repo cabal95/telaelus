@@ -317,6 +317,22 @@ public sealed class ScenarioCommand
                     bool ride = arg.TryGetProperty("ride", out JsonElement r) && r.GetBoolean();
                     return e => e.SpawnFight(teams, seed, fight, ahead, ride);
                 }
+            case "flightStick":
+                {
+                    string? mode = arg.TryGetProperty("mode", out JsonElement m) ? m.GetString() : null;
+                    float? x = arg.TryGetProperty("x", out JsonElement px) ? Number(px, "x") : null;
+                    float? y = arg.TryGetProperty("y", out JsonElement py) ? Number(py, "y") : null;
+                    bool center = arg.TryGetProperty("center", out JsonElement c) && c.GetBoolean();
+                    if (mode is not (null or "stick" or "direct"))
+                    {
+                        throw new FormatException($"flightStick mode must be stick or direct, not {mode}");
+                    }
+                    if ((x is null) != (y is null))
+                    {
+                        throw new FormatException("flightStick needs both x and y, or neither");
+                    }
+                    return e => e.FlightStick(mode, x, y, center);
+                }
             case "rideAlong":
                 {
                     int? ship = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("ship", out JsonElement s) ? Int(s, "ship") : null;

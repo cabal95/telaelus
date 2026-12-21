@@ -638,6 +638,28 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>
+    /// Sets how the mouse turns the ship and puts the stick at a point (or the center), as mouse motion
+    /// would: injected motion is not used, since a windowed game reports the real cursor.
+    /// </summary>
+    public StepOutcome FlightStick(string? mode, float? x, float? y, bool center)
+    {
+        Telaelus.Presentation.Space.FlightStick stick = _root.Stick;
+        if (mode is not null)
+        {
+            stick.Mode = mode == "direct" ? Telaelus.Presentation.Space.FlightMouse.Direct : Telaelus.Presentation.Space.FlightMouse.Stick;
+        }
+        if (center)
+        {
+            stick.Center();
+        }
+        if (x is float px && y is float py)
+        {
+            stick.Set(new Vector2(px, py));
+        }
+        return StepOutcome.Ok;
+    }
+
     /// <summary>Holds the ship's trigger for some seconds of sim time, as the left mouse button held would.</summary>
     public StepOutcome Fire(float seconds)
     {

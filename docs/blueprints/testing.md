@@ -508,6 +508,10 @@ pausing it and stepping frame by frame.
     the ship's nose; with `ride: true`, riding along with the first side's first ship; bots.md, "AI
     arena"), `rideAlong` `{ ship? }` (rides along with the AI ship of that target id, the nearest
     in sensor range with none, or the player's own ship with 0; space.md, "Riding along"),
+    `flightStick` `{ mode?, x?, y?, center? }` (sets how the mouse turns the ship, `stick` or
+    `direct`, and puts the stick at a point in its unit disc, x yaw and y pitch on screen axes,
+    clamped to it, or with `center` at the center; injected mouse motion is not used, so the stick
+    is set directly; space.md, "Controls"),
     `setPatrol` `{ hull }` (debug: sets the hull of the awake AI ship nearest the player's ship; 0
     destroys it, leaving its salvage), `fire` `{ seconds }` (holds the ship's trigger for that much
     sim time, as the left mouse button would),
@@ -697,6 +701,7 @@ pausing it and stepping frame by frame.
   order); `unlockedTier` (1 to 4); `unlockedBuildings` (type names, in enum order); and
   `shipsLaunched` and `shipsLanded`; and `space` (`location`, `Planet` or `Space`, and while a
   ship is in space its `altitude` above the nearest planet's surface, `speed`, `throttle`,
+  `spin` (the ship's spin in its own frame, rad/s: `pitch`, `yaw`, `roll`),
   `canLand`, `view` (`cockpit` or `outside`), `nearest` (that planet's name), and `cruise`
   (`state`, `off`, `charging`, or `cruising`; `chargeLeft`; `speed`; `locked`; `blockedBy`; the
   HUD's `aimed`; and `streak`, 0 to 1); space.md), with `away` (game seconds since the player
@@ -718,7 +723,9 @@ pausing it and stepping frame by frame.
   ride panel's text as `panel`; null on the player's own ship), `match` (the AI ship F matches the
   speed of: `id`, its `speed`, and `gap`, the player's throttle less it; null when not matching)
   and `matchLine` (the HUD's "F: match Patrol" or "Matching Patrol"; null when hidden), `bolts` (laser bolts in flight),
-  `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), and with the
+  `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), `stick` (how the
+  mouse turns the ship: `mode`, `stick` or `direct`; the stick's point `x` and `y`; the length of
+  its shaped `turn`, 0 in Direct mode; and `cue`, whether the HUD draws its rings), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
   its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
   `ui`, `awaySummary` (the summary's row texts while it is open, else null), `shipHold` (a
@@ -1020,6 +1027,10 @@ pausing it and stepping frame by frame.
   `ride-along` (`spawnFight` with `ride`: the ride panel naming an Arena ship, one marker (its
   target); W held not opening the player's throttle; after the kill the ride on the ship left
   with no markers; Tab back to the player's cockpit),
+  `flight-stick` (the stick held half way right: no drift, a turn of 0.33 and a steady yaw of
+  0.53 rad/s; the center settling the spin; a point inside the centering zone turning at once
+  and back at the center within a second; the game menu centering it; Direct mode with no stick,
+  cue, or turn; riding along centering it and hiding the cue),
   `match-speed` (`spawnFight` a chase 1.2 km ahead: "F: match" offered; F holding the throttle
   within 5 m/s of the ship's speed with "Matching" shown; W ending the match),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull

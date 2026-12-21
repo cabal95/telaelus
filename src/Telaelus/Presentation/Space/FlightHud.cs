@@ -38,7 +38,11 @@ public partial class FlightHud : UiLayer
     private Label _message = null!;
     private Label _ride = null!;
     private Label _match = null!;
+    private StickCue _stickCue = null!;
     private ulong _messageUntil;
+
+    /// <summary>Whether the stick's rings and pointer show (for the snapshot).</summary>
+    public bool StickCueShown => _stickCue.Visible;
 
     private const string FlightControls =
         "W/S throttle   X stop   F match speed   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
@@ -139,6 +143,12 @@ public partial class FlightHud : UiLayer
         _message.Visible = false;
         _hitMarker = UiTheme.MakeLabel("\u00d7", UiTheme.TitleSize * 2, UiTheme.Accent);
         _hitMarker.Visible = false;
+        _stickCue = new StickCue
+        {
+            Name = "StickCue",
+            Visible = false
+        };
+        Root.AddChild(_stickCue);
         (_fuelBar, _fuelFill) = MakeGauge();
         (_hullBar, _hullFill) = MakeGauge();
         foreach (Control control in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar, _ride, _match })
@@ -235,7 +245,7 @@ public partial class FlightHud : UiLayer
         Place(_message, size.X / 2f, size.Y / 2f - 90f);
     }
 
-    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null, CargoHold? hold = null, AiShip? matching = null)
+    public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null, CargoHold? hold = null, AiShip? matching = null, FlightStick? stick = null)
     {
         if (system.Ship is not Ship ship)
         {
@@ -301,6 +311,12 @@ public partial class FlightHud : UiLayer
         Place(_reticle, size.X / 2f, size.Y / 2f + 10f);
         ShowHitMarker(system);
         Place(_hitMarker, size.X / 2f, size.Y / 2f + 10f);
+        // In Stick mode, the stick's rings and pointer round the reticle (hidden riding along, below).
+        _stickCue.Visible = false;
+        if (stick is { Mode: FlightMouse.Stick })
+        {
+            _stickCue.ShowStick(stick, size / 2f, size.Y);
+        }
         PlaceGauges(system, ship.Def, size, bottom, view.Outside);
         ShowRide(system, view, size);
     }
@@ -321,7 +337,7 @@ public partial class FlightHud : UiLayer
         {
             return;
         }
-        foreach (Control own in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _charge, _bar, _fuel, _hull, _fuelBar, _hullBar, _noFuel, _match })
+        foreach (Control own in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _charge, _bar, _fuel, _hull, _fuelBar, _hullBar, _noFuel, _match, _stickCue })
         {
             own.Visible = false;
         }

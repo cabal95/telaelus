@@ -58,6 +58,7 @@
         { "$ref": "#/definitions/fire" },
         { "$ref": "#/definitions/spawnFight" },
         { "$ref": "#/definitions/rideAlong" },
+        { "$ref": "#/definitions/flightStick" },
         { "$ref": "#/definitions/setPatrol" },
         { "$ref": "#/definitions/deployKit" },
         { "$ref": "#/definitions/fillBuffer" },
@@ -690,6 +691,25 @@
             "fight": { "type": "integer", "minimum": 1, "description": "The fight's number in that arena (default 1)." },
             "ahead": { "type": "number", "minimum": 0, "description": "Meters ahead of the ship's nose (default 2000)." },
             "ride": { "type": "boolean", "description": "Ride along with the first side's first ship (default false; space.md, \"Riding along\")." }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "flightStick": {
+      "description": "Set how the mouse turns the ship and put the stick at a point, as mouse motion would (space.md, \"Controls\"). x is yaw (screen right), y is pitch (screen down), in the stick's unit disc; the point is clamped to it. center puts the stick at the center first. With mode direct the stick stays centered.",
+      "type": "object",
+      "required": ["flightStick"],
+      "additionalProperties": false,
+      "properties": {
+        "flightStick": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["stick", "direct"], "description": "The mouse mode. Default: unchanged (stick in a test run)." },
+            "x": { "type": "number", "minimum": -1, "maximum": 1, "description": "The stick's yaw offset; needs y." },
+            "y": { "type": "number", "minimum": -1, "maximum": 1, "description": "The stick's pitch offset; needs x." },
+            "center": { "type": "boolean", "description": "Put the stick at the center." }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

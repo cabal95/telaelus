@@ -983,6 +983,12 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     cross over it) for 0.25 s when one of the player's bolts lands on a ship (`HitMarkerShown`);
     under it the match line: "F: match Patrol" (accent) while an AI ship is ahead within reach,
     "Matching Patrol" while F holds (`MatchText`)
+  - in Stick mode (Controls, below), the stick's cue round the reticle (`StickCue`,
+    `StickCueShown`): a dim ring at full deflection (0.18 of the screen's height, about 130
+    pixels at 720 lines), a fainter ring for the centering zone, and the pointer at the stick's
+    place: outside the zone an accent chevron pointing away from the center with a faint line
+    from the center to it, inside it a dim dot. The ring is on screen axes, so the pointer is
+    where the nose is going. Not drawn in Direct mode or while riding along.
   - in the outside view, at the bottom left, the Fuel and Hull gauges ("Fuel 214 / 300" over a
     bar; the bar in the warning color under 20% fuel or 25% hull; in the cockpit the console's
     screens show them, below); and on an empty tank "No fuel: 10% thrust" in the short color
@@ -1060,7 +1066,31 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     gaining at the distance they choose. F again, W, S, X, or C lets go, as does the ship being
     destroyed or more than 4 km off, or the ship leaving free flight (`GameRoot.Matching`).
   - A/D: strafe left and right; Space/Ctrl: up and down
-  - the mouse (or the arrow keys): pitch and yaw; Q/E: roll
+  - the mouse (or the arrow keys): pitch and yaw, screen down pitching down; Q/E: roll. The
+    arrow keys add their full deflection to the mouse's, clamped to 1. How the mouse turns
+    (`FlightStick`, `GameRoot.Stick`) is a setting (`mouseMode`, below), with no key for it:
+    - **Stick** (the default): a virtual stick. Mouse motion moves a point in the unit disc
+      (`StickTravel`, 300 pixels of motion, for full deflection) that stays where it is left, so
+      the pointer's offset is a held turn: a trackpad holds a turn with one stroke and a lifted
+      finger. The turn is the offset through the curve, the same direction with a length of the
+      offset's length to the power `StickCurve` (1.6; `FlightStick.Shape`): 5% of the turn rate
+      at 0.15 out, 11% at a quarter, 33% at half, full at the edge. There is no deadzone.
+      Inside the **centering zone** (`StickCenterZone`, 0.15 of the radius) the point drifts
+      back to the center at the zone's radius per `StickCenterSeconds` (1.5 s), each frame,
+      whether or not the mouse moves, so a nudge there turns the nose a little (about 2.5° from
+      the zone's edge) and ends by itself, and a stroke back into the zone stops a turn. Outside
+      the zone it does not drift.
+    - **Direct:** mouse motion since the last tick is the turn, 0.02 of full deflection a pixel
+      (`FlightStick.MouseTurn`, times `directSensitivity`); no motion, no turn.
+    - The stick is put at the center at once whenever the player's turns do not reach the ship:
+      a dialog open, riding along, cruising, docking or docked, or out of space. A charge still
+      aims, so it does not center the stick.
+    - **The settings** (`UserSettings.Flight`, the `flight` section of `user://settings.cfg`;
+      presentation.md): `mouseMode` (`stick` or `direct`), `stickTravel` (100 to 1,000),
+      `stickCenterZone` (0 to 0.4), `stickCenterSeconds` (0.25 to 5), `stickCurve` (1 to 3),
+      `directSensitivity` (0.25 to 4), and `invertPitch`. A missing value takes its default and
+      a number out of range is clamped. They are read as a game starts. There is no Options
+      screen yet, so they are changed by editing the file; test runs get the defaults.
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive
   - V: view; L: land, or at a station's berth dock (and undock when docked), or beside a cargo
     pod recover it; F3: the debug overlay, whose world line in space reads, for example,

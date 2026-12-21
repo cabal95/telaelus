@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using Telaelus.Presentation.Space;
 
 namespace Telaelus.Presentation;
 
@@ -28,6 +29,37 @@ public static class UserSettings
             ConfigFile config = Read();
             config.SetValue("trainer", "asked", value);
             config.Save(Path);
+        }
+    }
+
+    /// <summary>
+    /// The flight section: how the mouse turns the ship, and the stick's numbers (space.md,
+    /// "Controls"). A missing value takes its default and every number is clamped into its range.
+    /// There is no Options screen for them yet: they are set by editing the file. A test run gets the
+    /// defaults.
+    /// </summary>
+    public static FlightSettings Flight
+    {
+        get
+        {
+            var defaults = new FlightSettings();
+            if (TestRun)
+            {
+                return defaults;
+            }
+            ConfigFile config = Read();
+            float Number(string key, float fallback) => (float)config.GetValue("flight", key, fallback).AsDouble();
+            string mode = config.GetValue("flight", "mouseMode", "stick").AsString();
+            return new FlightSettings
+            {
+                MouseMode = mode == "direct" ? FlightMouse.Direct : FlightMouse.Stick,
+                StickTravel = Number("stickTravel", defaults.StickTravel),
+                StickCenterZone = Number("stickCenterZone", defaults.StickCenterZone),
+                StickCenterSeconds = Number("stickCenterSeconds", defaults.StickCenterSeconds),
+                StickCurve = Number("stickCurve", defaults.StickCurve),
+                DirectSensitivity = Number("directSensitivity", defaults.DirectSensitivity),
+                InvertPitch = config.GetValue("flight", "invertPitch", false).AsBool()
+            }.Clamped();
         }
     }
 
