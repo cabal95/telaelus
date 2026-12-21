@@ -170,6 +170,9 @@ public sealed class Patrol
     /// <summary>Whether its ships have bodies and brains (near the player), rather than riding the formula.</summary>
     public bool Awake { get; internal set; }
 
+    /// <summary>Its side: <see cref="Team.Patrols"/>, or an arena's team.</summary>
+    public Team Team { get; internal set; } = Team.Patrols;
+
     /// <summary>Spawned for a test or scenario rather than generated from the seed; not saved.</summary>
     public bool Spawned => Field < 0;
 
@@ -219,6 +222,12 @@ public sealed class AiShip
 
     public ShipDef Def => Patrol.Def;
 
+    /// <summary>Its side (its patrol's).</summary>
+    public Team Team => Patrol.Team;
+
+    /// <summary>The numbers it fights by; the arena changes them for a team. Not saved.</summary>
+    public AiSettings Settings { get; set; } = AiSettings.Default;
+
     /// <summary>The body while awake; null on rails.</summary>
     public Ship? Ship { get; internal set; }
 
@@ -232,6 +241,12 @@ public sealed class AiShip
 
     /// <summary>Hits its body has taken (rocks, planets, ships) since the system was made or loaded.</summary>
     public int Collisions { get; internal set; }
+
+    /// <summary>Of its hits, those with rocks.</summary>
+    public int RockCollisions { get; internal set; }
+
+    /// <summary>Of its hits, those with ships (the player's or another AI ship).</summary>
+    public int ShipCollisions { get; internal set; }
 
     /// <summary>Its hull's points, 0 up to its type's <see cref="ShipDef.Hull"/>.</summary>
     public float Hull { get; internal set; }

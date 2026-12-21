@@ -60,6 +60,7 @@ public static class AiPilot
         Ship ship = ai.Ship!;
         Blackboard board = ai.Board;
         ShipDef def = ai.Def;
+        AiSettings settings = ai.Settings;
         double now = ai.System.Time;
         Ship? target = AiSenses.Target(ai);
         GoalKind goal = target is null ? GoalKind.Follow : board.Goal;
@@ -70,7 +71,7 @@ public static class AiPilot
         switch (goal)
         {
             case GoalKind.Pursue:
-                desired = Pursue(ship, target!, def);
+                desired = Pursue(ship, target!, def, settings);
                 break;
             case GoalKind.Evade:
                 desired = Evade(ai, ship, target!, def);
@@ -90,19 +91,19 @@ public static class AiPilot
                 combat = false;
                 break;
         }
-        desired = Arc(ship, desired, combat);
+        desired = Arc(ship, desired, combat, settings);
         desired = Avoid(ai, ship, desired);
         Vector2 strafe = Vector2.Zero;
         if (jink)
         {
             if (now >= board.JinkUntil)
             {
-                board.Jink = new Vector2(board.Random.NextSigned(), board.Random.NextSigned()) * JinkStrength;
-                board.JinkUntil = now + JinkSeconds;
+                board.Jink = new Vector2(board.Random.NextSigned(), board.Random.NextSigned()) * settings.JinkStrength;
+                board.JinkUntil = now + settings.JinkSeconds;
             }
             strafe = board.Jink;
         }
-        return Control(ship, def, desired, rollUp, strafe, combat, dt);
+        return Control(ship, def, desired, rollUp, strafe, combat, dt, settings);
     }
 
     /// <summary>
@@ -131,14 +132,14 @@ public static class AiPilot
     /// velocity (lag pursuit). An armed ship with the target ahead within the laser's range flies at
     /// the station's speed along the gunner's lead instead (lead pursuit), so it can shoot.
     /// </summary>
-    public static Vector3 Pursue(Ship ship, Ship target, ShipDef def)
+    public static Vector3 Pursue(Ship ship, Ship target, ShipDef def, AiSettings settings)
     {
-        SpacePos tail = target.Position + (-target.Forward * PursueDistance);
+        SpacePos tail = target.Position + (-target.Forward * settings.PursueDistance);
         Vector3 station = StationVelocity(ship, tail, target.Velocity, def);
         Vector3 line = target.Position - ship.Position;
-        if (def.Armed && line.Length() <= Laser.Range && Mathf.RadToDeg(ship.Forward.AngleTo(line)) < LeadPursuitNose)
+        if (def.Armed && line.Length() <= Laser.Range && Mathf.RadToDeg(ship.Forward.AngleTo(line)) < settings.LeadPursuitNose)
         {
-            return AiGunner.LeadDirection(ship, target) * Mathf.Max(station.Length(), CombatSpeed);
+            return AiGunner.LeadDirection(ship, target) * Mathf.Max(station.Length(), settings.CombatSpeed);
         }
         return station;
     }
@@ -166,11 +167,11 @@ public static class AiPilot
         Vector3 offset = ship.Position - target.Position;
         if (offset.Dot(path) <= 0f)
         {
-            return Pursue(ship, target, def);
+            return Pursue(ship, target, def, ai.Settings);
         }
         Vector3 side = offset - path * offset.Dot(path);
         Vector3 sideDirection = side.Length() > 1f ? side.Normalized() : KeptBreak(ai, ship, path, def);
-        SpacePos pass = target.Position + sideDirection * PassOffset;
+        SpacePos pass = target.Position + sideDirection * ai.Settings.PassOffset;
         return (pass - ship.Position).Normalized() * def.TopSpeed;
     }
 
@@ -183,7 +184,7 @@ public static class AiPilot
             return board.BreakDirection;
         }
         Vector3 direction = FightGeometry.Square(line, board.Random.NextDirection());
-        float reach = Mathf.Max(ship.Velocity.Length(), CombatSpeed) * LookAheadSeconds;
+        float reach = Mathf.Max(ship.Velocity.Length(), ai.Settings.CombatSpeed) * LookAheadSeconds;
         SpacePos from = ship.Position + direction * (def.HalfExtents.Length() + 2f);
         for (int turn = 0; turn < 4 && ai.System.ObstacleAhead(from, direction * reach, out _, out _); turn++)
         {
@@ -199,7 +200,7 @@ public static class AiPilot
     /// <see cref="MaxTurnPerGoal"/> of the current one, so a goal behind is reached by a turning
     /// circle. In a fight the speed asked for is at least the combat speed.
     /// </summary>
-    public static Vector3 Arc(Ship ship, Vector3 desired, bool combat)
+    public static Vector3 Arc(Ship ship, Vector3 desired, bool combat, AiSettings settings)
     {
         float speed = desired.Length();
         Vector3 velocity = ship.Velocity;
@@ -207,13 +208,13 @@ public static class AiPilot
         Vector3 direction = speed > 1e-3f ? desired / speed : current > 1e-3f ? velocity / current : ship.Forward;
         if (combat)
         {
-            speed = Mathf.Max(speed, CombatSpeed);
+            speed = Mathf.Max(speed, settings.CombatSpeed);
         }
-        if (current > CombatSpeed)
+        if (current > settings.CombatSpeed)
         {
             Vector3 heading = velocity / current;
             float angle = heading.AngleTo(direction);
-            float limit = Mathf.DegToRad(MaxTurnPerGoal);
+            float limit = Mathf.DegToRad(settings.MaxTurnPerGoal);
             if (angle > limit)
             {
                 Vector3 axis = heading.Cross(direction);
@@ -269,7 +270,7 @@ public static class AiPilot
     /// desired speed along the nose, less while the nose is far off (in a fight never below the
     /// combat speed); strafe trims the rest, plus any jink.
     /// </summary>
-    public static ShipIntent Control(Ship ship, ShipDef def, Vector3 desired, Vector3? rollUp, Vector2 jink, bool combat, float dt)
+    public static ShipIntent Control(Ship ship, ShipDef def, Vector3 desired, Vector3? rollUp, Vector2 jink, bool combat, float dt, AiSettings settings)
     {
         Quaternion inverse = ship.Rotation.Inverse();
         float speed = desired.Length();
@@ -300,7 +301,7 @@ public static class AiPilot
         float wanted = speed * Mathf.Clamp((along - 0.2f) / 0.8f, 0f, 1f);
         if (combat)
         {
-            wanted = Mathf.Max(wanted, CombatSpeed);
+            wanted = Mathf.Max(wanted, settings.CombatSpeed);
         }
         wanted = Mathf.Min(wanted, def.TopSpeed);
         float sweep = def.TopSpeed / def.ThrottleSweepSeconds;

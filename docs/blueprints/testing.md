@@ -440,6 +440,12 @@ pausing it and stepping frame by frame.
     above, a climb from below, a run from the side, a pass overhead); the break direction; the
     hysteresis (no more than one change per 2 s near a boundary); and an unarmed ship never
     reaching Fight.
+  - `ArenaTests`: the teams (the player's, the patrols', an arena's); a grudge naming an AI ship;
+    a patrol's bolts landing on another patrol's ship without a grudge; two arena teams fighting
+    each other and never a third ship or the player; an arena ship turning on the next enemy when
+    its target is destroyed, and the winner; the same seed placing the same fight in two systems;
+    a Scout side; `ArenaTeams.Parse`; the named settings defaulting to the constants; a setting
+    reaching only the first team and changing how it flies.
   - `LaserTests`: the intercept; a crossing Scout hit by every aimed bolt; the seeded aim error the
     same in two runs; a bolt at 67 m a tick never missing and costing 3 hull; a 2.8 km shot landing
     and a 3.3 km one not; 4 shots a second; a bolt hit making the whole patrol fight and fire; an
@@ -484,6 +490,9 @@ pausing it and stepping frame by frame.
     on the next step), `wakePatrol` `{ behind?, closing? }` (debug: wakes the patrol nearest the
     ship at once; with `behind`, also puts the ship that far behind its leader along its path,
     nose along it, at the leader's velocity plus `closing` m/s, so a closing above 10 is a ram),
+    `spawnFight` `{ teams?, seed?, fight?, ahead? }` (debug: the AI arena's fight of that arena seed
+    and fight number, default 1v1, seed 1, fight 1, centered `ahead` m (default 2000) in front of
+    the ship's nose; bots.md, "AI arena"),
     `setPatrol` `{ hull }` (debug: sets the hull of the awake AI ship nearest the player's ship; 0
     destroys it, leaving its salvage), `fire` `{ seconds }` (holds the ship's trigger for that much
     sim time, as the left mouse button would),
@@ -684,12 +693,12 @@ pausing it and stepping frame by frame.
   `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines), `pods`
   (each `name`, `contents`, `fuel`, and `timeLeft`, seconds, or null for a pod that never
   expires), `recoverable` (the pod L would recover, or null), `patrols` (each
-  patrol's `index`, `field` (-1 when spawned), `awake`, and `ships`: each `id`, `awake`, and while
+  patrol's `index`, `field` (-1 when spawned), `team` ("Patrols", or "Arena 1" and on), `awake`, and `ships`: each `id`, `awake`, and while
   awake its `position`, `branch`, and `fromStation` (meters from its place on the loop), with its
   `situation` (`neutral`, `defensive`, or `offensive`) and `grudge` (against anyone, now); and
   every ship's `hull` and `destroyed`),
   `aiShipsShown` (AI ship models drawn), `patrolMarkers` (the HUD's ship markers by id: `id`,
-  `grudge`, and `text`), `aiLine` (the overlay's AI line while it shows, else null), `bolts` (laser bolts in flight),
+  `grudge`, `team`, and `text`), `aiLine` (the overlay's AI line while it shows, else null), `bolts` (laser bolts in flight),
   `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
   its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
@@ -830,6 +839,12 @@ pausing it and stepping frame by frame.
   It measures balance (milestone times, capacity shortfalls, idle reasons) rather than passing or
   failing. See bots.md, "Bot runs". The bot's own tests are in `src/Telaelus.Bots.Tests`
   (`dotnet test src/Telaelus.Bots.Tests`).
+- **`ai-arena`** (bots.md, "AI arena") measures AI dogfights over many seeded fights. Its tests
+  (`AiArenaTests`, 2-minute fights to stay quick): no flips in 20 fights of 1v1 and of a Scout
+  against one Patrol; the same seed giving the same `fights.jsonl` lines; a 15° fire cone on the
+  first team firing more; the baseline flagging a measure moved past its tolerance and not one
+  inside it; the summary's JSON round-tripping; and a trail PNG written, the same bytes for the
+  same fight.
 
 ### Integration tests
 
@@ -976,6 +991,8 @@ pausing it and stepping frame by frame.
   in the outside view and up close; a 30 m/s ram giving it a grudge, a
   "Grudge/Respond/Fight" branch, and a red marker; with the ship 45 km away and the grudge run
   out, back on rails; back near, on its loop again; F3's AI line),
+  `arena` (near Field A, `spawnFight` a 1v1 ahead: two markers in their teams' colors, neither red;
+  20 s of fighting each other with the player's hull whole; one destroyed, one marker left),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull
   down by 3 a hit, a grudge and a Fight branch; at 3 hull a last volley destroying it, leaving a
   "Salvage" pod with 10 minutes on it; L beside it recovering goods and Fuel; ten minutes on, the

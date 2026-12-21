@@ -50,9 +50,12 @@ public partial class FlightHud : UiLayer
     /// <summary>A ship marker's frame: hollow, so the ship shows inside it.</summary>
     private const float ShipFrame = 18f;
 
-    /// <summary>The AI ships' markers shown now: each ship's id, whether it holds a grudge against the player, and its text.</summary>
-    public IEnumerable<(int Id, bool Grudge, string Text)> ShipMarkers =>
-        _shipMarkers.Select(m => (m.Key.Id, m.Value.Frame.BorderColor == UiTheme.Danger, m.Value.Text.Text));
+    /// <summary>The AI ships' markers shown now: each ship's id, whether it holds a grudge against the player, its team, and its text.</summary>
+    public IEnumerable<(int Id, bool Grudge, string Team, string Text)> ShipMarkers =>
+        _shipMarkers.Select(m => (m.Key.Id, m.Value.Frame.BorderColor == UiTheme.Danger, m.Key.Team.ToString(), m.Value.Text.Text));
+
+    /// <summary>An arena team's marker color, alternating blue and orange by team (patrols in play are dim or the danger color).</summary>
+    public static Color TeamColor(Team team) => team.Id % 2 == 0 ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.62f, 0.25f);
 
     private const float MarkerDot = 8f;
     private const float EdgeMargin = 28f;
@@ -533,7 +536,8 @@ public partial class FlightHud : UiLayer
             Ship ship = ai.Ship!;
             (Vector2 at, _) = project(CruiseDrive.Direction(eye, ship.Position));
             bool grudge = ai.Board.HasGrudge(system.Time) && ai.Board.Target == Blackboard.PlayerTarget;
-            Color color = grudge ? UiTheme.Danger : UiTheme.TextDim;
+            bool arena = ai.Team != Team.Patrols;
+            Color color = grudge ? UiTheme.Danger : arena ? TeamColor(ai.Team) : UiTheme.TextDim;
             marker.Frame.BorderColor = color;
             marker.Text.Text = $"{ai.Def.Name}\n{DistanceText(SpacePos.Distance(eye, ship.Position))}";
             marker.Text.AddThemeColorOverride("font_color", color);

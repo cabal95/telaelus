@@ -259,7 +259,7 @@ for checking spawn rates without playing: `dotnet run --project src/Telaelus.Sur
   median of 90 cells (p90 192, longest 405), a median span of 69 (longest 198), 0.54% of land, 76%
   straight, and 1.5 ms a chunk.
 - **Map:** `--map` draws the grid as a PNG instead of printing it (`WorldMap.cs`, written by the
-  encoder in `Png.cs`, with no image library): terrain at 2 pixels a map cell in one color per
+  encoder in `Telaelus.Imaging`'s `Png.cs`, shared with the AI arena's trails, with no image library): terrain at 2 pixels a map cell in one color per
   terrain type, a faint line along each chunk's edge, the spawn (where a new game's HQ stands) as a
   white circle, and a legend strip under it. `--radius 0` draws only the spawn chunk (128 x 128
   pixels). `--fields` takes a comma-separated list of deposits (names as `--find` takes them) and

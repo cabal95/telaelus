@@ -25,6 +25,7 @@ public sealed partial class StarSystem
     private readonly List<Patrol> _patrols = new();
     private readonly List<AiShip> _aiShips = new();
     private readonly Dictionary<int, AiShip> _aiByBody = new();
+    private readonly List<(Team A, Team B)> _hostile = new();
     private long _aiTick;
 
     /// <summary>Every patrol: the generated ones by field, then any spawned.</summary>
@@ -125,6 +126,88 @@ public sealed partial class StarSystem
         return id >= 0 && id < _aiShips.Count ? _aiShips[id].Ship : null;
     }
 
+    /// <summary>The team of the ship a target id names: the player's, or an AI ship's; null for none.</summary>
+    public Team? TeamOf(int target)
+    {
+        if (target == Blackboard.PlayerTarget)
+        {
+            return Team.Player;
+        }
+        int id = target - 1;
+        return id >= 0 && id < _aiShips.Count ? _aiShips[id].Team : null;
+    }
+
+    /// <summary>
+    /// Makes two teams enemies (the arena): from now on each of their ships keeps a grudge against
+    /// the nearest living ship of the other (<see cref="KeepHostile"/>). Not saved.
+    /// </summary>
+    public void SetHostile(Team a, Team b)
+    {
+        if (a != b && !Hostile(a, b))
+        {
+            _hostile.Add((a, b));
+        }
+    }
+
+    /// <summary>Whether two teams are enemies.</summary>
+    public bool Hostile(Team a, Team b)
+    {
+        foreach ((Team x, Team y) in _hostile)
+        {
+            if (x == a && y == b || x == b && y == a)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// An AI ship whose team has enemies keeps its grudge on its target while that ship lives,
+    /// else turns it on the nearest living enemy ship (a new fight, so its first look is free); the
+    /// grudge is renewed each time, so it lasts while there is an enemy. Teams with no enemies are
+    /// left alone, so patrols in play are unchanged.
+    /// </summary>
+    internal void KeepHostile(AiShip ai)
+    {
+        if (_hostile.Count == 0 || ai.Ship is not Ship self)
+        {
+            return;
+        }
+        Blackboard board = ai.Board;
+        int id = board.Target - 1;
+        AiShip? enemy = id >= 0 && id < _aiShips.Count && _aiShips[id].Ship is not null && Hostile(ai.Team, _aiShips[id].Team)
+            ? _aiShips[id]
+            : null;
+        if (enemy is null)
+        {
+            double best = double.MaxValue;
+            foreach (AiShip other in _aiShips)
+            {
+                if (other.Ship is Ship ship && Hostile(ai.Team, other.Team))
+                {
+                    double distance = SpacePos.Distance(ship.Position, self.Position);
+                    if (distance < best)
+                    {
+                        best = distance;
+                        enemy = other;
+                    }
+                }
+            }
+        }
+        if (enemy is null)
+        {
+            return;
+        }
+        if (board.Target != enemy.TargetId || !board.HasGrudge(Time))
+        {
+            board.Situation = Situation.Neutral;
+            board.SituationSince = Time - ai.Settings.CommitSeconds;
+        }
+        board.Target = enemy.TargetId;
+        board.GrudgeUntil = Time + AiSenses.GrudgeSeconds;
+    }
+
     /// <summary>The rock or planet a ray from a point along an offset hits first (ships are looked through), with where and the obstacle's center.</summary>
     internal bool ObstacleAhead(SpacePos from, Vector3 translation, out SpacePos hit, out SpacePos center)
     {
@@ -170,7 +253,7 @@ public sealed partial class StarSystem
             {
                 // A new fight: the first look is free to pick the situation.
                 board.Situation = Situation.Neutral;
-                board.SituationSince = Time - FightGeometry.CommitSeconds;
+                board.SituationSince = Time - mate.Settings.CommitSeconds;
             }
             board.Target = attacker;
             board.GrudgeUntil = until;
@@ -301,6 +384,7 @@ public sealed partial class StarSystem
                 if ((tick + ai.Id) % PatrolTree.TickTicks == 0)
                 {
                     long started = AiStats.Start();
+                    KeepHostile(ai);
                     AiSenses.Look(ai, Time);
                     AiStats.Stop(AiLayer.Senses, started);
                     started = AiStats.Start();
@@ -398,6 +482,14 @@ public sealed partial class StarSystem
                         continue;
                     }
                     bool player = Ship is Ship p && other == p.Body;
+                    if (player || _aiByBody.ContainsKey(other))
+                    {
+                        ai.ShipCollisions++;
+                    }
+                    else if (_rocksByBody.ContainsKey(other))
+                    {
+                        ai.RockCollisions++;
+                    }
                     if (player && speed > HarmlessSpeed)
                     {
                         Provoke(ai, Blackboard.PlayerTarget);

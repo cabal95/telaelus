@@ -125,6 +125,13 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
   the game, F3 in space shows an AI line, and `--ai-timing` (after `--`) logs it a second to
   `test-output/ai-timing/`. See "The `ai-bench` command" in
   [docs/blueprints/bots.md](docs/blueprints/bots.md).
+- Measure whether AI dogfights behave (wins, flips, dithering, stalemates, hit rates over many
+  seeded fights, engine-free): `dotnet run --project src/Telaelus.Bots -c Release -- ai-arena
+  [--teams 2v2] [--fights 200] [--seed 1] [--scout] [--set <name>=<value>] [--trails] [--checks]
+  [--baseline <earlier summary.json>] [--label <name>]` (writes `summary.md`, `summary.json`,
+  `fights.jsonl`, and with `--trails` a PNG per fight to `test-output/arena/<timestamp>-<label>/`;
+  `--set help` lists the AI numbers). Watch one fight in the game with the scenario command
+  `spawnFight`. See "AI arena" in [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Headless runtime check: `<godot.editor> --headless --path src/Telaelus --quit-after 20` (stderr
   should be empty on success)
 - Export builds: `python ci/export.py setup` once (downloads the Godot editor and templates into

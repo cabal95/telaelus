@@ -31,7 +31,7 @@ public static class AiSenses
             && SpacePos.Distance(self.Position, target.Position) < SensorRange)
         {
             FightGeometry.Angles angles = FightGeometry.Measure(self.Position, self.Forward, target.Position, target.Forward);
-            next = FightGeometry.Next(board.Situation, board.SituationSince, now, angles);
+            next = FightGeometry.Next(board.Situation, board.SituationSince, now, angles, ai.Settings.CommitSeconds);
         }
         if (next != board.Situation)
         {

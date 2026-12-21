@@ -75,9 +75,9 @@ public static class FightGeometry
     /// 2.5 km, or my nose comes within 45° of it; Offensive holds until my nose is past 80° or I am
     /// past 100° off its tail, unless I become Defensive; otherwise the situation is chosen afresh.
     /// </summary>
-    public static Situation Next(Situation current, double since, double now, Angles a)
+    public static Situation Next(Situation current, double since, double now, Angles a, double commitSeconds = CommitSeconds)
     {
-        if (now - since < CommitSeconds)
+        if (now - since < commitSeconds)
         {
             return current;
         }

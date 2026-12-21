@@ -190,6 +190,7 @@ public static class StateSnapshot
             {
                 ["index"] = p.Index,
                 ["field"] = p.Field,
+                ["team"] = p.Team.ToString(),
                 ["awake"] = p.Awake,
                 ["ships"] = new JsonArray(p.Ships.Select(ai => (JsonNode)new JsonObject
                 {
@@ -212,6 +213,7 @@ public static class StateSnapshot
             {
                 ["id"] = m.Id,
                 ["grudge"] = m.Grudge,
+                ["team"] = m.Team,
                 ["text"] = m.Text
             }).ToArray()),
             ["aiLine"] = root.Debug.AiText,

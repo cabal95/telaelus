@@ -4,11 +4,12 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 
-namespace Telaelus.Survey;
+namespace Telaelus.Imaging;
 
 /// <summary>
 /// An RGB picture drawn pixel by pixel and written as a PNG: one filter byte (none) per row, the
-/// rows deflated with zlib, and the chunk CRCs computed here, so the survey needs no image library.
+/// rows deflated with zlib, and the chunk CRCs computed here, so no tool needs an image library.
+/// The survey's maps and the arena's trails draw with it.
 /// </summary>
 public sealed class Png
 {
@@ -47,6 +48,54 @@ public sealed class Png
                 Set(x + dx, y + dy, color);
             }
         }
+    }
+
+    /// <summary>A one-pixel line from one point to another (Bresenham's), both ends drawn.</summary>
+    public void Line(int x0, int y0, int x1, int y1, (byte R, byte G, byte B) color)
+    {
+        int dx = Math.Abs(x1 - x0);
+        int dy = -Math.Abs(y1 - y0);
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        int error = dx + dy;
+        while (true)
+        {
+            Set(x0, y0, color);
+            if (x0 == x1 && y0 == y1)
+            {
+                return;
+            }
+            int twice = 2 * error;
+            if (twice >= dy)
+            {
+                error += dy;
+                x0 += sx;
+            }
+            if (twice <= dx)
+            {
+                error += dx;
+                y0 += sy;
+            }
+        }
+    }
+
+    /// <summary>An X of a half size in pixels, two pixels thick.</summary>
+    public void Cross(int cx, int cy, int half, (byte R, byte G, byte B) color)
+    {
+        for (int offset = 0; offset < 2; offset++)
+        {
+            Line(cx - half + offset, cy - half, cx + half + offset, cy + half, color);
+            Line(cx - half + offset, cy + half, cx + half + offset, cy - half, color);
+        }
+    }
+
+    /// <summary>A color part way from one to another (0 the first, 1 the second).</summary>
+    public static (byte R, byte G, byte B) Mix((byte R, byte G, byte B) from, (byte R, byte G, byte B) to, float t)
+    {
+        t = Math.Clamp(t, 0f, 1f);
+        return ((byte)Math.Round(from.R + (to.R - from.R) * t),
+            (byte)Math.Round(from.G + (to.G - from.G) * t),
+            (byte)Math.Round(from.B + (to.B - from.B) * t));
     }
 
     /// <summary>A filled disc with a ring of another color.</summary>

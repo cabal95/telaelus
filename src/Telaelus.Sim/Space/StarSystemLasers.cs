@@ -195,12 +195,10 @@ public sealed partial class StarSystem
         }
     }
 
-    /// <summary>An attack on an AI ship by a ship outside its patrol is a grudge (its own patrol's stray bolts are not).</summary>
+    /// <summary>An attack on an AI ship by a ship of another team is a grudge (its own side's stray bolts are not).</summary>
     private void Attacked(AiShip ai, int attacker)
     {
-        int id = attacker - 1;
-        bool mate = id >= 0 && id < _aiShips.Count && _aiShips[id].Patrol == ai.Patrol;
-        if (!mate)
+        if (TeamOf(attacker) != ai.Team)
         {
             Provoke(ai, attacker);
         }

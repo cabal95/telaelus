@@ -49,7 +49,17 @@ public static class Program
         + "      timed per layer per sim tick (average, 99th percentile, most) with the trees' node visits.\n"
         + "      Writes JSON (default test-output/ai-bench/<timestamp>.json). With --baseline (an earlier\n"
         + "      run's JSON) shows the change and flags, with exit code 1, any average over 20% slower.\n"
-        + "      Run it with -c Release.";
+        + "      Run it with -c Release.\n"
+        + "  ai-arena [--teams <2v2>] [--fights <n>] [--seed <n>] [--scout] [--set <name>=<value>]...\n"
+        + "      [--trails] [--baseline <summary.json>] [--checks] [--label <name>] [--out <dir>]\n"
+        + "      Seeded fights between two teams of armed Patrol ships (default 2v2, 200 fights; at most 3 a side),\n"
+        + "      engine-free, measured for wrong fights: wins, flips, dithering, stalemates, hit rates.\n"
+        + "      --scout makes the first team one Scout flown by the AI. --set changes an AI number for the\n"
+        + "      first team only (--set help lists them). --trails draws each fight from above as a PNG.\n"
+        + "      --baseline (an earlier summary.json) flags measures that moved past their tolerance;\n"
+        + "      --checks runs the standard direction checks. Writes summary.md, summary.json, fights.jsonl\n"
+        + "      (and trails/, checks.md) to --out (default test-output/arena/<timestamp>-<label>/).\n"
+        + "      Exit code 1 when a check fails or a measure moved. Run it with -c Release.";
 
     public static int Main(string[] args)
     {
@@ -72,6 +82,8 @@ public static class Program
                 return CompareBatches(args[1..]);
             case "ai-bench":
                 return Bench(args[1..]);
+            case "ai-arena":
+                return ArenaCommand(args[1..]);
             default:
                 Console.Error.WriteLine(Usage);
                 return 2;
@@ -133,6 +145,122 @@ public static class Program
         Console.Write(AiBench.Report(run, before));
         Console.WriteLine($"wrote {Path.GetRelativePath(root, path)}");
         return before is not null && AiBench.Slower(run, before).Count > 0 ? 1 : 0;
+    }
+
+    private static int ArenaCommand(string[] args)
+    {
+        var options = new ArenaOptions();
+        var settings = new List<(string, double)>();
+        string? baseline = null;
+        string? output = null;
+        string label = "arena";
+        string teams = "2v2";
+        bool scout = false;
+        bool checks = false;
+        try
+        {
+            for (int i = 0; i < args.Length; i++)
+            {
+                switch (args[i])
+                {
+                    case "--teams":
+                        teams = args[++i];
+                        break;
+                    case "--fights":
+                        options = options with { Fights = int.Parse(args[++i]) };
+                        break;
+                    case "--seed":
+                        options = options with { Seed = int.Parse(args[++i]) };
+                        break;
+                    case "--scout":
+                        scout = true;
+                        break;
+                    case "--set":
+                        string set = args[++i];
+                        if (set == "help")
+                        {
+                            foreach (Telaelus.Sim.Space.Ai.AiSettings.Named named in Telaelus.Sim.Space.Ai.AiSettings.All)
+                            {
+                                double value = named.Get(Telaelus.Sim.Space.Ai.AiSettings.Default);
+                                Console.WriteLine($"  {named.Name,-14} {value.ToString(System.Globalization.CultureInfo.InvariantCulture),8}  {named.About}");
+                            }
+                            return 0;
+                        }
+                        string[] parts = set.Split('=', 2);
+                        if (parts.Length != 2)
+                        {
+                            throw new FormatException();
+                        }
+                        double number = double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+                        Telaelus.Sim.Space.Ai.AiSettings.Default.With(parts[0], number);
+                        settings.Add((parts[0], number));
+                        break;
+                    case "--trails":
+                        options = options with { Trails = true };
+                        break;
+                    case "--baseline":
+                        baseline = args[++i];
+                        break;
+                    case "--checks":
+                        checks = true;
+                        break;
+                    case "--label":
+                        label = args[++i];
+                        break;
+                    case "--out":
+                        output = args[++i];
+                        break;
+                    default:
+                        Console.Error.WriteLine(Usage);
+                        return 2;
+                }
+            }
+            options = options with
+            {
+                Teams = Telaelus.Sim.Space.ArenaTeams.Parse(teams, scout),
+                Settings = settings
+            };
+        }
+        catch (Exception e) when (e is FormatException or IndexOutOfRangeException or ArgumentException)
+        {
+            Console.Error.WriteLine(e is ArgumentException ? e.Message : Usage);
+            return 2;
+        }
+        if (options.Fights < 1)
+        {
+            Console.Error.WriteLine("ai-arena needs at least one fight.");
+            return 2;
+        }
+        string root = Runner.RepoRoot();
+        string dir = output is null
+            ? Path.Combine(root, "test-output", "arena", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + label)
+            : Path.GetFullPath(output, root);
+        string? trails = options.Trails ? Path.Combine(dir, "trails") : null;
+        if (trails is not null)
+        {
+            Directory.CreateDirectory(trails);
+        }
+        ArenaSummary? before = baseline is null ? null : AiArena.ReadSummary(Path.GetFullPath(baseline, root));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        List<FightResult> fights = AiArena.Run(options, trails);
+        ArenaSummary summary = AiArena.Summarize(options, fights);
+        AiArena.Write(dir, summary, fights, before);
+        Console.Write(AiArena.Markdown(summary, before));
+        int exit = before is not null && AiArena.Moved(before, summary).Count > 0 ? 1 : 0;
+        if (checks)
+        {
+            List<AiArena.CheckResult> results = AiArena.Checks(options, summary);
+            string text = AiArena.ChecksMarkdown(options, results);
+            File.WriteAllText(Path.Combine(dir, "checks.md"), text);
+            Console.WriteLine();
+            Console.Write(text);
+            if (results.Any(r => !r.Held))
+            {
+                exit = 1;
+            }
+        }
+        Console.WriteLine($"wrote {Path.GetRelativePath(root, dir)} in {watch.Elapsed.TotalSeconds:0.0} s");
+        return exit;
     }
 
     private static int CompareBatches(string[] args)

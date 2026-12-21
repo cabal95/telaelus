@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Telaelus.Bots.Space;
+using Telaelus.Sim.Space;
+
+namespace Telaelus.Bots.Tests;
+
+/// <summary>The AI arena (bots.md, "AI arena"): small seeded arenas, their measures, the baseline flag, and trails.</summary>
+public class AiArenaTests
+{
+    /// <summary>Short fights keep the suite quick; the measures under test show within two minutes.</summary>
+    private static ArenaOptions Small(string teams, int fights = 20) => new()
+    {
+        Teams = ArenaTeams.Parse(teams),
+        Fights = fights,
+        MaxSeconds = 120
+    };
+
+    [Theory]
+    [InlineData("1v1")]
+    [InlineData("scoutv1")]
+    public void ASmallArena_FliesWithNoFlips(string teams)
+    {
+        ArenaOptions options = Small(teams);
+        ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
+
+        ArenaMeasure flips = summary.Measures.Single(m => m.Name == "Flips");
+        Assert.Equal(0, flips.All);
+        Assert.True(flips.Held);
+        Assert.Equal(20, summary.Fights);
+    }
+
+    [Fact]
+    public void TheSameSeed_GivesTheSameFights()
+    {
+        ArenaOptions options = Small("2v1", fights: 4) with
+        {
+            MaxSeconds = 40
+        };
+        string Lines() => string.Join("\n", AiArena.Run(options).Select(f => JsonSerializer.Serialize(f, AiArena.Json)));
+
+        Assert.Equal(Lines(), Lines());
+    }
+
+    [Fact]
+    public void ASetting_MovesWhatItShould()
+    {
+        ArenaOptions plain = Small("1v1", fights: 8);
+        ArenaOptions wide = plain with
+        {
+            Settings = new[] { ("fireCone", 15.0) }
+        };
+        double? before = AiArena.FirstValue(AiArena.Summarize(plain, AiArena.Run(plain)), "Shots per ship-minute");
+        double? after = AiArena.FirstValue(AiArena.Summarize(wide, AiArena.Run(wide)), "Shots per ship-minute");
+
+        Assert.True(after > before, $"a 15 degree fire cone should fire more: {before} then {after}");
+    }
+
+    [Fact]
+    public void ABaseline_FlagsAMeasureThatMoved_PastItsTolerance()
+    {
+        ArenaOptions options = Small("1v1", fights: 2) with
+        {
+            MaxSeconds = 20
+        };
+        ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
+        List<ArenaMeasure> measures = summary.Measures.ToList();
+        int i = measures.FindIndex(m => m.Name == "Neutral share");
+        ArenaSummary nudged = summary with
+        {
+            Measures = measures.Select((m, k) => k == i ? m with { All = m.All + m.Tolerance / 2 } : m).ToList()
+        };
+        ArenaSummary moved = summary with
+        {
+            Measures = measures.Select((m, k) => k == i ? m with { All = m.All + m.Tolerance * 2 } : m).ToList()
+        };
+
+        Assert.Empty(AiArena.Moved(summary, summary));
+        Assert.Empty(AiArena.Moved(summary, nudged));
+        Assert.Equal(new[] { "Neutral share" }, AiArena.Moved(summary, moved));
+        Assert.Contains("**moved**", AiArena.Markdown(moved, summary));
+    }
+
+    [Fact]
+    public void ASummary_RoundTripsItsJson()
+    {
+        ArenaOptions options = Small("1v1", fights: 2) with
+        {
+            MaxSeconds = 20
+        };
+        string dir = Path.Combine(Path.GetTempPath(), $"arena-{Guid.NewGuid():N}");
+        try
+        {
+            List<FightResult> fights = AiArena.Run(options);
+            ArenaSummary summary = AiArena.Summarize(options, fights);
+            AiArena.Write(dir, summary, fights, null);
+
+            ArenaSummary read = AiArena.ReadSummary(Path.Combine(dir, "summary.json"));
+            Assert.Equal(summary.Measures.Count, read.Measures.Count);
+            Assert.Empty(AiArena.Moved(summary, read));
+            Assert.Equal(2, File.ReadAllLines(Path.Combine(dir, "fights.jsonl")).Length);
+            Assert.StartsWith("# AI arena: 1v1, 2 fights, seed 1", File.ReadAllText(Path.Combine(dir, "summary.md")));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ATrail_IsWritten_AndTheSameForTheSameFight()
+    {
+        ArenaOptions options = Small("1v1", fights: 1) with
+        {
+            MaxSeconds = 20,
+            Trails = true
+        };
+        string one = Path.Combine(Path.GetTempPath(), $"trails-{Guid.NewGuid():N}");
+        string two = Path.Combine(Path.GetTempPath(), $"trails-{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(one);
+            Directory.CreateDirectory(two);
+            AiArena.Run(options, one);
+            AiArena.Run(options, two);
+
+            byte[] first = File.ReadAllBytes(Path.Combine(one, "001.png"));
+            Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, first.Take(4).ToArray());
+            Assert.Equal(first, File.ReadAllBytes(Path.Combine(two, "001.png")));
+        }
+        finally
+        {
+            Directory.Delete(one, recursive: true);
+            Directory.Delete(two, recursive: true);
+        }
+    }
+}

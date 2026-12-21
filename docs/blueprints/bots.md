@@ -734,6 +734,96 @@ batch are listed and left out of the totals. It writes nothing.
 Its tests (`AiBenchTests`): a short bench timing every layer and its JSON round-tripping; `Slower`
 flagging only layers over both the share and the floor.
 
+## AI arena
+
+### Teams and the setup (`Arena`, in the sim)
+
+Every AI ship has a team (`Team`; space.md, "Teams"), and a grudge may name any ship. `Arena.Place`
+sets up one fight round a point: two new teams of armed Patrol ships (up to 3 a side, a patrol's
+slots), or a single Scout flown by the same AI as the first side, placed 3 km apart
+(`Separation`) on a random line, each side at a random heading moving at the combat speed, made
+enemies at once (`SetHostile`). Each ship's random stream comes from the fight's seed, its side,
+and its slot, so the same seed places and flies the same fight in any system. `ArenaTeams.Parse`
+reads "2v2", "1v3", or "scoutv2"; `Arena.FightSeed(arenaSeed, number)` is fight `number`'s seed.
+
+### The `ai-arena` command
+
+`dotnet run --project src/Telaelus.Bots -c Release -- ai-arena [--teams 2v2] [--fights 200]
+[--seed 1] [--scout] [--set <name>=<value>]... [--trails] [--baseline <summary.json>] [--checks]
+[--label <name>] [--out <dir>]` (`Space/AiArena.cs`):
+
+- **A fight** is a fresh system of the fight's seed, the fight placed just above Field A's rock box
+  (`Arena.FieldSpot`) and the player's Scout parked 40 km away (`ParkDistance`, so no generated
+  patrol wakes), stepped until one side is destroyed or 5 minutes pass (`MaxSeconds`). Fights run
+  in parallel, each its own system, so a run is the same however many threads it gets.
+- **`--set`** changes a named AI number for the first team only (`AiSettings`; space.md):
+  `aimError`, `fireCone`, `aimSeconds`, `combatSpeed`, `standoff`, `passOffset`, `jink`,
+  `jinkSeconds`, `commitSeconds`, `fleeHull`, `leadNose`, `maxTurn`. `--set help` lists them with
+  their defaults.
+- **Output** goes to `test-output/arena/<yyyyMMdd-HHmmss>-<label>/` (or `--out`): `summary.md` (a
+  table of the measures, each side's and overall, with the correct range and whether it held),
+  `summary.json`, and `fights.jsonl` (each fight's seed, winner, length, stalemate, and each side's
+  counts). With `--baseline` (an earlier `summary.json`) the table shows the baseline beside each
+  measure and marks any that moved past its tolerance; that, or a failed check, makes the exit code
+  1.
+
+### The measures
+
+Each measure, the range a correct fight keeps it in, and how far it may move from a baseline. The
+ranges and tolerances are first guesses, to be set from the first runs of a dogfight that ends
+fights and then held.
+
+| Measure | Correct | Tolerance |
+|---|---|---|
+| Win share (each side) | 40% to 60% each, between identical teams | 0.1 |
+| Flips: ticks at or above the combat speed with the nose more than 90° off the velocity | 0 | 0 |
+| Branch changes per ship-second | under 1 | 0.1 |
+| Neutral share of the time (also Defensive and Offensive, reported) | under 50% | 0.1 |
+| Hit rate overall, by the shooter's situation, and on an evading target or a steady one | Offensive above Neutral; evading below steady | 0.05 |
+| Shots and hits taken per ship-minute | | 10, 2 |
+| Time to kill, median and longest | within the 5 minute limit | 15 s, 60 s |
+| Stalemates: 60 s with no hits while both sides fight | under 5% of fights | 0.05 |
+| Rock and ship collisions per fight | rare: under 0.5 | 0.25 |
+| Lowest speed in a Fight branch, after the first 5 s | at or above 150 m/s | 20 |
+
+A hit's situation is the shooter's at the hit (the bolt flew up to 1.5 s); a shot is "at an
+evading target" when its target's goal was Evade as it fired.
+
+### Direction checks
+
+`--checks` runs the fights once as they are, then once per standard check
+(`ArenaCheck.Standard`) with its setting on the first team, and reports whether the first team's
+measure moved the expected way (`checks.md`): `aimError=0` raises its win share; `commitSeconds=0`
+raises its branch changes; `combatSpeed=80` raises the hits it takes; `fireCone=0.5` lowers its
+shots. A setting that moves nothing is usually a setting nothing reads.
+
+### Trails
+
+With `--trails`, each fight is drawn from above (the field's plane) as `trails/<fight>.png`
+(`Telaelus.Imaging`'s `Png`, shared with the survey's maps): each ship's path in its side's color
+(blue first, red second), fainter with age, its start as a dot, bolt hits as orange dots, a
+destroyed ship's last place as a cross, rocks in grey, a scale bar, and the fight's number,
+teams, outcome, and length. A lufbery shows as two tight circles; a flip as a sharp hook.
+
+### Watching a fight in the game
+
+The scenario command `spawnFight` (testing.md) places the arena's fight of an arena seed and fight
+number 2 km ahead of the player's ship (which no side holds a grudge against); its ships' markers
+are in their team's color.
+
+### As of AI Arena: AI against AI never ends a fight
+
+The first runs (seed 1, Release, the development laptop: 20 fights of 1v1 in about 8 s) found every
+fight a stalemate in every setup tried: 1v1, 2v2, a Scout against one Patrol and against three.
+Hardly any shots are fired (about 0.4 a ship-minute) and none land. After the head-on pass the
+pursuer closes to 100 to 200 m behind a target breaking at full turn rate, where the target's
+bearing turns faster than the pursuer can turn (1.4 rad/s), so its nose never comes within the 3°
+fire cone; the two settle into a shared circle. No single setting changes it (a 15° fire cone, a
+lower combat speed, a longer standoff, no lead pursuit, no jinks). Against the player's Scout,
+which does not break, the patrols still shoot (LaserTests). The tests here hold what does work
+(no flips, the same seed giving the same fights, a setting moving its measure, the baseline flag,
+trails); the win share, stalemate, and aim error checks wait for a dogfight that ends fights.
+
 ## Related
 
 - buildings.md, research.md, resources.md (the definitions it reads); testing.md; builds.md (the

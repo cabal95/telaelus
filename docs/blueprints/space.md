@@ -530,6 +530,26 @@ only to the one below:
   id) mod 3`), then its pilot every tick, then `Fly` with its intent. After the physics
   (`AfterPatrols`) each ship's body is read back and its hits counted.
 
+#### Teams (`Team`) and the AI's settings (`AiSettings`)
+
+- **Every ship has a team:** the player's is `Team.Player`, every patrol's `Team.Patrols`
+  (`Patrol.Team`, `AiShip.Team`), and an arena makes new ones (`Team.Arena(n)`, "Arena 1" and on;
+  bots.md, "AI arena"). `TeamOf(target)` is the team a target id names. Teams are not saved:
+  spawned patrols are not.
+- **A grudge may name any ship** (a target id: the player's, or an AI ship's id plus one). A bolt
+  from a ship of the struck ship's own team is no attack, so patrols in play never start fights
+  with each other, whatever their crossfire hits.
+- **Hostility** (`SetHostile(a, b)`, `Hostile`; the arena's): each tree tick, before it looks, a
+  ship whose team has enemies keeps its grudge on its target while that ship lives, else turns it
+  on the nearest living enemy ship (a new fight, its first look free), and renews it
+  (`KeepHostile`), so a fight lasts while there is an enemy. With no hostile teams nothing changes.
+  Not saved.
+- **`AiSettings`**: the numbers a ship fights by, each named for tools (`AiSettings.All`,
+  `With(name, value)`): the aim error, fire cone, and aim time; the combat speed; the pursuit
+  standoff and pass offset; the jink's strength and time; the commit time; the flee hull share;
+  lead pursuit's nose angle; and the most a goal turns the velocity. `AiShip.Settings` is
+  `AiSettings.Default` (the constants named below) unless the arena changes it; not saved.
+
 #### The senses: range and grudge
 
 - **Sensor range** is 4 km (`AiSenses.SensorRange`). The target is the player's ship (or, for

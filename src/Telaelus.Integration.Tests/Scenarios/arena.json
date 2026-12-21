@@ -1,0 +1,31 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "arena",
+  "description": "The AI arena in the game: spawnFight sets up a 1v1 of armed Patrol ships 2 km ahead of the player's ship near Field A, on two arena teams with blue and orange markers; they fight each other (Fight branches, grudges) and never the player (its hull stays whole, no marker turns red); when one is destroyed the other is left, and its fight is over.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 5 },
+    { "comment": "Field A's patrol is out of sensor range up here: no markers yet.", "expect": "space.patrolMarkers", "equals": [] },
+    { "spawnFight": { "teams": "1v1", "seed": 1, "fight": 3 } },
+    { "press": "V" },
+    { "wait": 10 },
+    { "comment": "Two arena ships in range, one marker each, in their team's color.", "expect": "space.patrolMarkers[0].team", "matches": "^Arena [12]$" },
+    { "expect": "space.patrolMarkers[1].team", "matches": "^Arena [12]$" },
+    { "expect": "space.patrolMarkers[0].grudge", "equals": false },
+    { "screenshot": "spawned" },
+    { "comment": "Twenty seconds of fighting each other.", "advanceSpaceTime": { "seconds": 20 } },
+    { "wait": 5 },
+    { "screenshot": "fighting" },
+    { "expect": "space.hull", "equals": 100 },
+    { "expect": "space.patrolMarkers[0].grudge", "equals": false },
+    { "expect": "space.patrolMarkers[1].grudge", "equals": false },
+    { "comment": "One is destroyed; the other is left.", "setPatrol": { "hull": 0 } },
+    { "wait": 10 },
+    { "expect": "space.patrolMarkers[0].team", "matches": "^Arena [12]$" },
+    { "expect": "space.patrolMarkers[1]", "exists": false },
+    { "screenshot": "one-left" },
+    { "expect": "space.hull", "equals": 100 }
+  ]
+}

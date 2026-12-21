@@ -41,7 +41,7 @@ public static class PatrolTree
                     new Sequence<AiShip>("Flee",
                         new Selector<AiShip>("CantFight",
                             new Invert<AiShip>(new Condition<AiShip>("Armed", ai => ai.Def.Armed)),
-                            new Condition<AiShip>("HullLow", ai => ai.Hull < ai.Def.Hull * FleeHullShare)),
+                            new Condition<AiShip>("HullLow", ai => ai.Hull < ai.Def.Hull * ai.Settings.FleeHullShare)),
                         Goal("Flee", GoalKind.Flee)),
                     new Selector<AiShip>("Fight",
                         new Sequence<AiShip>("Defend",

@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Telaelus.Sim/Telaelus.Sim.csproj" />
+    <ProjectReference Include="../Telaelus.Imaging/Telaelus.Imaging.csproj" />
   </ItemGroup>
 </Project>

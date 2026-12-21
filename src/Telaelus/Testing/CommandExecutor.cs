@@ -592,6 +592,22 @@ public sealed class CommandExecutor
     /// that far behind its leader (center to center) along the leader's path, nose along it, moving
     /// at the leader's velocity plus <paramref name="closing"/> m/s toward it (a ram when closing).
     /// </summary>
+    /// <summary>
+    /// Debug: sets up the arena's fight (its teams, arena seed, and fight number) centered a
+    /// distance ahead of the player's ship, which no team holds a grudge against.
+    /// </summary>
+    public StepOutcome SpawnFight(string teams, int seed, int fight, float ahead)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        if (system.Ship is not Telaelus.Sim.Space.Ship ship)
+        {
+            throw new System.InvalidOperationException("spawnFight needs the ship in space");
+        }
+        Telaelus.Sim.Space.ArenaTeams parsed = Telaelus.Sim.Space.ArenaTeams.Parse(teams);
+        Telaelus.Sim.Space.Arena.Place(system, parsed, ship.Position + ship.Forward * ahead, Telaelus.Sim.Space.Arena.FightSeed(seed, fight));
+        return StepOutcome.Ok;
+    }
+
     public StepOutcome WakePatrol(float? behind, float closing)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;

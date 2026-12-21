@@ -84,12 +84,12 @@ public static class AiGunner
         Blackboard board = ai.Board;
         if (now >= board.AimUntil)
         {
-            float most = Mathf.DegToRad(AimErrorDegrees);
+            float most = Mathf.DegToRad(ai.Settings.AimErrorDegrees);
             board.AimError = new Vector2(board.Random.NextSigned(), board.Random.NextSigned()) * most;
-            board.AimUntil = now + AimErrorSeconds;
+            board.AimUntil = now + ai.Settings.AimErrorSeconds;
         }
         Vector3 aim = Aimed(LeadDirection(ship, target), board.AimError);
-        return Mathf.RadToDeg(ship.Forward.AngleTo(aim)) <= FireConeDegrees;
+        return Mathf.RadToDeg(ship.Forward.AngleTo(aim)) <= ai.Settings.FireConeDegrees;
     }
 
     /// <summary>A direction turned by an error (radians) on two axes square to it.</summary>
