@@ -749,7 +749,7 @@ reads "2v2", "1v3", or "scoutv2"; `Arena.FightSeed(arenaSeed, number)` is fight 
 ### The `ai-arena` command
 
 `dotnet run --project src/Telaelus.Bots -c Release -- ai-arena [--teams 2v2] [--fights 200]
-[--seed 1] [--scout] [--set <name>=<value>]... [--trails] [--baseline <summary.json>] [--checks]
+[--seed 1] [--scout] [--set <name>=<value>]... [--plain] [--trails] [--baseline <summary.json>] [--checks]
 [--label <name>] [--out <dir>]` (`Space/AiArena.cs`):
 
 - **A fight** is a fresh system of the fight's seed, the fight placed just above Field A's rock box
@@ -758,8 +758,13 @@ reads "2v2", "1v3", or "scoutv2"; `Arena.FightSeed(arenaSeed, number)` is fight 
   in parallel, each its own system, so a run is the same however many threads it gets.
 - **`--set`** changes a named AI number for the first team only (`AiSettings`; space.md):
   `aimError`, `fireCone`, `aimSeconds`, `combatSpeed`, `standoff`, `passOffset`, `jink`,
-  `jinkSeconds`, `commitSeconds`, `fleeHull`, `leadNose`, `maxTurn`. `--set help` lists them with
-  their defaults.
+  `jinkSeconds`, `commitSeconds`, `fleeHull`, `leadNose`, `maxTurn`, `turnSpeed`, `pullSeconds`,
+  `minRange`, `gunRange`, `breakSeconds`, `separation`, `stuckSeconds`, `stuckNose`. `--set help`
+  lists them with their defaults. Each ship flies its own personality round these (space.md,
+  "Teams and the AI's settings"); **`--plain`** turns that off, every ship on the numbers as set.
+- **A side is out** when every ship of it is destroyed or fleeing (`ArenaFight.Winner`,
+  `Arena.InFight`): a ship that flees below 30% hull is driven off, and a fight with one would
+  otherwise end only in a tail chase to the time limit.
 - **Output** goes to `test-output/arena/<yyyyMMdd-HHmmss>-<label>/` (or `--out`): `summary.md` (a
   table of the measures, each side's and overall, with the correct range and whether it held),
   `summary.json`, and `fights.jsonl` (each fight's seed, winner, length, stalemate, and each side's
@@ -770,32 +775,36 @@ reads "2v2", "1v3", or "scoutv2"; `Arena.FightSeed(arenaSeed, number)` is fight 
 ### The measures
 
 Each measure, the range a correct fight keeps it in, and how far it may move from a baseline. The
-ranges and tolerances are first guesses, to be set from the first runs of a dogfight that ends
-fights and then held.
+ranges were set from Dogfight's runs (below) and are held.
 
 | Measure | Correct | Tolerance |
 |---|---|---|
 | Win share (each side) | 40% to 60% each, between identical teams | 0.1 |
-| Flips: ticks at or above the combat speed with the nose more than 90° off the velocity | 0 | 0 |
+| Flips: ticks at or above the combat speed with the nose more than 90° off the velocity, not within 5 s of a collision (a bounce turns the velocity) | 0 | 0 |
 | Branch changes per ship-second | under 1 | 0.1 |
-| Neutral share of the time (also Defensive and Offensive, reported) | under 50% | 0.1 |
-| Hit rate overall, by the shooter's situation, and on an evading target or a steady one | Offensive above Neutral; evading below steady | 0.05 |
+| Neutral share of the time (also Defensive, Offensive, and Turning, reported) | under 50% | 0.1 |
+| Hit rate overall, by the shooter's situation, and on an evading target or a steady one (reported) | | 0.05 |
 | Shots and hits taken per ship-minute | | 10, 2 |
-| Time to kill, median and longest | within the 5 minute limit | 15 s, 60 s |
+| Time to kill, median and longest | 99% of fights within the 5 minute limit | 15 s, 60 s |
 | Stalemates: 60 s with no hits while both sides fight | under 5% of fights | 0.05 |
 | Rock and ship collisions per fight | rare: under 0.5 | 0.25 |
-| Lowest speed in a Fight branch, after the first 5 s | at or above 150 m/s | 20 |
+| Lowest speed in a Fight branch, after the first 5 s and not within 5 s of Turning or a collision | at or above 140 m/s (the combat speed less 10) | 20 |
 
-A hit's situation is the shooter's at the hit (the bolt flew up to 1.5 s); a shot is "at an
-evading target" when its target's goal was Evade as it fired.
+A hit's situation is the shooter's at the hit (the bolt flew up to 1.5 s). Shots at an evading or
+a steady target count only from behind (the shooter within 90° of the target's tail); a shot is
+"at an evading target" when its target's goal was Evade as it fired. Both hit-rate splits are
+reported only: with a lead that bends with the target's turn a head-on pass hits as often as a
+shot from behind, and a ship attacked from behind is nearly always evading, so the steady shots
+are mostly a wingmate's other fight; the `jink` check asks whether evading works instead.
 
 ### Direction checks
 
 `--checks` runs the fights once as they are, then once per standard check
 (`ArenaCheck.Standard`) with its setting on the first team, and reports whether the first team's
 measure moved the expected way (`checks.md`): `aimError=0` raises its win share; `commitSeconds=0`
-raises its branch changes; `combatSpeed=80` raises the hits it takes; `fireCone=0.5` lowers its
-shots. A setting that moves nothing is usually a setting nothing reads.
+raises its branch changes; `fireCone=0.5` lowers its shots; `jink=1.2` raises the hits it takes
+(weaving hard slows its break); `turnSpeed=150` lowers its win share (it never tightens a turning
+fight); `gunRange=400` lowers its shots. A setting that moves nothing is usually a setting nothing reads.
 
 ### Trails
 
@@ -811,18 +820,24 @@ The scenario command `spawnFight` (testing.md) places the arena's fight of an ar
 number 2 km ahead of the player's ship (which no side holds a grudge against); its ships' markers
 are in their team's color.
 
-### As of AI Arena: AI against AI never ends a fight
+### As of Dogfight: fights end
 
-The first runs (seed 1, Release, the development laptop: 20 fights of 1v1 in about 8 s) found every
-fight a stalemate in every setup tried: 1v1, 2v2, a Scout against one Patrol and against three.
-Hardly any shots are fired (about 0.4 a ship-minute) and none land. After the head-on pass the
-pursuer closes to 100 to 200 m behind a target breaking at full turn rate, where the target's
-bearing turns faster than the pursuer can turn (1.4 rad/s), so its nose never comes within the 3°
-fire cone; the two settle into a shared circle. No single setting changes it (a 15° fire cone, a
-lower combat speed, a longer standoff, no lead pursuit, no jinks). Against the player's Scout,
-which does not break, the patrols still shoot (LaserTests). The tests here hold what does work
-(no flips, the same seed giving the same fights, a setting moving its measure, the baseline flag,
-trails); the win share, stalemate, and aim error checks wait for a dogfight that ends fights.
+The runs that set the ranges (seed 1, Release, personality on, 200 fights each, 5-minute limit):
+
+| Setup | Wins (first, second) | Ended | Median kill | Stalemates | Flips | Rock, ship collisions a fight |
+|---|---|---|---|---|---|---|
+| 1v1 | 46%, 53% | 99% | 69 s | 10% | 0 | 0.12, 0 |
+| 2v2 | 43%, 53% | 96% | 171 s | 2% | 0 | 0.44, 0.34 |
+| scoutv1 (the Scout first) | 98%, 2% | 100% | 39 s | 1.5% | 0 | 0.08, 0 |
+| scoutv2 | 49%, 51% | 100% | 128 s | 3.5% | 0 | 0.45, 0.02 |
+
+Every 2v2 check held (`aimError=0` won 69.5% against 43%; `turnSpeed=150` won 16%). About half
+of fight time is Turning; a 2v2 hit rate is about 16%. Below the targets Dogfight set: 1v1
+stalemates (10%, against under 5%: two lone ships can circle past 60 s without a hit and still
+end), 4% of 2v2 fights reaching the limit, and the Scout winning 98% of `scoutv1` (against 70% to
+85%; `scoutv2` is even, as intended, and tuning the first down would move the second too). An
+armed `ai-bench` costs 35 µs a sim tick for 30 ships (21 µs before Dogfight; the pilot's ship
+avoidance is most of it), well within the 500 µs budget.
 
 ## Related
 

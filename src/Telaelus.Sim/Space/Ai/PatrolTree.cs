@@ -11,7 +11,8 @@ namespace Telaelus.Sim.Space.Ai;
 /// |    '- ? Respond
 /// |         |- -> Flee               CantFight (! Armed, or hull under 30%): full throttle away
 /// |         '- ? Fight
-/// |              |- -> Defend        Defensive: break turn and jink
+/// |              |- -> Defend        Defensive: break turn and jink, reversing every 4 s
+/// |              |- -> Turn          Turning: tighten, then pull out of the circle's plane
 /// |              |- -> Attack        Offensive: lag pursuit to its tail
 /// |              '- SetUp            Neutral: pass, then turn onto its tail
 /// |- -> Return                       OffRoute (over 1 km from its place): fly back
@@ -47,6 +48,9 @@ public static class PatrolTree
                         new Sequence<AiShip>("Defend",
                             new Condition<AiShip>("Defensive", ai => ai.Board.Situation == Situation.Defensive),
                             Goal("Evade", GoalKind.Evade)),
+                        new Sequence<AiShip>("Turn",
+                            new Condition<AiShip>("Turning", ai => ai.Board.Situation == Situation.Turning),
+                            Goal("BreakCircle", GoalKind.BreakCircle)),
                         new Sequence<AiShip>("Attack",
                             new Condition<AiShip>("Offensive", ai => ai.Board.Situation == Situation.Offensive),
                             Goal("Pursue", GoalKind.Pursue)),

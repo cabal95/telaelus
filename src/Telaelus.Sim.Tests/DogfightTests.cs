@@ -88,13 +88,15 @@ public class DogfightTests
         {
             tick++;
             closest = MathF.Min(closest, (float)SpacePos.Distance(duel.AiBody.Position, duel.Player.Position));
-            if (float.IsNaN(offensiveAt) && duel.Ai.Board.Situation == Situation.Offensive)
+            // On the tail: Offensive, or Turning (tightening its turn onto the tail).
+            if (float.IsNaN(offensiveAt) && duel.Ai.Board.Situation is Situation.Offensive or Situation.Turning
+                && FightGeometry.Measure(duel.AiBody.Position, duel.AiBody.Forward, duel.Player.Position, duel.Player.Forward).OffItsTail < 90f)
             {
                 offensiveAt = tick * Duel.Tick;
             }
         });
         Assert.True(closest >= 100f, $"passed {closest:F0} m apart");
-        Assert.False(float.IsNaN(offensiveAt), "never got Offensive within 15 s");
+        Assert.False(float.IsNaN(offensiveAt), "never got onto its tail within 15 s");
     }
 
     [Fact]
@@ -225,5 +227,96 @@ public class DogfightTests
         {
             Assert.True(changes[i] - changes[i - 1] >= FightGeometry.CommitSeconds - 1e-9);
         }
+    }
+
+    // ---- Turning fights (Dogfight) ---------------------------------------------
+
+    [Fact]
+    public void AgainstATightCircle_ItTurnsTheFight_AndBringsItsNoseOn_SlowingOnlyWhileTurning()
+    {
+        // The player circles at 200 m/s as tight as a patrol ship turns; the patrol starts across
+        // the circle flying the other way round, where at combat speed its nose never comes on.
+        SpacePos center = Duel.Open;
+        float radius = 200f / ShipDef.Patrol.TurnRate;
+        using var duel = new Duel(Duel.Armed, center + -Vector3.Right * radius, Duel.Facing(-North), -North * 200f,
+            center + Vector3.Right * radius, Duel.Facing(North), North * 200f);
+        duel.PlayerSpeed = 200f;
+        duel.PlayerTurn = new Vector3(0f, ShipDef.Patrol.TurnRate, 0f);
+        duel.Provoke();
+
+        bool turned = false;
+        float nearest = 180f;
+        int tick = 0;
+        duel.Run(30f, () =>
+        {
+            tick++;
+            Ship ai = duel.AiBody;
+            turned |= duel.Ai.Board.Situation == Situation.Turning;
+            nearest = MathF.Min(nearest, Mathf.RadToDeg(ai.Forward.AngleTo(duel.Player.Position - ai.Position)));
+            if (duel.Ai.Board.Situation != Situation.Turning && duel.Ai.Board.Goal != GoalKind.BreakCircle)
+            {
+                Assert.True(ai.Velocity.Length() > AiPilot.CombatSpeed - 15f, $"{ai.Velocity.Length():F0} m/s outside Turning at tick {tick}");
+            }
+        });
+        Assert.True(turned, "never judged the fight Turning");
+        Assert.True(nearest < 8f, $"the nose came no nearer than {nearest:F0}°");
+    }
+
+    [Fact]
+    public void AnAiGunner_HoldsFire_PastItsGunRange()
+    {
+        // The player at rest dead ahead, beyond 1.2 km but well within the laser's reach.
+        SpacePos at = Duel.Open;
+        using var duel = new Duel(Duel.Armed, at, Duel.Facing(North), Vector3.Zero,
+            at + North * 1_600f, Duel.Facing(North), Vector3.Zero, routeSpeed: 0f);
+        duel.Provoke();
+        duel.Run(0.4f);
+
+        Assert.True(Laser.Range > 1_600f);
+        Assert.DoesNotContain(duel.System.Effects, e => e.Kind == SpaceEffectKind.Shot && e.Owner == duel.Ai.TargetId);
+    }
+
+    [Fact]
+    public void ANoseSweepingThroughTheAim_BetweenTwoTicks_IsASnapShot()
+    {
+        Vector3 Heading(float degrees) => new Quaternion(Vector3.Up, Mathf.DegToRad(degrees)) * North;
+
+        // Both ends are 5° off, but the nose swept across the aim in between.
+        float swept = Mathf.RadToDeg(AiGunner.SweepAngle(Heading(-5f), Heading(5f), North));
+        Assert.True(swept < 0.01f, $"{swept:F2}°");
+        // A sweep that stops short is as near as its nearer end.
+        Assert.Equal(5f, Mathf.RadToDeg(AiGunner.SweepAngle(Heading(-15f), Heading(-5f), North)), 0.01f);
+        // With no earlier nose, it is the nose now.
+        Assert.Equal(5f, Mathf.RadToDeg(AiGunner.SweepAngle(Vector3.Zero, Heading(5f), North)), 0.01f);
+    }
+
+    [Fact]
+    public void APersonality_IsTheSameForTheSameSeed_DiffersBetweenSeeds_AndStaysInItsBand()
+    {
+        AiSettings first = AiSettings.Default.WithPersonality(AiSettings.PersonalityStream(11));
+        AiSettings again = AiSettings.Default.WithPersonality(AiSettings.PersonalityStream(11));
+        AiSettings other = AiSettings.Default.WithPersonality(AiSettings.PersonalityStream(12));
+
+        Assert.Equal(first, again);
+        Assert.NotEqual(first, other);
+        foreach (AiSettings s in new[] { first, other })
+        {
+            Assert.InRange(s.TurnSpeed, AiSettings.Default.TurnSpeed * 0.85f, AiSettings.Default.TurnSpeed * 1.15f);
+            Assert.InRange(s.AimErrorDegrees, AiSettings.Default.AimErrorDegrees * 0.85f, AiSettings.Default.AimErrorDegrees * 1.15f);
+            Assert.Equal(AiSettings.Default.GunRange, s.GunRange);
+        }
+    }
+
+    [Fact]
+    public void ShipsOfAPatrol_EachFlyTheirOwnPersonality()
+    {
+        using var system = new StarSystem(7);
+        system.PlaceShipAtLaunch(ShipDef.Scout);
+        Patrol patrol = system.Patrols.First(p => p.Ships.Count >= 2);
+
+        Assert.NotEqual(patrol.Ships[0].Settings, patrol.Ships[1].Settings);
+        using var again = new StarSystem(7);
+        again.PlaceShipAtLaunch(ShipDef.Scout);
+        Assert.Equal(patrol.Ships[0].Settings, again.Patrols[patrol.Index].Ships[0].Settings);
     }
 }

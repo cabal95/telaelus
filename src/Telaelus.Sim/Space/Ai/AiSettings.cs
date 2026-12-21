@@ -50,6 +50,30 @@ public sealed record AiSettings
     /// <summary>Above the combat speed, the most the desired velocity turns from the current one (degrees).</summary>
     public float MaxTurnPerGoal { get; init; } = AiPilot.MaxTurnPerGoal;
 
+    /// <summary>The speed a ship slows to, to tighten a turning fight (m/s).</summary>
+    public float TurnSpeed { get; init; } = AiPilot.TurnSpeed;
+
+    /// <summary>How long the pull out of the plane lasts (s).</summary>
+    public double PullSeconds { get; init; } = AiPilot.PullSeconds;
+
+    /// <summary>Nearer than this a pursuer drifts back (m).</summary>
+    public float MinRange { get; init; } = AiPilot.MinRange;
+
+    /// <summary>The gunner holds fire past this (m).</summary>
+    public float GunRange { get; init; } = AiGunner.GunRange;
+
+    /// <summary>How long a break turn lasts before it reverses (s).</summary>
+    public double BreakSeconds { get; init; } = AiPilot.BreakSeconds;
+
+    /// <summary>How far apart wingmates keep in a fight (m).</summary>
+    public float Separation { get; init; } = AiPilot.Separation;
+
+    /// <summary>The window over which an attacking ship judges its progress (s).</summary>
+    public double StuckSeconds { get; init; } = AiSenses.StuckSeconds;
+
+    /// <summary>How near the target the nose must be to count as progress (degrees).</summary>
+    public float StuckNose { get; init; } = AiSenses.StuckNose;
+
     /// <summary>A setting by the name a tool knows it by.</summary>
     public sealed record Named(string Name, string About, Func<AiSettings, double> Get, Func<AiSettings, double, AiSettings> Set);
 
@@ -67,8 +91,45 @@ public sealed record AiSettings
         new("commitSeconds", "how long a situation holds before it may change (s)", s => s.CommitSeconds, (s, v) => s with { CommitSeconds = v }),
         new("fleeHull", "the share of its hull below which an armed ship flees", s => s.FleeHullShare, (s, v) => s with { FleeHullShare = (float)v }),
         new("leadNose", "how near the nose a target must be for lead pursuit (degrees)", s => s.LeadPursuitNose, (s, v) => s with { LeadPursuitNose = (float)v }),
-        new("maxTurn", "above the combat speed, the most the desired velocity turns from the current (degrees)", s => s.MaxTurnPerGoal, (s, v) => s with { MaxTurnPerGoal = (float)v })
+        new("maxTurn", "above the combat speed, the most the desired velocity turns from the current (degrees)", s => s.MaxTurnPerGoal, (s, v) => s with { MaxTurnPerGoal = (float)v }),
+        new("turnSpeed", "the speed a ship slows to, to tighten a turning fight (m/s)", s => s.TurnSpeed, (s, v) => s with { TurnSpeed = (float)v }),
+        new("pullSeconds", "how long the pull out of the plane lasts (s)", s => s.PullSeconds, (s, v) => s with { PullSeconds = v }),
+        new("minRange", "nearer than this a pursuer drifts back (m)", s => s.MinRange, (s, v) => s with { MinRange = (float)v }),
+        new("gunRange", "the gunner holds fire past this (m)", s => s.GunRange, (s, v) => s with { GunRange = (float)v }),
+        new("breakSeconds", "how long a break turn lasts before it reverses (s)", s => s.BreakSeconds, (s, v) => s with { BreakSeconds = v }),
+        new("separation", "how far apart wingmates keep in a fight (m)", s => s.Separation, (s, v) => s with { Separation = (float)v }),
+        new("stuckSeconds", "the window over which an attacking ship judges its progress (s)", s => s.StuckSeconds, (s, v) => s with { StuckSeconds = v }),
+        new("stuckNose", "how near the target the nose must be to count as progress (degrees)", s => s.StuckNose, (s, v) => s with { StuckNose = (float)v })
     };
+
+    /// <summary>How far a ship's personality moves each of its numbers from the base (a share either way).</summary>
+    public const float PersonalityBand = 0.15f;
+
+    /// <summary>
+    /// A ship's own numbers: the aim error, standoff, commit time, jink, break time, turn speed,
+    /// progress window, and least range each moved by up to <see cref="PersonalityBand"/> either
+    /// way, drawn from its own stream (so two pilots never fight tick for tick alike, and a seed
+    /// always gives the same pilot).
+    /// </summary>
+    public AiSettings WithPersonality(AiRandom random)
+    {
+        float Scale() => 1f + PersonalityBand * random.NextSigned();
+        return this with
+        {
+            AimErrorDegrees = AimErrorDegrees * Scale(),
+            PursueDistance = PursueDistance * Scale(),
+            CommitSeconds = CommitSeconds * Scale(),
+            JinkStrength = JinkStrength * Scale(),
+            JinkSeconds = JinkSeconds * Scale(),
+            BreakSeconds = BreakSeconds * Scale(),
+            TurnSpeed = TurnSpeed * Scale(),
+            StuckSeconds = StuckSeconds * Scale(),
+            MinRange = MinRange * Scale()
+        };
+    }
+
+    /// <summary>The stream a ship's personality is drawn from: its own seed's, kept apart from the blackboard's, so drawing it moves nothing else.</summary>
+    public static AiRandom PersonalityStream(ulong shipSeed) => new(shipSeed ^ 0xA0761D6478BD642FUL);
 
     /// <summary>This with one named setting changed; throws on a name it does not know.</summary>
     public AiSettings With(string name, double value)

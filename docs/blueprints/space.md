@@ -547,8 +547,18 @@ only to the one below:
 - **`AiSettings`**: the numbers a ship fights by, each named for tools (`AiSettings.All`,
   `With(name, value)`): the aim error, fire cone, and aim time; the combat speed; the pursuit
   standoff and pass offset; the jink's strength and time; the commit time; the flee hull share;
-  lead pursuit's nose angle; and the most a goal turns the velocity. `AiShip.Settings` is
-  `AiSettings.Default` (the constants named below) unless the arena changes it; not saved.
+  lead pursuit's nose angle; the most a goal turns the velocity; and the dogfight's numbers: the
+  turn speed, the pull's length, the least range, the gun range, the break's length, the wingmates'
+  separation, and the progress window and the nose angle it counts (`turnSpeed`, `pullSeconds`,
+  `minRange`, `gunRange`, `breakSeconds`, `separation`, `stuckSeconds`, `stuckNose`).
+- **Personality:** each ship flies its own numbers, `AiSettings.Default` (the constants named
+  below) with the aim error, standoff, commit time, jink strength and time, break time, turn
+  speed, progress window, and least range each moved by up to 15% either way
+  (`WithPersonality`, `PersonalityBand`), drawn once from a stream of the ship's own seed
+  (`PersonalityStream`, kept apart from the blackboard's random, so drawing it moves nothing
+  else). So two pilots never fight tick for tick alike, and a seed always gives the same pilot.
+  `AiShip.Settings` is not saved: it comes from the seed. The arena may change a setting on one
+  team, and its `--plain` turns personality off (bots.md).
 
 #### The senses: range and grudge
 
@@ -597,7 +607,10 @@ name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
 |         '- ? Fight
 |              |- -> Defend
 |              |    |- Defensive       the target's nose is on me
-|              |    '- Evade           break turn and jink
+|              |    '- Evade           break turns, reversing, and a weave
+|              |- -> Turn
+|              |    |- Turning         a turning fight I am not winning
+|              |    '- BreakCircle     tighten, pull out of the plane, or pass head on
 |              |- -> Attack
 |              |    |- Offensive       I am behind the target
 |              |    '- Pursue          lag pursuit to its tail
@@ -609,14 +622,19 @@ name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
 ```
 
 The branches it reports: "Grudge/Respond/Flee", "Grudge/Respond/Fight/Defend/Evade",
-"Grudge/Respond/Fight/Attack/Pursue", "Grudge/Respond/Fight/SetUp", "Return", and "FollowRoute".
+"Grudge/Respond/Fight/Turn/BreakCircle", "Grudge/Respond/Fight/Attack/Pursue",
+"Grudge/Respond/Fight/SetUp", "Return", and "FollowRoute".
 The Patrol is armed, so in play a grudge means Fight until its hull is below 30%, then Flee; an
 unarmed ship (the sim tests' `Duel.Unarmed`) always flees. A grudge that runs out, or a target out of range, ends the Grudge branch,
 and the ship returns to its place. Each wingmate fights on its own; they share a grudge but no
 plan. The **blackboard** (`Blackboard`, saved) holds the target (`NoTarget` -1, `PlayerTarget` 0,
 an AI ship's id plus one), the grudge's end, the situation and when it began, the ship's own
 random (`AiRandom`, SplitMix64 seeded from the system's seed and the ship's id), the goal, the
-current jink and its end, the kept break direction, and the branch.
+current jink and its end, the kept break direction, and the branch; and for the dogfight the
+progress window (its start, looks, and looks with the nose on, and whether the ship is stuck), the
+pull's end and side, the current break (its start, its number, its direction, and the threat's
+nose as it began), the last goal, the last nose (for snap shots), and the target's tracked
+velocity and acceleration and the last aim (the lead's turn).
 
 #### Who is behind whom: the fight geometry (`FightGeometry`)
 
@@ -636,10 +654,22 @@ Defensive is checked first, so a dive from above or a climb from below with its 
 defensive as a run from behind. A situation, once changed, holds at least 2 s (`CommitSeconds`)
 before it may change again, so a ship near a boundary does not flip between branches.
 
+**Turning** (`AiSenses.Look`): two ships in a shared circle (a lufbery) both read Offensive, and
+neither gains, since a turn rate does not depend on speed. So while a ship is Offensive or
+Neutral within 1.5 km (`TurningRange`) it judges its progress over a window of 4 s
+(`stuckSeconds`): progress is its nose within 10° of the target (`stuckNose`) on at least a
+quarter of its looks. A window with none makes it **Turning** (held as Offensive by the
+geometry's thresholds); a second in a row starts a pull out of the plane (below), and the next
+window begins after the pull. Leaving that range or that geometry clears it. Entering Turning
+draws the pull's side (up or down out of the plane) from the ship's random.
+
 #### The pilot (`AiPilot`)
 
 Each tick the pilot turns the goal into a desired velocity, then into an intent. With no target
-in reach the goal is Follow, whatever the tree last said.
+in reach the goal is Follow, whatever the tree last said. `StepPatrols` runs in two passes: every
+awake ship looks, ticks its tree, and its pilot and gunner decide; then every ship fires and flies.
+So no ship sees another already moved this tick (with one pass, the first side always moved first
+and won far less than half its fights).
 
 - **Follow** (station keeping): its place's velocity plus a closing speed toward the place that
   can still brake to a stop on it (`sqrt(2 x 0.6 x accel x distance)`, and at most 0.8 times the
@@ -647,27 +677,49 @@ in reach the goal is Follow, whatever the tree last said.
 - **Pursue** (Attack): station keeping on a point 400 m behind the target's tail at its velocity,
   so it aims behind the target while closing (lag pursuit) and does not overshoot. Armed, within 3
   km, and with the target within 60° of the nose (`LeadPursuitNose`), it flies the gunner's lead
-  direction instead (lead pursuit), at its station speed or the combat speed if faster, so it can
-  shoot.
-- **Evade** (Defend): a break turn at the top speed across the threat's line of sight, the way
-  square to the line nearest the current velocity (`FightGeometry.BreakDirection`); flying along
-  the line (less than a fifth of the speed across it), it keeps a seeded direction square to it,
-  drawn afresh when it no longer is and turned away from any rock or planet ahead. It jinks.
+  direction moved by its aim error instead (lead pursuit), at its station speed or the combat
+  speed if faster, so it can shoot. Inside 250 m (`minRange`) it asks for no more speed than the
+  target's, so it drifts back to where the target's crossing rate is within its turn rate.
+- **BreakCircle** (Turning): head on (the target's nose within 60° of me) it flies the lead to
+  shoot while farther than 500 m (`MergeDistance`), then passes as SetUp does. Otherwise, during a
+  pull (3 s, `pullSeconds`) it climbs out of the circle's plane on its drawn side at the top speed,
+  trading distance for angle; else it tightens: the lead (moved by its aim error) at the
+  pursuit's speed while the nose is within 6° of it (`TightenNoseOn`), slowing toward the 90 m/s
+  turn speed (`turnSpeed`) as the nose falls further off (a circle's radius is speed over turn
+  rate, so the slower ship's nose comes round). Tightening is the one time a fight flies below the
+  combat speed. Weapons stay free.
+- **Evade** (Defend): break turns at the top speed across the threat's line of sight, each lasting
+  4 s (`breakSeconds`). The first goes the way square to the line nearest the current velocity
+  (`FightGeometry.BreakDirection`; flying along the line, less than a fifth of the speed across
+  it, a seeded direction square to it, turned away from any rock or planet ahead). Each next one
+  reverses the last if the threat's nose has followed (is no farther off me than as the break
+  began), so it overshoots; one whose nose did not follow is held, so the ship does not cross
+  back over it. The direction weaves: turned round the line by the jink times 1.2
+  (`EvadeWeave`) and mixed with half the jink along the line. It jinks.
 - **SetUp** (Neutral): while in front of the target, pass it 300 m to the side already held
   (square to its path, above and below included; seeded when dead ahead), so a ship slightly
   above passes above; once past, turn onto its tail as Pursue does.
 - **Flee:** full throttle straight away from the threat, jinking while the threat's nose is within
   30° of it.
-- **Jinks:** a seeded strafe of up to 0.6 on both axes, changed every second.
+- **Jinks:** a seeded strafe of up to 0.3 on both axes (`JinkStrength`), changed every second.
+  With the aim error in the nose, a stronger weave slows the break more than it spoils the aim:
+  in the arena a ship weaving at 1.2 is hit more.
+- **Wingmates keep apart** (`KeepApart`): in a fight, wingmates of one patrol within 150 m
+  (`separation`) push the desired velocity away from each other.
 - **Arcs, never flips** (`Arc`): above the combat speed (150 m/s) the desired velocity is held
   within 60° of the current one, so a goal behind is reached by a turning circle, not by pointing
-  the nose back and braking. In a fight the speed asked for is at least the combat speed.
+  the nose back and braking. In a fight the speed asked for is at least the combat speed (the turn
+  speed while tightening).
 - **Avoidance** (`Avoid`), under every goal: one ray, 2 s of travel along the desired path from
-  just past the hull, that looks through ships and, on hitting a rock or planet, bends the path
-  away from its center, harder the nearer it is.
+  just past the hull, that on hitting a rock or planet bends the path away from its center, harder
+  the nearer it is. It also bends round another AI ship within 40 m of the path
+  (`ShipClearance`); for the ship's own target it looks only 0.5 s ahead and 15 m wide, so it can
+  still close and shoot but does not ram.
 - **The controller** (`Control`): the nose turns toward the desired direction at the rate it can
   still stop from (the least of the turn rate, `sqrt(accel x angle)`, and 3 times the angle), pitch
-  and yaw together, so it settles without overshooting. Roll holds the route's up while
+  and yaw together, so it settles without overshooting. Aiming (Pursue and tightening), the lead's
+  own turn rate is fed forward (`AimRate`, the last aim crossed with this one over the tick) and
+  the gain is 6, so the nose holds a moving lead within about 1° instead of trailing it. Roll holds the route's up while
   following and is steady in a fight. The throttle is driven through `ThrottleChange` toward the
   desired speed along the nose, less while the nose is far off. Strafe trims the rest, plus any
   jink.
@@ -711,12 +763,17 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
 - **A strike** (`Strike`): on the player's ship, 3 hull (`DamagePlayer`; it shakes the view and can
   wreck the Scout as a collision does); on an AI ship, a grudge (above) and 3 hull (`DamageAi`).
 - **The gunner** (`AiGunner`, every tick after the pilot, timed as its own layer): weapons are free
-  while the pilot's goal is Pursue, Evade, or SetUp and the target is within range. It solves the
-  intercept (`Intercept`: the least positive `t` with `|D + V t| = s t`, D the offset, V the
-  target's velocity relative to the shooter, s the bolt speed), turns the lead direction by the aim
-  error (up to 1.5°, `AimErrorDegrees`, drawn from the ship's blackboard random every 0.5 s,
-  `AimErrorSeconds`; `Blackboard.AimError`, `AimUntil`), and sets `Fire` while the nose is within 3°
-  of it (`FireConeDegrees`).
+  while the pilot's goal is Pursue, Evade, SetUp, or BreakCircle and the target is within 1.2 km
+  (`gunRange`; past it the aim error alone misses a Patrol's hull, and the laser's own 3 km reach
+  is the player's). It solves the intercept (`Intercept`: the least positive `t` with `|D + V t| =
+  s t`, D the offset, V the target's velocity relative to the shooter, s the bolt speed), bends it
+  by the target's tracked acceleration (half `a t²`, iterated once; `Track` smooths the change in
+  the target's velocity each tick, reset on a new target), turns the lead direction by the aim
+  error (up to 0.75°, `AimErrorDegrees`, drawn from the ship's blackboard random every 0.5 s,
+  `AimErrorSeconds`; `Blackboard.AimError`, `AimUntil`; the pilot flies the same erroneous lead,
+  so the error is in the bolts), and sets `Fire` when the nose passed within 3° of it
+  (`FireConeDegrees`) since the last tick: a snap shot counts a nose that swept through the aim
+  between two ticks (`SweepAngle`).
 - **Destroyed** (`Destroy`): at 0 hull an AI ship's body is removed, its grudge forgiven, and it
   respawns 600 s of system time later (`RespawnSeconds`, `RespawnAt`). Its blackboard random rolls
   salvage in whole units: 0 to 4 Steel, 0 to 2 Circuit, 0 to 10 Fuel. Anything rolled goes into a
@@ -760,7 +817,11 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     each generated patrol (`Patrols`, `PatrolSaveData`: its index, whether awake, and each ship
     while awake as `AiShipSaveData`, a `BodySaveData` with its throttle and its blackboard: target,
     grudge end, situation and since, random state, goal, jink and its end, break direction,
-    branch, and the gunner's `AimError` and `AimUntil`). Every ship, awake or not, also keeps its
+    branch, the gunner's `AimError` and `AimUntil`, and the dogfight's `NoseWindowStart`,
+    `NoseLooks`, `NoseOn`, `Stuck`, `PullUntil`, `PullSign`, `BreakStarted`, `BreakTurn`,
+    `BreakNose`, `EvadeDirection`, `LastGoal`, and `LastForward`, absent in older saves: none). The
+    target's tracked velocity and acceleration and the last aim are not saved; a loaded ship
+    tracks afresh, so its first lead of a fight is a tick behind. Every ship, awake or not, also keeps its
     `Hull` (absent when whole) and `RespawnAt` (while destroyed); a destroyed ship loads with no
     body. The route is not saved (it comes from the seed), nor the tree (it ticks from the root,
     so the blackboard is all it needs). Absent: every patrol on rails. Spawned patrols are not

@@ -65,8 +65,9 @@ public class ArenaTests
     public void PatrolsInPlay_NeverFightEachOther_EvenWhenOnesBoltsLandOnTheOther()
     {
         using StarSystem system = Parked();
-        // The player at rest 1.5 km ahead of a patrol ship, another patrol's ship at rest in between.
-        system.MoveShip(Duel.Open + new Vector3(0f, 0f, -1_500f), Quaternion.Identity, Vector3.Zero);
+        // The player at rest 1 km ahead of a patrol ship (within its gun range), another patrol's
+        // ship at rest in between.
+        system.MoveShip(Duel.Open + new Vector3(0f, 0f, -1_000f), Quaternion.Identity, Vector3.Zero);
         Patrol shooter = system.SpawnPatrol(ShipDef.Patrol, 1, Duel.Open, Quaternion.Identity, Vector3.Zero, 0f);
         Patrol between = system.SpawnPatrol(ShipDef.Patrol, 1, Duel.Open + new Vector3(0f, 0f, -300f), Quaternion.Identity, Vector3.Zero, 0f);
         system.Provoke(shooter.Ships[0], Blackboard.PlayerTarget);
@@ -198,9 +199,20 @@ public class ArenaTests
         ArenaFight b = Arena.Place(changed, new ArenaTeams(1, 1), Duel.Open, seed, AiSettings.Default.With("combatSpeed", 60));
 
         Assert.Equal(60f, b.Sides[0].Ships[0].Settings.CombatSpeed);
-        Assert.Same(AiSettings.Default, b.Sides[1].Ships[0].Settings);
+        Assert.Equal(AiSettings.Default.CombatSpeed, b.Sides[1].Ships[0].Settings.CombatSpeed);
         Step(plain, 8);
         Step(changed, 8);
         Assert.True(SpacePos.Distance(a.Sides[0].Ships[0].Ship!.Position, b.Sides[0].Ships[0].Ship!.Position) > 1);
+    }
+
+    [Fact]
+    public void AShipThatFlees_IsOutOfTheFight_SoTheOtherSideWins()
+    {
+        using StarSystem system = Parked();
+        ArenaFight fight = Arena.Place(system, new ArenaTeams(1, 1), Duel.Open, Arena.FightSeed(1, 1));
+        Assert.Null(fight.Winner);
+
+        fight.Sides[1].Ships[0].Board.Goal = GoalKind.Flee;
+        Assert.Equal(0, fight.Winner);
     }
 }

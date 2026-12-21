@@ -206,10 +206,12 @@ public sealed class AiShip
         Slot = slot;
         System = system;
         Hull = patrol.Def.Hull;
+        ulong seed = unchecked((ulong)system.Seed * 0x9E3779B97F4A7C15UL + (ulong)id * 0xD1B54A32D192ED03UL);
         Board = new Blackboard
         {
-            Random = new AiRandom(unchecked((ulong)system.Seed * 0x9E3779B97F4A7C15UL + (ulong)id * 0xD1B54A32D192ED03UL))
+            Random = new AiRandom(seed)
         };
+        Settings = AiSettings.Default.WithPersonality(AiSettings.PersonalityStream(seed));
     }
 
     /// <summary>Stable for a seed: patrols' ships numbered in order. As a target its id is this plus one (<see cref="Blackboard.PlayerTarget"/> is 0).</summary>
@@ -225,8 +227,8 @@ public sealed class AiShip
     /// <summary>Its side (its patrol's).</summary>
     public Team Team => Patrol.Team;
 
-    /// <summary>The numbers it fights by; the arena changes them for a team. Not saved.</summary>
-    public AiSettings Settings { get; set; } = AiSettings.Default;
+    /// <summary>The numbers it fights by: the defaults with its own personality, drawn from its seed (so not saved); the arena changes them for a team.</summary>
+    public AiSettings Settings { get; set; }
 
     /// <summary>The body while awake; null on rails.</summary>
     public Ship? Ship { get; internal set; }

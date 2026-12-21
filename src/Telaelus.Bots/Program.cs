@@ -51,11 +51,12 @@ public static class Program
         + "      run's JSON) shows the change and flags, with exit code 1, any average over 20% slower.\n"
         + "      Run it with -c Release.\n"
         + "  ai-arena [--teams <2v2>] [--fights <n>] [--seed <n>] [--scout] [--set <name>=<value>]...\n"
-        + "      [--trails] [--baseline <summary.json>] [--checks] [--label <name>] [--out <dir>]\n"
+        + "      [--plain] [--trails] [--baseline <summary.json>] [--checks] [--label <name>] [--out <dir>]\n"
         + "      Seeded fights between two teams of armed Patrol ships (default 2v2, 200 fights; at most 3 a side),\n"
         + "      engine-free, measured for wrong fights: wins, flips, dithering, stalemates, hit rates.\n"
         + "      --scout makes the first team one Scout flown by the AI. --set changes an AI number for the\n"
-        + "      first team only (--set help lists them). --trails draws each fight from above as a PNG.\n"
+        + "      first team only (--set help lists them). Each ship flies by its own personality round them\n"
+        + "      unless --plain. --trails draws each fight from above as a PNG.\n"
         + "      --baseline (an earlier summary.json) flags measures that moved past their tolerance;\n"
         + "      --checks runs the standard direction checks. Writes summary.md, summary.json, fights.jsonl\n"
         + "      (and trails/, checks.md) to --out (default test-output/arena/<timestamp>-<label>/).\n"
@@ -197,6 +198,9 @@ public static class Program
                         break;
                     case "--trails":
                         options = options with { Trails = true };
+                        break;
+                    case "--plain":
+                        options = options with { Plain = true };
                         break;
                     case "--baseline":
                         baseline = args[++i];

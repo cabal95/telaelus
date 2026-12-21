@@ -69,6 +69,18 @@ public sealed class AiShipSaveData : BodySaveData
     public string Branch { get; set; } = "";
     public float[] AimError { get; set; } = new float[2];
     public double AimUntil { get; set; }
+    public double NoseWindowStart { get; set; }
+    public int NoseLooks { get; set; }
+    public int NoseOn { get; set; }
+    public double PullUntil { get; set; }
+    public bool Stuck { get; set; }
+    public float PullSign { get; set; } = 1f;
+    public double BreakStarted { get; set; }
+    public int BreakTurn { get; set; }
+    public float BreakNose { get; set; } = 180f;
+    public float[] EvadeDirection { get; set; } = new float[3];
+    public Telaelus.Sim.Space.Ai.GoalKind LastGoal { get; set; }
+    public float[] LastForward { get; set; } = new float[3];
 
     /// <summary>Its hull, absent when whole.</summary>
     public float? Hull { get; set; }

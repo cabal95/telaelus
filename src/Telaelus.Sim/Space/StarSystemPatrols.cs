@@ -361,7 +361,9 @@ public sealed partial class StarSystem
     /// <summary>
     /// Before the physics step: wakes and sleeps patrols by the player's distance, then for each
     /// awake ship looks and ticks its tree (every <see cref="PatrolTree.TickTicks"/> ticks, spread by
-    /// id) and flies it by its pilot's intent.
+    /// id) and sets its pilot's and gunner's intent; then, once every ship has decided, fires and
+    /// flies each. Deciding first and moving after keeps the ships' order out of the fight: no ship
+    /// sees another already moved this tick.
     /// </summary>
     private void StepPatrols(float dt)
     {
@@ -394,6 +396,7 @@ public sealed partial class StarSystem
                     ai.Board.Branch = run.Branch;
                 }
                 long piloting = AiStats.Start();
+                AiGunner.Track(ai, dt);
                 ai.Intent = AiPilot.Fly(ai, dt);
                 AiStats.Stop(AiLayer.Pilot, piloting);
                 if (AiSenses.Target(ai) is Ship target)
@@ -401,6 +404,20 @@ public sealed partial class StarSystem
                     long aiming = AiStats.Start();
                     ai.Intent.Fire = AiGunner.Trigger(ai, ship, target, Time);
                     AiStats.Stop(AiLayer.Gunner, aiming);
+                }
+            }
+        }
+        foreach (Patrol patrol in _patrols)
+        {
+            if (!patrol.Awake)
+            {
+                continue;
+            }
+            foreach (AiShip ai in patrol.Ships)
+            {
+                if (ai.Ship is not Ship ship)
+                {
+                    continue;
                 }
                 if (ai.Intent.Fire)
                 {
@@ -552,12 +569,27 @@ public sealed partial class StarSystem
                 ship.Branch = b.Branch;
                 ship.AimError = new[] { b.AimError.X, b.AimError.Y };
                 ship.AimUntil = b.AimUntil;
+                ship.NoseWindowStart = b.NoseWindowStart;
+                ship.NoseLooks = b.NoseLooks;
+                ship.NoseOn = b.NoseOn;
+                ship.PullUntil = b.PullUntil;
+                ship.Stuck = b.Stuck;
+                ship.PullSign = b.PullSign;
+                ship.BreakStarted = b.BreakStarted;
+                ship.BreakTurn = b.BreakTurn;
+                ship.BreakNose = b.BreakNose;
+                ship.EvadeDirection = new[] { b.EvadeDirection.X, b.EvadeDirection.Y, b.EvadeDirection.Z };
+                ship.LastGoal = b.LastGoal;
+                ship.LastForward = new[] { b.LastForward.X, b.LastForward.Y, b.LastForward.Z };
                 data.Ships.Add(ship);
             }
             list.Add(data);
         }
         return list;
     }
+
+    private static Vector3 Vector3Of(float[]? values) =>
+        values is { Length: 3 } ? new Vector3(values[0], values[1], values[2]) : Vector3.Zero;
 
     private void LoadPatrols(List<PatrolSaveData>? saved)
     {
@@ -594,6 +626,18 @@ public sealed partial class StarSystem
                 b.Branch = ship.Branch;
                 b.AimError = ship.AimError.Length == 2 ? new Vector2(ship.AimError[0], ship.AimError[1]) : Vector2.Zero;
                 b.AimUntil = ship.AimUntil;
+                b.NoseWindowStart = ship.NoseWindowStart;
+                b.NoseLooks = ship.NoseLooks;
+                b.NoseOn = ship.NoseOn;
+                b.PullUntil = ship.PullUntil;
+                b.Stuck = ship.Stuck;
+                b.PullSign = ship.PullSign < 0f ? -1f : 1f;
+                b.BreakStarted = ship.BreakStarted;
+                b.BreakTurn = ship.BreakTurn;
+                b.BreakNose = ship.BreakNose;
+                b.EvadeDirection = Vector3Of(ship.EvadeDirection);
+                b.LastGoal = ship.LastGoal;
+                b.LastForward = Vector3Of(ship.LastForward);
                 ai.RespawnAt = ship.RespawnAt;
                 ai.Hull = ai.Destroyed ? 0f : Mathf.Clamp(ship.Hull ?? ai.Def.Hull, 0f, ai.Def.Hull);
                 if (data.Awake && !ai.Destroyed)

@@ -435,17 +435,23 @@ pausing it and stepping frame by frame.
   - `DogfightTests` (an armed ship): a Defensive ship breaking in arcs (velocity within 60° each
     half second, above 150 m/s, never its nose more than 90° off its velocity) and off the
     threat's nose within 3 s; Attack holding 250 to 600 m behind a circling target's tail for 20 s;
-    a head-on pass at least 100 m wide turning Offensive within 15 s; a pass from slightly above
+    a head-on pass at least 100 m wide getting onto the tail (Offensive or Turning) within 15 s; a pass from slightly above
     passing above; an overshoot turning a Defensive ship Offensive; the 3D situations (a dive from
     above, a climb from below, a run from the side, a pass overhead); the break direction; the
-    hysteresis (no more than one change per 2 s near a boundary); and an unarmed ship never
-    reaching Fight.
+    hysteresis (no more than one change per 2 s near a boundary); an unarmed ship never
+    reaching Fight; and the turning fight (Dogfight): against a target circling as tight as a
+    Patrol turns, the patrol judging the fight Turning and bringing its nose within 8°, flying
+    below the combat speed only while breaking it; no AI shot at a target 1.6 km dead ahead (the
+    1.2 km gun range); a snap shot (a nose sweeping through the aim between ticks); a personality
+    the same for a seed, different between seeds, and within its 15% band; and the ships of one
+    patrol each flying their own, the same in two systems of one seed.
   - `ArenaTests`: the teams (the player's, the patrols', an arena's); a grudge naming an AI ship;
     a patrol's bolts landing on another patrol's ship without a grudge; two arena teams fighting
     each other and never a third ship or the player; an arena ship turning on the next enemy when
     its target is destroyed, and the winner; the same seed placing the same fight in two systems;
     a Scout side; `ArenaTeams.Parse`; the named settings defaulting to the constants; a setting
-    reaching only the first team and changing how it flies.
+    reaching only the first team and changing how it flies; and a fleeing ship out of the fight,
+    so the other side wins.
   - `LaserTests`: the intercept; a crossing Scout hit by every aimed bolt; the seeded aim error the
     same in two runs; a bolt at 67 m a tick never missing and costing 3 hull; a 2.8 km shot landing
     and a 3.3 km one not; 4 shots a second; a bolt hit making the whole patrol fight and fire; an
@@ -453,7 +459,7 @@ pausing it and stepping frame by frame.
     and the same for a seed, and no pod when nothing rolled; recovery filling the tank and the
     hold, keeping the rest; a salvage pod expiring after 600 s and keeping its time through a
     save, lost cargo never; respawn awake and on rails; a Scout shot to 0 hull towed; saves of
-    hulls, aim, and respawn times; an older save loading.
+    hulls, aim, the dogfight's blackboard fields, and respawn times; an older save loading.
   - `PatrolTests`: one patrol per field of 1 to 3 ships (Field A's one), the same for a seed; a
     route looping round its field outside the rocks; the rails formula; waking within 20 km at the
     ship's place and sleeping past 30 km; no waking while cruising; away time moving a patrol
@@ -842,7 +848,9 @@ pausing it and stepping frame by frame.
 - **`ai-arena`** (bots.md, "AI arena") measures AI dogfights over many seeded fights. Its tests
   (`AiArenaTests`, 2-minute fights to stay quick): no flips in 20 fights of 1v1 and of a Scout
   against one Patrol; the same seed giving the same `fights.jsonl` lines; a 15° fire cone on the
-  first team firing more; the baseline flagging a measure moved past its tolerance and not one
+  first team firing more; identical 1v1 teams each winning 30% to 70% of 20 five-minute fights,
+  with 90% of them ended; no stalemates in 20 of 2v2; no aim error on the first team hitting
+  more; the baseline flagging a measure moved past its tolerance and not one
   inside it; the summary's JSON round-tripping; and a trail PNG written, the same bytes for the
   same fight.
 

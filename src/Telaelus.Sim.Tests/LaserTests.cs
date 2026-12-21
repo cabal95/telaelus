@@ -143,7 +143,7 @@ public class LaserTests
             Assert.True(ai.Board.HasGrudge(duel.System.Time), $"ship {ai.Slot} has no grudge");
             Assert.StartsWith("Grudge/Respond/Fight", ai.Board.Branch);
         });
-        duel.Run(25f);
+        duel.Run(40f);
         Assert.All(duel.Patrol.Ships, ai =>
             Assert.Contains(duel.System.Effects, e => e.Kind == SpaceEffectKind.Shot && e.Owner == ai.TargetId));
     }
@@ -402,6 +402,21 @@ public class LaserTests
         Assert.Equal(21f, again.Ships[0].Hull);
         Assert.Equal(patrol.Ships[0].Board.AimError, again.Ships[0].Board.AimError);
         Assert.Equal(patrol.Ships[0].Board.AimUntil, again.Ships[0].Board.AimUntil);
+        // The dogfight's state: the progress window, the pull, the breaks, and the last nose.
+        Blackboard was = patrol.Ships[0].Board;
+        Blackboard now = again.Ships[0].Board;
+        Assert.Equal(was.NoseWindowStart, now.NoseWindowStart);
+        Assert.Equal(was.NoseLooks, now.NoseLooks);
+        Assert.Equal(was.NoseOn, now.NoseOn);
+        Assert.Equal(was.Stuck, now.Stuck);
+        Assert.Equal(was.PullUntil, now.PullUntil);
+        Assert.Equal(was.PullSign, now.PullSign);
+        Assert.Equal(was.BreakStarted, now.BreakStarted);
+        Assert.Equal(was.BreakTurn, now.BreakTurn);
+        Assert.Equal(was.BreakNose, now.BreakNose);
+        Assert.Equal(was.EvadeDirection, now.EvadeDirection);
+        Assert.Equal(was.LastGoal, now.LastGoal);
+        Assert.Equal(was.LastForward, now.LastForward);
         Assert.True(again.Ships[1].Destroyed);
         Assert.Null(again.Ships[1].Ship);
         Assert.Equal(patrol.Ships[1].RespawnAt, again.Ships[1].RespawnAt);

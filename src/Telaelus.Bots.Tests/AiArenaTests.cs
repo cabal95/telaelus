@@ -34,6 +34,47 @@ public class AiArenaTests
     }
 
     [Fact]
+    public void IdenticalTeams_EachWin30To70Percent_AndFightsEnd()
+    {
+        ArenaOptions options = Small("1v1") with
+        {
+            MaxSeconds = 300
+        };
+        ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
+
+        ArenaMeasure wins = summary.Measures.Single(m => m.Name == "Win share");
+        Assert.InRange(wins.First!.Value, 0.3, 0.7);
+        Assert.InRange(wins.Second!.Value, 0.3, 0.7);
+        Assert.True(wins.All >= 0.9, $"only {wins.All:P0} of fights ended");
+    }
+
+    [Fact]
+    public void A2v2_HasNoStalemates()
+    {
+        ArenaOptions options = Small("2v2") with
+        {
+            MaxSeconds = 300
+        };
+        ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
+
+        Assert.Equal(0, summary.Measures.Single(m => m.Name == "Stalemate share").All);
+    }
+
+    [Fact]
+    public void NoAimError_HitsMore()
+    {
+        ArenaOptions plain = Small("1v1");
+        ArenaOptions sure = plain with
+        {
+            Settings = new[] { ("aimError", 0.0) }
+        };
+        double? before = AiArena.FirstValue(AiArena.Summarize(plain, AiArena.Run(plain)), "Hit rate");
+        double? after = AiArena.FirstValue(AiArena.Summarize(sure, AiArena.Run(sure)), "Hit rate");
+
+        Assert.True(after > before, $"with no aim error the first team should hit more: {before} then {after}");
+    }
+
+    [Fact]
     public void TheSameSeed_GivesTheSameFights()
     {
         ArenaOptions options = Small("2v1", fights: 4) with

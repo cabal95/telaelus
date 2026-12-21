@@ -47,16 +47,23 @@ public sealed class ArenaFight
     /// <summary>Every ship in the fight, the first side's first.</summary>
     public IEnumerable<AiShip> Ships => Sides.SelectMany(side => side.Ships);
 
-    /// <summary>The side (0 or 1) with ships left once the other has none; null while both fight (or neither is left).</summary>
+    /// <summary>
+    /// The side (0 or 1) with ships left in the fight once the other has none; null while both fight
+    /// (or neither is left). A ship is out of the fight when destroyed or fleeing (driven off: a
+    /// Patrol flees at its top speed, which an equal ship cannot close on).
+    /// </summary>
     public int? Winner
     {
         get
         {
-            bool first = Sides[0].Ships.Any(ai => !ai.Destroyed);
-            bool second = Sides[1].Ships.Any(ai => !ai.Destroyed);
+            bool first = Sides[0].Ships.Any(InFight);
+            bool second = Sides[1].Ships.Any(InFight);
             return first == second ? null : first ? 0 : 1;
         }
     }
+
+    /// <summary>Whether a ship is still in the fight: whole and not fleeing.</summary>
+    public static bool InFight(AiShip ai) => !ai.Destroyed && ai.Ship is not null && ai.Board.Goal != Ai.GoalKind.Flee;
 }
 
 /// <summary>
@@ -97,9 +104,11 @@ public static class Arena
     /// heading, moving at the combat speed, on two new teams made enemies at once (so each ship's
     /// first look already has a target). Each ship's random stream comes from the seed, its side,
     /// and its slot, so the same seed flies the same way in any system. The first side's ships
-    /// fight by <paramref name="firstSettings"/> (the arena's <c>--set</c>).
+    /// fight by <paramref name="firstSettings"/> (the arena's <c>--set</c>), the others by the
+    /// defaults; with <paramref name="personality"/> each ship's own drawn round them (the
+    /// arena's <c>--plain</c> turns it off).
     /// </summary>
-    public static ArenaFight Place(StarSystem system, ArenaTeams teams, SpacePos center, ulong seed, AiSettings? firstSettings = null)
+    public static ArenaFight Place(StarSystem system, ArenaTeams teams, SpacePos center, ulong seed, AiSettings? firstSettings = null, bool personality = true)
     {
         var random = new AiRandom(seed);
         Vector3 axis = random.NextDirection();
@@ -117,11 +126,10 @@ public static class Arena
             patrol.Team = new Team(nextTeam + side);
             foreach (AiShip ai in patrol.Ships)
             {
-                ai.Board.Random = new AiRandom(seed ^ unchecked((ulong)(side * 4 + ai.Slot + 1) * 0xD1B54A32D192ED03UL));
-                if (side == 0 && firstSettings is not null)
-                {
-                    ai.Settings = firstSettings;
-                }
+                ulong shipSeed = seed ^ unchecked((ulong)(side * 4 + ai.Slot + 1) * 0xD1B54A32D192ED03UL);
+                ai.Board.Random = new AiRandom(shipSeed);
+                AiSettings settings = side == 0 && firstSettings is not null ? firstSettings : AiSettings.Default;
+                ai.Settings = personality ? settings.WithPersonality(AiSettings.PersonalityStream(shipSeed)) : settings;
             }
             sides[side] = patrol;
         }

@@ -7,7 +7,10 @@ public enum Situation
 {
     Neutral,
     Defensive,
-    Offensive
+    Offensive,
+
+    /// <summary>Offensive but stuck: its nose has not come near the target for a while (a turning fight it cannot win by turning).</summary>
+    Turning
 }
 
 /// <summary>What the pilot is doing: the goal the tree last set.</summary>
@@ -26,7 +29,10 @@ public enum GoalKind
     SetUp,
 
     /// <summary>Full throttle away from the threat.</summary>
-    Flee
+    Flee,
+
+    /// <summary>Break a turning fight: tighten the turn at the turn speed, then pull out of its plane.</summary>
+    BreakCircle
 }
 
 /// <summary>
@@ -123,6 +129,46 @@ public sealed class Blackboard
     public Vector2 AimError;
 
     public double AimUntil;
+
+    /// <summary>While attacking: the clock (s) the current progress window began, its looks, and those with the nose near the target; and whether it is in a turning fight (Turning).</summary>
+    public double NoseWindowStart;
+
+    public int NoseLooks;
+
+    public int NoseOn;
+
+    public bool Stuck;
+
+    /// <summary>Breaking a turning fight: pull out of the circle's plane until this clock (s), to the side drawn as Turning began (1 or -1).</summary>
+    public double PullUntil;
+
+    public float PullSign = 1f;
+
+    /// <summary>The clock (s) evading began, the break turn it is on (one every <see cref="AiSettings.BreakSeconds"/>), and that break's direction.</summary>
+    public double BreakStarted;
+
+    public int BreakTurn;
+
+    public Vector3 EvadeDirection;
+
+    /// <summary>How near me the threat's nose was as the current break began (degrees): a break reverses only if the nose has followed.</summary>
+    public float BreakNose = 180f;
+
+    /// <summary>The pilot's goal last tick (to see a goal begin).</summary>
+    public GoalKind LastGoal = GoalKind.Follow;
+
+    /// <summary>The target's velocity last tick (and which target it was), and its acceleration as seen, smoothed: the lead bends with it.</summary>
+    public Vector3 TargetVelocity;
+
+    public int TrackedTarget = NoTarget;
+
+    public Vector3 TargetAccel;
+
+    /// <summary>The direction the pilot aimed at last tick (zero when it was not aiming), so the nose can turn with the aim.</summary>
+    public Vector3 LastAim;
+
+    /// <summary>The nose at the gunner's last look, so a nose sweeping through the aim between two ticks still fires.</summary>
+    public Vector3 LastForward;
 
     /// <summary>The path of the branch the tree ran last ("Grudge/Respond/Fight/Attack/Pursue").</summary>
     public string Branch = "";
