@@ -9,7 +9,8 @@ using Telaelus.Sim.Space;
 namespace Telaelus.Presentation.Ui;
 
 /// <summary>
-/// The Hold section (presentation.md): the hold's fill ("Hold 12 / 25 Cargo"), then a row per
+/// The Hold section (presentation.md): the ship's Fuel and Hull rows with Refuel and Repair
+/// (<see cref="ShipService"/>), the hold's fill ("Hold 12 / 25 Cargo"), then a row per
 /// carriable resource aboard or in the other side's storage (the planet's, or the docked
 /// station's): its icon and name, the amount there and aboard, a quantity picker ("-", the amount,
 /// "+", repeating while held, up to what could move), Load, and Unload. "Unload everything" under
@@ -32,6 +33,7 @@ public partial class HoldSection : VBoxContainer
     private readonly Label _fill;
     private readonly VBoxContainer _list;
     private readonly Button _unloadAll;
+    private readonly ShipService _service;
     private string _signature = "";
 
     /// <param name="atStation">True for the station's panel, false for a building's on a planet.</param>
@@ -46,6 +48,8 @@ public partial class HoldSection : VBoxContainer
         Name = "Hold";
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", UiTheme.Gap / 2);
+        _service = new ShipService(register, prefix);
+        AddChild(_service);
         _fill = UiTheme.MakeLabel("", UiTheme.BodySize);
         AddChild(_fill);
         _list = new VBoxContainer
@@ -72,7 +76,20 @@ public partial class HoldSection : VBoxContainer
     }
 
     /// <summary>The game whose hold this shows.</summary>
-    public Session? Session { get; set; }
+    public Session? Session
+    {
+        get => _session;
+        set
+        {
+            _session = value;
+            _service.Session = value;
+        }
+    }
+
+    private Session? _session;
+
+    /// <summary>The ship's fuel and hull rows as shown, for the snapshot.</summary>
+    public (string Fuel, string RefuelNote, bool Refuel, string Hull, string RepairNote, bool Repair) ServiceShown => _service.Shown;
 
     /// <summary>
     /// The section as shown, for the snapshot: the fill line, and per row the resource, the amounts
@@ -90,6 +107,7 @@ public partial class HoldSection : VBoxContainer
         {
             return;
         }
+        _service.Refresh();
         CargoHold hold = session.Hold;
         _fill.Text = $"Hold {Mathf.CeilToInt(hold.Used)} / {(int)hold.Capacity} Cargo";
         var types = hold.Items.Select(a => a.Type).ToList();

@@ -31,6 +31,18 @@ public partial class FlightHud : UiLayer
     private Label _cruise = null!;
     private ColorRect _charge = null!;
     private ColorRect _chargeFill = null!;
+    private Label _fuel = null!;
+    private Label _hull = null!;
+    private Label _noFuel = null!;
+    private Label _message = null!;
+    private ulong _messageUntil;
+    private ColorRect _fuelBar = null!;
+    private ColorRect _fuelFill = null!;
+    private ColorRect _hullBar = null!;
+    private ColorRect _hullFill = null!;
+
+    /// <summary>The fuel and hull bars' width.</summary>
+    private const float GaugeWidth = 160f;
     private readonly List<(PointOfInterest Point, Control Box, ColorRect Dot, Label Text)> _markers = new();
 
     private const float MarkerDot = 8f;
@@ -83,7 +95,14 @@ public partial class FlightHud : UiLayer
             Size = new Vector2(0f, 4f)
         };
         _charge.AddChild(_chargeFill);
-        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge })
+        _fuel = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
+        _hull = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
+        _noFuel = UiTheme.MakeLabel("No fuel: 10% thrust", UiTheme.BodySize, UiTheme.Short);
+        _message = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
+        _message.Visible = false;
+        (_fuelBar, _fuelFill) = MakeGauge();
+        (_hullBar, _hullFill) = MakeGauge();
+        foreach (Control control in new Control[] { _reticle, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar })
         {
             control.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (control is Label label)
@@ -106,6 +125,77 @@ public partial class FlightHud : UiLayer
     /// <summary>The hold line as shown ("Hold 12 / 25"), or null when hidden.</summary>
     public string? HoldText => _hold.Visible ? _hold.Text : null;
 
+    /// <summary>The fuel gauge's line as shown ("Fuel 300 / 300").</summary>
+    public string FuelText => _fuel.Text;
+
+    /// <summary>The hull gauge's line as shown ("Hull 100 / 100").</summary>
+    public string HullText => _hull.Text;
+
+    /// <summary>The message line as shown (a wreck's tow, recovered cargo), or null when none.</summary>
+    public string? MessageText => _message.Visible ? _message.Text : null;
+
+    /// <summary>
+    /// Shows a line above the middle of the view for some seconds of real time: what space has to
+    /// say while the planet's toasts wait (a wreck's tow, recovered cargo).
+    /// </summary>
+    public void ShowMessage(string text, double seconds)
+    {
+        _message.Text = text;
+        _message.Visible = true;
+        _messageUntil = Time.GetTicksMsec() + (ulong)(seconds * 1000.0);
+    }
+
+    /// <summary>The empty tank's warning as shown, or null when the tank has fuel.</summary>
+    public string? NoFuelText => _noFuel.Visible ? _noFuel.Text : null;
+
+    private static (ColorRect Bar, ColorRect Fill) MakeGauge()
+    {
+        var bar = new ColorRect
+        {
+            Color = UiTheme.Cell,
+            Size = new Vector2(GaugeWidth, 8f)
+        };
+        var fill = new ColorRect
+        {
+            Color = UiTheme.Good,
+            Size = new Vector2(GaugeWidth, 8f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        bar.AddChild(fill);
+        return (bar, fill);
+    }
+
+    /// <summary>
+    /// The Fuel and Hull gauges at the bottom left, each a bar under its line; a bar turns to the
+    /// warning color under 20% (fuel) or 25% (hull). An empty tank shows "No fuel: 10% thrust".
+    /// </summary>
+    private void PlaceGauges(StarSystem system, ShipDef def, Vector2 size, float bottom, bool outside)
+    {
+        float left = 40f;
+        float fuelShare = Mathf.Clamp(system.Fuel / def.FuelCapacity, 0f, 1f);
+        float hullShare = Mathf.Clamp(system.Hull / def.Hull, 0f, 1f);
+        _fuel.Text = $"Fuel {Mathf.FloorToInt(system.Fuel + 1e-4f)} / {def.FuelCapacity:0}";
+        _hull.Text = $"Hull {Mathf.CeilToInt(system.Hull - 1e-4f)} / {def.Hull:0}";
+        _fuel.Position = new Vector2(left, bottom - 96f);
+        _fuelBar.Position = new Vector2(left, bottom - 76f);
+        _hull.Position = new Vector2(left, bottom - 62f);
+        _hullBar.Position = new Vector2(left, bottom - 42f);
+        _fuel.Size = _hull.Size = Vector2.Zero;
+        _fuelFill.Size = new Vector2(GaugeWidth * fuelShare, 8f);
+        _hullFill.Size = new Vector2(GaugeWidth * hullShare, 8f);
+        _fuelFill.Color = fuelShare < 0.2f ? UiTheme.Short : UiTheme.Good;
+        _hullFill.Color = hullShare < 0.25f ? UiTheme.Short : UiTheme.Good;
+        // In the cockpit the console's screens show both; the HUD's gauges are for the outside view.
+        _fuel.Visible = _hull.Visible = _fuelBar.Visible = _hullBar.Visible = outside;
+        _noFuel.Visible = system.TankEmpty;
+        Place(_noFuel, size.X / 2f, size.Y / 2f + 60f);
+        if (_message.Visible && Time.GetTicksMsec() > _messageUntil)
+        {
+            _message.Visible = false;
+        }
+        Place(_message, size.X / 2f, size.Y / 2f - 90f);
+    }
+
     public void Refresh(StarSystem system, SpaceView view, string? cannotLand = null, CargoHold? hold = null)
     {
         if (system.Ship is not Ship ship)
@@ -121,7 +211,7 @@ public partial class FlightHud : UiLayer
         Place(_land, size.X / 2f, bottom - 120f);
         // At a station's berth: "L: Dock at Home Station", the ease, or "L: Undock" while docked.
         // In a landing zone: "L: Land on III" (Home's reads "L: Land"), or why not.
-        string? dock = DockText(system);
+        string? dock = DockText(system) ?? (system.RecoverablePod is not null ? "L: Recover cargo" : null);
         _land.Visible = dock is not null || system.LandingPlanet is not null;
         if (dock is not null)
         {
@@ -142,7 +232,7 @@ public partial class FlightHud : UiLayer
 
         Place(_cruise, size.X / 2f, bottom - 150f);
         _cruise.Text = CruiseText(system, cruise);
-        _cruise.AddThemeColorOverride("font_color", cruise.State == CruiseState.Off && system.CruiseBlocker is not null ? UiTheme.TextDim : UiTheme.Text);
+        _cruise.AddThemeColorOverride("font_color", cruise.State == CruiseState.Off && (system.CruiseBlocker is not null || system.TankEmpty) ? UiTheme.TextDim : UiTheme.Text);
         _charge.Visible = cruise.State == CruiseState.Charging;
         _charge.Position = new Vector2(size.X / 2f - ChargeWidth / 2f, size.Y / 2f - 30f);
         _chargeFill.Size = new Vector2(ChargeWidth * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds), 4f);
@@ -160,6 +250,7 @@ public partial class FlightHud : UiLayer
         _fill.Size = new Vector2(BarWidth * Mathf.Clamp(Mathf.Max(ship.ForwardSpeed, 0f) / top, 0f, 1f), BarHeight);
         _target.Position = new Vector2(BarWidth * Mathf.Clamp(ship.Throttle / top, 0f, 1f) - 1.5f, -4f);
         Place(_reticle, size.X / 2f, size.Y / 2f + 10f);
+        PlaceGauges(system, ship.Def, size, bottom, view.Outside);
     }
 
     /// <summary>The docking line: what L does at a station's berth, the ease in or out, or null away from one.</summary>
@@ -188,6 +279,10 @@ public partial class FlightHud : UiLayer
                 if (system.CruiseBlocker is PointOfInterest blocker)
                 {
                     return $"Too close to {blocker.Name} to cruise";
+                }
+                if (system.TankEmpty)
+                {
+                    return "No fuel to cruise";
                 }
                 return Aimed is PointOfInterest target ? $"C: Cruise to {target.Name}" : "C: Cruise";
         }
@@ -220,10 +315,15 @@ public partial class FlightHud : UiLayer
     /// <summary>A marker on each point of interest: where it is on screen, or pinned to the edge toward it.</summary>
     private void PlaceMarkers(StarSystem system, SpaceView view)
     {
-        // A marker for each point not yet marked: all of them at first, then a station deployed since.
-        if (_markers.Count < system.Points.Count)
+        // A marker per point: made again whenever the list changes (a station deployed, a pod left or recovered).
+        if (_markers.Count != system.Points.Count || _markers.Where((m, i) => m.Point != system.Points[i]).Any())
         {
-            foreach (PointOfInterest point in system.Points.Skip(_markers.Count))
+            foreach ((PointOfInterest _, Control old, ColorRect _, Label _) in _markers)
+            {
+                old.QueueFree();
+            }
+            _markers.Clear();
+            foreach (PointOfInterest point in system.Points)
             {
                 var box = new Control
                 {

@@ -452,8 +452,13 @@ ui-style.md. There is no text HUD; the screen holds:
        repeating while held, starting at 10, from 1 up to the most that could move either way)
        with Load and Unload (off when they would move nothing); "Unload everything" under the rows
        empties what fits. Ids: `buildingDetail/hold/<Resource>/less`, `/more`, `/load`, `/unload`,
-       and `buildingDetail/hold/unloadEverything`. The station's panel has the same section
-       (`station/hold/...`), trading with the station's storage (space.md).
+       and `buildingDetail/hold/unloadEverything`. Above the fill line are the ship's Fuel and Hull
+       rows (`ShipService.cs`; space.md, "Fuel and hull"): "Fuel 100 / 300" with Refuel
+       (`buildingDetail/hold/refuel`) over a dim note ("200 Fuel for 200 Rocket Fuel, 80 Liquid
+       Oxygen", "Tank full", or "Needs Rocket Fuel and Liquid Oxygen"), and "Hull 10 / 100" with
+       Repair (`buildingDetail/hold/repair`) over "1 Hull Plate for 25 hull", "Hull whole", or
+       "Needs a Hull Plate"; each button off when it would do nothing. The station's panel has the
+       same section (`station/hold/...`), trading with the station's storage (space.md).
      - **Production** (processors): a Recipe dropdown (`buildingDetail/recipe`) when the building
        has several recipes. A recipe behind research not yet complete here (research.md) shows as
        "Outpost Kit (locked)", disabled, with the tooltip "Needs research: Outpost Kits". On a queueing processor (buildings.md) it chooses what to queue,

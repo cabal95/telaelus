@@ -47,6 +47,9 @@ public partial class StationPanel : Dialog
     /// <summary>The Hold section as shown, for the snapshot.</summary>
     public (string Fill, IReadOnlyList<(string Resource, int There, int Aboard, int Quantity, bool Load, bool Unload)> Rows) HoldShown => _hold.Shown;
 
+    /// <summary>The ship's Fuel and Hull rows as shown, for the snapshot.</summary>
+    public (string Fuel, string RefuelNote, bool Refuel, string Hull, string RepairNote, bool Repair) ServiceShown => _hold.ServiceShown;
+
     /// <summary>The Upgrades section as shown, for the snapshot: per upgrade its level line, next line, bill lines, and whether Fit is on.</summary>
     public IReadOnlyList<(string Upgrade, string Level, string Next, IReadOnlyList<string> Bill, bool Fit)> UpgradesShown =>
         _upgradeRows.Select(r => (r.Upgrade.ToString(), r.Level.Text, r.Next.Text,

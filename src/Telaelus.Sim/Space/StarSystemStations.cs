@@ -63,15 +63,7 @@ public sealed partial class StarSystem
         SpacePos center = Station.CenterOver(planet);
         var station = new Station(planet.Index, planet.Name, center, _physics.AddStaticSphere(center, Station.BodyRadius));
         _stations.Add(station);
-        _points.Add(new PointOfInterest
-        {
-            Index = _points.Count,
-            Name = station.Name,
-            Kind = PointKind.Station,
-            Center = center,
-            ArrivalRadius = Station.ArrivalRadius,
-            StationOf = planet.Index
-        });
+        RebuildPoints();
         return station;
     }
 
@@ -205,6 +197,13 @@ public sealed partial class StarSystem
     }
 
     /// <summary>A load: the ship already in the berth.</summary>
+    /// <summary>Puts the ship at a station's berth, docked and at rest (a wreck's tow).</summary>
+    public void TowTo(Station station, ShipDef def)
+    {
+        PlaceShip(def, station.Berth, Station.BerthRotation, Vector3.Zero, Vector3.Zero, 0f);
+        SetDocked(station);
+    }
+
     private void SetDocked(Station station)
     {
         if (Ship is not Ship ship)

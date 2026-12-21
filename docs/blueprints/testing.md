@@ -443,7 +443,9 @@ pausing it and stepping frame by frame.
     free and whether or not unlocked; level 1 by default; already built unless `built` is false,
     then under construction; a click through the build menu places under construction, as a
     player does), `teleportPlayer` `{ x, z }` (the camera jumps onto the player too), `seedStockpile` `{ type, amount }`, `seedHold` `{ type, amount }` (debug: puts resources in
-    the ship's hold, as far as it has room for whole units), `deployKit` `{ anchor?, facing?, free? }`
+    the ship's hold, as far as it has room for whole units), `setShip` `{ fuel?, hull?, wreck? }`
+    (debug: sets the tank and hull; with `wreck`, wrecks the ship in space at once, so it is towed
+    on the next step), `deployKit` `{ anchor?, facing?, free? }`
     (while scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
     nearest spot to the ship that takes it, facing South unless given; `free: true` founds the
     outpost as a kit would without taking one, debug; fails when it cannot), `fillBuffer` `{ anchor, type, amount }` (sets one
@@ -636,12 +638,15 @@ pausing it and stepping frame by frame.
   planet the player is on or last was), `planets` (every planet landed on, Home first),
   `outpost` and `shipOnPad` (that planet's), `landText` (the HUD's land prompt, or null), `hold`
   (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as `hud`),
-  `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), and with the
+  `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), `fuel` and
+  `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines), `pods`
+  (each `name` and `contents`), `recoverable` (the pod L would recover, or null), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
-  and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in `ui`, `awaySummary`
-  (the summary's row texts while it is open, else null) and `shipHold` (a building's Hold section:
-  `fill`, and `rows`, each `resource`, `there`, `aboard`, `quantity`, `load`, `unload`; null when
-  hidden). New
+  its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
+  `ui`, `awaySummary` (the summary's row texts while it is open, else null), `shipHold` (a
+  building's Hold section: `fill`, and `rows`, each `resource`, `there`, `aboard`, `quantity`,
+  `load`, `unload`; null when hidden), and `shipService` (its Fuel and Hull rows: `fuel`,
+  `refuelNote`, `refuel`, `hull`, `repairNote`, `repair`; null when hidden). New
   checks are added as snapshot fields.
 - **Input injection:** keys and mouse buttons go through `Input.ParseInputEvent` followed by
   `Input.FlushBufferedEvents()`, so they are delivered in the current frame (Godot otherwise
@@ -910,6 +915,10 @@ pausing it and stepping frame by frame.
   speed 625 m/s, its bill gone) and Glass loaded back; at III, scouting, the outpost founded
   without a kit (`deployKit` `free`, the hold being too full for one), the Landing Pad's panel with
   the hold, and Unload everything putting it all in the outpost's storage),
+  `fuel-and-hull` (a Shipyard launch filling the tank and the HUD's gauges; an empty tank's
+  warning and no cruise; a wreck with Iron aboard towed to Home with a lasting toast and a "Lost
+  cargo" pod; the Shipyard's panel repairing 25 hull for a plate and refuelling 200 Fuel for 200
+  Rocket Fuel and 80 Liquid Oxygen; L beside the pod bringing the Iron back aboard),
   `trainer` (a generated world: the question starting it; all 13 steps done by doing them, each
   reading Done before the next; the ring on the nearest Wood and on the camp; a step already done
   completing at once; the "Trainer complete" toast; the card's X asking to stop, Keep going and

@@ -54,7 +54,7 @@ public sealed unsafe class SpacePhysics : IDisposable
     /// A dynamic box (a ship). A bullet uses continuous collision against other moving bodies too,
     /// for a body fast enough to pass through one in a tick. Dynamic boxes never sleep.
     /// </summary>
-    public int AddDynamicBox(SpacePos at, Quaternion rotation, Vector3 halfExtents, float density, bool bullet)
+    public int AddDynamicBox(SpacePos at, Quaternion rotation, Vector3 halfExtents, float density, bool bullet, bool hitEvents = false)
     {
         b3BodyDef def = b3DefaultBodyDef();
         def.type = b3BodyType.b3_dynamicBody;
@@ -65,6 +65,7 @@ public sealed unsafe class SpacePhysics : IDisposable
         b3BodyId id = b3CreateBody(_world, &def);
         b3ShapeDef shape = b3DefaultShapeDef();
         shape.density = density;
+        shape.enableHitEvents = hitEvents;
         b3BoxHull box = b3MakeBoxHull(halfExtents.X, halfExtents.Y, halfExtents.Z);
         b3CreateHullShape(id, &shape, &box.@base);
         return Register(id);
@@ -160,6 +161,31 @@ public sealed unsafe class SpacePhysics : IDisposable
     public void Step(float dt, int subSteps)
     {
         b3World_Step(_world, dt, subSteps);
+    }
+
+    /// <summary>
+    /// The last step's hits on a body that reports them (<c>hitEvents</c>): the other body of each
+    /// and how fast the two closed along the contact's normal (m/s). Box3D reports a hit once, as a
+    /// contact begins, when it closes faster than the world's threshold.
+    /// </summary>
+    public List<(int Other, float Speed)> HitsOn(int body)
+    {
+        var hits = new List<(int, float)>();
+        b3ContactEvents events = b3World_GetContactEvents(_world);
+        b3BodyId self = _bodies[body];
+        for (int i = 0; i < events.hitCount; i++)
+        {
+            b3ContactHitEvent hit = events.hitEvents[i];
+            b3BodyId a = b3Shape_GetBody(hit.shapeIdA);
+            b3BodyId b = b3Shape_GetBody(hit.shapeIdB);
+            b3BodyId other = a.Equals(self) ? b : b.Equals(self) ? a : default;
+            if (!a.Equals(self) && !b.Equals(self))
+            {
+                continue;
+            }
+            hits.Add((_bodies.FindIndex(id => id.Equals(other)), hit.approachSpeed));
+        }
+        return hits;
     }
 
     /// <summary>The closest body a ray from a point along an offset hits, and where; null when none.</summary>

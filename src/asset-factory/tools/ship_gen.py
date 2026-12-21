@@ -1,6 +1,7 @@
 """Ship models: the spacecraft flown in space, authored nose toward -Z, top toward +Y, in meters.
 
 Unlike the planet's models, a ship's origin is its center, not its base: space has no ground.
+`cargo_pod` is a wrecked ship's lost cargo, floating in space.
 `scout` is the outside of the player's first ship and fills its physics hull, a box 6 wide (X),
 3 tall (Y), and 10 long (Z) centered on the origin. `scout_cockpit` is the inside view drawn
 around the pilot's camera: its origin is the pilot's eye, which sits at EYE in the scout's frame.
@@ -288,7 +289,33 @@ def station():
     return m, mat.mats
 
 
-SHIPS = {"scout": scout, "scout_cockpit": scout_cockpit, "station": station}
+def cargo_pod():
+    """A wrecked ship's cargo, floating where it was lost (space.md, "Cargo pods"), in meters, origin
+    at its center: a dark crate 4 x 3 x 4 with yellow hazard bands and a metal frame on its edges,
+    and a glowing beacon on a short mast on top so it can be spotted."""
+    m, mat = Mesh(), Materials()
+    w, h, d = 2.0, 1.5, 2.0
+    box_q(m, mat("hull_dark"), -w, -h, -d, w, h, d)
+    # hazard bands round the middle
+    for y in (-0.6, 0.6):
+        box_q(m, mat("band_yellow"), -w - 0.05, y - 0.18, -d - 0.05, w + 0.05, y + 0.18, d + 0.05)
+    # the frame on all twelve edges
+    t = 0.18
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            box_q(m, mat("metal"), sx * w - t, -h - t, sz * d - t, sx * w + t, h + t, sz * d + t)
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            box_q(m, mat("metal"), -w - t, sy * h - t, sz * d - t, w + t, sy * h + t, sz * d + t)
+        for sx in (-1, 1):
+            box_q(m, mat("metal"), sx * w - t, sy * h - t, -d - t, sx * w + t, sy * h + t, d + t)
+    # the beacon
+    cylinder(m, mat("metal_dark"), (0, h, 0), (0, h + 1.2, 0), 0.15, segs=6)
+    box_q(m, mat("nozzle_hot"), -0.35, h + 1.2, -0.35, 0.35, h + 1.9, 0.35)
+    return m, mat.mats
+
+
+SHIPS = {"scout": scout, "scout_cockpit": scout_cockpit, "station": station, "cargo_pod": cargo_pod}
 
 
 def build_all():
@@ -298,7 +325,7 @@ def build_all():
         print(name, "bounds", tuple(round(v, 3) for v in lo), tuple(round(v, 3) for v in hi))
         if name == "scout":
             assert all(abs(v) <= h / 2 for v, h in zip(lo + hi, HULL + HULL)), "the scout leaves its hull"
-        elif name == "station":
+        elif name in ("station", "cargo_pod"):
             pass
         else:
             reach = max(math.sqrt(sum(v * v for v in p)) for _, a, b, c in m.tris for p in (a, b, c))

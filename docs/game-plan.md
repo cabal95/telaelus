@@ -462,19 +462,20 @@ Done in two changesets: "Station", then "The hold and upgrades".
   The "In space" start leaves Home unclaimed too, so its one kit settles Home or another planet;
   see [changesets/completed/2612201819-home-unclaimed.md](changesets/completed/2612201819-home-unclaimed.md).
 
-### Part B, Milestone 5: Fuel and hull
+### Part B, Milestone 5: Fuel and hull (done)
 
-- The ship burns fuel from a tank (thrust and the cruise drive) and refills at a planet or the
-  station. An empty tank flies at 10% of top speed with no cruise drive, so it never strands the
-  ship.
-- Hull points: collisions cost hull by impact speed, and landing or docking repairs from Hull
-  Plates. The asteroid field becomes the first hazard.
-- Losing a ship is settled here. The leading idea for the Scout: it is not lost; its cargo drops
-  and it returns to the nearest place that can take it (a planet with an open shipyard, spaceport,
-  or launch facility, or the station) with 10% of its hull. Other ship types get their own rule
-  when added.
-- Settles: losing a ship, how fuel burns (Rocket Fuel and Liquid Oxygen apart or as a mix), and
-  what damage costs.
+- The ship burns fuel from a 300 Fuel tank (thrust and the cruise drive); 1 Fuel is 1 Rocket Fuel
+  and 0.4 Liquid Oxygen, one gauge. An empty tank flies at 10% of top speed with no cruise drive,
+  so it never strands the ship. A Shipyard launch fills the tank; a pad launch burns 10 Fuel.
+- Hull points (100): collisions cost hull by impact speed, so the asteroid fields are the first
+  hazard. The player refuels and repairs by hand (1 Hull Plate per 25 hull) from the panel where
+  the ship stands, or docked. In the cockpit the console's screens are the gauges.
+- Losing the Scout: at 0 hull its cargo is left floating in a "Lost cargo" pod to come back for,
+  and it is towed to the nearest station or base that can take it with 10 hull. Other ship types
+  get their own rule when added. See
+  [changesets/completed/2612201852-fuel-and-hull.md](changesets/completed/2612201852-fuel-and-hull.md).
+- Settled: losing a ship, how fuel burns (as one mixed Fuel), and what damage costs.
+- Moved on: a Fuel Tanks upgrade (later, with the other upgrades).
 
 ### Part B, Milestone 6: Hostiles
 
@@ -582,8 +583,6 @@ multiplayer actually arrives, on top of the structure above.
 
 ## Open Questions
 
-- Part B's questions, each settled by its milestone's changeset (see "Scope Discipline"):
-  - what happens when a ship is destroyed, and how fuel burns (Milestone 5)
 - Fog of war: how the map is hidden and what reveals it (character proximity, sensor
   buildings).
 

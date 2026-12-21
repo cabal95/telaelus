@@ -19,7 +19,10 @@ public enum Location
 public enum SessionEvent
 {
     Launched,
-    Landed
+    Landed,
+
+    /// <summary>The ship was wrecked and is being towed (<see cref="Session.WreckNotice"/>); a landing or docking may follow.</summary>
+    Wrecked
 }
 
 /// <summary>
@@ -191,16 +194,26 @@ public sealed partial class Session : IDisposable
         else
         {
             System.Step((float)dt);
+            if (System.Wrecked)
+            {
+                TowWreck();
+            }
         }
         Ticks++;
     }
 
     /// <summary>
     /// Whether the player can launch: on a planet, scouting it (the ship leaves for nothing), with the
-    /// ship standing on a Landing Pad there, or with the next launch's cost and a Shipyard.
+    /// ship standing on a Landing Pad there and <see cref="PadLaunchFuel"/> in the tank, or with the
+    /// next launch's cost and a Shipyard.
     /// </summary>
     public bool CanLaunch => Location == Location.Planet && CatchUpTicks == 0
-        && (Planet.Scouting || Planet.ShipPad is not null || Planet.CanLaunchShip());
+        && (Planet.Scouting || (Planet.ShipPad is not null ? System.Fuel >= PadLaunchFuel : Planet.CanLaunchShip()));
+
+    /// <summary>Why the ship cannot launch from the pad it stands on ("Needs 10 Fuel"), or null.</summary>
+    public string? CannotLaunchFromPad => Location == Location.Planet && Planet.ShipPad is not null && System.Fuel < PadLaunchFuel
+        ? $"Needs {PadLaunchFuel:0} Fuel"
+        : null;
 
     /// <summary>
     /// Launches into the home system, at the launch point over the planet the player is on: from
@@ -221,6 +234,7 @@ public sealed partial class Session : IDisposable
         else if (Planet.ShipPad is Building pad)
         {
             Planet.TryLaunchFromPad();
+            System.SetCondition(fuel: System.Fuel - PadLaunchFuel);
             _launchPad = pad.Id;
             _launchShipyard = null;
         }
@@ -231,6 +245,8 @@ public sealed partial class Session : IDisposable
             {
                 return false;
             }
+            // The launch's fuel reaches orbit and fills the tank.
+            System.SetCondition(fuel: ShipDef.FuelCapacity);
             _launchShipyard = shipyard;
             _launchPad = null;
         }

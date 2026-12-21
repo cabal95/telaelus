@@ -24,7 +24,7 @@ src/asset-factory/
     building_gen.py  building models, and the road and bridge pieces
     roads.py         road cells to quarter pieces (the game's RoadViews rule), for road_icon and the town scene
     unit_gen.py      unit models (the truck), exported to assets/models/units/
-    ship_gen.py      ship models (the Scout, its cockpit, and the station), exported to assets/models/ships/
+    ship_gen.py      ship models (the Scout, its cockpit, the station, and the cargo pod), exported to assets/models/ships/
     character_gen.py the animated player character, exported straight to assets/models/character/
     resource_gen.py  resource field models (the deposits), and site models (worked-out markers, the motherlode base)
     item_gen.py      resource item models (the UI's resource icons) and icon models, exported to assets/models/icons/

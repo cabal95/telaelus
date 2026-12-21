@@ -1421,7 +1421,7 @@ public partial class BuildingDetail : Dialog
 
     /// <summary>
     /// A Landing Pad's launch section: the Launch ship button, enabled while the ship stands on this
-    /// pad (a launch from a pad costs nothing, so there is no bill), and why not under it.
+    /// pad with 10 Fuel in its tank (a pad launch burns that, so there is no bill), and why not under it.
     /// </summary>
     private void RefreshPadLaunch(Building pad)
     {
@@ -1432,6 +1432,7 @@ public partial class BuildingDetail : Dialog
         }
         string? why = !pad.Built ? "Still being built"
             : !_sim.HasShipOn(pad) ? "No ship on this pad"
+            : _session?.CannotLaunchFromPad is string fuel ? $"{fuel}: refuel first"
             : null;
         _launch.Disabled = why is not null;
         _launchNote.Visible = why is not null;

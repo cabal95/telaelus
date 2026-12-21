@@ -24,6 +24,15 @@ public sealed class SpaceSaveData
 
     /// <summary>The planet whose station the ship is docked at, or null (absent: not docked).</summary>
     public int? DockedAt { get; set; }
+
+    /// <summary>Every cargo pod, in the order left (absent: none).</summary>
+    public List<PodSaveData>? Pods { get; set; }
+
+    /// <summary>The ship's fuel (absent in older saves: a full tank).</summary>
+    public float? Fuel { get; set; }
+
+    /// <summary>The ship's hull (absent in older saves: whole).</summary>
+    public float? Hull { get; set; }
 }
 
 /// <summary>A station: its planet's index and its storage, in order.</summary>

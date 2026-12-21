@@ -108,7 +108,7 @@ public class OutpostTests
         Assert.True(outpost.Scouting);
         Assert.False(outpost.IsOutpost);
         Assert.Empty(outpost.Buildings);
-        Assert.Empty(outpost.Stockpile.Where(p => p.Value > 0f));
+        Assert.DoesNotContain(outpost.Stockpile, p => p.Value > 0f);
         Assert.Equal(outpost.SpawnPoint.X, outpost.Player.Position.X, 3);
         Assert.Equal(outpost.SpawnPoint.Z, outpost.Player.Position.Z, 3);
         Assert.Equal(1f, session.Hold.Amount(ResourceType.OutpostKit));
@@ -220,7 +220,7 @@ public class OutpostTests
         int explored = outpost.ExploredCount;
 
         Assert.Equal(Simulation.SightRadius * 1.5f, outpost.Sight);
-        Assert.Equal(2f * outpost.Player.Speed, Simulation.ScoutSpeed);
+        Assert.Equal(Simulation.ScoutSpeed, 2f * outpost.Player.Speed);
         Assert.True(outpost.WalkTo(start.X + 600f, start.Z));
         StepTicks(session, 30);
 

@@ -298,6 +298,13 @@ public sealed class ScenarioCommand
                     float amount = Number(Required(arg, "amount"), "amount");
                     return e => e.SeedStockpile(type, amount);
                 }
+            case "setShip":
+                {
+                    float? fuel = arg.TryGetProperty("fuel", out JsonElement f) ? Number(f, "fuel") : null;
+                    float? hull = arg.TryGetProperty("hull", out JsonElement h) ? Number(h, "hull") : null;
+                    bool wreck = arg.TryGetProperty("wreck", out JsonElement w) && w.GetBoolean();
+                    return e => e.SetShip(fuel, hull, wreck);
+                }
             case "seedHold":
                 {
                     ResourceType type = ParseEnum<ResourceType>(Required(arg, "type"));

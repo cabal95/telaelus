@@ -75,7 +75,8 @@ public enum PointKind
     Star,
     Planet,
     Field,
-    Station
+    Station,
+    Pod
 }
 
 /// <summary>

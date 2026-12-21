@@ -28,7 +28,7 @@ public sealed partial class StarSystem : IDisposable
         Layout = SystemGenerator.Layout(seed);
         foreach (PlanetBody planet in Layout.PlanetBodies)
         {
-            _physics.AddStaticSphere(planet.Center, planet.Radius);
+            _planetBodies.Add(_physics.AddStaticSphere(planet.Center, planet.Radius));
         }
         // Field A's rocks first, so a rock's index stays what it was before the other fields existed.
         foreach (AsteroidField field in Layout.Fields)
@@ -62,6 +62,7 @@ public sealed partial class StarSystem : IDisposable
                 Spin = spec.Spin
             };
             _rocks.Add(rock);
+            _rocksByBody[body] = rock;
             if (rock.Dynamic)
             {
                 _dynamicRocks.Add(rock);
@@ -241,7 +242,9 @@ public sealed partial class StarSystem : IDisposable
                 // Out of the physics: the drive moves the ship, which collides with nothing.
                 bool arrived = Cruise.Step(ship, Points, dt);
                 _physics.SetPose(ship.Body, ship.Position, ship.Rotation);
-                if (arrived)
+                Burn(ship.Def.CruiseFuelPerSecond * dt);
+                // An empty tank drops the ship out where it is.
+                if (arrived || TankEmpty)
                 {
                     DropOut(ship);
                 }
@@ -255,6 +258,7 @@ public sealed partial class StarSystem : IDisposable
         if (Ship is Ship flown && Cruise.State != CruiseState.Cruising)
         {
             ReadBack(flown);
+            ApplyHits(flown);
         }
         StepRocks();
         Ticks++;
@@ -278,7 +282,7 @@ public sealed partial class StarSystem : IDisposable
         switch (Cruise.State)
         {
             case CruiseState.Off:
-                if (CruiseBlocker is null)
+                if (CruiseBlocker is null && !TankEmpty)
                 {
                     Cruise.StartCharge();
                 }
@@ -303,10 +307,15 @@ public sealed partial class StarSystem : IDisposable
         _physics.SetSpin(ship.Body, Vector3.Zero);
     }
 
+    /// <summary>The fastest the throttle goes: the top speed, or <see cref="ShipDef.EmptyThrust"/> of it with the tank empty.</summary>
+    public float ThrottleLimit => Ship is Ship ship ? ship.Def.TopSpeed * (TankEmpty ? ship.Def.EmptyThrust : 1f) : 0f;
+
     /// <summary>
     /// Flight assist: the throttle is a forward speed the ship thrusts or brakes to hold; strafing asks
     /// for a sideways and vertical speed and settles back to zero when released; turning asks for a
     /// turn rate and stops when released. Each axis thrusts toward its asked speed, up to its limit.
+    /// The thrust burns fuel; with the tank empty the throttle and every thrust are cut to
+    /// <see cref="ShipDef.EmptyThrust"/> and burn nothing, and turning is unchanged.
     /// </summary>
     private void Fly(Ship ship, float dt)
     {
@@ -316,7 +325,8 @@ public sealed partial class StarSystem : IDisposable
             ship.Throttle = 0f;
         }
         float sweep = def.TopSpeed / def.ThrottleSweepSeconds;
-        ship.Throttle = Mathf.Clamp(ship.Throttle + Mathf.Clamp(Intent.ThrottleChange, -1f, 1f) * sweep * dt, 0f, def.TopSpeed);
+        ship.Throttle = Mathf.Clamp(ship.Throttle + Mathf.Clamp(Intent.ThrottleChange, -1f, 1f) * sweep * dt, 0f, ThrottleLimit);
+        float thrust = TankEmpty ? def.EmptyThrust : 1f;
 
         Quaternion q = ship.Rotation;
         // Assist carries the velocity round with the nose: whatever the ship turned last tick, its
@@ -330,7 +340,7 @@ public sealed partial class StarSystem : IDisposable
             Mathf.Clamp(Intent.Strafe.X, -1f, 1f) * def.StrafeSpeed,
             Mathf.Clamp(Intent.Strafe.Y, -1f, 1f) * def.StrafeSpeed,
             -ship.Throttle);
-        Vector3 limits = new(def.SideAccel, def.SideAccel, def.ForwardAccel);
+        Vector3 limits = new Vector3(def.SideAccel, def.SideAccel, def.ForwardAccel) * thrust;
         Vector3 accel = Vector3.Zero;
         for (int axis = 0; axis < 3; axis++)
         {
@@ -338,6 +348,7 @@ public sealed partial class StarSystem : IDisposable
         }
         float mass = _physics.GetMass(ship.Body);
         _physics.ApplyForce(ship.Body, q * accel * mass);
+        BurnThrust(def, accel, dt);
 
         Vector3 localSpin = q.Inverse() * ship.Spin;
         Vector3 rates = new(def.TurnRate, def.TurnRate, def.RollRate);
@@ -425,7 +436,7 @@ public sealed partial class StarSystem : IDisposable
     private Ship PlaceShip(ShipDef def, SpacePos position, Quaternion rotation, Vector3 velocity, Vector3 spin, float throttle)
     {
         RemoveShip();
-        int body = _physics.AddDynamicBox(position, rotation, def.HalfExtents, def.Density, bullet: true);
+        int body = _physics.AddDynamicBox(position, rotation, def.HalfExtents, def.Density, bullet: true, hitEvents: true);
         _physics.SetVelocity(body, velocity);
         _physics.SetSpin(body, spin);
         Ship = new Ship
@@ -450,7 +461,9 @@ public sealed partial class StarSystem : IDisposable
     {
         var data = new SpaceSaveData
         {
-            Seed = Seed
+            Seed = Seed,
+            Fuel = Fuel,
+            Hull = Hull
         };
         if (Ship is Ship ship)
         {
@@ -466,6 +479,7 @@ public sealed partial class StarSystem : IDisposable
             data.DockedAt = DockedAt?.Planet;
         }
         data.Stations = SaveStations();
+        data.Pods = SavePods();
         foreach (Rock rock in _dynamicRocks)
         {
             var body = new BodySaveData();
@@ -479,7 +493,9 @@ public sealed partial class StarSystem : IDisposable
     public static StarSystem FromSave(SpaceSaveData data)
     {
         var system = new StarSystem(data.Seed);
+        system.SetCondition(data.Fuel ?? ShipDef.Scout.FuelCapacity, data.Hull ?? ShipDef.Scout.Hull);
         system.LoadStations(data.Stations);
+        system.LoadPods(data.Pods);
         foreach (BodySaveData saved in data.Rocks)
         {
             if (saved.Index < 0 || saved.Index >= system._rocks.Count || !system._rocks[saved.Index].Dynamic)

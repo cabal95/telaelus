@@ -568,6 +568,25 @@ public sealed class CommandExecutor
         return StepOutcome.Ok;
     }
 
+    /// <summary>
+    /// Debug: sets the ship's fuel and hull, and with <paramref name="wreck"/> wrecks it in space at
+    /// once (it is towed on the next step); throws for a wreck with the ship not in space.
+    /// </summary>
+    public StepOutcome SetShip(float? fuel, float? hull, bool wreck)
+    {
+        Telaelus.Sim.Space.StarSystem system = _root.Session.System;
+        system.SetCondition(fuel, hull);
+        if (wreck)
+        {
+            if (system.Ship is null)
+            {
+                throw new System.InvalidOperationException("setShip wreck needs the ship in space");
+            }
+            system.WreckNow();
+        }
+        return StepOutcome.Ok;
+    }
+
     /// <summary>Debug: puts resources in the ship's hold, as far as it has room for whole units.</summary>
     public StepOutcome SeedHold(ResourceType type, float amount)
     {

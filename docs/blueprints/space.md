@@ -50,9 +50,11 @@ space saves, and the space views.
   on another.
 - **Commands:**
   - `CanLaunch` and `TryLaunch()` (no catch-up owed): while scouting (below), the ship leaves for
-    nothing (no launch counted, no pad or Shipyard remembered); else from the Landing Pad the ship
-    stands on, if it stands on one (`Simulation.TryLaunchFromPad`, for nothing), else from the planet's Shipyard
-    (`TryLaunchShip`, buildings.md, "Ship launch", which takes the next launch's cost). The session
+    nothing (no launch counted, no pad or Shipyard remembered, no fuel burned); else from the
+    Landing Pad the ship stands on, if it stands on one (`Simulation.TryLaunchFromPad`), burning 10
+    of the tank's Fuel (`PadLaunchFuel`; refused under 10, `CannotLaunchFromPad` "Needs 10 Fuel"),
+    else from the planet's Shipyard (`TryLaunchShip`, buildings.md, "Ship launch", which takes the
+    next launch's cost), which fills the tank (below, "Fuel and hull"). The session
     remembers where it launched from (`LaunchPlanet`, and `LaunchShipyard` or `LaunchPad`), puts
     the Scout at the launch point over the planet the player was on, records the tick it left
     that planet, and sets `Location` to `Space`.
@@ -203,11 +205,13 @@ space saves, and the space views.
   mixing the seed with a constant (`Mix`, the same on every platform).
 - **Points of interest** (`PointOfInterest`: index, name, kind, center, arrival radius): the star,
   then every planet, then every field (the layout's), then every station in the order deployed
-  (`PointKind.Station`, `StationOf` its planet; `StarSystem.Points` grows as one is). A cruising
+  (`PointKind.Station`, `StationOf` its planet), then every cargo pod (`PointKind.Pod`, below).
+  `StarSystem.Points` is made again (`RebuildPoints`) when a station is deployed or a pod is left
+  or recovered; stations come before pods, so a station's index never changes. A cruising
   ship drops out when it enters one's arrival sphere:
   - a planet's reaches 30 km above its surface (`PlanetArrivalAltitude`; above the landing zone)
-  - a field's is 25 km about its center (`FieldArrivalRadius`), and a station's 25 km
-    (`Station.ArrivalRadius`)
+  - a field's is 25 km about its center (`FieldArrivalRadius`), a station's 25 km
+    (`Station.ArrivalRadius`), and a pod's 2 km (`PodArrivalRadius`)
   - the star's is 1e7 m (`StarArrivalRadius`)
 
   Field A's sphere lies inside Home's; every other pair is apart. `Label` names a rolled planet
@@ -247,6 +251,8 @@ space saves, and the space views.
     a static or dynamic convex hull (`AddHull`; -1 when the points make no hull); `Remove`
   - poses, velocities, angular velocities, mass, forces, and torques
   - one step (`Step(dt, subSteps)`) and the closest ray cast (`CastRay`, unused so far)
+  - hit events: a dynamic box can report its hits (`hitEvents`, Box3D's `enableHitEvents`), and
+    `HitsOn(body)` lists the step's hits on it, each the other body and the approach speed
 - **The world** uses Box3D's defaults (no task system, so it steps on the calling thread) with
   `maximumLinearSpeed` raised to 2000 m/s, and no gravity. Bodies never sleep.
 - **Positions are `SpacePos`** (three doubles, `SpacePos.cs`); the difference of two is a
@@ -301,8 +307,55 @@ space saves, and the space views.
   - **Turning** asks for a turn rate on each axis (the turn times the turn or roll rate). The ship
     torques toward it, the change capped by the angular acceleration and scaled by the hull's
     inertia. Released, it asks for zero, so turning stops.
-- **No fuel, health, or damage** in flight: fuel is spent at launch only, the cruise drive burns
-  none, and collisions with rocks are physics alone.
+- **Fuel and hull** limit the flight model (below): thrust burns fuel, and an empty tank leaves a
+  tenth of it.
+
+### Fuel and hull (`StarSystemCondition.cs`, `SessionFuel.cs`)
+
+- **One fuel gauge.** Fuel aboard is plain Fuel; 1 Fuel is made from 1 Rocket Fuel and 0.4 Liquid
+  Oxygen (`Session.OxygenPerFuel`). The Scout's tank holds 300 (`ShipDef.FuelCapacity`) and its
+  hull 100 points (`ShipDef.Hull`). The system keeps both (`StarSystem.Fuel`, `Hull`, starting
+  full), so they last through landings, docking, and handoffs; `SetCondition(fuel, hull)` sets
+  either, clamped to the ship's limits.
+- **Burning:**
+  - Thrust costs 1 Fuel per 250 m/s of velocity added or braked (`SpeedPerFuel`): each tick burns
+    the thrust's acceleration times the tick over 250 (`BurnThrust`), so rest to top speed costs 2.
+    Turning burns none.
+  - Cruising burns 0.15 Fuel a second (`CruiseFuelPerSecond`); the charge burns none. Running dry
+    while cruising drops the ship out.
+  - An empty tank (`TankEmpty`) leaves 10% thrust (`EmptyThrust`): the throttle is held to a
+    tenth of the top speed (`ThrottleLimit`) and every acceleration is a tenth; the cruise drive
+    will not charge (the HUD reads "No fuel to cruise"). Turning works as ever.
+- **Damage.** After each physics step the ship's hits are read (`ApplyHits`). A hit costs
+  (approach speed - 10) x 0.04 x its share (`Damage`, `HarmlessSpeed`, `DamagePerSpeed`), so
+  anything under 10 m/s is free and a 60 m/s hit on a station costs 2. The share is 1 for a
+  static body (a station, a rock of 20 m and over) and the rock's mass over the rock's and the
+  ship's for a dynamic rock. Planets cost nothing (the ship is held above them, not hit).
+  `LastDamage` and `LastDamageTick` are the latest hit's, for the presentation.
+- **Refuelling and repairs** are the player's, never automatic, wherever the ship can trade
+  goods (`AtShipService`: on the planet where it stands, `HoldOnPlanet`, or docked), from that
+  planet's storage or the station's:
+  - `Refuel()` fills as far as there is room, Rocket Fuel, and Liquid Oxygen, in whole Fuel
+    (`RefuelAmount`); the oxygen is rounded up to whole units (`OxygenFor`). It returns the Fuel
+    added.
+  - `Repair()` takes 1 Hull Plate for up to 25 hull (`HullPerPlate`, `RepairAmount`), one plate a
+    press, even for a scratch; `CanRepair` needs a plate and missing hull.
+- **A wreck.** A hit that takes the hull to 0 wrecks the ship (`Wrecked`). On its next step the
+  session tows it (`TowWreck`):
+  - the hold goes into a cargo pod where it was wrecked (none for an empty hold);
+  - the ship keeps at least 30 Fuel (`WreckFuel`), its hull is set to 10 (`WreckHull`), and its
+    upgrades are kept;
+  - it goes to the nearest of the stations and the planets that take it (`TakesTow`: Home, or a
+    planet with a base and a free Landing Pad or a Shipyard; never one being scouted), by distance
+    from the wreck. At a station it is docked at once (`TowTo`); on a planet it lands as a landing
+    does, catching up what it owes; with neither, it waits at rest at Home's launch point;
+  - `WreckNotice` holds "Scout wrecked: towed to Home Station." with, when a pod was left, "Its
+    cargo floats where it was wrecked (Lost cargo).", and `SessionEvent.Wrecked` is raised.
+- **Cargo pods** (`CargoPod`, `StarSystemPods.cs`): a name ("Lost cargo", then "Lost cargo 2" and
+  on, `NextPodName`), a position, and its goods. Each is a point of interest with a 2 km arrival
+  sphere and no physics body. `RecoverablePod` is the pod within 50 m (`RecoverRange`) while the
+  ship is undocked, not cruising, and under the docking speed; `TryRecover(hold)` moves what the
+  hold has room for, in whole units, and removes an emptied pod.
 
 ### The cruise drive (`CruiseDrive`)
 
@@ -344,6 +397,8 @@ space saves, and the space views.
   from quaternions, `LookRotation`; it uses no `Basis`.)
 - **State** (`State`: Off, Charging, Cruising), `ChargeLeft`, `Heading`, `Locked`, `Speed`.
   Removing or moving the ship turns the drive off.
+- **Fuel:** cruising burns 0.15 Fuel a second, and the drive will not engage on an empty tank
+  (above, "Fuel and hull").
 
 ### Stations and docking (`Station`, `StarSystemStations.cs`)
 
@@ -436,6 +491,8 @@ space saves, and the space views.
     `CargoSaveData` type and amount), and the planet whose station the ship is docked at
     (`DockedAt`); a save made while easing in or out loads docked. Both absent in older saves (no
     stations)
+  - the ship's `Fuel` and `Hull` (absent in older saves: a full tank and a whole hull), and each
+    cargo pod (`Pods`, `PodSaveData`: name, position as doubles, and goods; absent: none)
 - **On load** the bodies are regenerated from the seed, then the saved poses and velocities
   applied. An absent section means on the planet with no ship in space.
 - **Continuation.** A loaded system continues from the same poses and velocities but not
@@ -530,18 +587,42 @@ space saves, and the space views.
     under it ("Hold 12 / 25"), the controls line,
     while in a landing zone "L: Land" (Home), "L: Land on III", or in the short color why not
     ("No free landing pad on III"); at a station's berth the same line reads "L: Dock at Home
-    Station", then "Docking at Home Station", "L: Undock" while docked, and "Undocking"; and the
-    cruise line: "C: Cruise", "C: Cruise to II" when
+    Station", then "Docking at Home Station", "L: Undock" while docked, and "Undocking"; beside a
+    cargo pod "L: Recover cargo"; and the
+    cruise line ("No fuel to cruise", dim, on an empty tank): "C: Cruise", "C: Cruise to II" when
     a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
     8,343 km/s to II   C: Drop out"
   - a reticle at the center, with the charge as a small bar above it
+  - in the outside view, at the bottom left, the Fuel and Hull gauges ("Fuel 214 / 300" over a
+    bar; the bar in the warning color under 20% fuel or 25% hull; in the cockpit the console's
+    screens show them, below); and on an empty tank "No fuel: 10% thrust" in the short color
+    under the reticle
+  - a message line above the reticle for some seconds (`ShowMessage`): what L recovered
+    ("Recovered: Iron 10, Glass 10", or "Hold full: nothing recovered"), and a wreck's notice when
+    the tow leaves the ship in space
   - **markers:** a dot on every point of interest with its label and distance below (to a
     planet's surface, else to the center): meters under 10 km, km with separators under a
     million km, then "1.4M km". One off screen or behind is pinned to the edge on the line toward
-    it, dimmed. A point added later (a station) gets its marker the next frame. The locked point, or the one that would lock (`Aimed`), shows in the accent
+    it, dimmed. The markers are made again whenever the points change (a station deployed, a pod
+    left or recovered). The locked point, or the one that would lock (`Aimed`), shows in the accent
     color. A band along the bottom (215 UI units) is kept clear of markers, labels there go above
     their dot, and labels placed top-down move down past any they would overlap.
-- **`ScreenFade`** (`ScreenFade.cs`) fades from black over 0.6 s on a launch or a landing.
+- **`ScreenFade`** (`ScreenFade.cs`) fades from black over 0.6 s on a launch, a landing, or a
+  wreck's tow.
+- **The cockpit gauges** (`CockpitGauges.cs`, children of the cockpit model): the console's left
+  screen is the Fuel gauge and its right screen the Hull gauge, each "FUEL" or "HULL" (dim), the
+  number ("214 / 300"), and a bar over the screen's glowing band filling from the left (a dark
+  track behind it), in the HUD's colors. They lie on the console's sloped face, placed from the
+  face ship_gen.py builds, so they move with the pilot's view.
+- **Hits shake the camera** (`SpaceView`): a hit that costs hull shakes the view for 0.4 s, by
+  0.08 plus 0.04 per point lost (at most 0.6), three times as much in the outside view.
+- **Cargo pods** are drawn with the cargo pod model (`ships/cargo_pod`) at their positions, and
+  go as they are recovered.
+- **A wreck** (`GameRoot`, on `SessionEvent.Wrecked`) closes the panels, cancels any placement,
+  and fades in. Once nothing is catching up or handing off, its notice shows: on the flight HUD's
+  message line when the ship was left in space, else as a lasting toast "Scout wrecked" ("Towed
+  to Home. Its cargo floats where it was wrecked (Lost cargo).") on the planet it landed on. A
+  tow that lands owes its catch-up as a landing does, and `GameRoot` starts it.
 - **Landing on another planet** hands the session to a new game. Every planet view (terrain,
   buildings, panels, the minimap) is built for one planet's sim, so when a landing finishes on a
   planet other than the game's (`Session.Planet` is not `GameRoot`'s sim), `GameRoot` holds the
@@ -577,7 +658,8 @@ space saves, and the space views.
   - A/D: strafe left and right; Space/Ctrl: up and down
   - the mouse (or the arrow keys): pitch and yaw; Q/E: roll
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive
-  - V: view; L: land, or at a station's berth dock (and undock when docked); F3: the debug overlay, whose world line in space reads, for example,
+  - V: view; L: land, or at a station's berth dock (and undock when docked), or beside a cargo
+    pod recover it; F3: the debug overlay, whose world line in space reads, for example,
     `seed 1   3 planets, 2 fields   nearest II (Gas giant) 30 km   cruise off`
   - Escape: the game menu
 
@@ -585,8 +667,8 @@ space saves, and the space views.
 - **The station's panel** (`Ui/StationPanel.cs`, a panel dialog) opens as the ship comes to rest
   docked, and on loading a game saved docked: the station's name as its title, "Storage 37 / 100
   Cargo", "Power 15 / 50", what it holds (an icon, the name, and the whole amount; highest tier
-  first, then largest), the Hold section (presentation.md, "The Hold section") trading with the
-  station's storage, the Upgrades section, and Undock. The Upgrades section shows each upgrade's
+  first, then largest), the Hold section (presentation.md, "The Hold section", with its Fuel and
+  Hull rows) trading with the station's storage, the Upgrades section, and Undock. The Upgrades section shows each upgrade's
   level ("Thrusters: level 1 of 2"), what its next level gives ("Next: Top speed 750 m/s", or
   "Fully fitted"), its bill against the storage ("Fuel Tank 0 / 1", short lines in the warning
   color), and Fit, on while the bill is there. Closing it leaves the ship docked; it closes as the
@@ -596,7 +678,8 @@ space saves, and the space views.
   centered on the ship's origin, and the station (a white drum of radius 20 m with blue bands,
   lit windows, and beacons on its domed ends; two solar wings out along Z, 144 m across; and a
   docking arm along -X ending in an open berth with side rails lined with guide lights, a cradle,
-  and a collar where the ship's nose meets it), centered on the drum.
+  and a collar where the ship's nose meets it), centered on the drum; and the cargo pod (a 4 x 3
+  x 4 m dark crate with yellow bands, a metal frame, and an orange beacon on a mast).
 
 ## Related
 

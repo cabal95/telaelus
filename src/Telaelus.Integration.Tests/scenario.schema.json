@@ -53,6 +53,7 @@
         { "$ref": "#/definitions/teleportPlayer" },
         { "$ref": "#/definitions/seedStockpile" },
         { "$ref": "#/definitions/seedHold" },
+        { "$ref": "#/definitions/setShip" },
         { "$ref": "#/definitions/deployKit" },
         { "$ref": "#/definitions/fillBuffer" },
         { "$ref": "#/definitions/placeMotherlode" },
@@ -646,6 +647,24 @@
           "properties": {
             "type": { "$ref": "#/definitions/resource" },
             "amount": { "type": "number" }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "setShip": {
+      "description": "Debug: set the ship's fuel and hull (within their limits); with wreck, wreck it in space at once, so it is towed on the next step (a wreck needs the ship in space).",
+      "type": "object",
+      "required": ["setShip"],
+      "additionalProperties": false,
+      "properties": {
+        "setShip": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fuel": { "type": "number" },
+            "hull": { "type": "number" },
+            "wreck": { "type": "boolean" }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

@@ -941,15 +941,17 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   relaunch, and raises `ShipLaunched`. The first launch is the bot goal `launch` (bots.md).
 - The player launches with the Launch ship (or Relaunch ship) button in a Shipyard's panel
   (presentation.md), enabled while that Shipyard is switched on and online and the cost is met. It
-  launches through the session, which flies the ship into the home system (space.md).
+  launches through the session, which flies the ship into the home system with a full tank
+  (space.md).
 - **The Landing Pad** (8 x 8, tier 1, 40 Stone and 20 Iron; placeholders for tuning; no power or
   water; not a network building) holds one ship. The ship lands on a free, built pad and launches
-  from the pad it stands on for nothing (`TryLaunchFromPad`, which counts the launch and raises
-  `ShipLaunched`); fuel comes with the ship's tank in a later milestone. While the ship stands on a
+  from the pad it stands on (`TryLaunchFromPad`, which counts the launch and raises
+  `ShipLaunched`), burning 10 of the ship's own Fuel (space.md, "Fuel and hull"). While the ship stands on a
   pad, a Shipyard on that planet does not launch (`CanLaunchShip` is false; its panel says "Your
   ship stands on a Landing Pad"). The outpost kit places one beside a new planet's HQ (space.md).
-  A pad's panel has the Launch ship button, enabled while the ship stands on it ("No ship on this
-  pad" otherwise, or "Still being built"). The panel of the building the ship stands at (its pad,
+  A pad's panel has the Launch ship button, enabled while the ship stands on it with 10 Fuel
+  aboard ("No ship on this pad" otherwise, "Still being built", or "Needs 10 Fuel: refuel
+  first"). The panel of the building the ship stands at (its pad,
   else the first built Shipyard, else the HQ; `ShipStandsAt`) has the Hold section, which moves
   goods between the ship's hold and storage (presentation.md; space.md, "The hold"). Pads saved with a ship on them are listed by id
   (`SaveData.ShipPads`).

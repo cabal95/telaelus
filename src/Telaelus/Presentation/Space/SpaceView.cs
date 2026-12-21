@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Telaelus.Sim.Space;
 
@@ -64,11 +65,19 @@ public partial class SpaceView : Node3D
     private const float HaloScale = 7f;
     private Node3D _shipModel = null!;
     private Node3D _cockpit = null!;
+    private CockpitGauges _gauges = null!;
     private MultiMeshInstance3D _stars = null!;
     private MultiMeshInstance3D _dust = null!;
     private Vector3[] _dustPoints = Array.Empty<Vector3>();
     private readonly List<(Rock Rock, MeshInstance3D Node)> _rocks = new();
     private readonly Dictionary<Station, Node3D> _stations = new();
+    private readonly Dictionary<CargoPod, Node3D> _pods = new();
+    private long _shownHitTick = -1;
+    private float _hitShake;
+    private float _hitShakeLeft;
+
+    /// <summary>Seconds a damaging hit shakes the view.</summary>
+    private const float HitShakeSeconds = 0.4f;
     private Quaternion _chase = Quaternion.Identity;
     private Vector3[] _starDirections = Array.Empty<Vector3>();
     private StandardMaterial3D _dustMaterial = null!;
@@ -128,6 +137,8 @@ public partial class SpaceView : Node3D
         _cockpit = ModelLibrary.Instance("ships/scout_cockpit");
         _cockpit.Name = "Cockpit";
         _camera.AddChild(_cockpit);
+        _gauges = new CockpitGauges();
+        _cockpit.AddChild(_gauges);
 
         _shipModel = ModelLibrary.Instance("ships/scout");
         _shipModel.Name = "Ship";
@@ -236,6 +247,9 @@ public partial class SpaceView : Node3D
     }
 
     /// <summary>Places everything for this frame: the ship drawn a fraction alpha of the way from its last pose to its current one.</summary>
+    /// <summary>The cockpit's Fuel and Hull screens as shown, for the snapshot.</summary>
+    public (string Fuel, string Hull) CockpitGaugeText => (_gauges.FuelText, _gauges.HullText);
+
     public void Sync(float alpha, float delta)
     {
         if (_system.Ship is not Ship ship)
@@ -248,6 +262,7 @@ public partial class SpaceView : Node3D
         _shipModel.Visible = Outside;
         _shipModel.Transform = new Transform3D(new Basis(shipRotation), Vector3.Zero);
         _cockpit.Visible = !Outside;
+        _gauges.Refresh(_system, ship.Def);
         if (Outside)
         {
             // Turns after the ship with a little lag, so a turn shows.
@@ -270,6 +285,8 @@ public partial class SpaceView : Node3D
             float strength = 0.015f + 0.06f * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds);
             _camera.Position += new Vector3(_shake.NextSingle() - 0.5f, _shake.NextSingle() - 0.5f, 0f) * strength;
         }
+        ShakeOnHit(delta);
+        PlacePods(anchor);
         foreach ((PlanetBody planet, PlanetVisual node) in _planets)
         {
             PlaceFar(node, planet.Center, planet.Radius, anchor);
@@ -294,6 +311,49 @@ public partial class SpaceView : Node3D
         }
         PlaceStations(anchor);
         ShowCruise(cruise, anchor, delta);
+    }
+
+    /// <summary>A hit that cost hull shakes the view for a moment, harder the more it cost, fading out.</summary>
+    private void ShakeOnHit(float delta)
+    {
+        if (_system.LastDamageTick != _shownHitTick)
+        {
+            _shownHitTick = _system.LastDamageTick;
+            if (_shownHitTick >= 0)
+            {
+                _hitShake = Mathf.Min(0.08f + _system.LastDamage * 0.04f, 0.6f);
+                _hitShakeLeft = HitShakeSeconds;
+            }
+        }
+        if (_hitShakeLeft <= 0f)
+        {
+            return;
+        }
+        _hitShakeLeft -= delta;
+        float strength = _hitShake * Mathf.Max(0f, _hitShakeLeft / HitShakeSeconds) * (Outside ? 3f : 1f);
+        _camera.Position += new Vector3(_shake.NextSingle() - 0.5f, _shake.NextSingle() - 0.5f, 0f) * strength;
+    }
+
+    /// <summary>Each cargo pod's model at its place, made when it first shows and freed once it is recovered.</summary>
+    private void PlacePods(SpacePos anchor)
+    {
+        foreach (CargoPod pod in _system.Pods)
+        {
+            if (!_pods.TryGetValue(pod, out Node3D? node))
+            {
+                node = ModelLibrary.Instance("ships/cargo_pod");
+                node.Name = "CargoPod";
+                AddChild(node);
+                _pods[pod] = node;
+            }
+            node.Visible = SpacePos.Distance(pod.Position, anchor) < Far;
+            node.Position = pod.Position - anchor;
+        }
+        foreach (CargoPod gone in _pods.Keys.Where(p => !_system.Pods.Contains(p)).ToList())
+        {
+            _pods[gone].QueueFree();
+            _pods.Remove(gone);
+        }
     }
 
     /// <summary>

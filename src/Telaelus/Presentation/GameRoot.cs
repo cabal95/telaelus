@@ -474,6 +474,11 @@ public partial class GameRoot : Node3D
             _throttleZero = false;
             _cruisePress = false;
         }
+        // A wreck towed to a planet owes its catch-up as a landing does.
+        if (_session.CatchUpTicks > 0 && !_catchingUp && !_handingOff)
+        {
+            StartCatchUp();
+        }
         if (steps > 0 && System.Math.Floor(PlayTime / AutosaveSeconds) > System.Math.Floor(before / AutosaveSeconds))
         {
             App.Autosave();
@@ -481,6 +486,7 @@ public partial class GameRoot : Node3D
         _perf.SimMs = _simWatch.Elapsed.TotalMilliseconds;
 
         ShowLocation();
+        ShowWreckNotice();
         if (_session.Location == Location.Space)
         {
             Input.MouseMode = _dialogs.Current is null && DisplayServer.GetName() != "headless"
@@ -865,7 +871,49 @@ public partial class GameRoot : Node3D
             _spaceView.Outside = true;
             return true;
         }
+        if (system.RecoverablePod is not null)
+        {
+            return Recover();
+        }
         return Land();
+    }
+
+    /// <summary>L beside a cargo pod: brings aboard what the hold has room for, and says what came.</summary>
+    private bool Recover()
+    {
+        List<ResourceAmount> moved = _session.System.TryRecover(_session.Hold);
+        string text = moved.Count == 0
+            ? "Hold full: nothing recovered"
+            : "Recovered: " + string.Join(", ", moved.Select(a => $"{ResourceDefs.For(a.Type).Name} {a.Amount:0}"));
+        _flightHud.ShowMessage(text, 5.0);
+        return moved.Count > 0;
+    }
+
+    /// <summary>
+    /// A wreck's notice, once nothing is catching up or handing off: a line on the flight HUD when
+    /// the tow left the ship in space (docked, or at Home's launch point), else a lasting toast on
+    /// the planet it landed on.
+    /// </summary>
+    private void ShowWreckNotice()
+    {
+        if (_catchingUp || _handingOff || _session.WreckNotice is null)
+        {
+            return;
+        }
+        string notice = _session.TakeWreckNotice()!;
+        if (_session.Location == Location.Space)
+        {
+            _flightHud.ShowMessage(notice, 10.0);
+        }
+        else
+        {
+            // The title says it was wrecked; the detail starts at the tow ("Towed to Home. ...").
+            const string Prefix = "Scout wrecked: ";
+            string detail = notice.StartsWith(Prefix, System.StringComparison.Ordinal)
+                ? char.ToUpperInvariant(notice[Prefix.Length]) + notice[(Prefix.Length + 1)..]
+                : notice;
+            _notifications.Show(ToastStyle.Lasting, null, "Scout wrecked", detail);
+        }
     }
 
     /// <summary>Opens the station's panel as the ship comes to rest docked (also on loading docked), and closes it as it undocks.</summary>

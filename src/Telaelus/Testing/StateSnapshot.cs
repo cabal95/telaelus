@@ -160,7 +160,29 @@ public static class StateSnapshot
                 ["cargoRacks"] = session.Upgrades.Level(Telaelus.Sim.Space.ShipUpgrade.CargoRacks),
                 ["thrusters"] = session.Upgrades.Level(Telaelus.Sim.Space.ShipUpgrade.Thrusters)
             },
-            ["topSpeed"] = Round(session.ShipDef.TopSpeed)
+            ["topSpeed"] = Round(session.ShipDef.TopSpeed),
+            // The tank and hull (kept wherever the ship is), what refuelling and a repair would do here, and the HUD's gauges.
+            ["fuel"] = Round(session.System.Fuel),
+            ["hull"] = Round(session.System.Hull),
+            ["gauges"] = session.Location == Telaelus.Sim.Sessions.Location.Space
+                ? new JsonObject
+                {
+                    // Where the gauges show: on the cockpit's screens, or the HUD's in the outside view.
+                    ["shown"] = root.SpaceView.Outside ? "hud" : "cockpit",
+                    ["cockpit"] = new JsonArray(root.SpaceView.CockpitGaugeText.Fuel, root.SpaceView.CockpitGaugeText.Hull),
+                    ["fuel"] = root.FlightHud.FuelText,
+                    ["hull"] = root.FlightHud.HullText,
+                    ["noFuel"] = root.FlightHud.NoFuelText,
+                    ["message"] = root.FlightHud.MessageText
+                }
+                : null,
+            // Each cargo pod: its name and contents.
+            ["pods"] = new JsonArray(session.System.Pods.Select(p => (JsonNode)new JsonObject
+            {
+                ["name"] = p.Name,
+                ["contents"] = new JsonArray(p.Items.Select(a => (JsonNode)$"{ResourceDefs.For(a.Type).Name} {Math.Round(a.Amount, 1)}").ToArray())
+            }).ToArray()),
+            ["recoverable"] = session.System.RecoverablePod?.Name
         };
         if (session.System.Ship is Telaelus.Sim.Space.Ship ship)
         {
@@ -210,6 +232,7 @@ public static class StateSnapshot
                 ["power"] = power,
                 ["contents"] = new JsonArray(contents.Select(c => (JsonNode)c).ToArray()),
                 ["hold"] = HoldJson(root.StationPanel.HoldShown),
+                ["service"] = ServiceJson(root.StationPanel.ServiceShown),
                 ["upgrades"] = new JsonArray(root.StationPanel.UpgradesShown.Select(u => (JsonNode)new JsonObject
                 {
                     ["upgrade"] = Camel(u.Upgrade),
@@ -221,6 +244,20 @@ public static class StateSnapshot
             };
         }
         return space;
+    }
+
+    /// <summary>The ship's Fuel and Hull rows as shown: each line, its note, and whether its button is on.</summary>
+    private static JsonObject ServiceJson((string Fuel, string RefuelNote, bool Refuel, string Hull, string RepairNote, bool Repair) shown)
+    {
+        return new JsonObject
+        {
+            ["fuel"] = shown.Fuel,
+            ["refuelNote"] = shown.RefuelNote,
+            ["refuel"] = shown.Refuel,
+            ["hull"] = shown.Hull,
+            ["repairNote"] = shown.RepairNote,
+            ["repair"] = shown.Repair
+        };
     }
 
     /// <summary>A Hold section as shown: its fill line and a row per resource.</summary>
@@ -616,6 +653,7 @@ public static class StateSnapshot
                 }
                 : null;
             ui["shipHold"] = root.BuildingDetail.ShipHoldShown is { } shipHold ? HoldJson(shipHold) : null;
+            ui["shipService"] = root.BuildingDetail.ShipServiceShown is { } service ? ServiceJson(service) : null;
             var adds = new JsonObject();
             foreach ((string resource, string amount) in root.BuildingDetail.Adds)
             {

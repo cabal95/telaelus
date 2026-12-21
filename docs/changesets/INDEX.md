@@ -429,6 +429,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612201658-clock-only-away-time](completed/2612201658-clock-only-away-time.md): `advanceSpaceTime` gains `clockOnly`, counting time as passed in space without stepping it (`Session.AdvanceClock`); `away-time` uses it and drops from about 68 s, past the 60 s test limit, to about 2 s.
 - [2612201733-outpost-kit](completed/2612201733-outpost-kit.md): the outpost kit becomes the Outpost Kit, a 20 Cargo resource made at the Assembly Plant behind the Outpost Kits project (the first recipe unlock); landing on a planet with no base scouts it, the ship flying over any terrain at 12 u/s and seeing 36 units, L leaving with the fog kept, B deploying a kit as an HQ and Landing Pad placed together; "In space" starts with one kit.
 - [2612201819-home-unclaimed](completed/2612201819-home-unclaimed.md): New Game "In space" leaves Home with no base; landing there scouts it like any unsettled planet, and the one Outpost Kit settles Home or another planet.
+- [2612201852-fuel-and-hull](completed/2612201852-fuel-and-hull.md): The Scout burns Fuel (1 Rocket Fuel and 0.4 Liquid Oxygen) and loses hull in collisions; refuel and repair by hand where it stands or is docked; at 0 hull its cargo floats in a pod to recover and it is towed to the nearest station or base; the cockpit's screens are the gauges.
 
 ## Adding a changeset
 

@@ -49,6 +49,21 @@ public sealed record ShipDef
     /// <summary>Seconds for a held throttle control to move the throttle over its whole range.</summary>
     public float ThrottleSweepSeconds { get; init; } = 2f;
 
+    /// <summary>What the tank holds, in Fuel (1 Fuel is 1 Rocket Fuel and 0.4 Liquid Oxygen).</summary>
+    public required float FuelCapacity { get; init; }
+
+    /// <summary>The hull's points when whole.</summary>
+    public required float Hull { get; init; }
+
+    /// <summary>The speed the thrusters add or brake for each Fuel burned (m/s per Fuel).</summary>
+    public float SpeedPerFuel { get; init; } = 250f;
+
+    /// <summary>Fuel the cruise drive burns each second of cruising.</summary>
+    public float CruiseFuelPerSecond { get; init; } = 0.15f;
+
+    /// <summary>With the tank empty, the part of the top speed and of every thrust that is left.</summary>
+    public float EmptyThrust { get; init; } = 0.1f;
+
     /// <summary>
     /// This type with upgrades fitted (<see cref="ShipUpgrades"/>): Cargo Racks set the hold,
     /// Thrusters multiply the top speed (the time to reach it stays, so the acceleration rises).
@@ -76,7 +91,9 @@ public sealed record ShipDef
         AngularAccel = 6f,
         HalfExtents = new Vector3(3f, 1.5f, 5f),
         Density = 80f,
-        EyePoint = new Vector3(0f, 0.6f, -2.5f)
+        EyePoint = new Vector3(0f, 0.6f, -2.5f),
+        FuelCapacity = 300f,
+        Hull = 100f
     };
 }
 

@@ -17,6 +17,10 @@ public partial class BuildingDetail
     public (string Fill, System.Collections.Generic.IReadOnlyList<(string Resource, int There, int Aboard, int Quantity, bool Load, bool Unload)> Rows)? ShipHoldShown =>
         _shipHold.Visible ? _shipHold.Shown : null;
 
+    /// <summary>The ship's Fuel and Hull rows as shown, for the snapshot; null when the Hold section is hidden.</summary>
+    public (string Fuel, string RefuelNote, bool Refuel, string Hull, string RepairNote, bool Repair)? ShipServiceShown =>
+        _shipHold.Visible ? _shipHold.ServiceShown : null;
+
     private void BuildShipHold(Godot.VBoxContainer section)
     {
         _shipHold = new HoldSection(false, _icons, (id, control) => Host.Register(id, control), Id + "/hold")
