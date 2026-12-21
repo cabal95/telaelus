@@ -57,6 +57,7 @@
         { "$ref": "#/definitions/wakePatrol" },
         { "$ref": "#/definitions/fire" },
         { "$ref": "#/definitions/spawnFight" },
+        { "$ref": "#/definitions/rideAlong" },
         { "$ref": "#/definitions/setPatrol" },
         { "$ref": "#/definitions/deployKit" },
         { "$ref": "#/definitions/fillBuffer" },
@@ -687,7 +688,24 @@
             "teams": { "type": "string", "pattern": "^([1-3]|scout)v[1-3]$", "description": "Default 1v1." },
             "seed": { "type": "integer", "minimum": 0, "description": "The arena's seed (default 1)." },
             "fight": { "type": "integer", "minimum": 1, "description": "The fight's number in that arena (default 1)." },
-            "ahead": { "type": "number", "minimum": 0, "description": "Meters ahead of the ship's nose (default 2000)." }
+            "ahead": { "type": "number", "minimum": 0, "description": "Meters ahead of the ship's nose (default 2000)." },
+            "ride": { "type": "boolean", "description": "Ride along with the first side's first ship (default false; space.md, \"Riding along\")." }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "rideAlong": {
+      "description": "Ride along with an AI ship: the camera behind it, the ride panel up, flight input held off the player's ship (space.md, \"Riding along\"). The ship by target id (an AI ship's id plus one), the nearest AI ship in sensor range with none, or the player's own ship with 0. Needs the ship flying free.",
+      "type": "object",
+      "required": ["rideAlong"],
+      "additionalProperties": false,
+      "properties": {
+        "rideAlong": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ship": { "type": "integer", "minimum": 0, "description": "The ship's target id; 0 is the player's own ship. Default: the nearest AI ship in range." }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

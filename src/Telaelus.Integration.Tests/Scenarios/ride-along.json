@@ -1,0 +1,32 @@
+{
+  "$schema": "../scenario.schema.json",
+  "name": "ride-along",
+  "description": "Riding along with an AI fight (space.md, \"Riding along\"): spawnFight with ride puts the camera behind the first side's ship and the ride panel up; flight input does not reach the player's ship; when the fight ends the ride is on the ship left; Tab returns to the player's own ship.",
+  "steps": [
+    { "newGame": { "start": "Space" } },
+    { "wait": 2 },
+    { "moveShip": { "near": "Field A", "offset": [0, 6000, 0] } },
+    { "wait": 5 },
+    { "spawnFight": { "teams": "1v1", "seed": 1, "fight": 8, "ride": true } },
+    { "comment": "A second for the camera's half-second glide to the ship.", "wait": 30 },
+    { "comment": "Riding the first side's ship: the panel names it, and it has no marker of its own.", "expect": "space.ride.team", "matches": "^Arena [12]$" },
+    { "expect": "space.ride.panel", "matches": "^Riding along: Patrol \\(Arena [12]\\)" },
+    { "expect": "space.patrolMarkers[0].team", "matches": "^Arena [12]$" },
+    { "expect": "space.patrolMarkers[1]", "exists": false },
+    { "screenshot": "riding" },
+    { "comment": "W held while riding does not open the player's throttle.", "keyDown": "W" },
+    { "wait": 30 },
+    { "keyUp": "W" },
+    { "expect": "space.throttle", "equals": 0 },
+    { "comment": "The fight runs to its end; the ride is then on the ship left.", "advanceSpaceTime": { "seconds": 120 } },
+    { "wait": 30 },
+    { "expect": "space.ride.team", "matches": "^Arena [12]$" },
+    { "expect": "space.patrolMarkers", "equals": [] },
+    { "screenshot": "after-the-kill" },
+    { "comment": "Tab steps past the last ship in range back to the player's own.", "press": "Tab" },
+    { "wait": 5 },
+    { "expect": "space.ride", "equals": null },
+    { "expect": "space.view", "equals": "cockpit" },
+    { "screenshot": "own-ship" }
+  ]
+}

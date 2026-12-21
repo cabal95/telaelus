@@ -314,7 +314,13 @@ public sealed class ScenarioCommand
                     int seed = arg.TryGetProperty("seed", out JsonElement s) ? Int(s, "seed") : 1;
                     int fight = arg.TryGetProperty("fight", out JsonElement n) ? Int(n, "fight") : 1;
                     float ahead = arg.TryGetProperty("ahead", out JsonElement a) ? Number(a, "ahead") : 2_000f;
-                    return e => e.SpawnFight(teams, seed, fight, ahead);
+                    bool ride = arg.TryGetProperty("ride", out JsonElement r) && r.GetBoolean();
+                    return e => e.SpawnFight(teams, seed, fight, ahead, ride);
+                }
+            case "rideAlong":
+                {
+                    int? ship = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("ship", out JsonElement s) ? Int(s, "ship") : null;
+                    return e => e.RideAlong(ship);
                 }
             case "wakePatrol":
                 {

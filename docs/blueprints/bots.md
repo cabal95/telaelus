@@ -818,7 +818,9 @@ teams, outcome, and length. A lufbery shows as two tight circles; a flip as a sh
 
 The scenario command `spawnFight` (testing.md) places the arena's fight of an arena seed and fight
 number 2 km ahead of the player's ship (which no side holds a grudge against); its ships' markers
-are in their team's color.
+are in their team's color. With `ride: true` the camera rides along with the first side's first
+ship, its AI's situation and branch on the ride panel, and moves on to its killer when it is
+destroyed; Tab steps through the ships in range (space.md, "Riding along").
 
 ### As of Dogfight: fights end
 

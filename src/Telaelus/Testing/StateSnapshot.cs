@@ -217,6 +217,18 @@ public static class StateSnapshot
                 ["text"] = m.Text
             }).ToArray()),
             ["aiLine"] = root.Debug.AiText,
+            // The AI ship the camera rides along with, and the ride panel; null on the player's own ship.
+            ["ride"] = root.SpaceView.Ridden is Telaelus.Sim.Space.AiShip ridden && ridden.Ship is not null
+                ? new JsonObject
+                {
+                    ["id"] = ridden.Id,
+                    ["targetId"] = ridden.TargetId,
+                    ["team"] = ridden.Team.ToString(),
+                    ["situation"] = Camel(ridden.Board.Situation.ToString()),
+                    ["branch"] = ridden.Board.Branch,
+                    ["panel"] = root.FlightHud.RideText
+                }
+                : null,
             // Bolts in flight and drawn, and whether the reticle's hit marker shows.
             ["bolts"] = session.System.Bolts.Count,
             ["boltsShown"] = root.SpaceView.BoltsShown,

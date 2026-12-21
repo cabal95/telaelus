@@ -36,7 +36,15 @@ public partial class FlightHud : UiLayer
     private Label _hull = null!;
     private Label _noFuel = null!;
     private Label _message = null!;
+    private Label _ride = null!;
     private ulong _messageUntil;
+
+    private const string FlightControls =
+        "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
+    private const string RideControls = "Tab next ship (then your own)   F3 debug   Esc menu";
+
+    /// <summary>The ride panel's text while riding along (for the snapshot); null when not riding.</summary>
+    public string? RideText => _ride.Visible ? _ride.Text : null;
     private ColorRect _fuelBar = null!;
     private ColorRect _fuelFill = null!;
     private ColorRect _hullBar = null!;
@@ -86,9 +94,10 @@ public partial class FlightHud : UiLayer
         _altitude = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
         _hold = UiTheme.MakeLabel("", UiTheme.SmallSize, UiTheme.Text);
         _land = UiTheme.MakeLabel("L: Land", UiTheme.TitleSize, UiTheme.Accent);
-        _controls = UiTheme.MakeLabel(
-            "W/S throttle   X stop   A/D strafe   Space/Ctrl up and down   Mouse turn   Click fire   Q/E roll   C cruise   V view   Esc menu",
-            UiTheme.SmallSize, UiTheme.TextDim);
+        _controls = UiTheme.MakeLabel(FlightControls, UiTheme.SmallSize, UiTheme.TextDim);
+        _ride = UiTheme.MakeLabel("", UiTheme.BodySize, UiTheme.Text);
+        _ride.HorizontalAlignment = HorizontalAlignment.Center;
+        _ride.Visible = false;
         _bar = new ColorRect
         {
             Color = UiTheme.Cell,
@@ -126,7 +135,7 @@ public partial class FlightHud : UiLayer
         _hitMarker.Visible = false;
         (_fuelBar, _fuelFill) = MakeGauge();
         (_hullBar, _hullFill) = MakeGauge();
-        foreach (Control control in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar })
+        foreach (Control control in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _controls, _bar, _charge, _fuel, _hull, _noFuel, _message, _fuelBar, _hullBar, _ride })
         {
             control.MouseFilter = Control.MouseFilterEnum.Ignore;
             if (control is Label label)
@@ -277,6 +286,47 @@ public partial class FlightHud : UiLayer
         ShowHitMarker(system);
         Place(_hitMarker, size.X / 2f, size.Y / 2f + 10f);
         PlaceGauges(system, ship.Def, size, bottom, view.Outside);
+        ShowRide(system, view, size);
+    }
+
+    /// <summary>
+    /// Riding along: the ride panel at the top (the ridden ship's type, team, hull, situation,
+    /// branch, target, and speed) and the player's own readouts hidden, since the view is not
+    /// theirs. Otherwise the panel is hidden.
+    /// </summary>
+    private void ShowRide(StarSystem system, SpaceView view, Vector2 size)
+    {
+        AiShip? ai = view.Ridden;
+        bool riding = ai?.Ship is not null;
+        _ride.Visible = riding;
+        _controls.Text = riding ? RideControls : FlightControls;
+        _controls.Size = _controls.GetCombinedMinimumSize();
+        if (!riding)
+        {
+            return;
+        }
+        foreach (Control own in new Control[] { _reticle, _hitMarker, _speed, _altitude, _hold, _land, _cruise, _charge, _bar, _fuel, _hull, _fuelBar, _hullBar, _noFuel })
+        {
+            own.Visible = false;
+        }
+        _ride.Text = RidePanel(system, ai!);
+        _ride.Size = _ride.GetCombinedMinimumSize();
+        _ride.Position = new Vector2(size.X / 2f - _ride.Size.X / 2f, 24f);
+    }
+
+    /// <summary>The ride panel's lines for a ridden ship.</summary>
+    public static string RidePanel(StarSystem system, AiShip ai)
+    {
+        Ship ship = ai.Ship!;
+        string target = "no target";
+        if (AiSenses.Target(ai) is Ship aimed)
+        {
+            string name = ai.Board.Target == Blackboard.PlayerTarget ? "your ship" : system.AiShips.FirstOrDefault(s => s.TargetId == ai.Board.Target) is AiShip other ? $"{other.Def.Name} ({other.Team})" : "a ship";
+            target = $"target {name}, {DistanceText(SpacePos.Distance(ship.Position, aimed.Position))}";
+        }
+        return $"Riding along: {ai.Def.Name} ({ai.Team}), hull {Mathf.CeilToInt(ai.Hull - 1e-4f)} / {ai.Def.Hull:0}\n"
+            + $"{ai.Board.Situation}: {ai.Board.Branch}\n"
+            + $"{target}   speed {SpeedText(ship.Velocity.Length())}";
     }
 
     /// <summary>A bolt of the player's landing on another ship shows a cross on the reticle for a moment.</summary>
@@ -439,7 +489,7 @@ public partial class FlightHud : UiLayer
             box.Position = at;
             spots.Add((box, text, at));
         }
-        PlaceShipMarkers(system, eye, Project, spots);
+        PlaceShipMarkers(system, eye, Project, spots, view.Ridden);
         // Each marker's text sits below its dot (above it at the bottom), kept on screen. Placed from the top down, a text
         // that would touch one above it (or a dot) moves down past it, so no two overlap.
         spots.Sort((a, b) => a.At.Y.CompareTo(b.At.Y));
@@ -514,12 +564,14 @@ public partial class FlightHud : UiLayer
     /// against the player, with its distance. Made when it comes into range and freed when it leaves.
     /// </summary>
     private void PlaceShipMarkers(StarSystem system, SpacePos eye, Func<Vector3, (Vector2 At, bool OnScreen)> project,
-        List<(Control Box, Label Text, Vector2 At)> spots)
+        List<(Control Box, Label Text, Vector2 At)> spots, AiShip? ridden)
     {
         foreach (AiShip ai in system.AiShips)
         {
-            bool inRange = ai.Ship is Ship near && system.Ship is Ship player
-                && SpacePos.Distance(near.Position, player.Position) < AiSenses.SensorRange;
+            // Riding along, markers are taken round the ridden ship, which has none of its own.
+            Ship? center = ridden?.Ship ?? system.Ship;
+            bool inRange = ai != ridden && ai.Ship is Ship near && center is not null
+                && SpacePos.Distance(near.Position, center.Position) < AiSenses.SensorRange;
             if (!inRange)
             {
                 if (_shipMarkers.Remove(ai, out (Control Box, ReferenceRect Frame, Label Text) gone))

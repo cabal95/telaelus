@@ -11,6 +11,7 @@ namespace Telaelus.Presentation.Space;
 /// between the last two ticks), so the scene's origin stays at the ship and Godot's float positions
 /// never see the system's large coordinates. Two views: the cockpit (the default; the camera at the
 /// pilot's eye, the cockpit model around it) and outside (a chase camera behind the whole ship).
+/// Riding along, the scene is drawn round an AI ship instead, the chase camera behind it.
 /// See docs/blueprints/space.md.
 /// </summary>
 public partial class SpaceView : Node3D
@@ -114,6 +115,39 @@ public partial class SpaceView : Node3D
 
     /// <summary>Whether the outside (chase) view is shown instead of the cockpit.</summary>
     public bool Outside { get; set; }
+
+    /// <summary>The AI ship the camera rides behind (null: the player's own ship).</summary>
+    public AiShip? Ridden { get; private set; }
+
+    /// <summary>How long the camera glides to a newly ridden ship (s).</summary>
+    private const float GlideSeconds = 0.5f;
+
+    /// <summary>Where the camera was in the system as a glide began, and the glide's time left (s).</summary>
+    private SpacePos _glideFrom;
+    private float _glideLeft;
+    private bool _drawn;
+
+    /// <summary>
+    /// Rides behind an AI ship, or the player's own with null. The camera glides from where it is
+    /// to its new place over <see cref="GlideSeconds"/>, so a change reads as a move, not a cut.
+    /// </summary>
+    public void Ride(AiShip? ai)
+    {
+        if (ai == Ridden)
+        {
+            return;
+        }
+        if (_drawn)
+        {
+            _glideFrom = Anchor + _camera.Position;
+            _glideLeft = GlideSeconds;
+        }
+        Ridden = ai;
+        if (ai is null)
+        {
+            _glideLeft = 0f;
+        }
+    }
 
     /// <summary>The camera in use, for the testing code and the HUD's markers.</summary>
     public Camera3D Camera => _camera;
@@ -270,14 +304,39 @@ public partial class SpaceView : Node3D
         {
             return;
         }
-        SpacePos anchor = SpacePos.Lerp(ship.PreviousPosition, ship.Position, alpha);
+        if (Ridden is { Ship: null } lost)
+        {
+            Ride(RideAlong.After(_system, lost));
+        }
+        SpacePos own = SpacePos.Lerp(ship.PreviousPosition, ship.Position, alpha);
         Quaternion shipRotation = ship.PreviousRotation.Slerp(ship.Rotation, alpha).Normalized();
+        SpacePos anchor = own;
+        bool riding = Ridden?.Ship is not null;
 
-        _shipModel.Visible = Outside;
+        _shipModel.Visible = Outside || riding;
         _shipModel.Transform = new Transform3D(new Basis(shipRotation), Vector3.Zero);
-        _cockpit.Visible = !Outside;
+        _cockpit.Visible = !Outside && !riding;
         _gauges.Refresh(_system, ship.Def);
-        if (Outside)
+        if (riding)
+        {
+            // The scene is drawn round the ridden ship; the player's ship is drawn at its place.
+            Ship ridden = Ridden!.Ship!;
+            anchor = SpacePos.Lerp(ridden.PreviousPosition, ridden.Position, alpha);
+            Quaternion rotation = ridden.PreviousRotation.Slerp(ridden.Rotation, alpha).Normalized();
+            _shipModel.Transform = new Transform3D(new Basis(shipRotation), own - anchor);
+            _chase = _chase.Slerp(rotation, Mathf.Min(1f, delta * 6f)).Normalized();
+            _camera.Near = OutsideNear;
+            Vector3 place = _chase * ChaseOffset;
+            if (_glideLeft > 0f)
+            {
+                _glideLeft = Mathf.Max(0f, _glideLeft - delta);
+                float t = 1f - _glideLeft / GlideSeconds;
+                t = t * t * (3f - 2f * t);
+                place = (_glideFrom - anchor).Lerp(place, t);
+            }
+            _camera.Transform = new Transform3D(new Basis(_chase), place);
+        }
+        else if (Outside)
         {
             // Turns after the ship with a little lag, so a turn shows.
             _chase = _chase.Slerp(shipRotation, Mathf.Min(1f, delta * 6f)).Normalized();
@@ -292,14 +351,15 @@ public partial class SpaceView : Node3D
         }
 
         Anchor = anchor;
+        _drawn = true;
         CruiseDrive cruise = _system.Cruise;
-        if (cruise.State == CruiseState.Charging && !Outside)
+        if (cruise.State == CruiseState.Charging && !Outside && !riding)
         {
             // The charge shakes the cockpit, more as it nears its end.
             float strength = 0.015f + 0.06f * (1f - cruise.ChargeLeft / CruiseDrive.ChargeSeconds);
             _camera.Position += new Vector3(_shake.NextSingle() - 0.5f, _shake.NextSingle() - 0.5f, 0f) * strength;
         }
-        ShakeOnHit(delta);
+        ShakeOnHit(delta, riding);
         PlacePods(anchor);
         PlaceAiShips(anchor, alpha);
         _lasers.Sync(anchor, alpha, delta);
@@ -330,7 +390,7 @@ public partial class SpaceView : Node3D
     }
 
     /// <summary>A hit that cost hull shakes the view for a moment, harder the more it cost, fading out.</summary>
-    private void ShakeOnHit(float delta)
+    private void ShakeOnHit(float delta, bool riding)
     {
         if (_system.LastDamageTick != _shownHitTick)
         {
@@ -340,6 +400,11 @@ public partial class SpaceView : Node3D
                 _hitShake = Mathf.Min(0.08f + _system.LastDamage * 0.04f, 0.6f);
                 _hitShakeLeft = HitShakeSeconds;
             }
+        }
+        if (riding)
+        {
+            // Riding along, the player's own hits do not shake the ridden ship's camera.
+            _hitShakeLeft = 0f;
         }
         if (_hitShakeLeft <= 0f)
         {

@@ -461,9 +461,14 @@ public partial class GameRoot : Node3D
         // The game menu and the save and load dialogs stand the game still.
         bool paused = _dialogs.Current?.PausesGame == true;
         int steps = paused ? 0 : _clock.Advance(delta);
+        if (inSpace && !FlyingFree(_session.System))
+        {
+            // A ride needs the player's ship flying free: not cruising, not docking.
+            _spaceView.Ride(null);
+        }
         if (inSpace && steps > 0)
         {
-            _session.System.Intent = ReadShipIntent(worldInput);
+            _session.System.Intent = ReadShipIntent(worldInput && _spaceView.Ridden is null);
         }
         // The overlay and --ai-timing time the space AI; nothing in the sim reads the times.
         bool aiTiming = inSpace && (_debug.Shown || AiTimingLog.Enabled);
@@ -1080,6 +1085,10 @@ public partial class GameRoot : Node3D
         _environment.Environment = inSpace ? _spaceView.Environment : _planetEnvironment;
         _spaceView.Visible = inSpace;
         _flightHud.Visible = inSpace;
+        if (!inSpace)
+        {
+            _spaceView.Ride(null);
+        }
         if (inSpace)
         {
             _spaceView.Activate();
@@ -1131,17 +1140,61 @@ public partial class GameRoot : Node3D
             $"nearest {nearest.Name} ({PlanetKinds.Name(nearest.Kind)}) {FlightHud.DistanceText(system.Altitude)}   {drive}";
     }
 
-    /// <summary>Flight input that arrives as events: the mouse turns the ship, V switches the view, L lands, X stops, C works the cruise drive.</summary>
+    /// <summary>Whether the player's ship flies free (in space, not cruising or charging, not docking or docked): a ride needs it.</summary>
+    private static bool FlyingFree(StarSystem system) =>
+        system.Ship is not null && system.Cruise.State == CruiseState.Off && system.Dock == DockState.None;
+
+    /// <summary>Tab rides along with the next AI ship in range, then the player's own again (space.md, "Riding along").</summary>
+    public void RideNext()
+    {
+        StarSystem system = _session.System;
+        if (!FlyingFree(system))
+        {
+            return;
+        }
+        _spaceView.Ride(RideAlong.Step(system, _spaceView.Ridden));
+    }
+
+    /// <summary>Rides along with the AI ship of that target id, the nearest in range with none, or the player's own ship with 0 (or when none is found).</summary>
+    public void RideWith(int? targetId)
+    {
+        StarSystem system = _session.System;
+        if (!FlyingFree(system) || targetId == Telaelus.Sim.Space.Ai.Blackboard.PlayerTarget)
+        {
+            _spaceView.Ride(null);
+            return;
+        }
+        AiShip? ai = targetId is int id
+            ? system.AiShips.FirstOrDefault(s => s.TargetId == id && s.Ship is not null)
+            : RideAlong.Choices(system).FirstOrDefault();
+        _spaceView.Ride(ai);
+    }
+
+    /// <summary>
+    /// Flight input that arrives as events: the mouse turns the ship, V switches the view, L lands,
+    /// X stops, C works the cruise drive, Tab rides along. Riding along, only Tab and F3 do anything.
+    /// </summary>
     private void FlightInput(InputEvent @event)
     {
+        bool riding = _spaceView.Ridden is not null;
         if (@event is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
-            _mouseLook += motion.Relative;
+            if (!riding)
+            {
+                _mouseLook += motion.Relative;
+            }
         }
         else if (@event is InputEventKey { Pressed: true, Echo: false } key)
         {
+            if (riding && key.PhysicalKeycode is not (Key.Tab or Key.F3))
+            {
+                return;
+            }
             switch (key.PhysicalKeycode)
             {
+                case Key.Tab:
+                    RideNext();
+                    break;
                 case Key.V:
                     _spaceView.Outside = !_spaceView.Outside;
                     break;

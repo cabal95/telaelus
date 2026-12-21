@@ -596,7 +596,7 @@ public sealed class CommandExecutor
     /// Debug: sets up the arena's fight (its teams, arena seed, and fight number) centered a
     /// distance ahead of the player's ship, which no team holds a grudge against.
     /// </summary>
-    public StepOutcome SpawnFight(string teams, int seed, int fight, float ahead)
+    public StepOutcome SpawnFight(string teams, int seed, int fight, float ahead, bool ride)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
         if (system.Ship is not Telaelus.Sim.Space.Ship ship)
@@ -604,7 +604,22 @@ public sealed class CommandExecutor
             throw new System.InvalidOperationException("spawnFight needs the ship in space");
         }
         Telaelus.Sim.Space.ArenaTeams parsed = Telaelus.Sim.Space.ArenaTeams.Parse(teams);
-        Telaelus.Sim.Space.Arena.Place(system, parsed, ship.Position + ship.Forward * ahead, Telaelus.Sim.Space.Arena.FightSeed(seed, fight));
+        Telaelus.Sim.Space.ArenaFight placed = Telaelus.Sim.Space.Arena.Place(system, parsed, ship.Position + ship.Forward * ahead, Telaelus.Sim.Space.Arena.FightSeed(seed, fight));
+        if (ride)
+        {
+            _root.RideWith(placed.Sides[0].Ships[0].TargetId);
+        }
+        return StepOutcome.Ok;
+    }
+
+    /// <summary>Rides along with the AI ship of that target id, the nearest in range with none, or the player's own ship with 0.</summary>
+    public StepOutcome RideAlong(int? ship)
+    {
+        if (_root.Session.Location != Telaelus.Sim.Sessions.Location.Space)
+        {
+            throw new System.InvalidOperationException("rideAlong needs the ship in space");
+        }
+        _root.RideWith(ship);
         return StepOutcome.Ok;
     }
 

@@ -886,6 +886,29 @@ velocity. `WakeNearestPatrol` (the scenario's `wakePatrol`) wakes the patrol nea
     model (`ships/scout`). It is for looking around, for docking (L at a berth switches to it), and for
     piloted landing later.
   - Both have a 75° field of view and a 1,000 km far plane.
+- **Riding along** (`SpaceView.Ride`, `RideAlong.cs`): the scene can be drawn round an AI ship
+  instead of the player's. While riding, the anchor is the ridden ship (drawn between ticks), the
+  camera is the outside chase camera on its rotation, and the player's ship is drawn as a model
+  at its own place; the cockpit is hidden and hit shakes are off. It is presentation only: the
+  sim never knows a ship is ridden, so a ride changes nothing in a fight. A change of ship glides
+  the camera there over 0.5 s (`GlideSeconds`, smoothstepped) instead of cutting.
+  - **Tab** steps through the awake AI ships within sensor range (4 km) of the player's ship,
+    nearest first, then back to the player's own (`RideAlong.Step`). The scenario commands are
+    `spawnFight`'s `ride` and `rideAlong` (testing.md).
+  - **While riding** the player's ship gets an empty intent (`GameRoot.ReadShipIntent` without
+    world input): its throttle holds and it coasts. Only Tab and F3 work; the mouse is ignored. A
+    ride needs the ship flying free, so cruising, charging, docking, or leaving space ends it.
+    A ride is not saved.
+  - **When the ridden ship is destroyed** the ride moves on to the ship whose bolt destroyed it
+    (the Destroyed effect's owner), if it still flies; else to the nearest whole AI ship within
+    4 km of the wreck; else back to the player's ship (`RideAlong.After`).
+  - **The ride panel** (`FlightHud`, top center): "Riding along: Patrol (Arena 1), hull 42 / 60",
+    then the situation and branch ("Turning: Grudge/Respond/Fight/Turn/BreakCircle"), then its
+    target ("target Patrol (Arena 2), 640 m", or "your ship", or "no target") and speed. The
+    player's own readouts (reticle, speed, altitude, hold, Land and cruise lines, gauges) are
+    hidden, and the controls line reads "Tab next ship (then your own)   F3 debug   Esc menu".
+    Ship markers are taken round the ridden ship (within 4 km of it), and the ridden ship has
+    none.
 - **`PlanetVisual`** (`Presentation/Space/PlanetVisual.cs`) draws a planet from its look, in a
   frame turned and leaned by it:
   - **the surface** (`assets/space/planets/planet.gdshader`, unshaded: it lights itself from the

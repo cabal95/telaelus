@@ -498,7 +498,9 @@ pausing it and stepping frame by frame.
     nose along it, at the leader's velocity plus `closing` m/s, so a closing above 10 is a ram),
     `spawnFight` `{ teams?, seed?, fight?, ahead? }` (debug: the AI arena's fight of that arena seed
     and fight number, default 1v1, seed 1, fight 1, centered `ahead` m (default 2000) in front of
-    the ship's nose; bots.md, "AI arena"),
+    the ship's nose; with `ride: true`, riding along with the first side's first ship; bots.md, "AI
+    arena"), `rideAlong` `{ ship? }` (rides along with the AI ship of that target id, the nearest
+    in sensor range with none, or the player's own ship with 0; space.md, "Riding along"),
     `setPatrol` `{ hull }` (debug: sets the hull of the awake AI ship nearest the player's ship; 0
     destroys it, leaving its salvage), `fire` `{ seconds }` (holds the ship's trigger for that much
     sim time, as the left mouse button would),
@@ -701,10 +703,12 @@ pausing it and stepping frame by frame.
   expires), `recoverable` (the pod L would recover, or null), `patrols` (each
   patrol's `index`, `field` (-1 when spawned), `team` ("Patrols", or "Arena 1" and on), `awake`, and `ships`: each `id`, `awake`, and while
   awake its `position`, `branch`, and `fromStation` (meters from its place on the loop), with its
-  `situation` (`neutral`, `defensive`, or `offensive`) and `grudge` (against anyone, now); and
+  `situation` (`neutral`, `defensive`, `offensive`, or `turning`) and `grudge` (against anyone, now); and
   every ship's `hull` and `destroyed`),
   `aiShipsShown` (AI ship models drawn), `patrolMarkers` (the HUD's ship markers by id: `id`,
-  `grudge`, `team`, and `text`), `aiLine` (the overlay's AI line while it shows, else null), `bolts` (laser bolts in flight),
+  `grudge`, `team`, and `text`), `aiLine` (the overlay's AI line while it shows, else null),
+  `ride` (the AI ship ridden along with: `id`, `targetId`, `team`, `situation`, `branch`, and the
+  ride panel's text as `panel`; null on the player's own ship), `bolts` (laser bolts in flight),
   `boltsShown` (drawn), `hitMarker` (whether the reticle's hit marker shows), and with the
   station's panel open `stationPanel` (`title`, `storage`, `power`, `contents`, its `hold` section,
   its `service` rows, and `upgrades`: each `upgrade`, `level`, `next`, `bill`, and `fit`); and in
@@ -1000,7 +1004,11 @@ pausing it and stepping frame by frame.
   "Grudge/Respond/Fight" branch, and a red marker; with the ship 45 km away and the grudge run
   out, back on rails; back near, on its loop again; F3's AI line),
   `arena` (near Field A, `spawnFight` a 1v1 ahead: two markers in their teams' colors, neither red;
-  20 s of fighting each other with the player's hull whole; one destroyed, one marker left),
+  20 s of fighting each other with the player's hull whole; one shooting the other down within
+  two and a half minutes, one marker left),
+  `ride-along` (`spawnFight` with `ride`: the ride panel naming an Arena ship, one marker (its
+  target); W held not opening the player's throttle; after the kill the ride on the ship left
+  with no markers; Tab back to the player's cockpit),
   `lasers` (at Field A, firing on its patrol ship from behind: bolts drawn, the hit marker, hull
   down by 3 a hit, a grudge and a Fight branch; at 3 hull a last volley destroying it, leaving a
   "Salvage" pod with 10 minutes on it; L beside it recovering goods and Fuel; ten minutes on, the
