@@ -334,6 +334,17 @@ public sealed class ScenarioCommand
                     bool ride = arg.TryGetProperty("ride", out JsonElement r) && r.GetBoolean();
                     return e => e.SpawnFight(teams, seed, fight, ahead, ride);
                 }
+            case "option":
+                {
+                    string section = Required(arg, "section").GetString() ?? "";
+                    string key = Required(arg, "key").GetString() ?? "";
+                    JsonElement value = Required(arg, "value").Clone();
+                    if (Telaelus.Presentation.SettingKey.Find(section, key) is null)
+                    {
+                        throw new FormatException($"option: no setting {section}.{key}");
+                    }
+                    return e => e.Option(section, key, value);
+                }
             case "flightStick":
                 {
                     string? mode = arg.TryGetProperty("mode", out JsonElement m) ? m.GetString() : null;

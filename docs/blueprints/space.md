@@ -1152,13 +1152,13 @@ ship does.
     - The stick is put at the center at once whenever the player's turns do not reach the ship:
       a dialog open, riding along, cruising, docking or docked, or out of space. A charge still
       aims, so it does not center the stick.
-    - **The settings** (`UserSettings.Flight`, the `flight` section of `user://settings.cfg`;
-      presentation.md): `mouseMode` (`stick` or `direct`), `stickTravel` (100 to 1,000),
-      `stickCenterZone` (0 to 0.4), `stickCenterSeconds` (0.25 to 5), `stickCurve` (1 to 3),
-      `directSensitivity` (0.25 to 4), and `invertPitch`. A missing value takes its default and
-      a number out of range is clamped. They are read as a game starts. There is no Options
-      screen yet, so they are changed by editing the file (M saves `mouseMode`); test runs get
-      the defaults and save nothing.
+    - **The settings** (`UserSettings.Current.Flight`, the Controls section's Flight heading of
+      the Options screen, and the `flight` section of `user://settings.cfg`; options.md):
+      `mouseMode` (`stick` or `direct`), `stickTravel` (100 to 1,000), `stickCenterZone` (0 to
+      0.4), `stickCenterSeconds` (0.25 to 5), `stickCurve` (1 to 3), `directSensitivity` (0.25 to
+      4), and `invertPitch` (shown as "Invert Y-axis"). A change applies at once, in flight too
+      (`FlightStick.Apply`, which centers the stick when the mode changes); M saves `mouseMode`.
+      The Gameplay section's "Controls line in space" shows or hides the line of keys.
   - 1 to 9 and 0 (debug): set every target practice ship to 10% to 90% of its top speed, 0 to
     100%, with "Target speed 30% (120 m/s)"; with none, nothing.
   - C: the cruise drive (engage, cancel the charge, drop out); J is kept for a jump drive

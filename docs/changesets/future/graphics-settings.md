@@ -1,6 +1,6 @@
-# Graphics Settings
+# Graphics Settings (the renderer choice)
 
-- Status: Future (parked 2026-11-14; not approved)
+- Status: Future (parked 2026-11-14; not approved; trimmed 2026-12-21)
 - Depends-on: the switch to the Mobile renderer (mobile-renderer)
 
 ## Why it waits
@@ -12,9 +12,11 @@ hardware we cannot test.
 
 ## Summary
 
-A graphics settings panel, saved in the player's data folder: which renderer to use (Forward+ or
-Mobile, taking effect on restart, with a first-launch default chosen from the GPU), the display
-mode, a render scale with upscaling, vsync, and a frame cap.
+A renderer setting in the Options screen's Graphics section (options.md): Forward+ or Mobile,
+taking effect on restart, with a first-launch default chosen from the GPU. The rest of what this
+file once planned (the display mode, window size, render scale with upscaling, vsync, the frame
+cap, a shadow quality setting, and the renderer line naming the render scale) shipped with the
+Options Screen changeset.
 
 ## What we learned (2026-11-14)
 
@@ -76,23 +78,17 @@ and integrated GPUs stay on Mobile.
 
 ## Plan (rough)
 
-- A settings file in the player's data folder, and a Graphics section in a settings panel (the
-  game has no settings panel yet: that may be a changeset of its own first).
-- Settings: renderer (Forward+ or Mobile, on restart), display mode (windowed, borderless,
-  fullscreen), window size (windowed), render scale and upscaler, vsync, frame cap.
+- A Renderer row in the Options screen's Graphics section (Forward+ or Mobile, on restart),
+  written to a `project_settings_override` file read at launch.
 - First launch: Mobile on integrated GPUs, Forward+ on discrete ones (or Mobile everywhere until
   something needs Forward+; to decide then).
 - A lighting pass for Forward+ against the Mobile look, and a rule that new art is checked on both.
-- The debug overlay names the renderer and render scale, so measurements say what they measured.
-- A `perf-walk` run per renderer and scale on each machine we have.
+- A `perf-walk` run per renderer and render scale on each machine we have.
 
 ## Open questions for when it is picked up
 
 - Whether the space mode needs Forward+ at all (decide once its look is designed).
 - Vulkan or Direct3D 12 as the Windows default for Forward+ on desktop GPUs (measure both).
-- A shadow quality setting should take over the reduced shadows on Qualcomm under D3D12
-  (presentation.md), with them as its default there. Vulkan draws the 8192 shadow map correctly
-  on the Adreno, but a short run there took about twice the frame time of D3D12 (GPU 4.1 ms
-  against 2.3 ms); measure properly before offering it.
-- Whether settings live in their own panel or a modal, and how they reach the panel (a key, a
-  menu).
+- Vulkan draws the 8192 shadow map correctly on the Adreno, where D3D12 needs the Reduced shadows
+  (presentation.md), but a short run there took about twice the frame time of D3D12 (GPU 4.1 ms
+  against 2.3 ms); measure properly before offering a driver choice.

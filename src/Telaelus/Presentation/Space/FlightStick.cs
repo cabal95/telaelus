@@ -65,6 +65,17 @@ public sealed class FlightStick
 
     public FlightSettings Settings { get; private set; }
 
+    /// <summary>Takes changed settings (the Options screen), centering the stick when the mode changes.</summary>
+    public void Apply(FlightSettings settings)
+    {
+        bool modeChanged = settings.MouseMode != Settings.MouseMode;
+        Settings = settings.Clamped();
+        if (modeChanged)
+        {
+            Center();
+        }
+    }
+
     public FlightMouse Mode
     {
         get => Settings.MouseMode;

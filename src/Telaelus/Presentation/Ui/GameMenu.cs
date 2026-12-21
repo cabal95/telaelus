@@ -7,7 +7,7 @@ namespace Telaelus.Presentation.Ui;
 
 /// <summary>
 /// The in-game menu (Escape when nothing else uses it): a modal titled "Paused" that stops the game,
-/// with Resume, Save Game, Load Game, Main Menu, and Quit. Main Menu and Quit ask first when there is
+/// with Resume, Save Game, Load Game, Options, Main Menu, and Quit. Main Menu and Quit ask first when there is
 /// unsaved progress. A line under the buttons says what just happened ("Saved as Save 2").
 /// </summary>
 public partial class GameMenu : Dialog
@@ -27,6 +27,7 @@ public partial class GameMenu : Dialog
 
     public event Action? SaveRequested;
     public event Action? LoadRequested;
+    public event Action? OptionsRequested;
     public event Action? MainMenuRequested;
     public event Action? QuitRequested;
 
@@ -55,6 +56,7 @@ public partial class GameMenu : Dialog
         AddButton("Resume", () => Host.Close(this));
         AddButton("Save Game", () => SaveRequested?.Invoke());
         AddButton("Load Game", () => LoadRequested?.Invoke());
+        AddButton("Options", () => OptionsRequested?.Invoke());
         AddButton("Main Menu", () => Leave(() => MainMenuRequested?.Invoke()));
         AddButton("Quit", () => Leave(() => QuitRequested?.Invoke()));
         _actions.CustomMinimumSize = new Vector2(StackWidth(_buttons.Select(b => b.Text)), 0f);

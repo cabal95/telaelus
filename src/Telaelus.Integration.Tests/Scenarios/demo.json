@@ -1,10 +1,15 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "demo",
-  "description": "The demo save: the main menu offers Demo, and loading it opens the mining town at the widest zoom with its pins, everything powered, Material Transfer under way, four trucks, and its Smelters still making Iron a minute later.",
+  "description": "The demo save: the main menu's Load Game lists it first, and loading it from there opens the mining town at the widest zoom with its pins, everything powered, Material Transfer under way, four trucks, and its Smelters still making Iron a minute later.",
   "steps": [
-    { "expect": "ui.menu.buttons", "equals": ["New Game", "Learn to Play", "Demo", "Quit"] },
-    { "loadDemo": {} },
+    { "expect": "ui.menu.buttons", "equals": ["New Game", "Load Game", "Options", "Quit"] },
+    { "comment": "The menu's centered layout settles on its first frames.", "wait": 2 },
+    { "clickUi": { "id": "mainMenu/LoadGame" } },
+    { "wait": 2 },
+    { "expect": "ui.menu.saves[0].name", "equals": "Demo" },
+    { "comment": "With no saves the demo row is selected.", "clickUi": { "id": "mainMenu/load/Load" } },
+    { "wait": 5 },
     { "expect": "app", "equals": "game" },
     { "expect": "ui.unsaved", "equals": false },
     { "expect": "ui.playTime", "gte": 300 },

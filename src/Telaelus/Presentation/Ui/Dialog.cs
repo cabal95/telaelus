@@ -30,6 +30,9 @@ public abstract partial class Dialog : PanelContainer
     /// <summary>Whether the game stands still while this dialog is open (the game menu and the save and load dialogs).</summary>
     public virtual bool PausesGame => false;
 
+    /// <summary>What Escape does instead of closing the dialog (the Options modal goes back to the game menu); null to close it.</summary>
+    public virtual Action? OnEscape => null;
+
     protected DialogHost Host { get; private set; } = null!;
     protected Label TitleLabel { get; private set; } = null!;
     protected VBoxContainer Body { get; private set; } = null!;

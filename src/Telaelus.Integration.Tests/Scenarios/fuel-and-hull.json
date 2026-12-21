@@ -22,7 +22,7 @@
     { "launch": {} },
     { "wait": 10 },
     { "comment": "A Shipyard launch fills the tank; the HUD shows both gauges.", "expect": "space.fuel", "equals": 300 },
-    { "comment": "In the cockpit the console's left and right screens are the gauges.", "expect": "space.gauges", "equals": { "shown": "cockpit", "cockpit": ["300 / 300", "100 / 100"], "fuel": "Fuel 300 / 300", "hull": "Hull 100 / 100", "noFuel": null, "message": null } },
+    { "comment": "In the cockpit the console's left and right screens are the gauges.", "expect": "space.gauges", "equals": { "shown": "cockpit", "cockpit": ["300 / 300", "100 / 100"], "fuel": "Fuel 300 / 300", "hull": "Hull 100 / 100", "noFuel": null, "message": null, "controlsLine": true } },
     { "screenshot": "gauges-cockpit" },
     { "press": "V" },
     { "wait": 1 },

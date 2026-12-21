@@ -1,84 +1,146 @@
 using System;
 using Godot;
-using Telaelus.Presentation.Space;
 
 namespace Telaelus.Presentation;
 
 /// <summary>
-/// The player's own settings, kept across games in <c>user://settings.cfg</c>. Test runs (a scenario
-/// or the live control channel) neither read nor write it, so they start the same every time.
+/// The player's settings (<see cref="Settings"/>, options.md), kept across games in
+/// <c>user://settings.cfg</c>, one section per part. Loaded once; <see cref="Set"/> saves a change at
+/// once and raises <see cref="Changed"/>, which each part of the game applies. Test runs (a scenario
+/// or the live control channel) neither read nor write the file: they start from the defaults every
+/// time, and a change made in one is held for that run only. A headless run reads it but never writes.
 /// </summary>
 public static class UserSettings
 {
     private const string Path = "user://settings.cfg";
 
+    private static Settings? _current;
+
     /// <summary>Whether this is a test run (<c>--scenario=</c> or <c>--control-port=</c>).</summary>
     public static bool TestRun { get; } = Array.Exists(OS.GetCmdlineUserArgs(),
         a => a.StartsWith("--scenario=") || a.StartsWith("--control-port="));
 
-    /// <summary>Whether a New Game has already asked to start the trainer.</summary>
-    public static bool TrainerAsked
-    {
-        get => !TestRun && Read().GetValue("trainer", "asked", false).AsBool();
-        set
-        {
-            if (TestRun)
-            {
-                return;
-            }
-            ConfigFile config = Read();
-            config.SetValue("trainer", "asked", value);
-            config.Save(Path);
-        }
-    }
-
     /// <summary>
-    /// The flight section: how the mouse turns the ship, and the stick's numbers (space.md,
-    /// "Controls"). A missing value takes its default and every number is clamped into its range.
-    /// There is no Options screen for them yet: they are set by editing the file. A test run gets the
-    /// defaults.
+    /// Whether the file is written: not in a test run, and not headless (a headless check has no GPU
+    /// to choose the first launch's shadows from, and no window to keep).
     /// </summary>
-    public static FlightSettings Flight
-    {
-        get
-        {
-            var defaults = new FlightSettings();
-            if (TestRun)
-            {
-                return defaults;
-            }
-            ConfigFile config = Read();
-            float Number(string key, float fallback) => (float)config.GetValue("flight", key, fallback).AsDouble();
-            string mode = config.GetValue("flight", "mouseMode", "stick").AsString();
-            return new FlightSettings
-            {
-                MouseMode = mode == "direct" ? FlightMouse.Direct : FlightMouse.Stick,
-                StickTravel = Number("stickTravel", defaults.StickTravel),
-                StickCenterZone = Number("stickCenterZone", defaults.StickCenterZone),
-                StickCenterSeconds = Number("stickCenterSeconds", defaults.StickCenterSeconds),
-                StickCurve = Number("stickCurve", defaults.StickCurve),
-                DirectSensitivity = Number("directSensitivity", defaults.DirectSensitivity),
-                InvertPitch = config.GetValue("flight", "invertPitch", false).AsBool()
-            }.Clamped();
-        }
-    }
+    private static bool Writes => !TestRun && DisplayServer.GetName() != "headless";
 
-    /// <summary>Saves the mouse mode to the flight section (the M key); a test run saves nothing.</summary>
-    public static void SaveMouseMode(FlightMouse mode)
+    /// <summary>Raised after a change, with the settings before it.</summary>
+    public static event Action<Settings>? Changed;
+
+    /// <summary>The settings as they stand.</summary>
+    public static Settings Current => _current ??= Load();
+
+    /// <summary>The defaults on this machine (Reset section): shadows from the GPU check.</summary>
+    public static Settings Defaults => new Settings
     {
-        if (TestRun)
+        Graphics = new GraphicsSettings
+        {
+            Shadows = ShadowQuality.Detect()
+        }
+    };
+
+    /// <summary>Makes a change: clamps it, saves it (not in a test run), and tells the game.</summary>
+    public static void Set(Settings settings)
+    {
+        Settings before = Current;
+        _current = settings.Clamped();
+        if (_current == before)
         {
             return;
         }
-        ConfigFile config = Read();
-        config.SetValue("flight", "mouseMode", mode == FlightMouse.Direct ? "direct" : "stick");
-        config.Save(Path);
+        Save(_current);
+        Changed?.Invoke(before);
     }
 
-    private static ConfigFile Read()
+    /// <summary>Makes a change to the settings as they stand.</summary>
+    public static void Update(Func<Settings, Settings> change)
     {
+        Set(change(Current));
+    }
+
+    /// <summary>Starts again from the defaults (a test run's start; the file is not touched).</summary>
+    public static void ResetForTests()
+    {
+        _current = Defaults;
+    }
+
+    private static Settings Load()
+    {
+        Settings defaults = Defaults;
+        if (TestRun)
+        {
+            return defaults;
+        }
         var config = new ConfigFile();
-        config.Load(Path);
-        return config;
+        if (config.Load(Path) != Error.Ok)
+        {
+            Save(defaults);
+            return defaults;
+        }
+        Settings settings = defaults;
+        foreach (SettingKey key in SettingKey.All)
+        {
+            if (!config.HasSectionKey(key.Section, key.Key))
+            {
+                continue;
+            }
+            try
+            {
+                settings = key.Set(settings, config.GetValue(key.Section, key.Key));
+            }
+            catch (Exception e) when (e is FormatException or InvalidCastException)
+            {
+                // A value the file cannot hold keeps its default.
+            }
+        }
+        // Before the gameplay section, "asked" was the trainer's own flag.
+        if (!config.HasSectionKey("gameplay", "askTrainer") && config.GetValue("trainer", "asked", false).AsBool())
+        {
+            settings = settings with
+            {
+                Gameplay = settings.Gameplay with
+                {
+                    AskTrainer = false
+                }
+            };
+        }
+        if (config.HasSectionKey("display", "windowX") && config.HasSectionKey("display", "windowY"))
+        {
+            settings = settings with
+            {
+                Display = settings.Display with
+                {
+                    WindowPosition = new Vector2I(config.GetValue("display", "windowX").AsInt32(), config.GetValue("display", "windowY").AsInt32())
+                }
+            };
+        }
+        settings = settings.Clamped();
+        // The first launch's shadow choice (from the GPU check) is saved, so after that it is the player's.
+        if (Writes && !config.HasSectionKey("graphics", "shadows"))
+        {
+            Save(settings);
+        }
+        return settings;
+    }
+
+    private static void Save(Settings settings)
+    {
+        if (!Writes)
+        {
+            return;
+        }
+        var config = new ConfigFile();
+        foreach (SettingKey key in SettingKey.All)
+        {
+            config.SetValue(key.Section, key.Key, key.Get(settings));
+        }
+        if (settings.Display.WindowPosition is Vector2I at)
+        {
+            config.SetValue("display", "windowX", at.X);
+            config.SetValue("display", "windowY", at.Y);
+        }
+        config.Save(Path);
     }
 }

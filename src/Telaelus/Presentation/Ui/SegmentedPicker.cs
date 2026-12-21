@@ -22,7 +22,7 @@ public partial class SegmentedPicker : HBoxContainer
     public const int CellPadding = 8;
     public const int CellGap = 4;
 
-    private readonly DialogHost _host;
+    private readonly IUiControls _host;
     private readonly string _id;
     private readonly OptionButton _dropdown;
     private readonly List<Button> _cells = new();
@@ -31,7 +31,7 @@ public partial class SegmentedPicker : HBoxContainer
     private readonly List<string?> _tips = new();
     private int _selected = -1;
 
-    public SegmentedPicker(DialogHost host, string id)
+    public SegmentedPicker(IUiControls host, string id)
     {
         _host = host;
         _id = id;

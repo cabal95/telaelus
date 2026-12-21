@@ -25,21 +25,29 @@ planned multiplayer feasible.
   - **Menu** (`MainMenu`): the town scene (`scenes/Town.tscn`) instanced live, through its own
     camera, and over it a `UiLayer` covering the whole window that blurs and darkens a little what is
     behind it (`assets/ui/blur.gdshader`: the screen texture at mip 2.5, mixed 27.5% toward the panel
-    tint). At the left third, from 30% down and 48 units in: the title ("Telaelus", twice `TitleSize`) and the
-    buttons, 44 units tall, left aligned, `BodySize` + 4: **Continue** (shown when there is a
-    loadable save; it loads the newest), **New Game** (Enter does the same; it shows the start
-    choice below), **Learn to Play** (a
-    new game with the trainer running from its first step, without the question), **Load Game**
-    (disabled with no saves; it shows the save list (`SaveList`, as in the load dialog) under a
-    "Load Game" title in place of the buttons, with Back), **Demo** (shown when the demo save is in
-    the game; it loads it, saving.md), and **Quit**. Options is planned before Quit. Escape does nothing on the menu.
+    tint). At the left, 48 units in: the title ("Telaelus", twice `TitleSize`) and at most five
+    buttons, 44 units tall, left aligned, `BodySize` + 4, as one block centered in the height
+    between the window's top and the version line (`MainMenu.VersionBand` 48), so it fits a window
+    down to about 420 units tall: **Continue** (shown when there is a loadable save; it loads the
+    newest), **New Game** (Enter does the same; it shows the start choice below), **Load Game**
+    (disabled only when the list below has no row, which with the demo in the game never happens;
+    it shows the save list (`SaveList` with `IncludeDemo`, as in the load dialog) under a "Load
+    Game" title in place of the buttons, with Back; its first row is **Demo**, with `demo.png` and
+    the note "A built town to look around", which loads the demo save (saving.md) and is never
+    deleted), **Options** (shows the Options screen in place of the buttons, options.md), and
+    **Quit**. Escape on the start choice, the list, or Options goes back to the buttons, and does
+    nothing on the buttons. The panels are found by scenario UI commands through the menu's own
+    `IUiControls` (`MainMenu.Controls`, `mainMenu/<Button>`, `mainMenu/start/<Button>`,
+    `mainMenu/load/...`, and the Options screen's `options/...`), as a game's are through its
+    `DialogHost`.
   - **The start choice** (so work on the ship never has to start from nothing on the planet): New Game shows, in place of the
     buttons as Load Game shows its list, a "New Game" title and **On the planet** (Enter picks it),
-    **In space**, and **Back**. Either starts a new game (`AppRoot.NewGame(seed, start:)` with a
+    **In space**, **Learn to Play** (a new game on the planet with the trainer running from its
+    first step, without the question), and **Back**. Either starts a new game (`AppRoot.NewGame(seed, start:)` with a
     `GameStart`); In space starts with the ship at the launch point over a new world with no base
     on Home and one Outpost Kit in the hold (space.md, `Session.NewInSpace`). The command line's `--start=space` (`AppRoot.ReadStart`) does the same
     for a new game started without a choice (a scenario's `newGame`, or the live channel). Learn to
-    Play, Continue, Load Game, and Demo start where the game is.
+    Play starts on the planet; Continue and Load Game (the demo too) start where the save is.
     The game's version sits in the bottom-left corner, `BodySize` in `TextDim`
     (`AppRoot.VersionLabel`): "v0.2.0" for a release, "v0.2.1-dev.5 (3b42f27)" for a development
     build. `AppRoot.GameVersion` ("0.2.1-dev.5") and `AppRoot.GameCommit` ("3b42f27") are read
@@ -258,12 +266,20 @@ ui-style.md. There is no text HUD; the screen holds:
   overlay, and the open dialog.
 - **Starting the trainer:** the first New Game on a machine asks "Learn to play?" (Start trainer /
   Skip) once the game opens (`GameRoot.AskTrainer`, set by `AppRoot` when no save is loading and
-  `UserSettings.TrainerAsked` is false; asking sets it, in `user://settings.cfg`, whose `flight`
-  section holds the flight settings, space.md "Controls"). The main menu's
-  Learn to Play starts a new game with it on its first step (`AppRoot.NewGame(seed, trainer: true)`,
-  `GameRoot.StartTrainer`), never asking, and sets `TrainerAsked` too. Stopping it asks "Stop the
-  trainer? Learn to Play on the main menu starts it again." Test runs (`--scenario=` or `--control-port=`)
-  never ask and never read or write the settings file.
+  the Gameplay setting "Ask about the trainer on a new game" is on (options.md); asking turns it
+  off, and a player can turn it on again in Options). New Game's Learn to Play starts a new game
+  with it on its first step (`AppRoot.NewGame(seed, trainer: true)`, `GameRoot.StartTrainer`),
+  never asking, and turns the setting off too. Stopping it asks "Stop the trainer? Learn to Play on
+  the main menu starts it again." Test runs (`--scenario=` or `--control-port=`) never ask.
+- **Settings** (options.md): `UserSettings.Current` holds the player's settings, loaded once from
+  `user://settings.cfg`; `UserSettings.Set` saves a change and raises `Changed`, which each part
+  applies at once. `SettingsEffects` (started by `AppRoot`) applies the display (window mode, size,
+  place), the render scale, vsync and the frame cap, the UI scale (`UiTheme.ScaleSetting`), and the
+  shadows; `GameRoot` applies the flight stick, the controls line, the camera zoom, autosave, and
+  pausing in the background (`GameRoot.Backgrounded`, set by `AppRoot` when the window loses focus,
+  which stands the game still as the game menu does); `AppRoot` keeps the window's size and place
+  when it closes. Test runs start from the defaults and never write the file; a headless run reads
+  it and never writes it.
 - **Minimap** (`Minimap`, look in ui-style.md): a disc in the top-right corner, under the top
   bar, showing the
   explored world around the camera's ground point (`CameraRig.GroundCenter`), turned to match the
@@ -729,17 +745,19 @@ ui-style.md. There is no text HUD; the screen holds:
   plane at thousands, the whole view fell in one coarse split, and thin shadows (a pole's) blinked
   on and off as the sun turned. The directional shadow map is 8192 (`directional_shadow/size`), so
   shadow edges step finely as the sun turns.
-- **Reduced shadows on Qualcomm under Direct3D 12** (`ShadowQuality`, decided once at startup by
-  `AppRoot`). Qualcomm's D3D12 driver draws an 8192 (or 6144) shadow map as a checkerboard of lit
+- **Shadow quality** (`ShadowQuality`, the Graphics section's Shadows setting, options.md): Full
+  is the 8192 map above; Reduced is a 4096 map (`RenderingServer.DirectionalShadowAtlasSetSize`,
+  keeping the 16-bit setting) with shadows that let a third of the sun through instead of a fifth
+  (`DayLight.ReducedShadowOpacity` 0.67), so their coarser edges draw the eye less; Off turns the
+  sun's shadows off. A change applies at once. The setting's default is the Qualcomm check below,
+  saved on the first launch, so after that the choice is the player's. Qualcomm's D3D12 driver draws an 8192 (or 6144) shadow map as a checkerboard of lit
   and shadowed squares in some views (seed 1 at 7:30 with the HQ centered); Vulkan draws it
   correctly on the same GPU, so the fault is the driver's. When the driver is `d3d12` and the
   adapter's vendor or name contains "Qualcomm" or "Adreno" (Godot names the vendor "Unknown" under
-  D3D12 there), the shadow map is 4096 (`RenderingServer.DirectionalShadowAtlasSetSize`, keeping
-  the 16-bit setting) and shadows let a third of the sun through instead of a fifth
-  (`DayLight.ReducedShadowOpacity` 0.67), so their coarser edges draw the eye less. The game's
-  command line overrides the check: `--shadows=reduced` on any machine, `--shadows=full` on an
-  affected one. The debug overlay's renderer then reads `Mobile D3D12, reduced shadows`, as does
-  a scenario report's `renderer`.
+  D3D12 there), the default is Reduced. The game's command line overrides the setting for a run:
+  `--shadows=full`, `--shadows=reduced`, or `--shadows=off`. The debug overlay's renderer names
+  what is not the default look, the render scale and the shadows (`SettingsEffects.RendererSuffix`:
+  `Mobile D3D12, 75% FSR, reduced shadows`), as does a scenario report's `renderer`.
 - **No mesh LOD** (`mesh_lod/lod_change/threshold_pixels` 0). Godot picks an imported mesh's
   simplified levels by how large it looks to each view, and the sun's shadow view is far larger
   than the camera's, so the shadow pass drew simplified models: zoomed out, the HQ's comms tower
@@ -765,4 +783,4 @@ ui-style.md. There is no text HUD; the screen holds:
 
 ## Related
 
-- simulation.md (the authoritative state), player.md, terrain.md, resources.md, buildings.md.
+- simulation.md (the authoritative state), player.md, options.md (the settings), terrain.md, resources.md, buildings.md.

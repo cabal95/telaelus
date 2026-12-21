@@ -21,7 +21,7 @@ namespace Telaelus.Presentation;
 /// home planet's sim and the home system's) and the presentation, reads input into per-tick intent,
 /// steps the session on a fixed clock (standing still while the game menu or a save or load dialog
 /// is open), mirrors the context the player is in onto visible nodes (the planet's views, or the
-/// space view), and autosaves every <see cref="AutosaveSeconds"/> of play.
+/// space view), and autosaves as often as the Autosave setting says (game minutes of play).
 /// </summary>
 public partial class GameRoot : Node3D
 {
@@ -38,7 +38,7 @@ public partial class GameRoot : Node3D
     private bool _throttleZero;
 
     /// <summary>How the mouse turns the ship: the stick, or Direct motion (space.md, "Controls").</summary>
-    public FlightStick Stick { get; } = new(UserSettings.Flight);
+    public FlightStick Stick { get; } = new(UserSettings.Current.Flight);
 
     /// <summary>Sim ticks the scenario's <c>fire</c> command still holds the trigger for.</summary>
     public int FireTicks { get; set; }
@@ -161,6 +161,7 @@ public partial class GameRoot : Node3D
     private GameMenu _gameMenu = null!;
     private SaveDialog _saveDialog = null!;
     private LoadDialog _loadDialog = null!;
+    private OptionsDialog _optionsDialog = null!;
     private Image? _menuThumbnail;
 
     /// <summary>The app the game belongs to (saving, loading, and the way back to the menu).</summary>
@@ -179,8 +180,13 @@ public partial class GameRoot : Node3D
     public SaveDialog SaveDialog => _saveDialog;
     public LoadDialog LoadDialog => _loadDialog;
 
-    /// <summary>Seconds of play between autosaves.</summary>
-    public const double AutosaveSeconds = 300.0;
+    public OptionsDialog OptionsDialog => _optionsDialog;
+
+    /// <summary>Seconds of play between autosaves, from the setting; 0 for none.</summary>
+    public static double AutosaveSeconds => UserSettings.Current.Gameplay.AutosaveMinutes * 60.0;
+
+    /// <summary>Whether the window is in the background with Pause in the background on: the game stands still.</summary>
+    public bool Backgrounded { get; set; }
 
     /// <summary>
     /// Sets up a game before it enters the tree: its world's seed (or the save it is loaded from), the
@@ -225,6 +231,8 @@ public partial class GameRoot : Node3D
         BuildSpace();
         _trainer = new Trainer(this);
         _notifications.StepCloseRequested += AskStopTrainer;
+        UserSettings.Changed += ApplySettings;
+        ApplySettings(UserSettings.Current);
         if (_handed is not null)
         {
             ApplyPresentation(_handedPresentation);
@@ -257,15 +265,12 @@ public partial class GameRoot : Node3D
         else if (_save is null && StartTrainer)
         {
             // Learn to Play answers the first New Game's question too.
-            if (!UserSettings.TestRun)
-            {
-                UserSettings.TrainerAsked = true;
-            }
+            AskedTrainer();
             _trainer.Start();
         }
         else if (_save is null && AskTrainer)
         {
-            UserSettings.TrainerAsked = true;
+            AskedTrainer();
             AskStartTrainer();
         }
         _save = null;
@@ -421,8 +426,39 @@ public partial class GameRoot : Node3D
     /// finalized during Godot's own C# cleanup races it over the same object and crashes the process.
     /// Twice, for objects that the first round's finalizers let go.
     /// </summary>
+    /// <summary>Puts the flight, camera, and gameplay settings into effect (at the start and on each change).</summary>
+    private void ApplySettings(Settings before)
+    {
+        Settings now = UserSettings.Current;
+        if (now.Flight != Stick.Settings)
+        {
+            Stick.Apply(now.Flight);
+        }
+        _flightHud.ControlsLine = now.Gameplay.ControlsLine;
+    }
+
+    /// <summary>One wheel step's zoom, by the Zoom speed and Invert zoom settings: positive zooms out.</summary>
+    private static float ZoomStep()
+    {
+        CameraSettings camera = UserSettings.Current.Camera;
+        return camera.ZoomSpeed * (camera.InvertZoom ? -1f : 1f);
+    }
+
+    /// <summary>A New Game has asked about the trainer (or Learn to Play answered it): it is not asked again.</summary>
+    private static void AskedTrainer()
+    {
+        UserSettings.Update(s => s with
+        {
+            Gameplay = s.Gameplay with
+            {
+                AskTrainer = false
+            }
+        });
+    }
+
     public override void _ExitTree()
     {
+        UserSettings.Changed -= ApplySettings;
         Telaelus.Testing.ShutdownTrace.Mark("GameRoot: exit tree");
         for (int round = 0; round < 2; round++)
         {
@@ -465,7 +501,7 @@ public partial class GameRoot : Node3D
         };
 
         // The game menu and the save and load dialogs stand the game still.
-        bool paused = _dialogs.Current?.PausesGame == true;
+        bool paused = _dialogs.Current?.PausesGame == true || Backgrounded;
         int steps = paused ? 0 : _clock.Advance(delta);
         if (inSpace && !FlyingFree(_session.System))
         {
@@ -526,7 +562,8 @@ public partial class GameRoot : Node3D
         {
             StartCatchUp();
         }
-        if (steps > 0 && System.Math.Floor(PlayTime / AutosaveSeconds) > System.Math.Floor(before / AutosaveSeconds))
+        double every = AutosaveSeconds;
+        if (steps > 0 && every > 0 && System.Math.Floor(PlayTime / every) > System.Math.Floor(before / every))
         {
             App.Autosave();
         }
@@ -684,11 +721,11 @@ public partial class GameRoot : Node3D
         {
             if (mb.ButtonIndex == MouseButton.WheelUp)
             {
-                _camera.Zoom(-1f); // zoom in
+                _camera.Zoom(-ZoomStep()); // zoom in
             }
             else if (mb.ButtonIndex == MouseButton.WheelDown)
             {
-                _camera.Zoom(1f); // zoom out
+                _camera.Zoom(ZoomStep()); // zoom out
             }
         }
         else if (@event is InputEventKey f3 && f3.Pressed && !f3.Echo && f3.PhysicalKeycode == Key.F3)
@@ -1236,7 +1273,13 @@ public partial class GameRoot : Node3D
                 case Key.M:
                     // Switch the mouse between the virtual stick and turning directly, and keep the choice.
                     Stick.Mode = Stick.Mode == FlightMouse.Stick ? FlightMouse.Direct : FlightMouse.Stick;
-                    UserSettings.SaveMouseMode(Stick.Mode);
+                    UserSettings.Update(s => s with
+                    {
+                        Flight = s.Flight with
+                        {
+                            MouseMode = Stick.Mode
+                        }
+                    });
                     _flightHud.ShowMessage($"Mouse: {Stick.Mode}", 2.0);
                     break;
                 case Key.L:
@@ -1557,6 +1600,13 @@ public partial class GameRoot : Node3D
         _dialogs.Add(_loadDialog, "Load Game");
         _gameMenu.SaveRequested += () => _dialogs.Open(_saveDialog);
         _gameMenu.LoadRequested += () => _dialogs.Open(_loadDialog);
+        _optionsDialog = new OptionsDialog
+        {
+            Name = "OptionsDialog",
+            Back = () => OpenGameMenu("")
+        };
+        _dialogs.Add(_optionsDialog, "Options");
+        _gameMenu.OptionsRequested += () => _dialogs.Open(_optionsDialog);
         _gameMenu.MainMenuRequested += () => App.ReturnToMenu();
         _gameMenu.QuitRequested += () => GetTree().Quit();
         _saveDialog.SaveRequested += name =>

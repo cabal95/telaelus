@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 
@@ -11,7 +12,7 @@ namespace Telaelus.Presentation.Ui;
 /// <see cref="CapturesWorldInput"/> before polling keys); a panel captures only Escape.
 /// Controls register ids so scenarios can click and hover them by name.
 /// </summary>
-public partial class DialogHost : UiLayer
+public partial class DialogHost : UiLayer, IUiControls
 {
     private ColorRect _backdrop = null!;
     private readonly List<Dialog> _dialogs = new();
@@ -236,6 +237,12 @@ public partial class DialogHost : UiLayer
 
         if (key.Pressed && !key.Echo && key.PhysicalKeycode == Key.Escape)
         {
+            if (Current.OnEscape is Action escape)
+            {
+                escape();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             Close(Current);
             GetViewport().SetInputAsHandled();
             return;

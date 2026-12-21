@@ -10,9 +10,9 @@ rules are in ../development.md.)
 
 Parked plans, not approved; see `future/`.
 
-- **graphics-settings** - A player graphics settings panel: the renderer (Forward+ or Mobile, on
-  restart, with a first-launch default by GPU), display mode, render scale with FSR upscaling,
-  vsync, and a frame cap, kept in a settings file in the player's data folder.
+- **graphics-settings** - The renderer choice (Forward+ or Mobile, on restart, with a first-launch
+  default by GPU) as a row in the Options screen; the rest of the graphics settings shipped with
+  Options Screen.
 
 ## Completed
 
@@ -442,6 +442,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612211159-combat-hud](completed/2612211159-combat-hud.md): wingtip guns firing in turn and converging on the player's target (`GunTarget`, the ship F matches first), the HUD's lead marker, corner marks round AI ships with their text beside, points' markers fading near the reticle in a fight, the match line below the stick's ring, and the `combat-hud` scenario.
 - [2612211417-guns-on-the-reticle](completed/2612211417-guns-on-the-reticle.md): the player's guns aim down the reticle's line of sight (`ShipIntent.AimFrom`, `AimAlong`, `GunAim`, a 10° swing), the reticle and hit marker as exactly centered crosses, and the `guns-on-the-reticle` scenario.
 - [2612211500-chat-commands](completed/2612211500-chat-commands.md): a chat line (Enter or `/`) and log in the bottom-right corner (the minimap moved to the top right, notifications under it), with `/` admin commands run by the session (`ChatCommands`, the admin check, `AdminCommandsUsed` saved): `/give`, `/take`, `/fuel`, `/hull`, `/repair`, `/wreck`, `/tp`, `/face`, `/spawn`, `/wake`, `/kill`, `/ride`, `/build`, `/field`, `/research`, `/time`, `/reveal`, `/kit`, `/speed`, `/away`, `/help`; names with `_`, a completion list, the `chat` scenario command, and the new chat.md blueprint.
+- [2612211540-options-screen](completed/2612211540-options-screen.md): an Options screen on the main menu and the game menu (Display, Graphics, Controls, Gameplay; applied at once and saved), with the display mode, window size, UI scale, render scale and upscaler, vsync, frame cap, shadows (Full, Reduced, Off), the flight and camera settings, autosave interval, pause in the background, the controls line, and the trainer question; the main menu cut to five centered buttons (Learn to Play in New Game's choice, the demo in the Load Game list); the `option` command, the snapshot's `options`, the `options` scenario, and the new options.md blueprint.
 
 ## Adding a changeset
 

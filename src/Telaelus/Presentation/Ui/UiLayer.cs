@@ -4,7 +4,8 @@ namespace Telaelus.Presentation.Ui;
 
 /// <summary>
 /// A canvas layer drawn at the UI scale: its children are authored for a 720 px tall
-/// window, and the layer scales them by window height / 720 (clamped to 1 to 2). Its
+/// window, and the layer scales them by the UI scale setting, or with Auto by window height / 720
+/// (clamped to 1 to 2). Its
 /// <see cref="Root"/> control covers the window in those unscaled units, so anchors
 /// and layout work as if the window were the reference size.
 /// </summary>
@@ -25,12 +26,14 @@ public partial class UiLayer : CanvasLayer
         };
         AddChild(Root);
         GetViewport().SizeChanged += ApplyScale;
+        UiTheme.ScaleSettingChanged += ApplyScale;
         ApplyScale();
     }
 
     public override void _ExitTree()
     {
         GetViewport().SizeChanged -= ApplyScale;
+        UiTheme.ScaleSettingChanged -= ApplyScale;
     }
 
     private void ApplyScale()

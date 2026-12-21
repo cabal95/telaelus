@@ -540,7 +540,10 @@ pausing it and stepping frame by frame.
     destroys it, leaving its salvage), `fire` `{ seconds }` (holds the ship's trigger for that much
     sim time, as the left mouse button would), `chat` `"line"` (sends a chat line as Enter would:
     a message, or a `/` command and its reply; chat.md) or `{ type }` (types it into the chat line,
-    opening it, without sending, so the completion list shows),
+    opening it, without sending, so the completion list shows), `option` `{ section, key, value }`
+    (sets one of the player's settings as the Options screen would: `section` `display`,
+    `graphics`, `flight`, `camera`, or `gameplay`, `key` as in the snapshot's `options`, and a bool,
+    number, or word; options.md),
     `deployKit` `{ anchor?, facing?, free? }`
     (while scouting, deploys an Outpost Kit from the hold with the HQ at the anchor, or at the
     nearest spot to the ship that takes it, facing South unless given; `free: true` founds the
@@ -632,7 +635,9 @@ pausing it and stepping frame by frame.
   mode, else `selected`, `facing`, `fieldsInRange`, and `ghost`: `anchor`, `width`, `depth`,
   `placeable` (the spot), `affordable` (the cost), or null, and `tooltip`: the placement
   tooltip's lines, or null; with a line tool instead, `line` (`Road` or `Bridge`), `drag`
-  (`from`, `to`, `removes`) or null, and `tooltip`); `ui` (`open`: the open dialog's id or null, `width`: its width in UI units or null, `debug`: whether the debug overlay shows,
+  (`from`, `to`, `removes`) or null, and `tooltip`); `ui` (`open`: the open dialog's id or null,
+  `options`: the Options modal's `section` and shown `rows` while it is open, else null, `scale`:
+  the UI scale, `renderer`: the renderer line with the render scale and shadows, `width`: its width in UI units or null, `debug`: whether the debug overlay shows,
   `network`: `overlay` (whether N has it on), `shownHubs` (the ids of the hubs whose coverage is
   drawn), and `offlineMarkers` (how many offline markers are drawn),
   `topBar`: its `items` (each pinned resource's `type`, `amount`, `limit` (null for a Cargo or
@@ -716,9 +721,14 @@ pausing it and stepping frame by frame.
   `fields` (`id`, `type`, `mapCell`, `amount`, `stage`, `visibleModels`, `explored`, `growing`,
   `motherlode` or null);
   `app` (`loading`, `menu`, or `game`; before a game the snapshot is only `app`, `loading` (the
-  progress, 0 to 1), and `ui` with `open` (`mainMenu` on the menu) and `menu` (`title`, `version` (the version label), `buttons`:
-  the shown, enabled ones, `saves`: the main menu's save list (each `name`, `loadable`, and
-  `outdated`) while it shows, else null, and `savesPrompt`, the list's question or null));
+  progress, 0 to 1), `options`, and `ui` with `open` (`mainMenu` on the menu) and `menu` (`title`, `version` (the version label), `buttons`:
+  the shown, enabled ones of the panel showing, `showing` (`buttons`, `start`, `load`, or
+  `options`), `saves`: the main menu's save list (each `name`, `loadable`, and `outdated`, the
+  demo first) while it shows, else null, `savesPrompt`, the list's question or null, `options`
+  (the Options screen's `section` and the keys of the setting `rows` it shows, while it shows,
+  else null), and `fits`: whether the title and buttons are inside the window and clear of the
+  version line));
+  `options` (every setting by section and key, as `option` takes them; options.md);
   `chat` (`open`, the chat line's `text`, its completion list's `choices`, how many log lines are
   `shown` now, the log's latest 12 `lines` (each `kind`: `message`, `command`, `reply`, or
   `error`, and `text`), and `adminCommands`, the admin commands run in the game);
@@ -740,7 +750,8 @@ pausing it and stepping frame by frame.
   `outpost` and `shipOnPad` (that planet's), `landText` (the HUD's land prompt, or null), `hold`
   (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as `hud`),
   `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), `fuel` and
-  `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines), `pods`
+  `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines, and
+  `controlsLine`, whether the line of keys shows), `pods`
   (each `name`, `contents`, `fuel`, and `timeLeft`, seconds, or null for a pod that never
   expires), `recoverable` (the pod L would recover, or null), `patrols` (each
   patrol's `index`, `field` (-1 when spawned), `team` ("Patrols", or "Arena 1" and on), `awake`, and `ships`: each `id`, `awake`, and while
@@ -980,9 +991,17 @@ pausing it and stepping frame by frame.
   to one cycle; back in Queue mode, by clicking the Queue cell, with an empty queue; windowed screenshots making and holding),
   `refining` (a Steel Mill's Auto input picker and its note and recipe text; an Electrolyzer on
   Hydrogen feeding a Fuel Plant to Rocket Fuel; no ship bill on the top bar),
-  `menu` (the loading screen done and the menu showing its title, its version label (matching "v0.2.0" or "v0.2.1-dev.5 (3b42f27)"), and New Game, Learn to Play, Demo, and Quit; `newGame`
-  going into a game, and a second replacing it with a fresh world; a Learn to Play game on trainer step 1 with no question; windowed screenshots of the menu
-  and the game),
+  `menu` (the loading screen done and the menu showing its title, its version label (matching "v0.2.0" or "v0.2.1-dev.5 (3b42f27)"), and New Game, Load Game, Options, and Quit,
+  fitting the window; New Game's choice with Learn to Play and Escape back; Load Game's list with
+  Demo first; Options shown and Back; `newGame`
+  going into a game, and a second replacing it with a fresh world; a Learn to Play game on trainer step 1 with no question; windowed screenshots of the menu,
+  the start choice, the list, Options, and the game),
+  `options` (the game menu's Options opening the modal on Display; the sections switching; Direct
+  clicked showing its row in place of the stick's; Invert Y-axis; Reset section restoring the
+  defaults; render scale 50% showing the upscaler and naming "50% FSR" in the renderer; shadows Off;
+  UI scale 150% and back to Auto; Back and Escape returning to the game menu, which opens Options
+  on the section shown last; autosave every 2 minutes writing one at 8x speed and Off writing no
+  more; in space the controls line hidden by its setting; windowed screenshots of each section),
   `save-load` (Escape opening the game menu and standing the game still; Save Game saving "Save
   1" through the dialog; Load Game asking first with unsaved progress and bringing the saved
   stockpile back; `saveGame` and `loadGame`; Main Menu asking first, and the menu then showing
@@ -990,7 +1009,7 @@ pausing it and stepping frame by frame.
   `save-version` (two saves planted at version 0 listed as "Saved by an older version", not
   loadable; opening Load Game asking to delete them; Keep dismissing it until the list is reopened;
   Delete leaving only the current save, which loads),
-  `demo` (the menu offering Demo; `loadDemo` opening the town at the widest zoom, powered, with
+  `demo` (Load Game's list offering Demo first, and Load on it opening the town at the widest zoom, powered, with
   Material Transfer running and four trucks, and its Iron still rising a minute later; windowed
   screenshots),
   `roads` (Bridge first and Road among the menu's Tier 1 cells; the menu's Road tool painting a 2-cell-wide L by drag and taking its Stone, a Shift drag

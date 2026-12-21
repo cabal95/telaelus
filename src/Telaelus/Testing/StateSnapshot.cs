@@ -31,6 +31,7 @@ public static class StateSnapshot
             {
                 ["app"] = Camel(app.Current.ToString()),
                 ["loading"] = Round(app.LoadingProgress),
+                ["options"] = Options(),
                 ["ui"] = new JsonObject
                 {
                     ["open"] = app.Current == AppRoot.Stage.Menu ? "mainMenu" : null,
@@ -41,7 +42,10 @@ public static class StateSnapshot
                             ["version"] = menu.VersionText,
                             ["buttons"] = new JsonArray(menu.ButtonTexts.Select(t => (JsonNode)t).ToArray()),
                             ["saves"] = Saves(menu.SaveRows),
-                            ["savesPrompt"] = menu.SavesPrompt
+                            ["savesPrompt"] = menu.SavesPrompt,
+                            ["showing"] = menu.Showing,
+                            ["options"] = OptionsScreen(menu.Options),
+                            ["fits"] = Fits(menu)
                         }
                         : null
                 }
@@ -49,8 +53,49 @@ public static class StateSnapshot
         }
         JsonObject snapshot = BuildGame(game, executor);
         snapshot["app"] = "game";
+        snapshot["options"] = Options();
         snapshot["chat"] = Chat(game);
         return snapshot;
+    }
+
+    /// <summary>Every setting by section and key, as saved (options.md).</summary>
+    public static JsonObject Options()
+    {
+        var options = new JsonObject();
+        foreach (SettingKey key in SettingKey.All)
+        {
+            if (options[key.Section] is not JsonObject section)
+            {
+                section = new JsonObject();
+                options[key.Section] = section;
+            }
+            Variant value = key.Get(UserSettings.Current);
+            section[key.Key] = value.VariantType switch
+            {
+                Variant.Type.Bool => value.AsBool(),
+                Variant.Type.Int => value.AsInt64(),
+                Variant.Type.Float => Math.Round(value.AsDouble(), 3),
+                _ => value.AsString()
+            };
+        }
+        return options;
+    }
+
+    /// <summary>The Options screen while it shows (its section and the settings whose rows show), else null.</summary>
+    private static JsonObject? OptionsScreen(Telaelus.Presentation.Ui.OptionsScreen? screen)
+    {
+        return screen is null ? null : new JsonObject
+        {
+            ["section"] = screen.Section,
+            ["rows"] = new JsonArray(screen.ShownKeys.Select(k => (JsonNode)k).ToArray())
+        };
+    }
+
+    /// <summary>Whether the main menu's block (title and buttons) is inside the window and above the version line.</summary>
+    private static bool? Fits(MainMenu menu)
+    {
+        (Rect2 block, Rect2 version) = menu.Layout;
+        return block.Size == Vector2.Zero ? null : block.Position.Y >= 0f && block.End.Y <= version.Position.Y;
     }
 
     /// <summary>
@@ -196,7 +241,8 @@ public static class StateSnapshot
                     ["fuel"] = root.FlightHud.FuelText,
                     ["hull"] = root.FlightHud.HullText,
                     ["noFuel"] = root.FlightHud.NoFuelText,
-                    ["message"] = root.FlightHud.MessageText
+                    ["message"] = root.FlightHud.MessageText,
+                    ["controlsLine"] = root.FlightHud.ControlsShown
                 }
                 : null,
             // Each cargo pod: its name and contents.
@@ -508,6 +554,9 @@ public static class StateSnapshot
         var ui = new JsonObject
         {
             ["open"] = root.Dialogs.Current?.Id,
+            ["options"] = OptionsScreen(root.Dialogs.Current == root.OptionsDialog ? root.OptionsDialog.Screen : null),
+            ["scale"] = Math.Round(root.Dialogs.UiScale, 2),
+            ["renderer"] = root.Perf.Renderer,
             ["width"] = root.Dialogs.Current is Dialog open ? Math.Round(open.Size.X, 1) : null,
             ["tooltip"] = Lines(root.Dialogs.HoverTip),
             ["worldTip"] = !root.Builder.InBuildMode ? Lines(root.Dialogs.PlacementTip) : null,

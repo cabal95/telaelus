@@ -53,6 +53,7 @@ public static class DayLight
             Mathf.Lerp(MiddayYaw, yaw, daylight),
             0f);
         light.ShadowBlur = ShadowBlur;
+        light.ShadowEnabled = ShadowQuality.On;
         light.ShadowOpacity = ShadowQuality.Reduced ? ReducedShadowOpacity : ShadowOpacity;
         // The four shadow splits divide the camera's depth range, which the camera fits to the
         // ground in view (CameraRig.FitDepthToGround). The ground starts about 40 to 60 percent of

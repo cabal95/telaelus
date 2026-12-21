@@ -140,6 +140,6 @@
 
     { "comment": "The game menu no longer offers it; Learn to Play on the main menu does (menu.json).", "press": "Escape" },
     { "wait": 2 },
-    { "expect": "ui.buttons", "equals": ["Resume", "Save Game", "Load Game", "Main Menu", "Quit"] }
+    { "expect": "ui.buttons", "equals": ["Resume", "Save Game", "Load Game", "Options", "Main Menu", "Quit"] }
   ]
 }

@@ -40,10 +40,29 @@ public static class UiTheme
 
     private static Theme? _theme;
 
-    /// <summary>The UI scale for a window height: height / 720, clamped to 1 to 2.</summary>
+    private static float _scaleSetting;
+
+    /// <summary>The UI scale setting: 1 to 2, or 0 for Auto. Every <see cref="UiLayer"/> rescales when it changes.</summary>
+    public static float ScaleSetting
+    {
+        get => _scaleSetting;
+        set
+        {
+            if (_scaleSetting == value)
+            {
+                return;
+            }
+            _scaleSetting = value;
+            ScaleSettingChanged?.Invoke();
+        }
+    }
+
+    public static event System.Action? ScaleSettingChanged;
+
+    /// <summary>The UI scale for a window height: the setting, or with Auto height / 720, clamped to 1 to 2.</summary>
     public static float ScaleFor(float windowHeight)
     {
-        return Mathf.Clamp(windowHeight / ReferenceHeight, 1f, 2f);
+        return ScaleSetting > 0f ? ScaleSetting : Mathf.Clamp(windowHeight / ReferenceHeight, 1f, 2f);
     }
 
     /// <summary>The shared theme, built once.</summary>
@@ -99,6 +118,11 @@ public static class UiTheme
         theme.SetStylebox("hover", "Button", hover);
         theme.SetStylebox("pressed", "Button", pressed);
         theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
+        // A disabled button keeps the others' text inset (Godot's own disabled style has less).
+        StyleBoxFlat disabled = (StyleBoxFlat)normal.Duplicate();
+        disabled.BgColor = Cell.Darkened(0.2f);
+        theme.SetStylebox("disabled", "Button", disabled);
+        theme.SetColor("font_disabled_color", "Button", TextDim);
         theme.SetColor("font_color", "Button", Text);
         theme.SetColor("font_hover_color", "Button", Text);
         theme.SetColor("font_pressed_color", "Button", Text);
@@ -112,6 +136,17 @@ public static class UiTheme
         track.ContentMarginLeft = 3;
         track.ContentMarginRight = 3;
         theme.SetStylebox("scroll", "VScrollBar", track);
+
+        // Sliders (the Options screen): a dark track filled in the accent color up to the grabber.
+        StyleBoxFlat sliderTrack = Box(new Color(0f, 0f, 0f, 0.35f), 3);
+        sliderTrack.ContentMarginTop = 3;
+        sliderTrack.ContentMarginBottom = 3;
+        theme.SetStylebox("slider", "HSlider", sliderTrack);
+        StyleBoxFlat sliderFill = Box(Accent, 3);
+        sliderFill.ContentMarginTop = 3;
+        sliderFill.ContentMarginBottom = 3;
+        theme.SetStylebox("grabber_area", "HSlider", sliderFill);
+        theme.SetStylebox("grabber_area_highlight", "HSlider", sliderFill);
         return theme;
     }
 

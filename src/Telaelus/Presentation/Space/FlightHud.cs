@@ -45,6 +45,12 @@ public partial class FlightHud : UiLayer
     /// <summary>Whether the stick's rings and pointer show (for the snapshot).</summary>
     public bool StickCueShown => _stickCue.Visible;
 
+    /// <summary>Whether the line of keys at the bottom shows (the Controls line in space setting).</summary>
+    public bool ControlsLine { get; set; } = true;
+
+    /// <summary>Whether the line of keys shows now, for tests.</summary>
+    public bool ControlsShown => _controls.Visible;
+
     private const string FlightControls =
         "W/S throttle   X stop   F match speed   A/D strafe   Space/Ctrl up and down   Mouse turn   M mouse mode   Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu";
     private const string RideControls = "Tab next ship (then your own)   F3 debug   Esc menu";
@@ -411,6 +417,7 @@ public partial class FlightHud : UiLayer
         bool riding = ai?.Ship is not null;
         _ride.Visible = riding;
         _controls.Text = riding ? RideControls : FlightControls;
+        _controls.Visible = ControlsLine;
         _controls.Size = _controls.GetCombinedMinimumSize();
         if (!riding)
         {

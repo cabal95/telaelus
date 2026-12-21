@@ -70,6 +70,20 @@ public partial class AppRoot : Node
     public const string DemoSavePath = "res://assets/saves/demo.save";
     public const string DemoThumbnailPath = "res://assets/saves/demo.png";
 
+    /// <summary>
+    /// The demo's picture, read as an image (it is not imported as a texture), or null when it is not
+    /// there (an exported game leaves it out).
+    /// </summary>
+    public static Texture2D? DemoThumbnail()
+    {
+        if (!Godot.FileAccess.FileExists(DemoThumbnailPath))
+        {
+            return null;
+        }
+        Image image = Image.LoadFromFile(DemoThumbnailPath);
+        return image is null || image.IsEmpty() ? null : ImageTexture.CreateFromImage(image);
+    }
+
     // Set by --write-demo-save: once loading is done, the demo is written instead of the menu shown.
     private bool _writeDemo;
 
@@ -111,7 +125,8 @@ public partial class AppRoot : Node
 
     public override void _Ready()
     {
-        ShadowQuality.Decide();
+        SettingsEffects.Start(GetTree().Root);
+        UserSettings.Changed += _ => UpdateBackground();
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-planets") >= 0)
         {
             SetProcess(false);
@@ -157,6 +172,34 @@ public partial class AppRoot : Node
 
         ScenarioRunner.AttachIfRequested(this);
         ControlChannel.AttachIfRequested(this);
+    }
+
+    /// <summary>
+    /// The window going to the background stands the game still while Pause in the background is on
+    /// (not in a test run: a windowed scenario's window loses focus as soon as it opens); quitting
+    /// keeps the window's size and place.
+    /// </summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationFocusOut || what == NotificationApplicationFocusIn)
+        {
+            _inBackground = what == NotificationApplicationFocusOut;
+            UpdateBackground();
+        }
+        else if (what == NotificationWMCloseRequest || what == NotificationExitTree)
+        {
+            SettingsEffects.RememberWindow();
+        }
+    }
+
+    private bool _inBackground;
+
+    private void UpdateBackground()
+    {
+        if (Game is GameRoot game)
+        {
+            game.Backgrounded = _inBackground && !UserSettings.TestRun && UserSettings.Current.Gameplay.PauseInBackground;
+        }
     }
 
     public override void _Process(double delta)
@@ -255,7 +298,7 @@ public partial class AppRoot : Node
             Name = "GameRoot"
         };
         game.Initialize(this, seed ?? 0, save, Icons, BuildingPictures, FieldPictures);
-        game.AskTrainer = save is null && !UserSettings.TestRun && !UserSettings.TrainerAsked;
+        game.AskTrainer = save is null && !UserSettings.TestRun && UserSettings.Current.Gameplay.AskTrainer;
         game.StartTrainer = save is null && trainer;
         game.StartInSpace = save is null && start == GameStart.Space;
         AddChild(game);
@@ -345,7 +388,7 @@ public partial class AppRoot : Node
         {
             return ex.Message;
         }
-        BeginLoad(save, ResourceLoader.Exists(DemoThumbnailPath) ? GD.Load<Texture2D>(DemoThumbnailPath) : null);
+        BeginLoad(save, DemoThumbnail());
         return null;
     }
 

@@ -5,7 +5,8 @@
 A game can be saved and loaded. The sim writes its whole state to a versioned save and reads one
 back, so a loaded game continues exactly as the saved one would have. Saves live in the player's
 data folder as named saves plus two rotating autosaves. The main menu offers Continue and Load
-Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main Menu, Quit).
+Game (whose list starts with the demo); in a game, Escape opens the game menu (Resume, Save Game,
+Load Game, Options, Main Menu, Quit).
 
 ## Current state
 
@@ -99,7 +100,8 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
   ruins the previous save.
 - **Named saves:** the save dialog suggests the first free "Save n"; saving over an existing name
   asks first.
-- **Autosaves:** every 5 game minutes of play (`GameRoot.AutosaveSeconds`, 300) into the older of
+- **Autosaves:** every 5 game minutes of play by default (the Gameplay section's Autosave
+  setting: Off, or every 2, 5, 10, or 15 minutes, options.md; `GameRoot.AutosaveSeconds`) into the older of
   `autosave-1` and `autosave-2`. Play time stops while the game menu or a save or load dialog is
   open, so autosaves never land then.
 - `SaveStore.List()` lists every save newest first, with its header, or the reason it cannot be
@@ -121,8 +123,9 @@ Game; in a game, Escape opens the game menu (Resume, Save Game, Load Game, Main 
 
 - **What it is:** a working mining town shipped inside the game (`AppRoot.DemoSavePath`,
   `res://assets/saves/demo.save`, with `demo.png` as its thumbnail), written at the current save
-  version. The main menu's **Demo** loads
-  it (`AppRoot.LoadDemo`) the way Load Game loads a save. Saving it makes a named save, so the demo
+  version. It is the first row of the main menu's Load Game list, "Demo", with `demo.png` (read
+  as an image, `AppRoot.DemoThumbnail`) and the note "A built town to look around"; Load on it
+  loads it (`AppRoot.LoadDemo`) the way the list loads a save, and Delete is disabled for it. Saving it makes a named save, so the demo
   never changes. The export presets include `assets/saves/*.save`, since Godot leaves out files it
   does not import.
 - **The town** (`DemoTown`, in the sim): on generated world `DemoTown.Seed`, the world's fields

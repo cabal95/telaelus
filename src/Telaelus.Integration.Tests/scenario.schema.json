@@ -73,6 +73,7 @@
         { "$ref": "#/definitions/moveShip" },
         { "$ref": "#/definitions/aimShip" },
         { "$ref": "#/definitions/chat" },
+        { "$ref": "#/definitions/option" },
         { "$ref": "#/definitions/advanceSpaceTime" },
         { "$ref": "#/definitions/saveGame" },
         { "$ref": "#/definitions/loadGame" },
@@ -356,6 +357,25 @@
           "properties": {
             "seconds": { "type": "number", "exclusiveMinimum": 0 },
             "clockOnly": { "type": "boolean" }
+          }
+        },
+        "comment": { "$ref": "#/definitions/comment" }
+      }
+    },
+    "option": {
+      "description": "Set one of the player's settings as the Options screen would (docs/blueprints/options.md): its section (display, graphics, flight, camera, gameplay), key (as in the snapshot's options), and value (a bool, a number, or a word such as \"direct\"). Test runs start from the defaults and never write the settings file.",
+      "type": "object",
+      "required": ["option"],
+      "additionalProperties": false,
+      "properties": {
+        "option": {
+          "type": "object",
+          "required": ["section", "key", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "section": { "enum": ["display", "graphics", "flight", "camera", "gameplay"] },
+            "key": { "type": "string", "minLength": 1 },
+            "value": { "type": ["boolean", "number", "string"] }
           }
         },
         "comment": { "$ref": "#/definitions/comment" }

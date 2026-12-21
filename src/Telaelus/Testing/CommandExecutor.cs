@@ -32,6 +32,10 @@ public sealed class CommandExecutor
 
     // The game the commands act on: the one in play.
     private GameRoot _root => _app.Game ?? throw new System.InvalidOperationException("no game yet: start one with newGame");
+
+    /// <summary>Where <c>clickUi</c> and its kin find controls: the game's dialogs, or on the main menu its own.</summary>
+    private IUiControls Ui => _app.Game?.Dialogs ?? (IUiControls?)_app.Menu?.Controls
+        ?? throw new System.InvalidOperationException("no UI yet: loading");
     private readonly string _outputDir;
     private readonly bool _screenshots;
 
@@ -647,6 +651,28 @@ public sealed class CommandExecutor
     /// Sets how the mouse turns the ship and puts the stick at a point (or the center), as mouse motion
     /// would: injected motion is not used, since a windowed game reports the real cursor.
     /// </summary>
+    /// <summary>Sets one setting as the Options screen would (options.md): a bool, a number, or a word.</summary>
+    public StepOutcome Option(string section, string key, System.Text.Json.JsonElement value)
+    {
+        SettingKey setting = SettingKey.Find(section, key)!;
+        Variant v = value.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.True => true,
+            System.Text.Json.JsonValueKind.False => false,
+            System.Text.Json.JsonValueKind.Number => value.GetDouble(),
+            _ => value.GetString() ?? ""
+        };
+        try
+        {
+            UserSettings.Set(setting.Set(UserSettings.Current, v));
+        }
+        catch (System.FormatException e)
+        {
+            return new StepOutcome(false, $"option {section}.{key}: {e.Message}");
+        }
+        return StepOutcome.Ok;
+    }
+
     public StepOutcome FlightStick(string? mode, float? x, float? y, bool center)
     {
         Telaelus.Presentation.Space.FlightStick stick = _root.Stick;
@@ -862,7 +888,7 @@ public sealed class CommandExecutor
     /// </summary>
     public StepOutcome ClickUi(string id)
     {
-        if (_root.Dialogs.Find(id) is not Control control)
+        if (Ui.Find(id) is not Control control)
         {
             return new StepOutcome(false, $"no visible UI control '{id}'");
         }
@@ -878,7 +904,7 @@ public sealed class CommandExecutor
     /// <summary>Moves the pointer over a control and, for a click, presses there (released next frame).</summary>
     private void PointAt(Control control, bool click)
     {
-        Vector2 screen = _root.Dialogs.ScreenCenter(control);
+        Vector2 screen = Ui.ScreenCenter(control);
         PushUi(MotionEvent(screen));
         if (click)
         {
@@ -915,7 +941,7 @@ public sealed class CommandExecutor
     /// </summary>
     public StepOutcome HoldUi(string id, int frames)
     {
-        if (_root.Dialogs.Find(id) is not Control control)
+        if (Ui.Find(id) is not Control control)
         {
             return new StepOutcome(false, $"no visible UI control '{id}'");
         }
@@ -924,7 +950,7 @@ public sealed class CommandExecutor
             return new StepOutcome(false, $"'{id}' was scrolled out of view; hoverUi it first");
         }
         frames = System.Math.Max(1, frames);
-        Vector2 screen = _root.Dialogs.ScreenCenter(control);
+        Vector2 screen = Ui.ScreenCenter(control);
         PushUi(MotionEvent(screen));
         PushUi(MouseEvent(screen, true));
         for (int i = 1; i < frames; i++)
@@ -946,11 +972,11 @@ public sealed class CommandExecutor
     /// </summary>
     public StepOutcome SelectUi(string id, string item)
     {
-        if (_root.Dialogs.Find(id) is SegmentedPicker segmented)
+        if (Ui.Find(id) is SegmentedPicker segmented)
         {
             return segmented.Choose(item) ? StepOutcome.Ok : new StepOutcome(false, $"picker '{id}' has no item '{item}'");
         }
-        if (_root.Dialogs.Find(id) is not OptionButton picker)
+        if (Ui.Find(id) is not OptionButton picker)
         {
             return new StepOutcome(false, $"no visible picker '{id}'");
         }
@@ -969,7 +995,7 @@ public sealed class CommandExecutor
     /// <summary>Moves the pointer over a registered UI control (its hover state and tooltip follow).</summary>
     public StepOutcome HoverUi(string id)
     {
-        if (_root.Dialogs.Find(id) is not Control control)
+        if (Ui.Find(id) is not Control control)
         {
             return new StepOutcome(false, $"no visible UI control '{id}'");
         }
@@ -988,11 +1014,11 @@ public sealed class CommandExecutor
     /// </summary>
     public StepOutcome ScrollUi(string id, int ticks)
     {
-        if (_root.Dialogs.Find(id) is not Control control)
+        if (Ui.Find(id) is not Control control)
         {
             return new StepOutcome(false, $"no visible UI control '{id}'");
         }
-        Vector2 screen = _root.Dialogs.ScreenCenter(control);
+        Vector2 screen = Ui.ScreenCenter(control);
         PushUi(MotionEvent(screen));
         MouseButton button = ticks >= 0 ? MouseButton.WheelDown : MouseButton.WheelUp;
         for (int i = 0; i < System.Math.Abs(ticks); i++)
@@ -1185,7 +1211,7 @@ public sealed class CommandExecutor
     /// </summary>
     private void PushUi(InputEvent inputEvent)
     {
-        _root.GetViewport().PushInput(inputEvent);
+        _app.GetViewport().PushInput(inputEvent);
         // Delivered at once; see DisposeAll.
         inputEvent.Dispose();
     }

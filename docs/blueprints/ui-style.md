@@ -33,7 +33,8 @@ cursor that closes on any outside click, and Godot's `Popup` class works that wa
 
 - UI is authored for a 720 px tall window. Each UI layer (`UiLayer`, a `CanvasLayer`; the dialog
   host and the debug overlay are both one) scales its contents by window height / 720, clamped to
-  1.0 to 2.0 (`UiTheme.ScaleFor`). The layer's `Root` control covers the window in unscaled units,
+  1.0 to 2.0 (`UiTheme.ScaleFor`), unless the Display section's UI scale is set (100% to 200%,
+  options.md: `UiTheme.ScaleSetting`, which every layer follows at once). The layer's `Root` control covers the window in unscaled units,
   so layout and anchors work as if the window were 720 px tall. This is the same reference height
   the camera's zoom uses, so a larger window shows more of the world at the same scale, and the
   UI grows with it instead of shrinking.
@@ -114,11 +115,14 @@ The two kinds place themselves:
 - **Game menu** (`GameMenu`, a modal titled "Paused", id `gameMenu`): Escape opens it when nothing
   else takes Escape (no open dialog, not in build mode), and the frame behind it is kept as the
   thumbnail for a save made from it. Buttons, 40 tall, one centered stack twice as wide as its
-  widest button (the button pattern): Resume, Save Game, Load Game, Main Menu, and Quit (the
-  trainer starts from the main menu's Learn to Play, presentation.md); Resume takes the place of the Close button. Main Menu and Quit with unsaved
+  widest button (the button pattern): Resume, Save Game, Load Game, Options, Main Menu, and Quit
+  (the trainer starts from New Game's Learn to Play, presentation.md); Resume takes the place of the Close button. Main Menu and Quit with unsaved
   progress swap the buttons for "Unsaved progress will be lost." in `Warning` with Leave without
   saving and Cancel. A status line under them in `TextDim` says what just happened ("Saved as
   Save 1", or why a load failed).
+- **Options** (`OptionsDialog`, a modal titled "Options", id `options`, standing the game still):
+  the Options screen (options.md) at 540 by 430 units, with no Close button; its Back and Escape
+  return to the game menu.
 - **Save dialog** (`SaveDialog`, "Save Game", id `saveGame`): "Existing saves" (the named saves,
   newest first, as left-aligned buttons that fill in the name; "None yet" without any), then "Name"
   with a name field (suggesting the first free "Save n"; Enter saves) and Save. Saving over an
@@ -275,7 +279,8 @@ Which control or display does which job, so new UI picks from this list instead 
 - **Buttons:** `Cell` background with 16 px side padding; hover lightens to `CellHover` and draws
   the 2 px `Accent` outline; pressed darkens to `CellPressed`. Destructive buttons use `Danger`.
   Action buttons size to their label, at least 96 units wide (`UiTheme.SizeToLabel`, the button
-  pattern above).
+  pattern above). A disabled button keeps the same content margins (its text does not shift) and
+  draws its text in `TextDim`.
 - Buttons take no keyboard focus (`FocusMode` None): the UI is driven by the mouse, and Space
   belongs to the camera, so it must never press the last-clicked button again.
 - **Destructive buttons** ask once: the first click changes the label to a confirmation ("Confirm
@@ -298,6 +303,13 @@ Which control or display does which job, so new UI picks from this list instead 
   a player's choice raises `Chosen`. It registers itself at its id and each cell at
   "id/label" (`selectUi` picks by label in either form). `SetEnabled(index, enabled, tooltip)`
   disables a cell (or dropdown item) with its tooltip.
+- **Setting rows** (the Options screen, options.md): the label at the left in a 220-unit column,
+  a dim note under it where the setting needs one, and the control at the right in 280 units: a
+  segmented picker, a dropdown (`OptionButton`), a **slider** (an `HSlider` 200 units wide on a
+  `Cell` track with an `Accent` fill, the value in `Text` at its right as "300 px", "x1.6", or
+  "75%"; the wheel over it does nothing, so scrolling the screen never changes a value, and a drag
+  saves when it ends), or a **checkbox** (`CheckBox`, for a plain yes/no setting that is not an
+  action on a thing; the icon toggle is for those).
 - **Arrow picker** (`ArrowPicker`): two 32-unit square arrow buttons ("<" and ">", a `TextDim`
   border) either side of the current choice's cell, 4 apart. `SetOptions` sizes the cell to the
   widest label; `SetVisible` hides or shows a choice; `Step(direction)` is an arrow's press.
