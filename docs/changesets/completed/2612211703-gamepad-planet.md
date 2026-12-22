@@ -22,9 +22,9 @@ walking speed).
 - **`GameRoot.GamepadWorld`** (`GameRootGamepad.cs`) runs each planet frame after the intent is
   read: the trigger held first keeps the left stick (zoom or pan), else the stick walks. It reads
   nothing, and stops a stick walk, while a modal or the chat line takes the input.
-- **Stick walking** re-aims through `Simulation.WalkTo` (no sim change), also whenever the walk has
-  ended (blocked, or the point reached), so pushing into a wall keeps trying as the stick turns.
-  The view's directions come from the camera's basis, flattened on the ground.
+- **Stick walking** first re-aimed `Simulation.WalkTo` a cell and a half ahead; play-testing found it
+  chunky (see "Revised in play-testing"). The view's directions come from the camera's basis,
+  flattened on the ground.
 - **`CameraRig.PanBy`** moves the detached view's center (through `CenterOn`, inside the bounds).
 - **A part 1 gap fixed:** `DialogHost` read only keys, so B did not close an in-game dialog and the
   d-pad could not close the panel it opened. It now routes and swallows controller buttons as keys
@@ -35,3 +35,19 @@ walking speed).
   in the review: the one held first keeps the stick. The plan now says so.
 - **Scenario** `gamepad-planet`; `input` expects the planet actions' controller labels.
 - Not yet checked with a real controller by hand.
+
+## Revised in play-testing
+
+Walking with the stick felt "like always pushing slightly into a wall". Each re-aim (about eight a
+second) planned a grid path whose first point is a cell center, so the player veered toward a cell
+center before heading on. The stick now steers directly instead: a sim change, against the plan's
+"no sim change".
+
+- `PlayerIntent.Move`, the way the player is steered (its direction only). `Simulation.SteerPlayer`
+  moves the player straight at their speed on that ground, keeping `SteerMargin` (0.25) from ground
+  they cannot stand on and sliding along it (the step along x alone, then z alone); steering ends a
+  walk to a point. While scouting it flies the ship anywhere on the map. The stick no longer routes
+  round buildings by itself: the player steers round them.
+- Sim tests `SteeringTests` (straight at the speed, the heading, ending a walk, stopping short of a
+  building, sliding along it, never entering the fog). `gamepad-planet` checks the walk to the
+  thousandth: 6 units along the diagonal in a second.

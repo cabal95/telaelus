@@ -128,7 +128,7 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 ### Input: intent and commands
 
 - Continuous, per-tick input is a `PlayerIntent` struct the presentation sets before each step:
-  `Harvest` (held). In space it is a `ShipIntent` on the `StarSystem` (throttle, strafe, and turn;
+  `Harvest` (held) and `Move` (the way a controller's stick steers the player; player.md). In space it is a `ShipIntent` on the `StarSystem` (throttle, strafe, and turn;
   space.md).
 - Discrete actions are command methods on the simulation that the presentation calls on an event:
   `TryPlaceBuilding`, `TryCancelConstruction`, `TryLaunchShip`, `WalkTo` and `StopWalking` (player.md). They validate and apply, returning success.

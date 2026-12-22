@@ -496,12 +496,9 @@ public partial class GameRoot : Node3D
         _chat.Place(inSpace);
         _sim.Intent = new PlayerIntent
         {
-            Harvest = !inSpace && worldInput && Input.IsActionPressed(InputActions.Harvest)
+            Harvest = !inSpace && worldInput && Input.IsActionPressed(InputActions.Harvest),
+            Move = inSpace ? Vector2.Zero : GamepadWorld((float)delta, worldInput)
         };
-        if (!inSpace)
-        {
-            GamepadWorld((float)delta, worldInput);
-        }
 
         // The game menu and the save and load dialogs stand the game still.
         bool paused = _dialogs.Current?.PausesGame == true || Backgrounded;

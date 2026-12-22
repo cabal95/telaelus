@@ -82,13 +82,17 @@ on-screen character and camera.
   it closes an open side panel, and in build mode it places.
 - There are no movement keys. The trainer (presentation.md) teaches these controls in play,
   worded for the device in use (input.md).
-- **A controller's left stick walks** the player where it points, relative to the view (up is away
-  from the camera), at the player's one speed (`GameRoot.GamepadWorld`, input.md). It sends the
-  same walk command a click does: a point 1.5 cells ahead in the stick's direction, again when the
-  stick turns more than 10 degrees, the player is within 0.75 of that point, or the walk has ended,
-  so the walk's pathing keeps the player on explored, walkable ground and round buildings. Letting
-  go stops the walk. While scouting the same stick flies the ship. L3 walks to the ground under
-  the pointer, as a right click does.
+- **A controller's left stick steers** the player where it points, relative to the view (up is
+  away from the camera; `GameRoot.GamepadWorld`, input.md), through `PlayerIntent.Move`: only its
+  direction counts, so the player moves at their one speed (times the ground's speed, as a walk).
+  Each tick the sim moves them straight that way (`SteerPlayer`), keeping `SteerMargin` (0.25 of
+  a cell) from ground they cannot stand on (unwalkable, unexplored, or off the map): a blocked step
+  is tried along x alone, then along z alone, so they slide along a building's side or the fog's
+  edge, and a step that would cross the margin is not taken (they stop within a step of it). A
+  player already nearer than the margin may move within their cell's walkable ground. Steering
+  ends a walk to a point; letting go stops at once. There is no pathing: the player steers round a
+  building. While scouting the same stick flies the ship at its speed, anywhere on the map. L3
+  walks to the ground under the pointer, as a right click does.
 - **Held, a trigger turns the left stick to the view** while the player stands still: LT zooms (up
   is in; a full push crosses the 16 to 40 range in 1.5 seconds, times the Zoom speed and Invert
   zoom settings) and RT pans (in the stick's direction on the ground, at up to 30 units a second,

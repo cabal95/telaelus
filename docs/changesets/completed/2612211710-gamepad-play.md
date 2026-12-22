@@ -64,6 +64,8 @@ clicks, drags, and sliders all work through the code that handles the mouse toda
   sent a point 1.5 cells ahead in the stick's direction, again whenever the direction turns more
   than 10° or the player nears that point. The walk's own pathing keeps the player on walkable,
   explored ground and round buildings, as a click does. No sim change.
+  (Revised in play-testing: the stick steers the player directly through `PlayerIntent.Move`, a
+  sim change; see `2612211703-gamepad-planet`.)
 - While scouting (the player is the ship over the planet), the same stick flies the ship.
 - `walk_here` (L3) walks to the ground under the pointer, as a right click does.
 
@@ -216,7 +218,8 @@ None left; see "Decided in review".
    flight and rumble.
 2. The button layout (section 5) is taken as drafted, to adjust after play-testing.
 3. Xbox names for every controller for now; PlayStation names come with glyphs later.
-4. Stick walking has one speed.
+4. Stick walking has one speed. (Later: the stick steers directly, sliding along what blocks it, rather than re-aiming a walk;
+   decided in play-testing.)
 5. The right stick is the pointer everywhere (menus, modals, and the planet), never the left: the
    right stick aims and the left stick moves, so the pointer never changes sticks with the context.
    In menus the left stick scrolls.

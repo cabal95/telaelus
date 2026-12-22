@@ -81,6 +81,63 @@ public sealed partial class Simulation
         Player.Heading = Vector2.Zero;
     }
 
+    /// <summary>
+    /// Moves the player straight the way they are steered, at their speed on this ground (the
+    /// ship's speed while scouting). Ground they cannot stand on blocks them, and they slide along
+    /// its edge: when the step is blocked, its part along x alone, then along z alone, is tried.
+    /// </summary>
+    private void SteerPlayer(Vector2 way, double dt)
+    {
+        if (Player.Target is not null)
+        {
+            StopWalking();
+        }
+        Vector3 p = Player.Position;
+        float speed = Scouting ? ScoutSpeed : Player.Speed * TerrainSpeedAt(p.X, p.Z);
+        Vector3 step = new Vector3(way.X, 0f, way.Y) * speed * (float)dt;
+        bool free = Scouting || CanStand(p);
+        Vector3 next = p;
+        foreach (Vector3 tried in new[] { step, new Vector3(step.X, 0f, 0f), new Vector3(0f, 0f, step.Z) })
+        {
+            if (tried != Vector3.Zero && CanSteerTo(p + tried, free))
+            {
+                next = p + tried;
+                break;
+            }
+        }
+        if (next != p)
+        {
+            Player.Heading = new Vector2(next.X - p.X, next.Z - p.Z).Normalized();
+        }
+        Player.Position = next;
+    }
+
+    // While scouting the ship flies anywhere on the map; on foot the player keeps SteerMargin from
+    // ground they cannot stand on, or, standing nearer than that already, the cell itself.
+    private bool CanSteerTo(Vector3 point, bool free)
+    {
+        (int x, int z) = CellAt(point.X, point.Z);
+        if (Scouting)
+        {
+            return InBounds(x, z);
+        }
+        return free ? CanStand(point) : PlayerCanWalk(x, z);
+    }
+
+    // Whether the player can stand at a point: the cells under its margin's corners are all walkable.
+    private bool CanStand(Vector3 point)
+    {
+        foreach ((float dx, float dz) in new[] { (-SteerMargin, -SteerMargin), (SteerMargin, -SteerMargin), (-SteerMargin, SteerMargin), (SteerMargin, SteerMargin) })
+        {
+            (int x, int z) = CellAt(point.X + dx, point.Z + dz);
+            if (!PlayerCanWalk(x, z))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private bool PlayerCanWalk(int x, int z)
     {
         return InBounds(x, z)
@@ -210,9 +267,17 @@ public sealed partial class Simulation
         return false;
     }
 
+    /// <summary>How close a steered player comes to ground they cannot stand on, in cells.</summary>
+    public const float SteerMargin = 0.25f;
+
     private void WalkPlayer(double dt)
     {
         Player.Heading = Vector2.Zero;
+        if (Intent.Move != Vector2.Zero)
+        {
+            SteerPlayer(Intent.Move.Normalized(), dt);
+            return;
+        }
         if (Player.Target is null)
         {
             return;
