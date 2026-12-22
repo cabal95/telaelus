@@ -59,6 +59,13 @@ public static class StateSnapshot
         snapshot["options"] = Options();
         snapshot["actions"] = InputMap();
         snapshot["device"] = Device();
+        snapshot["rumble"] = new JsonObject
+        {
+            ["count"] = Rumble.Count,
+            ["last"] = Rumble.Last is (float weak, float strong, float seconds)
+                ? new JsonArray(Math.Round(weak, 2), Math.Round(strong, 2), Math.Round(seconds, 2))
+                : null
+        };
         snapshot["pointer"] = Pointer(app);
         snapshot["chat"] = Chat(game);
         return snapshot;

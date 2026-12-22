@@ -3,7 +3,7 @@
 - Status: Implemented
 - Id: 2612211703-gamepad-planet
 - Depends-on: 2612211658-gamepad-pointer
-- Part of: gamepad-play.md (part 2 of 3; the design is there)
+- Part of: 2612211710-gamepad-play.md (part 2 of 3; the design is there)
 
 ## Summary
 
@@ -14,7 +14,7 @@ turns the building, the d-pad opens the panels, R3 recenters, and L3 walks to th
 
 ## Decided in review
 
-See "Decided in review" in gamepad-play.md (zoom and pan as triggers held with the left stick; one
+See "Decided in review" in 2612211710-gamepad-play.md (zoom and pan as triggers held with the left stick; one
 walking speed).
 
 ## Implementation notes

@@ -108,19 +108,19 @@ public static class InputActions
         Action(PanView, "Pan (held, with the left stick)", InputContext.Planet, Stick(JoyAxis.TriggerRight, 1f)),
         Action(ZoomIn, "Zoom in", InputContext.Planet, Mouse(MouseButton.WheelUp)),
         Action(ZoomOut, "Zoom out", InputContext.Planet, Mouse(MouseButton.WheelDown)),
-        Action(ThrottleUp, "Throttle up", InputContext.Space, KeyAt(Key.W)),
-        Action(ThrottleDown, "Throttle down", InputContext.Space, KeyAt(Key.S)),
-        Action(PitchUp, "Pitch up", InputContext.Space, KeyAt(Key.Up)),
-        Action(PitchDown, "Pitch down", InputContext.Space, KeyAt(Key.Down)),
-        Action(YawLeft, "Yaw left", InputContext.Space, KeyAt(Key.Left)),
-        Action(YawRight, "Yaw right", InputContext.Space, KeyAt(Key.Right)),
-        Action(RollLeft, "Roll left", InputContext.Space, KeyAt(Key.Q)),
-        Action(RollRight, "Roll right", InputContext.Space, KeyAt(Key.E)),
-        Action(Fire, "Fire", InputContext.Space, Mouse(MouseButton.Left)),
-        Action(Cruise, "Cruise drive", InputContext.Space, KeyAt(Key.C)),
-        Action(MatchSpeed, "Match speed", InputContext.Space, KeyAt(Key.F)),
-        Action(View, "Cockpit or outside view", InputContext.Space, KeyAt(Key.V)),
-        Action(RideNext, "Ride along", InputContext.Space, KeyAt(Key.Tab)),
+        Action(ThrottleUp, "Throttle up", InputContext.Space, KeyAt(Key.W), Stick(JoyAxis.LeftY, -1f)),
+        Action(ThrottleDown, "Throttle down", InputContext.Space, KeyAt(Key.S), Stick(JoyAxis.LeftY, 1f)),
+        Action(PitchUp, "Pitch up", InputContext.Space, KeyAt(Key.Up), Stick(JoyAxis.RightY, -1f)),
+        Action(PitchDown, "Pitch down", InputContext.Space, KeyAt(Key.Down), Stick(JoyAxis.RightY, 1f)),
+        Action(YawLeft, "Yaw left", InputContext.Space, KeyAt(Key.Left), Stick(JoyAxis.RightX, -1f)),
+        Action(YawRight, "Yaw right", InputContext.Space, KeyAt(Key.Right), Stick(JoyAxis.RightX, 1f)),
+        Action(RollLeft, "Roll left", InputContext.Space, KeyAt(Key.Q), Stick(JoyAxis.LeftX, -1f)),
+        Action(RollRight, "Roll right", InputContext.Space, KeyAt(Key.E), Stick(JoyAxis.LeftX, 1f)),
+        Action(Fire, "Fire", InputContext.Space, Mouse(MouseButton.Left), Stick(JoyAxis.TriggerRight, 1f)),
+        Action(Cruise, "Cruise drive", InputContext.Space, KeyAt(Key.C), Pad(JoyButton.A)),
+        Action(MatchSpeed, "Match speed", InputContext.Space, KeyAt(Key.F), Stick(JoyAxis.TriggerLeft, 1f)),
+        Action(View, "Cockpit or outside view", InputContext.Space, KeyAt(Key.V), Pad(JoyButton.X)),
+        Action(RideNext, "Ride along", InputContext.Space, KeyAt(Key.Tab), Pad(JoyButton.LeftShoulder)),
         Action(PointerLeft, "Pointer left", InputContext.Pointer, Stick(JoyAxis.RightX, -1f)),
         Action(PointerRight, "Pointer right", InputContext.Pointer, Stick(JoyAxis.RightX, 1f)),
         Action(PointerUp, "Pointer up", InputContext.Pointer, Stick(JoyAxis.RightY, -1f)),
@@ -231,8 +231,64 @@ public static class InputActions
     /// <summary>The label in brackets, as prompts show a key: "[T]".</summary>
     public static string Bracketed(string id) => $"[{Label(id)}]";
 
-    /// <summary>A press of the action (not an echo) in this event.</summary>
-    public static bool Pressed(InputEvent @event, string id) => @event.IsActionPressed(id);
+    /// <summary>
+    /// A press of the action (not an echo) in this event. A stick or trigger is pressed when the event
+    /// takes it past halfway (<see cref="Track"/>), once, not on every motion after.
+    /// </summary>
+    public static bool Pressed(InputEvent @event, string id) => @event is InputEventJoypadMotion
+        ? @event.GetInstanceId() == _axisEvent && AxisPressed.Contains(id)
+        : @event.IsActionPressed(id);
+
+    /// <summary>How far a stick or trigger must go for its action to count as pressed.</summary>
+    public const float AxisPress = 0.5f;
+
+    // The actions a stick or trigger holds past halfway, and those the latest motion event pressed.
+    private static readonly HashSet<string> AxisHeld = new();
+    private static readonly HashSet<string> AxisPressed = new();
+    private static ulong _axisEvent;
+
+    /// <summary>
+    /// Notes which actions a stick or trigger motion presses, before anything reads the event (the
+    /// controller's pointer calls it first). A motion event comes with every change of the axis, so a
+    /// press is the event that crosses <see cref="AxisPress"/>, and a release one that falls below it.
+    /// </summary>
+    public static void Track(InputEvent @event)
+    {
+        if (@event is not InputEventJoypadMotion motion)
+        {
+            return;
+        }
+        _axisEvent = motion.GetInstanceId();
+        AxisPressed.Clear();
+        foreach (InputAction action in StickActions)
+        {
+            float strength = 0f;
+            bool bound = false;
+            foreach (InputEvent binding in InputMap.ActionGetEvents(action.Id))
+            {
+                if (binding is InputEventJoypadMotion axis && axis.Axis == motion.Axis)
+                {
+                    bound = true;
+                    strength = Mathf.Max(strength, motion.AxisValue * Mathf.Sign(axis.AxisValue));
+                }
+            }
+            if (!bound)
+            {
+                continue;
+            }
+            if (strength >= AxisPress)
+            {
+                if (AxisHeld.Add(action.Id))
+                {
+                    AxisPressed.Add(action.Id);
+                }
+            }
+            else
+            {
+                AxisHeld.Remove(action.Id);
+            }
+        }
+    }
 
     /// <summary>The held pair as an axis: -1 for the negative action, 1 for the positive, their difference when both are held.</summary>
     public static float Axis(string negative, string positive) => Input.GetAxis(negative, positive);

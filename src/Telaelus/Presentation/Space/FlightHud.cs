@@ -51,10 +51,13 @@ public partial class FlightHud : UiLayer
     /// <summary>Whether the line of keys shows now, for tests.</summary>
     public bool ControlsShown => _controls.Visible;
 
-    private static string FlightControls =>
-        $"{K(InputActions.ThrottleUp)}/{K(InputActions.ThrottleDown)} throttle   {K(InputActions.MatchSpeed)} match speed   Mouse turn   "
-        + $"{K(InputActions.Fire)} fire   {K(InputActions.RollLeft)}/{K(InputActions.RollRight)} roll   {K(InputActions.Cruise)} cruise   "
-        + $"{K(InputActions.View)} view   {K(InputActions.RideNext)} ride along   {K(InputActions.Menu)} menu";
+    private static string FlightControls => InputDevice.Current == InputDevice.Kind.Gamepad
+        ? $"{K(InputActions.ThrottleUp)} throttle and roll   {K(InputActions.PitchUp)} turn   {K(InputActions.Fire)} fire   "
+            + $"{K(InputActions.MatchSpeed)} match speed   {K(InputActions.Cruise)} cruise   {K(InputActions.View)} view   "
+            + $"{K(InputActions.RideNext)} ride along   {K(InputActions.Menu)} menu"
+        : $"{K(InputActions.ThrottleUp)}/{K(InputActions.ThrottleDown)} throttle   {K(InputActions.MatchSpeed)} match speed   Mouse turn   "
+            + $"{K(InputActions.Fire)} fire   {K(InputActions.RollLeft)}/{K(InputActions.RollRight)} roll   {K(InputActions.Cruise)} cruise   "
+            + $"{K(InputActions.View)} view   {K(InputActions.RideNext)} ride along   {K(InputActions.Menu)} menu";
 
     private static string RideControls =>
         $"{K(InputActions.RideNext)} next ship (then your own)   {K(InputActions.DebugOverlay)} debug   {K(InputActions.Menu)} menu";

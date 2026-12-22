@@ -55,6 +55,7 @@ public partial class GamepadPointer : Node
     public override void _Input(InputEvent @event)
     {
         InputDevice.Observe(@event);
+        InputActions.Track(@event);
         if (@event is InputEventMouseMotion motion)
         {
             _position = motion.Position;

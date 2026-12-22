@@ -3,7 +3,7 @@
 - Status: Implemented
 - Id: 2612211658-gamepad-pointer
 - Depends-on: 2612211633-input-actions
-- Part of: gamepad-play.md (part 1 of 3; the design is there)
+- Part of: 2612211710-gamepad-play.md (part 1 of 3; the design is there)
 
 ## Summary
 
@@ -14,7 +14,7 @@ come in part 2; flight and rumble in part 3.
 
 ## Decided in review
 
-See "Decided in review" in gamepad-play.md (the right stick is the pointer everywhere; the left
+See "Decided in review" in 2612211710-gamepad-play.md (the right stick is the pointer everywhere; the left
 stick scrolls in menus; three parts).
 
 ## Implementation notes

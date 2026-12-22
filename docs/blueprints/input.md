@@ -70,15 +70,15 @@ button, or way of one stick (up and left on one stick are two).
 | `zoom_view` | planet | LT (held) | The left stick zooms instead of walking |
 | `pan_view` | planet | RT (held) | The left stick pans the view instead of walking |
 | `zoom_in`, `zoom_out` | planet | wheel up, wheel down | Zoom (times the Zoom speed and Invert zoom settings) |
-| `throttle_up`, `throttle_down` | space | W, S | Throttle, read as an axis |
-| `pitch_up`, `pitch_down` | space | Up, Down | Pitch, added to the mouse's |
-| `yaw_left`, `yaw_right` | space | Left, Right | Yaw, added to the mouse's |
-| `roll_left`, `roll_right` | space | Q, E | Roll |
-| `fire` | space | left mouse button | Fire the guns (while the mouse is captured for flying) |
-| `cruise` | space | C | The cruise drive |
-| `match_speed` | space | F | Match the ship ahead |
-| `view` | space | V | Cockpit or outside view |
-| `ride_next` | space | Tab | Ride along with the next ship |
+| `throttle_up`, `throttle_down` | space | W, S; left stick up, down | Throttle, read as an axis |
+| `pitch_up`, `pitch_down` | space | Up, Down; right stick up, down | Pitch, added to the mouse's |
+| `yaw_left`, `yaw_right` | space | Left, Right; right stick left, right | Yaw, added to the mouse's |
+| `roll_left`, `roll_right` | space | Q, E; left stick left, right | Roll |
+| `fire` | space | left mouse button, RT | Fire the guns (while the mouse is captured for flying, or the controller is in use) |
+| `cruise` | space | C, A | The cruise drive |
+| `match_speed` | space | F, LT | Match the ship ahead |
+| `view` | space | V, X | Cockpit or outside view |
+| `ride_next` | space | Tab, LB | Ride along with the next ship |
 | `pointer_left`, `pointer_right`, `pointer_up`, `pointer_down` | pointer | right stick | Move the controller's pointer |
 | `pointer_click` | pointer | A | Click with the controller's pointer (held, a drag) |
 | `scroll_left`, `scroll_right`, `scroll_up`, `scroll_down` | menus | left stick | Scroll what is under the pointer |
@@ -87,7 +87,10 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
 
 ### Reading actions
 
-- An event is read with `InputActions.Pressed(event, id)` (a press, not an echo); a held action
+- An event is read with `InputActions.Pressed(event, id)` (a press, not an echo; a stick or
+  trigger motion is a press only as it crosses halfway, `AxisPress`, which `InputActions.Track`
+  notes for every motion event before anything reads it, since a trigger sends an event with every
+  change of its travel); a held action
   with `Input.IsActionPressed(id)`; a pair as an axis with `InputActions.Axis(negative, positive)`
   (`Input.GetAxis`: -1, 0, or 1 for keys, a stick's travel past the deadzone for a stick).
 - Each context's actions are read only there, as the code that reads them runs only there: the
@@ -160,17 +163,17 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
 - The snapshot's `actions` lists every action's context and binding labels, `device` the device in
   use, and `pointer` whether the pointer is the player's and where it is; the `input` scenario
   checks the table and that a key reaches its action, and `gamepad-menus` the device, the pointer,
-  clicking, backing out, dragging, and scrolling on the main menu, and `gamepad-planet` walking,
-  panning, zooming, harvesting, the panels, building, and the trainer's wording. The scenario commands `pad`,
+  clicking, backing out, dragging, and scrolling on the main menu, `gamepad-planet` walking,
+  panning, zooming, harvesting, the panels, building, and the trainer's wording, and
+  `gamepad-flight` the throttle, the turn and its curve, the view, matching, firing, the cruise
+  drive, and rumble (the snapshot's `rumble`: the `count` of pulses and the `last`). The scenario commands `pad`,
   `padDown`, `padUp`, and `padStick` press a controller's buttons and push its sticks
   (testing.md).
 
 ### Still to come
 
-Gamepad Play (`changesets/gamepad-play.md`) lands in three parts; the first two (the device, the
-pointer, menus, labels by device, and the Gamepad settings; then the planet) are in. Still to come:
-flying with the sticks, the flight buttons, and rumble. Then key and button remapping in Options, and button
-glyphs.
+Key and button remapping in Options, button glyphs (and PlayStation names), focus navigation with
+the d-pad, and an on-screen keyboard for typing with a controller.
 
 ## Related
 

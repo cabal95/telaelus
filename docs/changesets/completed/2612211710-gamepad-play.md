@@ -1,6 +1,7 @@
 # Gamepad Play
 
-- Status: Accepted
+- Status: Implemented
+- Id: 2612211710-gamepad-play
 - Depends-on: 2612211633-input-actions
 
 ## Summary
@@ -227,4 +228,32 @@ None left; see "Decided in review".
 
 1. 2612211658-gamepad-pointer: the device, the pointer, menus, labels by device, and the Gamepad settings.
 2. 2612211703-gamepad-planet: walking, zoom and pan, the planet's buttons, and the trainer's controller text.
-3. Flight and rumble; this plan is stamped with it.
+3. 2612211710-gamepad-play (this file): flight and rumble.
+
+## Implementation notes
+
+Parts 1 and 2 have their own notes (`2612211658-gamepad-pointer`, `2612211703-gamepad-planet`).
+Part 3, flight and rumble:
+
+- **The flight actions get controller bindings** (sticks, triggers, A, X, LB) beside their keys;
+  no new actions. The right stick is read as one push (`Input.GetVector` over the pitch and yaw
+  actions, past the deadzone) through `FlightStick.Shape` with the flight stick's curve, times
+  Flight sensitivity, with Invert Y-axis (flight) (`GameRoot.PitchYaw`). With the keyboard and
+  mouse in use, the arrow keys read as before, so neither setting touches them.
+- **Trigger presses:** a trigger sends a motion event with every change of its travel, and Godot
+  counts each one past the deadzone as a press, so LT would have toggled speed matching over and
+  over. `InputActions.Track`, called first for every event by the pointer node, notes the event
+  that takes an axis past halfway; `Pressed` counts only that one.
+- **Fire** reads RT while the controller is in use; the mouse's left button still needs the mouse
+  captured.
+- **Rumble** (`Rumble.Pulse`) vibrates every connected controller, only while the controller is the
+  device in use and Vibration is on; the hit pulse comes from the hull dropping between flight
+  frames (`GameRoot.FlightRumble`), the destroyed pulse with the wreck notice. The snapshot's
+  `rumble` counts them.
+- **The controls line** has a controller form, built from the labels each frame.
+- Not in the scenario: landing with Y (its label is checked through the actions) and riding along
+  with LB; both are the actions' existing code with one more binding.
+- **Scenario** `gamepad-flight`; `input` expects the flight actions' controller labels; the
+  schema's `option` takes the `gamepad` section.
+- Not yet checked with a real controller by hand: every part injects controller events through
+  `Input` in scenarios.

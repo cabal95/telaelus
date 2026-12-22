@@ -1168,6 +1168,21 @@ ship does.
     average per sim tick of the tree (with its node visits per tree tick), the pilot, and its rays,
     and the worst tick, `AI 3 awake / 7   tree 0.02 ms (9 nodes)   pilot 0.05 ms   rays 0.03 ms   max 0.31 ms`
   - Escape: the game menu
+  - **With a controller** (the same actions' controller bindings; input.md): the left stick's up
+    and down is the throttle (by its travel: a half push sweeps it at half the rate, and it stays
+    where it is left) and its left and right is roll; the right stick pitches and yaws, read as one
+    push past the Gamepad deadzone through the stick curve (`StickCurve`, the same `FlightStick.Shape`
+    as the mouse's virtual stick), times Flight sensitivity, with Invert Y-axis (flight) its own
+    (`GameRoot.PitchYaw`), added to the mouse's turn as the arrow keys are; RT fires (held, with
+    the controller in use; the mouse is not captured for it); LT matches speed; A the cruise drive;
+    X the view; Y land and dock; LB ride along; Start or B the game menu. The controls line names
+    them: "Left stick throttle and roll   Right stick turn   RT fire   LT match speed   A cruise
+    X view   LB ride along   Start menu", and the prompts follow ("LT: match Patrol", "Y: Land").
+  - **Rumble** (`Rumble`, with the controller in use and the Gamepad Vibration setting on): a hit
+    on the player's ship (weak 0.3 to 0.8, strong up to 0.8, 0.15 to 0.3 s, by the share of a
+    quarter of the hull lost at once; `GameRoot.FlightRumble`), the ship destroyed (0.6 and 1 for
+    0.8 s, with the wreck notice), and the cruise drive engaging (0.4 and 0.2 for 0.3 s). Nothing
+    on the planet.
 
   The mouse is captured in flight while no dialog is open; a dialog (the game menu) frees it.
 - **The station's panel** (`Ui/StationPanel.cs`, a panel dialog) opens as the ship comes to rest

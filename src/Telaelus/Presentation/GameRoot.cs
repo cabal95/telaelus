@@ -579,6 +579,7 @@ public partial class GameRoot : Node3D
                 ? Input.MouseModeEnum.Captured
                 : Input.MouseModeEnum.Visible;
             FollowDock();
+            FlightRumble();
             _spaceView.Sync(_clock.Alpha, (float)delta);
             _flightHud.Refresh(_session.System, _spaceView, _session.CannotLand, _session.Hold, Matching, Stick);
             // The planet's toasts (the launch's among them) wait, faded out, until the player is back on the planet.
@@ -1004,6 +1005,8 @@ public partial class GameRoot : Node3D
             return;
         }
         string notice = _session.TakeWreckNotice()!;
+        // The ship destroyed: one long pulse.
+        Rumble.Pulse(0.6f, 1f, 0.8f);
         if (_session.Location == Location.Space)
         {
             _flightHud.ShowMessage(notice, 10.0);
@@ -1325,12 +1328,14 @@ public partial class GameRoot : Node3D
             AimFrom = _spaceView.AimLine?.From,
             AimAlong = _spaceView.AimLine?.Along,
             Cruise = _cruisePress,
-            // Fire, held, fires (while the mouse is captured for flying).
-            Fire = scripted || Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputActions.Fire),
-            // The mouse (or the pitch and yaw actions) pitch and yaw, screen down pitching down; then roll.
+            // Fire, held, fires (while the mouse is captured for flying, or the controller is in use).
+            Fire = scripted || (Input.MouseMode == Input.MouseModeEnum.Captured || InputDevice.Current == InputDevice.Kind.Gamepad)
+                && Input.IsActionPressed(InputActions.Fire),
+            // The mouse and the pitch and yaw actions (the keys, or the right stick) pitch and yaw,
+            // screen down pitching down; then roll.
             Turn = new Vector3(
-                Mathf.Clamp(-look.Y + InputActions.Axis(InputActions.PitchDown, InputActions.PitchUp), -1f, 1f),
-                Mathf.Clamp(-look.X + InputActions.Axis(InputActions.YawRight, InputActions.YawLeft), -1f, 1f),
+                Mathf.Clamp(-look.Y + PitchYaw().Y, -1f, 1f),
+                Mathf.Clamp(-look.X + PitchYaw().X, -1f, 1f),
                 InputActions.Axis(InputActions.RollRight, InputActions.RollLeft))
         };
     }

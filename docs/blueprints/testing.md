@@ -736,7 +736,8 @@ pausing it and stepping frame by frame.
   version line));
   `options` (every setting by section and key, as `option` takes them; options.md);
   `actions` (every input action by id: its `context` and the `labels` of its bindings; input.md);
-  `device` (the device in use, `keyboardMouse` or `gamepad`); `pointer` (the controller's pointer:
+  `device` (the device in use, `keyboardMouse` or `gamepad`); `rumble` (the controller's pulses:
+  `count` asked for, and the `last` as weak, strong, and seconds, or null); `pointer` (the controller's pointer:
   `shown`, whether it is the player's now, and its `position` in window units);
   `chat` (`open`, the chat line's `text`, its completion list's `choices`, how many log lines are
   `shown` now, the log's latest 12 `lines` (each `kind`: `message`, `command`, `reply`, or
@@ -1009,6 +1010,10 @@ pausing it and stepping frame by frame.
   the start choice, the list, Options, and the game),
   `input` (the input actions' contexts and default labels on the menu and in a game; T reaching
   the research action, opening the research tree and closing it),
+  `gamepad-flight` (a controller in flight: the left stick raising the throttle, which stays; the
+  right stick yawing at -1.59 at a full push and -0.386 at half, through the curve; X the view; a
+  hit of half the hull rumbling at 0.8, 0.8, 0.3 s and nothing with Vibration off; A charging and
+  engaging the cruise drive with its pulse; "LT: match Patrol" and LT matching; RT firing bolts),
   `gamepad-planet` (a controller on the planet: the left stick walking up and right relative to
   the view and stopping on release; RT held panning with the player still and R3 recentering; LT
   held zooming in 5.3 in 10 frames; X harvesting with the hint reading "[X] Harvest Wood"; d-pad up

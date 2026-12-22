@@ -87,7 +87,7 @@ public sealed record GamepadSettings
     /// <summary>Times the right stick's turn in flight, 0.5 to 2.</summary>
     public float FlightSensitivity { get; init; } = 1f;
 
-    /// <summary>Whether pushing the right stick up pitches the nose up in flight (the controller's own, apart from the mouse's).</summary>
+    /// <summary>Whether pushing the right stick up pitches the nose down in flight (the controller's own, apart from the mouse's).</summary>
     public bool InvertFlight { get; init; }
 
     public bool Vibration { get; init; } = true;

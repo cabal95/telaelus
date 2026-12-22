@@ -105,8 +105,8 @@ Gamepad (a controller; file section `gamepad`; input.md):
 
 - The deadzone is every stick action's in Godot's input map (`InputActions.SetDeadzone`), applied
   at once. The keyboard's Invert Y-axis stays the mouse's; the controller has its own.
-- Flight sensitivity, Invert Y-axis (flight), and Vibration are read by controller flight and
-  rumble, which land with the last part of Gamepad Play (input.md, "Still to come").
+- Flight sensitivity and Invert Y-axis (flight) shape the right stick's turn in flight, and
+  Vibration turns rumble on and off (space.md, "Controls").
 
 **Gameplay** (file section `gameplay`)
 
