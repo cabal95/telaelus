@@ -75,6 +75,13 @@ public static class InputActions
     public const string ScrollRight = "scroll_right";
     public const string ScrollUp = "scroll_up";
     public const string ScrollDown = "scroll_down";
+    public const string WalkLeft = "walk_left";
+    public const string WalkRight = "walk_right";
+    public const string WalkUp = "walk_up";
+    public const string WalkDown = "walk_down";
+    public const string WalkHere = "walk_here";
+    public const string ZoomView = "zoom_view";
+    public const string PanView = "pan_view";
 
     public static IReadOnlyList<InputAction> All { get; } = new[]
     {
@@ -83,15 +90,22 @@ public static class InputActions
         Action(Chat, "Chat", InputContext.World, KeyAt(Key.Enter), KeyAt(Key.KpEnter)),
         Action(ChatCommand, "Chat command", InputContext.World, KeyAt(Key.Slash), KeyAt(Key.KpDivide)),
         new InputAction(DebugOverlay, "Debug overlay", InputContext.World, false, new[] { KeyAt(Key.F3) }),
-        Action(Land, "Land, dock, and undock", InputContext.World, KeyAt(Key.L)),
-        Action(Harvest, "Harvest and collect", InputContext.Planet, KeyAt(Key.E)),
-        Action(BuildMenu, "Build menu", InputContext.Planet, KeyAt(Key.B)),
-        Action(Inventory, "Inventory", InputContext.Planet, KeyAt(Key.I)),
-        Action(Research, "Research", InputContext.Planet, KeyAt(Key.T)),
-        Action(Minimap, "Minimap", InputContext.Planet, KeyAt(Key.M)),
-        Action(Network, "Network overlay", InputContext.Planet, KeyAt(Key.N)),
-        Action(Recenter, "Back to the player", InputContext.Planet, KeyAt(Key.Space)),
-        Action(Rotate, "Turn the building", InputContext.Planet, KeyAt(Key.R)),
+        Action(Land, "Land, dock, and undock", InputContext.World, KeyAt(Key.L), Pad(JoyButton.Y)),
+        Action(Harvest, "Harvest and collect", InputContext.Planet, KeyAt(Key.E), Pad(JoyButton.X)),
+        Action(BuildMenu, "Build menu", InputContext.Planet, KeyAt(Key.B), Pad(JoyButton.RightShoulder)),
+        Action(Inventory, "Inventory", InputContext.Planet, KeyAt(Key.I), Pad(JoyButton.DpadDown)),
+        Action(Research, "Research", InputContext.Planet, KeyAt(Key.T), Pad(JoyButton.DpadUp)),
+        Action(Minimap, "Minimap", InputContext.Planet, KeyAt(Key.M), Pad(JoyButton.DpadRight)),
+        Action(Network, "Network overlay", InputContext.Planet, KeyAt(Key.N), Pad(JoyButton.DpadLeft)),
+        Action(Recenter, "Back to the player", InputContext.Planet, KeyAt(Key.Space), Pad(JoyButton.RightStick)),
+        Action(Rotate, "Turn the building", InputContext.Planet, KeyAt(Key.R), Pad(JoyButton.LeftShoulder)),
+        Action(WalkLeft, "Walk left", InputContext.Planet, Stick(JoyAxis.LeftX, -1f)),
+        Action(WalkRight, "Walk right", InputContext.Planet, Stick(JoyAxis.LeftX, 1f)),
+        Action(WalkUp, "Walk up", InputContext.Planet, Stick(JoyAxis.LeftY, -1f)),
+        Action(WalkDown, "Walk down", InputContext.Planet, Stick(JoyAxis.LeftY, 1f)),
+        Action(WalkHere, "Walk to the pointer", InputContext.Planet, Pad(JoyButton.LeftStick)),
+        Action(ZoomView, "Zoom (held, with the left stick)", InputContext.Planet, Stick(JoyAxis.TriggerLeft, 1f)),
+        Action(PanView, "Pan (held, with the left stick)", InputContext.Planet, Stick(JoyAxis.TriggerRight, 1f)),
         Action(ZoomIn, "Zoom in", InputContext.Planet, Mouse(MouseButton.WheelUp)),
         Action(ZoomOut, "Zoom out", InputContext.Planet, Mouse(MouseButton.WheelDown)),
         Action(ThrottleUp, "Throttle up", InputContext.Space, KeyAt(Key.W)),

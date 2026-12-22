@@ -78,7 +78,7 @@ rest on what the player wants to click while the view moves under it.
 - **RT held: pan.** The left stick pans the view in the direction it points, relative to the
   camera, at up to 30 units a second by its travel. Panning detaches the view from the player as a
   right drag does, and `recenter` (R3) brings it back.
-- Holding both does neither (the first held wins until it is let go).
+- With both held, the one held first keeps the stick until it is let go.
 - Nothing pans when the pointer reaches a screen edge.
 
 ### 5. Bindings
@@ -226,5 +226,5 @@ None left; see "Decided in review".
 ## Parts
 
 1. 2612211658-gamepad-pointer: the device, the pointer, menus, labels by device, and the Gamepad settings.
-2. The planet: walking, zoom and pan, the planet's buttons, and the trainer's controller text.
+2. 2612211703-gamepad-planet: walking, zoom and pan, the planet's buttons, and the trainer's controller text.
 3. Flight and rumble; this plan is stamped with it.

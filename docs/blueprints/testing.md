@@ -1009,6 +1009,12 @@ pausing it and stepping frame by frame.
   the start choice, the list, Options, and the game),
   `input` (the input actions' contexts and default labels on the menu and in a game; T reaching
   the research action, opening the research tree and closing it),
+  `gamepad-planet` (a controller on the planet: the left stick walking up and right relative to
+  the view and stopping on release; RT held panning with the player still and R3 recentering; LT
+  held zooming in 5.3 in 10 frames; X harvesting with the hint reading "[X] Harvest Wood"; d-pad up
+  opening and closing research, d-pad down the inventory, B closing it; RB, the pointer, and A
+  choosing a Mine, LB turning it, A placing it; L3 walking to the pointer; the trainer's first step
+  in controller wording, rewritten for the mouse after a key),
   `gamepad-menus` (a controller on the main menu: A making it the device in use and showing the
   pointer; A clicking New Game where the pointer rests; B backing out; the right stick moving the
   pointer 30 units a frame at a full push; the left stick scrolling the Controls rows; A held

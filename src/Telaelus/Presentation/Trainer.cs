@@ -22,8 +22,11 @@ public sealed class Trainer
     public const double DoneSeconds = 1.0;
 
     private readonly GameRoot _game;
-    private readonly IReadOnlyList<TrainerStep> _steps;
+    private IReadOnlyList<TrainerStep> _steps;
     private double _doneFor = -1.0;
+
+    // The device the steps' text was written for; a change rewrites them.
+    private InputDevice.Kind _device;
 
     // The counters of the step in hand.
     private Vector3 _lastPlayer;
@@ -47,6 +50,7 @@ public sealed class Trainer
     public Trainer(GameRoot game)
     {
         _game = game;
+        _device = InputDevice.Current;
         _steps = Steps();
     }
 
@@ -90,6 +94,16 @@ public sealed class Trainer
             return;
         }
         Count();
+        if (InputDevice.Current != _device)
+        {
+            // The steps name the device's buttons and stick or mouse: write them for the one in use.
+            _device = InputDevice.Current;
+            _steps = Steps();
+            if (_doneFor < 0.0)
+            {
+                _game.Notifications.ShowStep($"Trainer {step + 1} / {_steps.Count}", _steps[step].Text, _steps[step].Hint);
+            }
+        }
         TrainerStep current = _steps[step];
         _game.Pointer.Target = _doneFor < 0.0 ? current.Pointer?.Invoke() : null;
         if (_doneFor < 0.0)
@@ -155,13 +169,18 @@ public sealed class Trainer
         CameraRig camera = _game.Camera;
         BuildController builder = _game.Builder;
         DialogHost dialogs = _game.Dialogs;
+        bool pad = _device == InputDevice.Kind.Gamepad;
+        string stick = InputActions.Label(InputActions.WalkUp).ToLowerInvariant();
+        string click = InputActions.Bracketed(InputActions.PointerClick);
         return new TrainerStep[]
         {
-            new("Right-click the ground to walk there.", "Ctrl + left click works too.",
-                () => _walked >= 4f),
-            new("Drag with the right mouse button to look around.", "Ctrl + left drag works too.",
+            pad
+                ? new($"Push the {stick} to walk.", $"{InputActions.Bracketed(InputActions.WalkHere)} walks to the pointer.", () => _walked >= 4f)
+                : new("Right-click the ground to walk there.", "Ctrl + left click works too.", () => _walked >= 4f),
+            new(pad ? $"Hold {InputActions.Bracketed(InputActions.PanView)} and push the {stick} to look around." : "Drag with the right mouse button to look around.",
+                pad ? null : "Ctrl + left drag works too.",
                 () => camera.Detached && camera.GroundCenter.DistanceTo(_game.Sim.Player.Position) >= 8f),
-            new("Scroll the mouse wheel to zoom in and out.", null,
+            new(pad ? $"Hold {InputActions.Bracketed(InputActions.ZoomView)} and push the {stick} up and down to zoom in and out." : "Scroll the mouse wheel to zoom in and out.", null,
                 () => _zoomedIn && _zoomedOut),
             new($"Press {InputActions.Bracketed(InputActions.Recenter)} to bring the view back to you.", null,
                 () => !camera.Detached),
@@ -173,9 +192,9 @@ public sealed class Trainer
                 () => builder.Selected == BuildingType.LumberCamp),
             new($"Press {InputActions.Bracketed(InputActions.Rotate)} to turn it.", null,
                 () => builder.Selected == BuildingType.LumberCamp && builder.Facing != _startFacing),
-            new("Left-click near the trees to place it.", $"It needs trees in range and the HQ's network. {InputActions.Bracketed(InputActions.Menu)} cancels.",
+            new(pad ? $"Point near the trees and press {click} to place it." : "Left-click near the trees to place it.", $"It needs trees in range and the HQ's network. {InputActions.Bracketed(InputActions.Menu)} cancels.",
                 () => Camp is not null, NearestWood),
-            new("Click the Lumber Camp to see what it is doing.", $"{InputActions.Bracketed(InputActions.Menu)} first leaves build mode.",
+            new(pad ? $"Point at the Lumber Camp and press {click} to see what it is doing." : "Click the Lumber Camp to see what it is doing.", $"{InputActions.Bracketed(InputActions.Menu)} first leaves build mode.",
                 () => dialogs.Current == _game.BuildingDetail && _game.BuildingDetail.Building?.Type == BuildingType.LumberCamp,
                 () => Camp?.Position),
             new($"Its Wood waits in the camp. Stand by it and hold {InputActions.Bracketed(InputActions.Harvest)} to collect it.", null,

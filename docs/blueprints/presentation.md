@@ -241,7 +241,10 @@ ui-style.md. There is no text HUD; the screen holds:
 - **Trainer** (`Trainer`): teaches the controls and the opening, one step at a time on the step
   card (ui-style.md). Each step is done by doing it and reads "Done" for a second before the next;
   a step already done when it comes up completes at once. The steps (`TrainerStep`: text, hint,
-  when it is done, where the pointer ring goes) are one table:
+  when it is done, where the pointer ring goes) are one table, written for the keyboard and mouse
+  as below, or with a controller in use in its own wording (steps 1 to 3, 9, and 10; input.md) and
+  rewritten when the device changes; key names come from the actions' labels ("[X]" for harvest
+  with a controller):
   1. "Right-click the ground to walk there." (the player has walked 4 units)
   2. "Drag with the right mouse button to look around." (the camera is detached 8 units from the
      player)

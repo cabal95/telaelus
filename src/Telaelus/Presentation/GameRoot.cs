@@ -498,6 +498,10 @@ public partial class GameRoot : Node3D
         {
             Harvest = !inSpace && worldInput && Input.IsActionPressed(InputActions.Harvest)
         };
+        if (!inSpace)
+        {
+            GamepadWorld((float)delta, worldInput);
+        }
 
         // The game menu and the save and load dialogs stand the game still.
         bool paused = _dialogs.Current?.PausesGame == true || Backgrounded;
@@ -712,6 +716,15 @@ public partial class GameRoot : Node3D
         {
             _dragButton = null;
             _camera.ReturnToPlayer(PlayerOnScreen());
+            return;
+        }
+        if (InputActions.Pressed(@event, InputActions.WalkHere))
+        {
+            // As a right click: walk to the ground under the pointer.
+            if (_buildController.PointerGround() is Vector3 ground)
+            {
+                _sim.WalkTo(ground.X, ground.Z);
+            }
             return;
         }
         if (InputActions.Pressed(@event, InputActions.ZoomIn))

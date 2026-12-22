@@ -79,7 +79,7 @@ public partial class AwaySummary : Dialog
         Host.Open(this);
     }
 
-    public override void OnKey(InputEventKey key)
+    public override void OnKey(InputEvent key)
     {
         if (InputActions.Pressed(key, InputActions.Confirm))
         {

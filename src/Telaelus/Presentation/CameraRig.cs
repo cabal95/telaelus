@@ -207,6 +207,12 @@ public partial class CameraRig : Camera3D
         Place();
     }
 
+    /// <summary>Moves the view's center by a ground offset (the controller's pan): detached, inside <see cref="Bounds"/>.</summary>
+    public void PanBy(Vector3 by)
+    {
+        CenterOn(_center + by);
+    }
+
     /// <summary>The ground points under the view's four corners: top left, top right, bottom right, bottom left.</summary>
     public Vector3[] GroundCorners()
     {

@@ -56,15 +56,19 @@ button, or way of one stick (up and left on one stick are two).
 | `chat` | world | Enter, keypad Enter | Open the chat line (chat.md) |
 | `chat_command` | world | /, keypad / | Open it with `/` typed |
 | `debug_overlay` | world | F3 | The debug overlay (not rebindable: a developer key) |
-| `land` | world | L | Land while scouting; land, dock, undock, or recover a pod in space |
-| `harvest` | planet | E (held) | Harvest a field or collect from a building |
-| `build_menu` | planet | B | The build menu (again to close it) |
-| `inventory` | planet | I | The inventory |
-| `research` | planet | T | The research tree (again to close it) |
-| `minimap` | planet | M | Show or hide the minimap |
-| `network` | planet | N | The network overlay |
-| `recenter` | planet | Space | Bring the view back to the player |
-| `rotate` | planet | R | Turn the building being placed |
+| `land` | world | L, Y | Land while scouting; land, dock, undock, or recover a pod in space |
+| `harvest` | planet | E, X (held) | Harvest a field or collect from a building |
+| `build_menu` | planet | B, RB | The build menu (again to close it) |
+| `inventory` | planet | I, d-pad down | The inventory |
+| `research` | planet | T, d-pad up | The research tree (again to close it) |
+| `minimap` | planet | M, d-pad right | Show or hide the minimap |
+| `network` | planet | N, d-pad left | The network overlay |
+| `recenter` | planet | Space, R3 | Bring the view back to the player |
+| `rotate` | planet | R, LB | Turn the building being placed |
+| `walk_left`, `walk_right`, `walk_up`, `walk_down` | planet | left stick | Walk, relative to the view (player.md) |
+| `walk_here` | planet | L3 | Walk to the ground under the pointer |
+| `zoom_view` | planet | LT (held) | The left stick zooms instead of walking |
+| `pan_view` | planet | RT (held) | The left stick pans the view instead of walking |
 | `zoom_in`, `zoom_out` | planet | wheel up, wheel down | Zoom (times the Zoom speed and Invert zoom settings) |
 | `throttle_up`, `throttle_down` | space | W, S | Throttle, read as an axis |
 | `pitch_up`, `pitch_down` | space | Up, Down | Pitch, added to the mouse's |
@@ -87,9 +91,11 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
   with `Input.IsActionPressed(id)`; a pair as an axis with `InputActions.Axis(negative, positive)`
   (`Input.GetAxis`: -1, 0, or 1 for keys, a stick's travel past the deadzone for a stick).
 - Each context's actions are read only there, as the code that reads them runs only there: the
-  planet's in `GameRoot._UnhandledInput` and `BuildController`, space's in `GameRoot.FlightInput`
+  planet's in `GameRoot._UnhandledInput`, `GameRoot.GamepadWorld` (the left stick and the
+  triggers, each frame), and `BuildController`, space's in `GameRoot.FlightInput`
   and `ReadShipIntent`, menus' in `MainMenu`, `DialogHost`, and a modal's `Dialog.OnKey`
-  (`InputEventKey`). The world reads nothing while a modal or the chat line is open.
+  (a key or a controller button: `DialogHost` routes and swallows both, so B closes a dialog as
+  Esc does and the d-pad closes the panel it opened). The world reads nothing while a modal or the chat line is open.
 - **Left outside the table:** pointer input (a click on a building, a panel, the minimap, or a
   build site; the right click or Ctrl and left click that walks or drags the map; the mouse's turn
   in flight; the wheel over the minimap), and the chat line's text editing keys (`ChatView`:
@@ -135,8 +141,11 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
   keyboard has it), "Esc", "Enter", "/", "Click", "Right click", "Wheel up". Test runs and
   headless runs name the US key, so text there never depends on the machine.
   `Bracketed(id)` is "[T]", as prompts show a key; `Labels(id)` lists every binding.
-- The flight HUD and the hint overlay rebuild their text each frame, so they follow the device in
-  use; the rest is built when it shows (the trainer's steps when the trainer starts). Every
+- The flight HUD and the hint overlay rebuild their text each frame, and the trainer rewrites its
+  steps when the device changes, so they follow the device in use; the rest is built when it
+  shows. The trainer's mouse steps have controller wording ("Push the left stick to walk.",
+  "Hold [RT] and push the left stick to look around.", "Hold [LT] and push the left stick up and
+  down to zoom in and out.", "Point near the trees and press [A] to place it."). Every
   on-screen text that names a key builds it from these: the trainer's steps, the hint
   overlay ("[E] Harvest"), the flight HUD's controls line and its land, dock, recover, and match
   prompts ("L: Land on III", "F: match Patrol"), the ride-along controls line, the station
@@ -151,16 +160,16 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
 - The snapshot's `actions` lists every action's context and binding labels, `device` the device in
   use, and `pointer` whether the pointer is the player's and where it is; the `input` scenario
   checks the table and that a key reaches its action, and `gamepad-menus` the device, the pointer,
-  clicking, backing out, dragging, and scrolling on the main menu. The scenario commands `pad`,
+  clicking, backing out, dragging, and scrolling on the main menu, and `gamepad-planet` walking,
+  panning, zooming, harvesting, the panels, building, and the trainer's wording. The scenario commands `pad`,
   `padDown`, `padUp`, and `padStick` press a controller's buttons and push its sticks
   (testing.md).
 
 ### Still to come
 
-Gamepad Play (`changesets/gamepad-play.md`) lands in three parts; the first (the device, the
-pointer, menus, labels by device, and the Gamepad settings) is in. Still to come: walking with the
-left stick, zooming and panning with a trigger held, and the planet's buttons; then flying with the
-sticks, the flight buttons, and rumble. Then key and button remapping in Options, and button
+Gamepad Play (`changesets/gamepad-play.md`) lands in three parts; the first two (the device, the
+pointer, menus, labels by device, and the Gamepad settings; then the planet) are in. Still to come:
+flying with the sticks, the flight buttons, and rumble. Then key and button remapping in Options, and button
 glyphs.
 
 ## Related

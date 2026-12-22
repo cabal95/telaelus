@@ -230,10 +230,12 @@ public partial class DialogHost : UiLayer, IUiControls
 
     public override void _Input(InputEvent @event)
     {
-        if (Current is null || @event is not InputEventKey key)
+        // Keys and controller buttons; a stick's motion is read where it is used.
+        if (Current is null || @event is not (InputEventKey or InputEventJoypadButton))
         {
             return;
         }
+        InputEvent key = @event;
 
         if (InputActions.Pressed(key, InputActions.Menu))
         {
@@ -250,11 +252,11 @@ public partial class DialogHost : UiLayer, IUiControls
 
         if (Current.Kind == DialogKind.Modal)
         {
-            if (key.Pressed && !key.Echo)
+            if (key.IsPressed() && !key.IsEcho())
             {
                 Current.OnKey(key);
             }
-            // A modal takes every key.
+            // A modal takes every key and button.
             GetViewport().SetInputAsHandled();
         }
     }

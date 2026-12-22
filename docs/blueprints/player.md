@@ -80,8 +80,21 @@ on-screen character and camera.
   panel open. A press over a panel, a modal, or the top bar never walks.
 - A left click (no Ctrl) never walks: on a building or field it opens its panel, on open ground
   it closes an open side panel, and in build mode it places.
-- There are no movement keys. The trainer (presentation.md) teaches these controls in play.
-- Holding `E` sets `PlayerIntent.Harvest`, which drives hand-harvesting a field, or collecting from
+- There are no movement keys. The trainer (presentation.md) teaches these controls in play,
+  worded for the device in use (input.md).
+- **A controller's left stick walks** the player where it points, relative to the view (up is away
+  from the camera), at the player's one speed (`GameRoot.GamepadWorld`, input.md). It sends the
+  same walk command a click does: a point 1.5 cells ahead in the stick's direction, again when the
+  stick turns more than 10 degrees, the player is within 0.75 of that point, or the walk has ended,
+  so the walk's pathing keeps the player on explored, walkable ground and round buildings. Letting
+  go stops the walk. While scouting the same stick flies the ship. L3 walks to the ground under
+  the pointer, as a right click does.
+- **Held, a trigger turns the left stick to the view** while the player stands still: LT zooms (up
+  is in; a full push crosses the 16 to 40 range in 1.5 seconds, times the Zoom speed and Invert
+  zoom settings) and RT pans (in the stick's direction on the ground, at up to 30 units a second,
+  detaching the view as a drag does; R3 brings it back). The trigger held first keeps the stick
+  until it is let go. Nothing pans at a screen edge.
+- Holding `E` (X on a controller) sets `PlayerIntent.Harvest`, which drives hand-harvesting a field, or collecting from
   or loading a building when one is the interaction target (see resources.md).
 - Dragging the map with the right mouse button, or the left with Ctrl held, pans the camera
   without moving the character (a click with either walks, above); Space brings it back (see the
