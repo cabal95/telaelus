@@ -4,12 +4,12 @@ using Telaelus.Sim.Space;
 namespace Telaelus.Presentation;
 
 /// <summary>
-/// The controller on the planet (input.md): the left stick steers the player, relative to the view;
+/// The controller on the planet (input.md): the right stick steers the player, relative to the view;
 /// held, LT turns it to zooming and RT to panning the view.
 /// </summary>
 public partial class GameRoot
 {
-    /// <summary>Seconds a full push of the left stick takes to zoom across the whole range, LT held.</summary>
+    /// <summary>Seconds a full push of the right stick takes to zoom across the whole range, LT held.</summary>
     public const float StickZoomSeconds = 1.5f;
 
     /// <summary>Ground units a second a full push pans the view, RT held.</summary>
@@ -22,7 +22,7 @@ public partial class GameRoot
         Pan
     }
 
-    // The trigger held first, which keeps the left stick until it is let go.
+    // The trigger held first, which keeps the right stick until it is let go.
     private ViewStick _viewStick;
 
     // The player's hull and cruise drive at the last flight frame, to rumble at a hit and the drive engaging.
@@ -30,7 +30,7 @@ public partial class GameRoot
     private CruiseState _rumbleCruise;
 
     /// <summary>
-    /// The left stick and the triggers on the planet, each frame: the way the stick steers the player
+    /// The right stick and the triggers on the planet, each frame: the way the stick steers the player
     /// (the intent's <c>Move</c>, zero for none), or the view while a trigger is held. Reads nothing
     /// while a modal or the chat line takes the input.
     /// </summary>

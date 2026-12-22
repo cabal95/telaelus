@@ -223,6 +223,7 @@ None left; see "Decided in review".
 5. The right stick is the pointer everywhere (menus, modals, and the planet), never the left: the
    right stick aims and the left stick moves, so the pointer never changes sticks with the context.
    In menus the left stick scrolls.
+   (Revised in play-testing, below: the sticks swapped, so the left stick is the pointer everywhere.)
 6. Zoom and pan are triggers held with the left stick (section 4), not zoom on the triggers and
    panning at the screen edge: the player chooses the change and holds it, the pointer stays free
    while the view moves, and the right stick never stops being the pointer.
@@ -260,3 +261,14 @@ Part 3, flight and rumble:
   schema's `option` takes the `gamepad` section.
 - Not yet checked with a real controller by hand: every part injects controller events through
   `Input` in scenarios.
+
+## Revised in play-testing
+
+- The left stick steers the player directly instead of re-aiming a walk (see
+  `2612211703-gamepad-planet`).
+- **The sticks swapped wherever the pointer works:** the left stick is the pointer (menus, modals,
+  and the planet), and the right stick walks (zooming or panning with a trigger held) and scrolls
+  menus. The pointer still never changes sticks with the context. Flight keeps its sticks (the left
+  throttles and rolls, the right turns), so the left stick moves the pointer on the ground and the
+  throttle in space. L3 (walk to the pointer) is now the pointer stick's own click; R3 (recenter)
+  is the walking stick's.

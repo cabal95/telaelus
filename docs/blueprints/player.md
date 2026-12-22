@@ -82,7 +82,7 @@ on-screen character and camera.
   it closes an open side panel, and in build mode it places.
 - There are no movement keys. The trainer (presentation.md) teaches these controls in play,
   worded for the device in use (input.md).
-- **A controller's left stick steers** the player where it points, relative to the view (up is
+- **A controller's right stick steers** the player where it points, relative to the view (up is
   away from the camera; `GameRoot.GamepadWorld`, input.md), through `PlayerIntent.Move`: only its
   direction counts, so the player moves at their one speed (times the ground's speed, as a walk).
   Each tick the sim moves them straight that way (`SteerPlayer`), keeping `SteerMargin` (0.25 of
@@ -93,7 +93,7 @@ on-screen character and camera.
   ends a walk to a point; letting go stops at once. There is no pathing: the player steers round a
   building. While scouting the same stick flies the ship at its speed, anywhere on the map. L3
   walks to the ground under the pointer, as a right click does.
-- **Held, a trigger turns the left stick to the view** while the player stands still: LT zooms (up
+- **Held, a trigger turns the right stick to the view** while the player stands still: LT zooms (up
   is in; a full push crosses the 16 to 40 range in 1.5 seconds, times the Zoom speed and Invert
   zoom settings) and RT pans (in the stick's direction on the ground, at up to 30 units a second,
   detaching the view as a drag does; R3 brings it back). The trigger held first keeps the stick

@@ -41,3 +41,8 @@ stick scrolls in menus; three parts).
   expects the Gamepad rows in Controls, and `input` the menu's new bindings.
 - Not yet checked with a real controller by hand: the scenario injects controller events through
   `Input`, and passes headless and windowed.
+
+## Revised in play-testing
+
+The pointer moved to the left stick and scrolling to the right (see "Revised in play-testing" in
+`2612211710-gamepad-play`).

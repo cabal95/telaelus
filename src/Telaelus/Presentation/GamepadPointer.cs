@@ -4,9 +4,9 @@ using Telaelus.Sim.Sessions;
 namespace Telaelus.Presentation;
 
 /// <summary>
-/// The controller's pointer (input.md): the right stick moves the real mouse pointer and A clicks
+/// The controller's pointer (input.md): the left stick moves the real mouse pointer and A clicks
 /// with it, so every panel, card, slider, and building works with a controller as it does with the
-/// mouse. In the main menu and modal dialogs the left stick scrolls what is under it. It works on
+/// mouse. In the main menu and modal dialogs the right stick scrolls what is under it. It works on
 /// the main menu, in dialogs, and on the planet; in flight the sticks fly the ship instead. Its mouse
 /// events carry <see cref="InputDevice.PointerDevice"/>, so they are never taken for the mouse.
 /// Also the first to see every input event, so it tells <see cref="InputDevice"/> which device is in use.
@@ -16,7 +16,7 @@ public partial class GamepadPointer : Node
     /// <summary>The pointer's speed at a full push: UI units a second on a 720-unit-high window, scaled with the height.</summary>
     public const float Speed = 900f;
 
-    /// <summary>Wheel ticks a second the left stick scrolls at a full push.</summary>
+    /// <summary>Wheel ticks a second the right stick scrolls at a full push.</summary>
     public const float ScrollTicksPerSecond = 12f;
 
     private readonly AppRoot _app;
@@ -42,7 +42,7 @@ public partial class GamepadPointer : Node
         || (_app.Current == AppRoot.Stage.Game && _app.Game is GameRoot game
             && (game.Session.Location != Location.Space || game.Dialogs.Current is not null));
 
-    /// <summary>Whether the left stick scrolls: on the main menu and in modal dialogs.</summary>
+    /// <summary>Whether the right stick scrolls: on the main menu and in modal dialogs.</summary>
     public bool Scrolls => _app.Current == AppRoot.Stage.Menu
         || (_app.Game is GameRoot game && game.Dialogs.CapturesWorldInput);
 

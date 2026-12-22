@@ -51,3 +51,5 @@ center before heading on. The stick now steers directly instead: a sim change, a
 - Sim tests `SteeringTests` (straight at the speed, the heading, ending a walk, stopping short of a
   building, sliding along it, never entering the fog). `gamepad-planet` checks the walk to the
   thousandth: 6 units along the diagonal in a second.
+- Later the sticks swapped: the right stick walks, zooms, and pans, and the left stick is the
+  pointer (see "Revised in play-testing" in `2612211710-gamepad-play`).

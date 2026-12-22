@@ -65,10 +65,10 @@ button, or way of one stick (up and left on one stick are two).
 | `network` | planet | N, d-pad left | The network overlay |
 | `recenter` | planet | Space, R3 | Bring the view back to the player |
 | `rotate` | planet | R, LB | Turn the building being placed |
-| `walk_left`, `walk_right`, `walk_up`, `walk_down` | planet | left stick | Walk, relative to the view (player.md) |
+| `walk_left`, `walk_right`, `walk_up`, `walk_down` | planet | right stick | Walk, relative to the view (player.md) |
 | `walk_here` | planet | L3 | Walk to the ground under the pointer |
-| `zoom_view` | planet | LT (held) | The left stick zooms instead of walking |
-| `pan_view` | planet | RT (held) | The left stick pans the view instead of walking |
+| `zoom_view` | planet | LT (held) | The right stick zooms instead of walking |
+| `pan_view` | planet | RT (held) | The right stick pans the view instead of walking |
 | `zoom_in`, `zoom_out` | planet | wheel up, wheel down | Zoom (times the Zoom speed and Invert zoom settings) |
 | `throttle_up`, `throttle_down` | space | W, S; left stick up, down | Throttle, read as an axis |
 | `pitch_up`, `pitch_down` | space | Up, Down; right stick up, down | Pitch, added to the mouse's |
@@ -79,9 +79,9 @@ button, or way of one stick (up and left on one stick are two).
 | `match_speed` | space | F, LT | Match the ship ahead |
 | `view` | space | V, X | Cockpit or outside view |
 | `ride_next` | space | Tab, LB | Ride along with the next ship |
-| `pointer_left`, `pointer_right`, `pointer_up`, `pointer_down` | pointer | right stick | Move the controller's pointer |
+| `pointer_left`, `pointer_right`, `pointer_up`, `pointer_down` | pointer | left stick | Move the controller's pointer |
 | `pointer_click` | pointer | A | Click with the controller's pointer (held, a drag) |
-| `scroll_left`, `scroll_right`, `scroll_up`, `scroll_down` | menus | left stick | Scroll what is under the pointer |
+| `scroll_left`, `scroll_right`, `scroll_up`, `scroll_down` | menus | right stick | Scroll what is under the pointer |
 
 Esc is always among `menu`'s bindings, so a player can never be locked out of the menus.
 
@@ -94,7 +94,7 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
   with `Input.IsActionPressed(id)`; a pair as an axis with `InputActions.Axis(negative, positive)`
   (`Input.GetAxis`: -1, 0, or 1 for keys, a stick's travel past the deadzone for a stick).
 - Each context's actions are read only there, as the code that reads them runs only there: the
-  planet's in `GameRoot._UnhandledInput`, `GameRoot.GamepadWorld` (the left stick and the
+  planet's in `GameRoot._UnhandledInput`, `GameRoot.GamepadWorld` (the right stick and the
   triggers, each frame), and `BuildController`, space's in `GameRoot.FlightInput`
   and `ReadShipIntent`, menus' in `MainMenu`, `DialogHost`, and a modal's `Dialog.OnKey`
   (a key or a controller button: `DialogHost` routes and swallows both, so B closes a dialog as
@@ -121,7 +121,7 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
 - **Where it works** (`Active`): the main menu, any dialog, and the planet; not in flight, where the
   sticks will fly the ship. It is the player's (`Shown`) while it works and the controller is the
   device in use.
-- **Moving:** the right stick moves the real mouse pointer (`Viewport.WarpMouse`, and a mouse motion
+- **Moving:** the left stick moves the real mouse pointer (`Viewport.WarpMouse`, and a mouse motion
   event through `Input`), at up to 900 units a second at a full push on a 720-unit-high window
   (scaled with the height, times the Pointer speed setting), by the push squared so a small push
   moves it finely. It stays inside the window. Its position is wherever the mouse last moved, by
@@ -129,7 +129,7 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
 - **Clicking:** `pointer_click` (A) is the left mouse button at the pointer, down and up with the
   button, so holding A and moving drags (a slider, a road line). Handled before anything else sees
   the button.
-- **Scrolling:** in the main menu and modal dialogs (`Scrolls`), the left stick turns the wheel
+- **Scrolling:** in the main menu and modal dialogs (`Scrolls`), the right stick turns the wheel
   under the pointer: up to 12 ticks a second at a full push, up and down and sideways.
 - Its mouse events go through `Input`, so hover, tooltips, the build ghost, clicks, drags, and
   sliders work through the code that handles the mouse; they carry `PointerDevice`, so the mouse
@@ -146,8 +146,8 @@ Esc is always among `menu`'s bindings, so a player can never be locked out of th
   `Bracketed(id)` is "[T]", as prompts show a key; `Labels(id)` lists every binding.
 - The flight HUD and the hint overlay rebuild their text each frame, and the trainer rewrites its
   steps when the device changes, so they follow the device in use; the rest is built when it
-  shows. The trainer's mouse steps have controller wording ("Push the left stick to walk.",
-  "Hold [RT] and push the left stick to look around.", "Hold [LT] and push the left stick up and
+  shows. The trainer's mouse steps have controller wording ("Push the right stick to walk.",
+  "Hold [RT] and push the right stick to look around.", "Hold [LT] and push the right stick up and
   down to zoom in and out.", "Point near the trees and press [A] to place it."). Every
   on-screen text that names a key builds it from these: the trainer's steps, the hint
   overlay ("[E] Harvest"), the flight HUD's controls line and its land, dock, recover, and match

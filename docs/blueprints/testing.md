@@ -1014,15 +1014,15 @@ pausing it and stepping frame by frame.
   right stick yawing at -1.59 at a full push and -0.386 at half, through the curve; X the view; a
   hit of half the hull rumbling at 0.8, 0.8, 0.3 s and nothing with Vibration off; A charging and
   engaging the cruise drive with its pulse; "LT: match Patrol" and LT matching; RT firing bolts),
-  `gamepad-planet` (a controller on the planet: the left stick walking up and right relative to
+  `gamepad-planet` (a controller on the planet: the right stick walking up and right relative to
   the view and stopping on release; RT held panning with the player still and R3 recentering; LT
   held zooming in 5.3 in 10 frames; X harvesting with the hint reading "[X] Harvest Wood"; d-pad up
   opening and closing research, d-pad down the inventory, B closing it; RB, the pointer, and A
   choosing a Mine, LB turning it, A placing it; L3 walking to the pointer; the trainer's first step
   in controller wording, rewritten for the mouse after a key),
   `gamepad-menus` (a controller on the main menu: A making it the device in use and showing the
-  pointer; A clicking New Game where the pointer rests; B backing out; the right stick moving the
-  pointer 30 units a frame at a full push; the left stick scrolling the Controls rows; A held
+  pointer; A clicking New Game where the pointer rests; B backing out; the left stick moving the
+  pointer 30 units a frame at a full push; the right stick scrolling the Controls rows; A held
   dragging the deadzone slider; the mouse moving making the keyboard and mouse the device again),
   `options` (the game menu's Options opening the modal on Display; the sections switching; Direct
   clicked showing its row in place of the stick's; Invert Y-axis; Reset section restoring the
