@@ -22,9 +22,10 @@ Read this index to find the right area, then open that blueprint for the detail.
 - **[buildings.md](buildings.md)** - Building types, footprints, and recipes, anchor and facing
   placement, extractor work areas, the production chain, the ship launch and relaunch, and the
   build UI.
-- **[space.md](space.md)** - The session that owns the home planet and the home system, the
-  system's sim and bodies, Box3D physics, the ship and its flight-assist model, the landing zone,
-  space saves, and the space views, cameras, HUD, and controls.
+- **[space.md](space.md)** - Which solar system it is and its name, where a player starts, the
+  session that owns the planets and the system, the system's sim and bodies, Box3D physics, the ship
+  and its flight-assist model, the landing zone, space saves, and the space views, cameras, HUD, and
+  controls.
 - **[research.md](research.md)** - Global research: projects, fees, prerequisites, progress in
   game time, research speed from Research Labs, Material Transfer's effect, and the research tree.
 - **[saving.md](saving.md)** - Saving and loading: what a save holds, the versioned gzip JSON

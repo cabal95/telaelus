@@ -64,8 +64,9 @@ public static class AiBench
     public static AiBenchResult Run(AiBenchOptions options)
     {
         using var system = new StarSystem(options.Seed);
-        system.PlaceShipAtLaunch(ShipDef.Scout);
-        SpacePos open = SystemGenerator.LaunchPoint + new Vector3(0f, 60_000f, 0f);
+        PlanetBody planet = system.Layout.DefaultStartPlanet!;
+        system.PlaceShipAtLaunch(ShipDef.Scout, planet);
+        SpacePos open = SystemGenerator.LaunchPointOver(planet) + new Vector3(0f, 60_000f, 0f);
         system.MoveShip(open, Quaternion.Identity, Vector3.Forward * 250f);
 
         ShipDef def = ShipDef.Patrol with

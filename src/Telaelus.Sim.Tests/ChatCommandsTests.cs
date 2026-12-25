@@ -47,7 +47,7 @@ public class ChatCommandsTests
     [Fact]
     public void APlainLine_IsAMessage_AndRunsNothing()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         ChatLine[] lines = Send(session, "  hello there ");
 
@@ -58,7 +58,7 @@ public class ChatCommandsTests
     [Fact]
     public void Commands_IgnoreCase_AndAMissSuggests()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         Assert.Equal((ChatKind.Reply, "Gave 5 Stone."), Reply(session, "/GIVE Stone 5"));
         Assert.Equal((ChatKind.Error, "No command /giv. Did you mean give? /help lists them."), Reply(session, "/giv stone 5"));
@@ -69,7 +69,7 @@ public class ChatCommandsTests
     [Fact]
     public void AMisspelledResource_SuggestsTheNearestNames()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         Assert.Equal((ChatKind.Error, "No resource iron_ingot. Did you mean iron_ore or iron?"), Reply(session, "/give iron_ingot 5"));
     }
@@ -77,7 +77,7 @@ public class ChatCommandsTests
     [Fact]
     public void Give_OnAPlanet_FillsStorage_NeverPastItsRoom()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
         float room = session.Planet.RoomFor(ResourceType.IronOre);
         Assert.Equal(60f, room);
 
@@ -92,7 +92,7 @@ public class ChatCommandsTests
     [Fact]
     public void GiveAll_FillsEveryResourceWithItsOwnLimit_ButNotTheCargoPool()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         Reply(session, "/give all max");
 
@@ -106,7 +106,7 @@ public class ChatCommandsTests
     [Fact]
     public void GiveRaw_TakesNoMadeGoods()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         Reply(session, "/give raw max");
 
@@ -118,7 +118,7 @@ public class ChatCommandsTests
     [Fact]
     public void AFactoryItem_InSpace_GoesInTheHold_UpToItsRoom()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         float room = session.Hold.RoomFor(ResourceType.HullPlate);
 
         (ChatKind kind, string text) = Reply(session, "/give hull_plate max");
@@ -131,7 +131,7 @@ public class ChatCommandsTests
     [Fact]
     public void Take_RemovesFromStorage()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
         Reply(session, "/give stone 50");
 
         Assert.Equal((ChatKind.Reply, "Took 20 Stone."), Reply(session, "/take stone 20"));
@@ -143,7 +143,7 @@ public class ChatCommandsTests
     [Fact]
     public void FuelHullAndRepair_SetTheShipsCondition()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
 
         Assert.Equal((ChatKind.Reply, "Fuel 10."), Reply(session, "/fuel 10"));
         Assert.Equal((ChatKind.Reply, "Hull 40."), Reply(session, "/hull 40"));
@@ -155,7 +155,7 @@ public class ChatCommandsTests
     [Fact]
     public void Practice_SetsEveryPracticeTargetsSpeed()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
 
         Assert.Equal((ChatKind.Error, "No practice targets. /spawn practice makes one."), Reply(session, "/practice 30"));
         Reply(session, "/spawn practice");
@@ -175,8 +175,8 @@ public class ChatCommandsTests
     [Fact]
     public void SpaceCommands_RefuseOnAPlanet_AndPlanetCommandsInSpace()
     {
-        using Session planet = Session.NewOnPlanet(1);
-        using Session space = Session.NewInSpace(1);
+        using Session planet = StartTestHelpers.NewOnPlanet(1);
+        using Session space = StartTestHelpers.NewInSpace(1);
 
         Assert.Equal((ChatKind.Error, "Only in space."), Reply(planet, "/tp ii"));
         Assert.Equal((ChatKind.Error, "Only on a planet."), Reply(space, "/time noon"));
@@ -185,7 +185,7 @@ public class ChatCommandsTests
     [Fact]
     public void Tp_PutsTheShipOutsideAPointsArrivalSphere_NoseToward_IT()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         PointOfInterest field = session.System.Points.First(p => p.Kind == PointKind.Field);
 
         Assert.Equal((ChatKind.Reply, $"At {field.Name}."), Reply(session, $"/tp {ChatNames.Of(field.Name)} 500"));
@@ -198,7 +198,7 @@ public class ChatCommandsTests
     [Fact]
     public void ResearchComplete_FinishesAProject_OrEveryOne()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         Reply(session, "/research complete material_transfer");
         Assert.Equal(ResearchState.Complete, session.Planet.StateOf(ResearchProject.MaterialTransfer));
@@ -210,7 +210,7 @@ public class ChatCommandsTests
     [Fact]
     public void Time_SetsTheTimeOfDay_ByNumberOrName()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         Reply(session, "/time noon");
         Assert.Equal(0.5f, session.Planet.TimeOfDay);
@@ -221,7 +221,7 @@ public class ChatCommandsTests
     [Fact]
     public void FieldAndSpeed_UseTheView()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
         Assert.Equal((ChatKind.Error, "This command needs the game's view."), Reply(session, "/speed 4"));
         var view = new FakeView();
         session.Chat.Host = view;
@@ -244,7 +244,7 @@ public class ChatCommandsTests
     [Fact]
     public void ANonAdmin_IsRefused_AndNothingChanges()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         ChatLine[] lines = Send(session, "/give stone 5", "Guest");
 
@@ -256,21 +256,21 @@ public class ChatCommandsTests
     [Fact]
     public void AdminCommands_AreCounted_AndTheCountIsSaved()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
         Reply(session, "/give stone 5");
         Reply(session, "/time noon");
         Reply(session, "/help");
         Reply(session, "/give nothing 5");
 
         Assert.Equal(2, session.AdminCommandsUsed);
-        using Session loaded = Session.FromSave(session.Home.Save(), session.Save());
+        using Session loaded = Session.FromSave(session.StartSim.Save(), session.Save());
         Assert.Equal(2, loaded.AdminCommandsUsed);
     }
 
     [Fact]
     public void Completion_ListsTheTopMatches_ForTheWordBeingTyped()
     {
-        using Session session = Session.NewOnPlanet(1);
+        using Session session = StartTestHelpers.NewOnPlanet(1);
 
         ChatCompletion command = session.Chat.Complete("/gi");
         Assert.Equal(new[] { "give" }, command.Choices);
@@ -292,6 +292,6 @@ public class ChatCommandsTests
     {
         Assert.Equal("hull_plate", ChatNames.Of("Hull Plate"));
         Assert.Equal("ii_gas_giant", ChatNames.Of("II, Gas giant"));
-        Assert.Equal("home_station", ChatNames.Of("  Home   Station "));
+        Assert.Equal("iii_station", ChatNames.Of("  III   Station "));
     }
 }

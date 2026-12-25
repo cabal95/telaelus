@@ -17,7 +17,7 @@ public class CargoHoldTests
     private static readonly int Seed = Enumerable.Range(1, 200).First(seed =>
     {
         using var system = new StarSystem(seed);
-        return system.PlanetBodies.Any(p => !p.Home && p.Landable);
+        return system.PlanetBodies.Any(p => p != system.Start() && p.Landable);
     });
 
     /// <summary>A session on an empty map with the ship landed beside the HQ.</summary>
@@ -29,13 +29,13 @@ public class CargoHoldTests
         return new Session(sim);
     }
 
-    /// <summary>A new game in space with Home's station, the ship docked at it.</summary>
+    /// <summary>A new game in space with the start planet's station, the ship docked at it.</summary>
     private static Session DockedAtHome(out Station station)
     {
-        Session session = Session.NewInSpace(1);
+        Session session = StartTestHelpers.NewInSpace(1);
         // The "In space" start's Outpost Kit is not part of these tests.
         session.Hold.Take(ResourceType.OutpostKit, 1f);
-        station = session.System.AddStation(session.System.Home);
+        station = session.System.AddStation(session.System.Start());
         session.System.MoveShip(station.Berth + new Vector3(-100f, 0f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(session.System.TryDock());
         StepTicks(session, 130);
@@ -64,7 +64,7 @@ public class CargoHoldTests
             {
                 SaveVersion = SaveFormat.Version
             },
-            Sim = session.Home.Save(),
+            Sim = session.StartSim.Save(),
             Session = session.Save()
         }));
         return Session.FromSave(read.Sim, read.Session);
@@ -98,7 +98,7 @@ public class CargoHoldTests
         Assert.Equal(250f, ShipDef.Scout.TopSpeed);
         Assert.Equal(30f, ShipDef.Scout.ForwardAccel, 3);
 
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         Assert.Equal(25f, session.Hold.Capacity);
         Assert.Equal(ShipDef.Scout, session.System.Ship!.Def);
     }
@@ -147,8 +147,8 @@ public class CargoHoldTests
         Assert.Null(sim.ShipStandsAt);
         Assert.Equal(0f, onPlanet.LoadHold(ResourceType.Iron, 5f));
 
-        using Session flying = Session.NewInSpace(1);
-        Station station = flying.System.AddStation(flying.System.Home);
+        using Session flying = StartTestHelpers.NewInSpace(1);
+        Station station = flying.System.AddStation(flying.System.Start());
         station.Add(new[] { new ResourceAmount(ResourceType.Iron, 10f) });
         flying.Hold.Add(ResourceType.Glass, 2f);
         Assert.Null(flying.DockedStation);
@@ -178,8 +178,8 @@ public class CargoHoldTests
     [Fact]
     public void TheHold_GoesWithTheShip_ThroughLandingLaunchingAndSaving()
     {
-        using Session session = Session.NewInSpace(Seed);
-        PlanetBody planet = session.System.PlanetBodies.First(p => !p.Home && p.Landable);
+        using Session session = StartTestHelpers.NewInSpace(Seed);
+        PlanetBody planet = session.System.PlanetBodies.First(p => p != session.System.Start() && p.Landable);
         session.System.MoveShip(planet.Center + new Vector3(0f, (float)planet.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
         session.Hold.Add(ResourceType.Glass, 4f);
         Assert.True(session.TryLand());
@@ -231,8 +231,8 @@ public class CargoHoldTests
     [Fact]
     public void FittingNeedsTheShipDocked()
     {
-        using Session session = Session.NewInSpace(1);
-        Station station = session.System.AddStation(session.System.Home);
+        using Session session = StartTestHelpers.NewInSpace(1);
+        Station station = session.System.AddStation(session.System.Start());
         SeedBill(station, ShipUpgrade.Thrusters, 1);
         Assert.False(session.TryFit(ShipUpgrade.Thrusters));
         Assert.Equal(0, session.Upgrades.Level(ShipUpgrade.Thrusters));
@@ -260,12 +260,12 @@ public class CargoHoldTests
     [Fact]
     public void AnOlderSave_LoadsWithAnEmptyHold_AndNoUpgrades()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         session.Hold.Take(ResourceType.OutpostKit, 1f);
         SessionSaveData data = session.Save();
         Assert.Null(data.Hold);
         Assert.Null(data.Upgrades);
-        using Session loaded = Session.FromSave(session.Home.Save(), data);
+        using Session loaded = Session.FromSave(session.StartSim.Save(), data);
         Assert.Empty(loaded.Hold.Items);
         Assert.Equal(25f, loaded.Hold.Capacity);
         Assert.Equal(0, loaded.Upgrades.Level(ShipUpgrade.Thrusters));

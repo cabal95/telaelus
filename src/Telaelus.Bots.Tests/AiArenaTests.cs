@@ -64,7 +64,8 @@ public class AiArenaTests
     [Fact]
     public void IdenticalTeams_EachWin30To70Percent_AndFightsEnd()
     {
-        ArenaOptions options = Small("1v1") with
+        // Enough fights that an even match lands outside 30 to 70% about once in a hundred sets of systems.
+        ArenaOptions options = Small("1v1", fights: 40) with
         {
             MaxSeconds = 300
         };
@@ -85,8 +86,10 @@ public class AiArenaTests
         };
         ArenaSummary summary = AiArena.Summarize(options, AiArena.Run(options));
 
-        // The arena's own target: under 5% of fights.
-        Assert.True(summary.Measures.Single(m => m.Name == "Stalemate share").All < 0.05);
+        // The arena's own target is under 5%, which takes a batch of 200 to tell (about 2% there); in
+        // 40 fights one or two more is chance, so this only catches a clear rise.
+        ArenaMeasure stalemates = summary.Measures.Single(m => m.Name == "Stalemate share");
+        Assert.True(stalemates.All <= 0.1, $"{stalemates.All:P1} of fights were stalemates");
     }
 
     [Fact]

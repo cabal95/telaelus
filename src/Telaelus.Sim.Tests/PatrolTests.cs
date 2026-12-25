@@ -148,7 +148,7 @@ public class PatrolTests
     [Fact]
     public void AwayTime_MovesAPatrolAlongItsLoop()
     {
-        using Session session = Session.NewInSpace(5);
+        using Session session = StartTestHelpers.NewInSpace(5);
         session.Step(Session.TickSeconds);
         double before = session.System.Time;
         session.AdvanceClock(100.0);

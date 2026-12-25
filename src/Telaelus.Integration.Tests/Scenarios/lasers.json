@@ -56,7 +56,7 @@
     { "comment": "The patrol comes round to fight.", "wait": 240 },
     { "screenshot": "fight" },
     { "setShip": { "hull": 6 } },
-    { "comment": "Stopped, it is shot down and towed to Home orbit.", "advanceSpaceTime": { "seconds": 60 } },
+    { "comment": "Stopped, it is shot down and towed to I orbit.", "advanceSpaceTime": { "seconds": 60 } },
     { "wait": 10 },
     { "expect": "space.location", "equals": "Space" },
     { "expect": "space.gauges.message", "matches": "wrecked" },

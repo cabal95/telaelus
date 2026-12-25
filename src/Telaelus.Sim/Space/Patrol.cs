@@ -206,7 +206,7 @@ public sealed class AiShip
         Slot = slot;
         System = system;
         Hull = patrol.Def.Hull;
-        ulong seed = unchecked((ulong)system.Seed * 0x9E3779B97F4A7C15UL + (ulong)id * 0xD1B54A32D192ED03UL);
+        ulong seed = unchecked((ulong)system.Key.ContentSeed * 0x9E3779B97F4A7C15UL + (ulong)id * 0xD1B54A32D192ED03UL);
         Board = new Blackboard
         {
             Random = new AiRandom(seed)

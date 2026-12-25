@@ -31,9 +31,9 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 | (root) `Telaelus.Sim` | `SimClock`, the fixed-step clock |
 | `Resources` | Resource types and their rules: `ResourceType`, `ResourceDefs`, `ResourceAmount`, `ResourceStorage` |
 | `Saves` | The save file: `SaveFormat`, `SaveFile`, `SaveHeader` |
-| `Sessions` | The session that owns the home planet and the home system and steps the one the player is in: `Session`, `Location`, `SessionEvent`, `SessionSaveData` (space.md) |
+| `Sessions` | Where a game starts, and the session that owns the planets and the system and steps the one the player is in: `StartPoint`, `StartRules`, `Session`, `Location`, `SessionEvent`, `SessionSaveData` (space.md) |
 | `Sessions/Chat` | The chat's log and command runner: `ChatLog`, `ChatCommands`, `ChatCommand`, `ChatNames`, `IChatHost`, and the admin commands (chat.md) |
-| `Space` | One solar system's simulation: `StarSystem`, `SystemGenerator`, `Ship`, `ShipDef`, `ShipIntent`, `Rock`, `SpacePos`, `SpacePhysics` (the only file that names Box3D), `SpaceSaveData`, and patrols: `Patrol`, `PatrolRoute`, `AiShip` (space.md) |
+| `Space` | Which system (`SystemKey`, `SystemNames`, `StartSystems`) and one system's simulation: `StarSystem`, `SystemGenerator`, `SystemRandom`, `Ship`, `ShipDef`, `ShipIntent`, `Rock`, `SpacePos`, `SpacePhysics` (the only file that names Box3D), `SpaceSaveData`, and patrols: `Patrol`, `PatrolRoute`, `AiShip` (space.md) |
 | `Space/Ai` | How AI ships think: the generic behavior tree (`BehaviorTree`, its nodes, `NodeStatus`), `PatrolTree`, `Blackboard`, `AiSenses`, `FightGeometry`, `AiPilot`, `AiStats` ("AI ships" in space.md) |
 | `Planets` | One planet's simulation and its units: the `Simulation` partial class (all its `Simulation*.cs` files), `Player`, `PlayerIntent`, `Truck`, `SimEvent`, `SaveData` (one planet's saved state), `PlanetDef`, `DayCycle` |
 | `Planets/Buildings` | Buildings, production, and the network's capacities: `Building`, `BuildingDefs`, `BuildingType`, `BuildingStatus`, `CapacityType` (and `Placement`), `CraftOrder`, `HoldOrder`, `Recipe`, `Recipes` |
@@ -78,8 +78,8 @@ any context can use (resources, saves, the clock) is apart from code only a plan
 ### Ownership and the loop
 
 - `GameRoot` (presentation, one per game, created on New Game; presentation.md) owns a
-  `Session` and a `SimClock`. The session owns the home planet's `Simulation` and the home
-  system's `StarSystem`, and `Session.Step` steps only the one the player is in; the other stands
+  `Session` and a `SimClock`. The session owns the planets' `Simulation`s and the
+  `StarSystem`, and `Session.Step` steps only the one the player is in; the rest stand
   still (space.md). Each rendered frame `GameRoot`
   reads input into intent, advances the clock, steps the session zero or more times, then syncs
   the views.

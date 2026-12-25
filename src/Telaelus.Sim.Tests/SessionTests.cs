@@ -31,7 +31,7 @@ public class SessionTests
     private static void IntoLandingZone(Session session)
     {
         StarSystem system = session.System;
-        system.MoveShip(system.Home.Center + new Vector3(0f, system.Home.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.Start().Center + new Vector3(0f, system.Start().Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
     }
 
     private static bool StandsBeside(Simulation sim, Building building)
@@ -58,7 +58,7 @@ public class SessionTests
         Assert.Equal(1, session.Planet.ShipsLaunched);
         Assert.Equal(0f, SimTestHelpers.Stock(session.Planet, ResourceType.HullSection));
         Assert.NotNull(session.System.Ship);
-        Assert.Equal(SystemGenerator.LaunchPoint, session.System.Ship!.Position);
+        Assert.Equal(session.System.LaunchPoint(), session.System.Ship!.Position);
         Assert.Equal(new[] { SessionEvent.Launched }, events);
     }
 
@@ -210,7 +210,7 @@ public class SessionTests
     [Fact]
     public void AGameStartedInSpace_CatchesUpFromItsStart()
     {
-        using Session session = Session.NewInSpace(5);
+        using Session session = StartTestHelpers.NewInSpace(5);
         StepTicks(session, 60);
         IntoLandingZone(session);
         session.TryLand();
@@ -264,8 +264,8 @@ public class SessionTests
     [Fact]
     public void AGameStartedInSpace_LeavesHomeUnclaimed_ScoutsItOnLanding_AndTheKitSettlesIt()
     {
-        using Session session = Session.NewInSpace(5);
-        using Session onPlanet = Session.NewOnPlanet(5);
+        using Session session = StartTestHelpers.NewInSpace(5);
+        using Session onPlanet = StartTestHelpers.NewOnPlanet(5);
 
         Assert.Equal(Location.Space, session.Location);
         Assert.Equal(0, session.Planet.ShipsLaunched);
@@ -276,7 +276,7 @@ public class SessionTests
         Assert.Equal(onPlanet.Planet.World.Seed, session.Planet.World.Seed);
         Assert.True(session.Planet.ExploredCount > onPlanet.Planet.ExploredCount);
         Assert.Equal(1f, session.Hold.Amount(ResourceType.OutpostKit));
-        Assert.Equal(SystemGenerator.LaunchPoint, session.System.Ship!.Position);
+        Assert.Equal(session.System.LaunchPoint(), session.System.Ship!.Position);
 
         IntoLandingZone(session);
         Assert.True(session.TryLand());
@@ -360,7 +360,7 @@ public class SessionTests
     [Fact]
     public void AdvancingTheClock_InSpace_GrowsTheAwayTime_AndMovesNothing()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         SpacePos ship = session.System.Ship!.Position;
         long systemTicks = session.System.Ticks;
 
@@ -370,7 +370,7 @@ public class SessionTests
         Assert.Equal(ship, session.System.Ship!.Position);
         Assert.Equal(systemTicks, session.System.Ticks);
 
-        using Session onPlanet = Session.NewOnPlanet(1);
+        using Session onPlanet = StartTestHelpers.NewOnPlanet(1);
         Assert.Throws<System.InvalidOperationException>(() => onPlanet.AdvanceClock(10));
     }
 }

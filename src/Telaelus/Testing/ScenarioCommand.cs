@@ -209,8 +209,8 @@ public sealed class ScenarioCommand
                         ? (int)Number(sd, "seed")
                         : null;
                     bool trainer = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("trainer", out JsonElement tr) && tr.GetBoolean();
-                    Telaelus.Presentation.GameStart? start = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("start", out JsonElement st)
-                        ? ParseEnum<Telaelus.Presentation.GameStart>(st)
+                    Telaelus.Sim.Sessions.GameStart? start = arg.ValueKind == System.Text.Json.JsonValueKind.Object && arg.TryGetProperty("start", out JsonElement st)
+                        ? ParseEnum<Telaelus.Sim.Sessions.GameStart>(st)
                         : null;
                     return e => e.NewGame(seed, trainer, start);
                 }

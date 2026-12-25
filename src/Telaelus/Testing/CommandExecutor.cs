@@ -344,13 +344,13 @@ public sealed class CommandExecutor
     }
 
     /// <summary>
-    /// Debug: puts the ship at an altitude straight above a planet's center (Home's, or the one
-    /// named), level and at rest, keeping its throttle.
+    /// Debug: puts the ship at an altitude straight above a planet's center (the start planet's, or the
+    /// one named), level and at rest, keeping its throttle.
     /// </summary>
     public StepOutcome MoveShip(float altitude, string? over = null)
     {
         Telaelus.Sim.Space.StarSystem system = _root.Session.System;
-        Telaelus.Sim.Space.PlanetBody planet = system.Home;
+        Telaelus.Sim.Space.PlanetBody planet = system.PlanetBodies[_root.Session.StartPlanet];
         if (over is not null)
         {
             planet = system.Point(over)?.Planet
@@ -361,7 +361,7 @@ public sealed class CommandExecutor
     }
 
     /// <summary>
-    /// Debug: puts the ship at an offset (m) from a point of interest's center by name ("Home
+    /// Debug: puts the ship at an offset (m) from a point of interest's center by name ("I
     /// Station"), at rest with its nose toward the point, keeping its throttle.
     /// </summary>
     public StepOutcome MoveShipNear(string near, Vector3 offset)
@@ -477,7 +477,7 @@ public sealed class CommandExecutor
     /// with the trainer running as the main menu's Learn to Play starts it when <paramref name="trainer"/>;
     /// the next command runs a frame later.
     /// </summary>
-    public StepOutcome NewGame(int? seed, bool trainer = false, GameStart? start = null)
+    public StepOutcome NewGame(int? seed, bool trainer = false, Telaelus.Sim.Sessions.GameStart? start = null)
     {
         ClearInput();
         _app.NewGame(seed ?? AppRoot.ScenarioSeed, trainer, start);

@@ -120,7 +120,7 @@ public sealed partial class Session
     /// The ship is wrecked: its hold is left at the wreck in a cargo pod, and it is towed to the
     /// nearest place that can take it with <see cref="WreckHull"/> and at least
     /// <see cref="WreckFuel"/>: a station (docked), or a planet with a base and room (landed as
-    /// usual, catching up), or with none at rest at Home's launch point.
+    /// usual, catching up), or with none at rest at the start planet's launch point.
     /// </summary>
     private void TowWreck()
     {
@@ -139,7 +139,7 @@ public sealed partial class Session
         System.ClearWreck();
 
         (Station? station, int? planet) = TowDestination(at);
-        string where = station?.Name ?? (planet is int p ? Body(p).Name : $"{Body(0).Name} orbit");
+        string where = station?.Name ?? (planet is int p ? Body(p).Name : $"{Body(StartPlanet).Name} orbit");
         WreckNotice = pod is null
             ? $"Scout wrecked: towed to {where}."
             : $"Scout wrecked: towed to {where}. Its cargo floats where it was wrecked ({pod.Name}).";
@@ -162,7 +162,7 @@ public sealed partial class Session
         }
         else
         {
-            System.PlaceShipAtLaunch(ShipDef, Body(0));
+            System.PlaceShipAtLaunch(ShipDef, Body(StartPlanet));
         }
     }
 
@@ -199,13 +199,13 @@ public sealed partial class Session
         return (bestStation, bestPlanet);
     }
 
-    // A planet with a base and room for the ship: a free Landing Pad, a Shipyard, or Home (which always has room).
-    private static bool TakesTow(int index, Simulation sim)
+    // A planet with a base and room for the ship: a free Landing Pad, a Shipyard, or the start planet (which always has room).
+    private bool TakesTow(int index, Simulation sim)
     {
         if (sim.Scouting)
         {
             return false;
         }
-        return index == 0 || sim.FreePad(null) is not null || sim.Buildings.Any(b => b.Type == BuildingType.Shipyard);
+        return index == StartPlanet || sim.FreePad(null) is not null || sim.Buildings.Any(b => b.Type == BuildingType.Shipyard);
     }
 }

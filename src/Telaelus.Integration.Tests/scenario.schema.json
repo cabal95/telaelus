@@ -408,7 +408,7 @@
       }
     },
     "aimShip": {
-      "description": "Debug: turn the ship's nose to a point of interest by name (\"II\", \"Field B\", \"Star\", \"Home\"), at rest where it is, keeping its throttle. Fails on the planet or for an unknown name.",
+      "description": "Debug: turn the ship's nose to a point of interest by name (\"II\", \"Field B\", \"Star\", \"I\"), at rest where it is, keeping its throttle. Fails on the planet or for an unknown name.",
       "type": "object",
       "required": ["aimShip"],
       "additionalProperties": false,
@@ -425,7 +425,7 @@
       }
     },
     "moveShip": {
-      "description": "Debug: put the ship at an altitude (m above the surface) straight over a planet's center (Home's, or the one named by over: \"III\"), level and at rest, keeping its throttle. With near instead: at offset [x, y, z] m from a point of interest's center (\"Home Station\"), at rest with its nose toward it.",
+      "description": "Debug: put the ship at an altitude (m above the surface) straight over a planet's center (the start planet's, or the one named by over: \"III\"), level and at rest, keeping its throttle. With near instead: at offset [x, y, z] m from a point of interest's center (\"I Station\"), at rest with its nose toward it.",
       "type": "object",
       "required": ["moveShip"],
       "additionalProperties": false,

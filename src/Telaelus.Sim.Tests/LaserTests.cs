@@ -358,7 +358,7 @@ public class LaserTests
     [Fact]
     public void AScoutShotToZeroHull_IsTowed()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         StarSystem system = session.System;
         SpacePos at = system.Ship!.Position + new Vector3(0f, 0f, -40_000f);
         system.MoveShip(at, Quaternion.Identity, Vector3.Zero);

@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "fuel-and-hull",
-  "description": "Fuel and hull: a Shipyard launch fills the tank, shown on the cockpit's left and right screens (on the HUD in the outside view); an empty tank shows its warning and cannot cruise; a wreck with Iron aboard leaves a Lost cargo pod and is towed to Home (the Shipyard), with a lasting toast; the Shipyard's panel repairs a plate's worth and refuels; back in space, L beside the pod brings the Iron aboard and the pod is gone.",
+  "description": "Fuel and hull: a Shipyard launch fills the tank, shown on the cockpit's left and right screens (on the HUD in the outside view); an empty tank shows its warning and cannot cruise; a wreck with Iron aboard leaves a Lost cargo pod and is towed to planet I (the Shipyard), with a lasting toast; the Shipyard's panel repairs a plate's worth and refuels; back in space, L beside the pod brings the Iron aboard and the pod is gone.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -41,7 +41,7 @@
     { "seedHold": { "type": "Iron", "amount": 5 } },
     { "setShip": { "fuel": 100, "hull": 3, "wreck": true } },
     { "wait": 2 },
-    { "comment": "Towed to Home: it lands at the Shipyard and catches up, with 10 hull and its Iron left in a pod.", "expect": "space.location", "equals": "Planet" },
+    { "comment": "Towed to I: it lands at the Shipyard and catches up, with 10 hull and its Iron left in a pod.", "expect": "space.location", "equals": "Planet" },
     { "wait": 10 },
     { "expect": "space.hull", "equals": 10 },
     { "expect": "space.fuel", "equals": 100 },
@@ -49,7 +49,7 @@
     { "comment": "A lost-cargo pod holds no Fuel and never expires.", "expect": "space.pods", "equals": [{ "name": "Lost cargo", "contents": ["Iron 5"], "fuel": 0, "timeLeft": null }] },
     { "expect": "ui.toasts[0].style", "equals": "lasting" },
     { "expect": "ui.toasts[0].title", "equals": "Scout wrecked" },
-    { "expect": "ui.toasts[0].detail", "equals": "Towed to Home. Its cargo floats where it was wrecked (Lost cargo)." },
+    { "expect": "ui.toasts[0].detail", "equals": "Towed to I. Its cargo floats where it was wrecked (Lost cargo)." },
     { "screenshot": "towed" },
 
     { "aimAt": { "world": [72, 22] } },

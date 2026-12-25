@@ -66,16 +66,16 @@ and the nearest-site lookups, with the climate bands' 9,216-site sample about a 
 a generator.
 
 **Planet.** `PlanetDef` holds a planet's rules: each biome's weight (a biome's share of the planet
-is its weight over the total), its day's shape, a `DayCycle` (`LightHours` from first light to
-dark, twilights included, centered on midday, and `TwilightHours` for each of dawn and dusk,
-through which the light rises or falls linearly; it gives `DaylightAt`, `Sunrise`, and `Sunset`;
-simulation.md), and how long its day lasts (`DaySeconds`, 600 on the starter planet). There is a
-def per landable kind of planet (space.md): `PlanetDefs.Starter` (Home's, and every Temperate
-world's mix), `PlanetDefs.Barren`, and `PlanetDefs.Ice`. All three have 14 hours of light and
-twilights of 1.5 hours (first light 5:00, full sun 6:30 to 17:30, dark 19:00); a planet's day
-length comes from its size where its def is made (`PlanetDefs.WithDay`; the session's
-`PlanetDefOf`, space.md). `PlanetDefs.Named` finds a def by the name a save keeps. The weights
-(placeholders for tuning with the survey tool):
+is its weight over the total), its day's shape, a `DayCycle` (`LightHours` from first light to dark,
+twilights included, centered on midday, and `TwilightHours` for each of dawn and dusk, through which
+the light rises or falls linearly; it gives `DaylightAt`, `Sunrise`, and `Sunset`; simulation.md),
+and how long its day lasts (`DaySeconds`, 600 unless its size says otherwise). There is a def per
+landable kind of planet (space.md): `PlanetDefs.Starter` (every Temperate world's mix),
+`PlanetDefs.Barren`, and `PlanetDefs.Ice`. All three have 14 hours of light and twilights of 1.5
+hours (first light 5:00, full sun 6:30 to 17:30, dark 19:00); a planet's day length comes from its
+size where its def is made (`PlanetDefs.WithDay`; the session's `PlanetDefOf`, space.md).
+`PlanetDefs.Named` finds a def by the name a save keeps. The weights (placeholders for tuning with
+the survey tool):
 
 | Biome | Starter (Temperate) | Barren | Ice |
 |---|---|---|---|
@@ -234,12 +234,16 @@ second hash picks the type by weight, and the field takes the biome's amount for
 `src/Telaelus.Survey` is a console tool that reports what generation puts around a world's spawn,
 for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n>
 | --save <name or path>) [--radius <r>] [--find <resource>]...`, `--map [--fields <a,b>] [--out
-<file>] [--trail <file>]`, or `--rivers [--seeds <a-b>] [--radius <r>]`.
+<file>] [--trail <file>]`, `--rivers [--seeds <a-b>] [--radius <r>]`,
+or for a server seed's solar systems `--seed <n> --systems [--ids <a-b>]` and `--seed <n> --system
+<id or name>`.
 
-- **The world:** `--seed` takes a seed; `--save` reads the seed from a `.save` file, given as a
+- **The world:** `--seed` takes a planet's world seed (as F3 on the planet and
+  `--system` show it), read as a Temperate world; `--save` reads the start planet's seed and kind
+  from a `.save` file, given as a
   path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
-  A save whose world is not generated is refused. The tool builds `new WorldGenerator(seed,
-  PlanetDefs.Starter)` as the game does, so the spawn, starter set, and chunks match the game's.
+  A save whose world is not generated is refused. The tool builds the `WorldGenerator`
+  as the game does, so the spawn, starter set, and chunks match the game's.
 - **The grid:** the chunks within `--radius` (default 2, a 5 x 5 grid) of the spawn chunk. For
   each it prints the field count (rolled fields plus the starter set), the biomes by cell count
   and share, the fields by type and share, and any motherlode with its yields and cell; then the
@@ -279,6 +283,11 @@ for checking spawn rates without playing: `dotnet run --project src/Telaelus.Sur
   position in each snapshot as a line from blue (first) to red (last), reading only `player` as
   plain JSON (`Trail.cs`), so the survey does not reference the bots. A trail whose run report
   (beside it) names another world, or `--trail` without `--save`, is an error.
+- **Solar systems** (`Systems.cs`; space.md, "Which system"): here `--seed` is the server seed.
+  `--systems` prints a line per id in `--ids` (default 0 to 19): the id, the name, the number of
+  fields, and the planets' kinds in orbit order, `*` marking the default start planet. `--system`
+  prints one system by its id or its name: each planet's kind, orbit, and radius, each landable
+  one's world seed and day, and each field with its patrol's size.
 - It only reads the world: it runs no simulation steps, and writes nothing but the map.
 
 ## Related

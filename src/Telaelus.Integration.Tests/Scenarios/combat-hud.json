@@ -22,7 +22,7 @@
     { "expect": "space.target.lead[0]", "approx": 640, "tolerance": 60 },
     { "expect": "space.matchLine", "matches": "^F: match Patrol$" },
     { "expect": "space.matchAt", "gte": 480 },
-    { "comment": "Home (the planet below) and Field A sit near the reticle.", "expect": "space.faded", "equals": ["Home", "Field A"] },
+    { "comment": "I (the planet below) and Field A sit near the reticle.", "expect": "space.faded", "equals": ["I, Temperate", "Field A"] },
     { "screenshot": "target" },
     { "setPatrol": { "hull": 0 } },
     { "wait": 3 },

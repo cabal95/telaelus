@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "cargo-hold",
-  "description": "The ship's hold and upgrades: Home Station gets Thruster parts by Cargo Launcher; the ship launches, lands back beside the Shipyard, and the Shipyard's panel shows the Hold section; Iron and Glass go aboard; in space the HUD shows the hold; docked at Home Station, Glass goes into the station's storage, Thrusters 1 is fitted (top speed 312.5 m/s) and Glass comes back aboard; at III (its outpost founded without a kit, debug) the hold unloads into the outpost's storage from the Landing Pad's panel.",
+  "description": "The ship's hold and upgrades: I Station gets Thruster parts by Cargo Launcher; the ship launches, lands back beside the Shipyard, and the Shipyard's panel shows the Hold section; Iron and Glass go aboard; in space the HUD shows the hold; docked at I Station, Glass goes into the station's storage, Thrusters 1 is fitted (top speed 312.5 m/s) and Glass comes back aboard; at III (its outpost founded without a kit, debug) the hold unloads into the outpost's storage from the Landing Pad's panel.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -64,7 +64,7 @@
     { "press": "Escape" },
     { "wait": 2 },
 
-    { "comment": "No ship stands on Home before the first launch: no hold to load.", "expect": "space.hold", "equals": { "used": 0, "capacity": 25, "contents": [], "hud": null } },
+    { "comment": "No ship stands on the planet before the first launch: no hold to load.", "expect": "space.hold", "equals": { "used": 0, "capacity": 25, "contents": [], "hud": null } },
     { "launch": {} },
     { "wait": 10 },
     { "moveShip": { "altitude": 5000 } },
@@ -93,7 +93,7 @@
     { "wait": 10 },
     { "expect": "space.hold.hud", "equals": "Hold 20 / 25" },
     { "screenshot": "hud-hold" },
-    { "moveShip": { "near": "Home Station", "offset": [-250, 10, 0] } },
+    { "moveShip": { "near": "I Station", "offset": [-250, 10, 0] } },
     { "wait": 2 },
     { "press": "L" },
     { "wait": 150 },

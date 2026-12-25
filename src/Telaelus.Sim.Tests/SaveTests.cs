@@ -245,9 +245,12 @@ public class SaveTests
         var older = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file)));
         Assert.Equal(SaveProblem.Older, older.Kind);
         Assert.Equal("Saved by an older version", older.Message);
-        // Version 2 is from before the building sizes grew.
-        file.Header.SaveVersion = 2;
-        Assert.Equal(SaveProblem.Older, Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file))).Kind);
+        // Version 2 is from before the building sizes grew, and 3 from before systems had ids.
+        foreach (int version in new[] { 2, 3 })
+        {
+            file.Header.SaveVersion = version;
+            Assert.Equal(SaveProblem.Older, Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file))).Kind);
+        }
         var damaged = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(Encoding.UTF8.GetBytes("not a save")));
         Assert.Equal(SaveProblem.Damaged, damaged.Kind);
         Assert.Equal("The save is damaged", damaged.Message);

@@ -22,15 +22,19 @@ public sealed partial class StarSystem : IDisposable
     private readonly List<Rock> _rocks = new();
     private readonly List<Rock> _dynamicRocks = new();
 
-    public StarSystem(int seed)
+    /// <summary>The system a server's first player starts in (<see cref="StartSystems"/>), for tools and tests that need any one with a start.</summary>
+    public StarSystem(int serverSeed) : this(StartSystems.Pick(serverSeed))
     {
-        Seed = seed;
-        Layout = SystemGenerator.Layout(seed);
+    }
+
+    public StarSystem(SystemKey key)
+    {
+        Key = key;
+        Layout = SystemGenerator.Layout(key);
         foreach (PlanetBody planet in Layout.PlanetBodies)
         {
             _planetBodies.Add(_physics.AddStaticSphere(planet.Center, planet.Radius));
         }
-        // Field A's rocks first, so a rock's index stays what it was before the other fields existed.
         foreach (AsteroidField field in Layout.Fields)
         {
             AddRocks(field);
@@ -41,7 +45,7 @@ public sealed partial class StarSystem : IDisposable
 
     private void AddRocks(AsteroidField field)
     {
-        foreach (RockSpec spec in SystemGenerator.Rocks(Seed, field))
+        foreach (RockSpec spec in SystemGenerator.Rocks(Key, field))
         {
             int body = _physics.AddHull(spec.Position, spec.Rotation, spec.Points, 30f, spec.Dynamic, spec.Velocity, spec.Spin);
             if (body < 0)
@@ -71,8 +75,8 @@ public sealed partial class StarSystem : IDisposable
         }
     }
 
-    /// <summary>The seed the system's contents come from.</summary>
-    public int Seed { get; }
+    /// <summary>Which system this is: everything it is made with comes from this.</summary>
+    public SystemKey Key { get; }
 
     /// <summary>The planets, fields, and points of interest.</summary>
     public SystemLayout Layout { get; }
@@ -82,8 +86,6 @@ public sealed partial class StarSystem : IDisposable
     /// <summary>Every point of interest: the layout's (the star, planets, fields), then each station in the order deployed.</summary>
     public IReadOnlyList<PointOfInterest> Points => _points;
 
-    /// <summary>The starter planet, the only one a ship lands on for now.</summary>
-    public PlanetBody Home => Layout.PlanetBodies[0];
     public IReadOnlyList<Rock> Rocks => _rocks;
 
     /// <summary>The cruise drive's state.</summary>
@@ -98,8 +100,8 @@ public sealed partial class StarSystem : IDisposable
     /// <summary>Ticks stepped since the system was made or loaded.</summary>
     public long Ticks { get; private set; }
 
-    /// <summary>The planet whose surface is nearest the ship (Home without a ship).</summary>
-    public PlanetBody NearestPlanet => Ship is Ship ship ? NearestPlanetTo(ship.Position) : Home;
+    /// <summary>The planet whose surface is nearest the ship (the innermost without a ship).</summary>
+    public PlanetBody NearestPlanet => Ship is Ship ship ? NearestPlanetTo(ship.Position) : PlanetBodies[0];
 
     /// <summary>The ship's height above the nearest planet's surface (m); NaN without a ship.</summary>
     public double Altitude => Ship is Ship ship ? AltitudeOver(NearestPlanet, ship.Position) : double.NaN;
@@ -149,7 +151,7 @@ public sealed partial class StarSystem : IDisposable
 
     private PlanetBody NearestPlanetTo(SpacePos at)
     {
-        PlanetBody nearest = Home;
+        PlanetBody nearest = PlanetBodies[0];
         double best = double.MaxValue;
         foreach (PlanetBody planet in PlanetBodies)
         {
@@ -176,11 +178,10 @@ public sealed partial class StarSystem : IDisposable
         return null;
     }
 
-    /// <summary>Puts a ship at a planet's launch point (Home's by default), level and at rest with the throttle at zero.</summary>
-    public Ship PlaceShipAtLaunch(ShipDef def, PlanetBody? over = null)
+    /// <summary>Puts a ship at a planet's launch point, level and at rest with the throttle at zero.</summary>
+    public Ship PlaceShipAtLaunch(ShipDef def, PlanetBody planet)
     {
-        SpacePos at = over is PlanetBody planet ? SystemGenerator.LaunchPointOver(planet) : SystemGenerator.LaunchPoint;
-        return PlaceShip(def, at, SystemGenerator.LaunchRotation, Vector3.Zero, Vector3.Zero, 0f);
+        return PlaceShip(def, SystemGenerator.LaunchPointOver(planet), SystemGenerator.LaunchRotation, Vector3.Zero, Vector3.Zero, 0f);
     }
 
     /// <summary>
@@ -535,12 +536,13 @@ public sealed partial class StarSystem : IDisposable
 
     // ---- Saving ------------------------------------------------------------
 
-    /// <summary>The system's state: its seed, the ship if in space, and every dynamic rock.</summary>
+    /// <summary>The system's state: its key, the ship if in space, and every dynamic rock.</summary>
     public SpaceSaveData Save()
     {
         var data = new SpaceSaveData
         {
-            Seed = Seed,
+            ServerSeed = Key.ServerSeed,
+            SystemId = Key.Id,
             Fuel = Fuel,
             Hull = Hull
         };
@@ -570,10 +572,10 @@ public sealed partial class StarSystem : IDisposable
         return data;
     }
 
-    /// <summary>A system from a save: regenerated from its seed, then given the saved poses and motion.</summary>
+    /// <summary>A system from a save: regenerated from its key, then given the saved poses and motion.</summary>
     public static StarSystem FromSave(SpaceSaveData data)
     {
-        var system = new StarSystem(data.Seed)
+        var system = new StarSystem(new SystemKey(data.ServerSeed, data.SystemId))
         {
             Time = data.Clock ?? 0.0
         };

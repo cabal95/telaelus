@@ -941,7 +941,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   relaunch, and raises `ShipLaunched`. The first launch is the bot goal `launch` (bots.md).
 - The player launches with the Launch ship (or Relaunch ship) button in a Shipyard's panel
   (presentation.md), enabled while that Shipyard is switched on and online and the cost is met. It
-  launches through the session, which flies the ship into the home system with a full tank
+  launches through the session, which flies the ship into the system with a full tank
   (space.md).
 - **The Landing Pad** (8 x 8, tier 1, 40 Stone and 20 Iron; placeholders for tuning; no power or
   water; not a network building) holds one ship. The ship lands on a free, built pad and launches

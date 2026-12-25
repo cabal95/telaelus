@@ -35,7 +35,7 @@ public class SpaceFlightTests
     {
         using StarSystem system = Launched(out Ship ship);
 
-        Assert.Equal(SystemGenerator.LaunchPoint, ship.Position);
+        Assert.Equal(system.LaunchPoint(), ship.Position);
         Assert.Equal(0f, ship.Throttle);
         Assert.Equal(Vector3.Zero, ship.Velocity);
         Assert.Equal(SystemGenerator.LaunchAltitude, system.Altitude, 0.01);
@@ -132,7 +132,7 @@ public class SpaceFlightTests
     {
         using StarSystem system = Launched(out Ship ship);
         // 300 m up, nose straight down at the surface, already at top speed.
-        SpacePos above = system.Home.Center + new Vector3(0f, system.Home.Radius + 300f, 0f);
+        SpacePos above = system.Start().Center + new Vector3(0f, system.Start().Radius + 300f, 0f);
         Quaternion noseDown = new(Vector3.Right, -MathF.PI / 2f);
         Fly(system, new ShipIntent { ThrottleChange = 1f }, ShipDef.Scout.ThrottleSweepSeconds);
         system.MoveShip(above, noseDown, noseDown * Vector3.Forward * ShipDef.Scout.TopSpeed);
@@ -178,7 +178,7 @@ public class SpaceFlightTests
     public void FlyingFarFromTheStar_MovesTheShipSmoothly()
     {
         using StarSystem system = Launched(out Ship ship);
-        Assert.True(ship.Position.X >= 1e8);
+        Assert.True(SpacePos.Distance(ship.Position, SystemGenerator.StarPosition) >= 1e8);
         Fly(system, new ShipIntent { ThrottleChange = 1f }, 0.2f);
         Fly(system, new ShipIntent(), 6f);
         float speed = ship.ForwardSpeed;
@@ -204,7 +204,7 @@ public class SpaceFlightTests
         Assert.True(a.Rocks.Count > 250);
         Assert.All(a.Rocks.Zip(b.Rocks), pair => Assert.Equal(pair.First.Position, pair.Second.Position));
         // The field's near edge is 30 km ahead of the launch point.
-        double nearest = a.Rocks.Min(r => SpacePos.Distance(r.Position, SystemGenerator.LaunchPoint));
+        double nearest = a.Rocks.Min(r => SpacePos.Distance(r.Position, a.LaunchPoint()));
         Assert.InRange(nearest, SystemGenerator.FieldDistance - 200.0, SystemGenerator.FieldDistance + 3_000.0);
     }
 }

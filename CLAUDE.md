@@ -93,6 +93,10 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
   [--radius 2] [--find Quartz]` (or `--seed <n>`); `-- --rivers [--seeds 1-8] [--radius 5]`
   measures river lengths, joins, and ends instead. See
   [docs/blueprints/world-generation.md](docs/blueprints/world-generation.md).
+- List a server seed's solar systems (id, name, planets, fields), or print one with each landable
+  planet's world seed: `dotnet run --project src/Telaelus.Survey -- --seed <n> --systems [--ids
+  0-19]` or `-- --seed <n> --system <id or name>`. Here `--seed` is the server seed a new game
+  shows; the other survey modes and the bots take a planet's world seed.
 - Draw a world's map around its spawn as a PNG (terrain, chunk lines, the spawn, and the fields of
   the deposits listed): `dotnet run --project src/Telaelus.Survey -- --seed <n> --map [--radius 2]
   [--fields "Crude Oil,Sand"] [--out <file.png>]` (`--radius 0` is the spawn chunk only; default

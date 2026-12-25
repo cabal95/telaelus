@@ -238,7 +238,7 @@ public static class StateSnapshot
             ["location"] = session.Location.ToString(),
             // Game seconds since the player left the planet (0 on it).
             ["away"] = Math.Round(session.AwayTicks / (double)Telaelus.Sim.Sessions.Session.TicksPerSecond, 1),
-            // The planet the player is on (or last was), and every planet landed on so far, Home first.
+            // The planet the player is on (or last was), and every planet landed on so far (the start planet counts), in orbit order.
             ["planet"] = session.System.PlanetBodies[session.Current].Name,
             ["planets"] = new JsonArray(session.Planets.Keys.Select(i => (JsonNode)session.System.PlanetBodies[i].Name).ToArray()),
             ["outpost"] = session.Planet.IsOutpost,

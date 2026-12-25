@@ -49,19 +49,19 @@ Load Game, Options, Main Menu, Quit).
 - **Not saved:** the player's held actions (harvesting, collecting by hand), which stop on load.
 - **Chunks are saved in full,** not regenerated from the seed, so a save survives changes to the
   world generator.
-- **The session's part** (`SaveFile.Session`, a `SessionSaveData`; absent in older saves, which
-  load on the planet): where the player is and which planet they are on or last were, where the
-  ship launched from (the planet, and its Shipyard or Landing Pad), the session's ticks and when
-  the player left each planet (for the catch-up on landing), every planet other than Home (each
-  its own sim's state, as the save's `Sim` holds Home's), what the ship's hold holds and the
-  upgrades fitted to it, how many admin commands have run in the game (`AdminCommandsUsed`,
-  chat.md; 0 in older saves), and the home system's state (its seed, the ship in space, the dynamic rocks, every station and
-  its storage, the station the ship is docked at, the ship's fuel and hull, every cargo pod
-  with its goods, Fuel, and expiry, the system clock, and each patrol: on rails, or awake with
-  each AI ship's body and blackboard, and every ship's hull and respawn time; bolts in flight are
-  not saved). A loaded system continues
-  from the same poses, but not bit-for-bit as the unsaved one would, since the physics contact
-  cache is not saved. space.md has the detail.
+- **The session's part** (`SaveFile.Session`, a `SessionSaveData`; a save without one loads on the
+  planet): where the player is and which planet they are on or last were, where the ship launched
+  from (the planet, and its Shipyard or Landing Pad), the session's ticks and when the player left
+  each planet (for the catch-up on landing), the planet they started on, every other planet they
+  have landed on (each its own sim's state, as the save's `Sim` holds the start planet's), what the
+  ship's hold holds and the upgrades fitted to it, how many admin commands have run in the game
+  (`AdminCommandsUsed`, chat.md; 0 in older saves), and the system's state (the server seed and its
+  id, the ship in space, the dynamic rocks, every station and its storage, the station the ship is
+  docked at, the ship's fuel and hull, every cargo pod with its goods, Fuel, and expiry, the system
+  clock, and each patrol: on rails, or awake with each AI ship's body and blackboard, and every
+  ship's hull and respawn time; bolts in flight are not saved). A loaded system continues from the
+  same poses, but not bit-for-bit as the unsaved one would, since the physics contact cache is not
+  saved. space.md has the detail.
 - **The presentation's part:** the pinned resources, the camera's zoom, and the trainer's step
   (0-based, or null with the trainer off; a loaded save resumes it), as a JSON object beside the
   sim's.
@@ -70,15 +70,15 @@ Load Game, Options, Main Menu, Quit).
 
 - `SaveFormat` (`src/Telaelus.Sim/Saves/SaveFormat.cs`) writes a `SaveFile` as gzip-compressed JSON
   (`System.Text.Json`, enums by name): a `SaveHeader` (the save version, the game's version
-  (`AppRoot.GameVersion`, the build's version from the git tags), the save time, play time in game seconds, the world seed, ships
-  launched, and buildings), the sim's `SaveData` (the home planet), the session's
-  `SessionSaveData`, and the presentation's object.
+  (`AppRoot.GameVersion`, the build's version from the git tags), the save time, play time in game
+  seconds, the server seed, ships launched, and buildings), the sim's `SaveData` (the start planet),
+  the session's `SessionSaveData`, and the presentation's object.
 - **Versioned:** the header's `SaveVersion` is the save's version; a file without one is version 0
   (every save from before save versions, which had a `FormatVersion` instead, now ignored).
-  `SaveFormat.Version` is 3 (the building sizes), and the game and the demo writer write it. A save that cannot be read
-  is a `SaveFormatException` with a `Kind` (`SaveProblem`) and the reason shown: `Damaged`, "The
-  save is damaged"; `Newer`, "Saved by a newer version"; `Older`, "Saved by an older version".
-  Such a save is listed but cannot be loaded.
+  `SaveFormat.Version` is 4 (systems with ids), and the game and the demo writer write it. A save
+  that cannot be read is a `SaveFormatException` with a `Kind` (`SaveProblem`) and the reason shown:
+  `Damaged`, "The save is damaged"; `Newer`, "Saved by a newer version"; `Older`, "Saved by an older
+  version". Such a save is listed but cannot be loaded.
 - **No migrations:** a change to the saved state that older saves cannot be read into raises
   `SaveFormat.Version`, and the older saves become `Older`; a change that only adds a field with a
   safe default (absent in older saves) keeps the version. A building whose placement rule changed

@@ -13,8 +13,11 @@ internal sealed class Duel : IDisposable
 {
     public const float Tick = 1f / 30f;
 
-    /// <summary>60 km above Home's launch point: no rocks, no planet, and no generated patrol within waking range.</summary>
-    public static readonly SpacePos Open = SystemGenerator.LaunchPoint + new Vector3(0f, 60_000f, 0f);
+    /// <summary>The server seed of every duel's system (its default start), which <see cref="Open"/> is a place in.</summary>
+    public const int Seed = 7;
+
+    /// <summary>60 km above the start planet's launch point: no rocks, no planet, and no generated patrol within waking range.</summary>
+    public static readonly SpacePos Open = SystemGenerator.LaunchPointOver(SystemGenerator.Layout(StartSystems.Pick(Seed)).DefaultStartPlanet!) + new Vector3(0f, 60_000f, 0f);
 
     /// <summary>The Patrol, armed as it flies in play; the dogfight is only reachable armed.</summary>
     public static readonly ShipDef Armed = ShipDef.Patrol;
@@ -28,7 +31,7 @@ internal sealed class Duel : IDisposable
     public Duel(ShipDef def, SpacePos aiAt, Quaternion aiRotation, Vector3 aiVelocity,
         SpacePos playerAt, Quaternion playerRotation, Vector3 playerVelocity, int ships = 1, float routeSpeed = SystemGenerator.PatrolSpeed)
     {
-        System = new StarSystem(7);
+        System = new StarSystem(Seed);
         System.PlaceShipAtLaunch(ShipDef.Scout);
         System.MoveShip(playerAt, playerRotation, playerVelocity);
         PlayerSpeed = playerVelocity.Length();

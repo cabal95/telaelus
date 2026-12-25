@@ -13,13 +13,14 @@ namespace Telaelus.Survey;
 /// <summary>
 /// Prints what world generation puts in a grid of chunks centered on the spawn chunk: each
 /// chunk's biome mix, its fields by type, and its motherlode, then the grid's totals. The world
-/// comes from a seed or from a save's seed, and is generated exactly as the game generates it.
+/// comes from a seed or from a save's start planet, and is generated exactly as the game generates
+/// it. Or, for a server seed, lists its solar systems (<see cref="Systems"/>).
 /// </summary>
 public static class Program
 {
     private const string Usage =
         "Usage: dotnet run --project src/Telaelus.Survey -- (--seed <n> | --save <name or path>) [--radius <r>]\n"
-        + "  --seed    a world seed\n"
+        + "  --seed    a world seed (a server seed with --systems and --system)\n"
         + "  --save    a save name in the game's saves folder (\"Save 1\") or a path to a .save file\n"
         + "  --radius  chunks from the spawn chunk on each side (default 2, a 5 x 5 grid)\n"
         + "  --find    a resource (\"Quartz\", \"Iron Ore\", \"IronOre\"); lists every field of it in the grid,\n"
@@ -31,7 +32,10 @@ public static class Program
         + "            with --map and --save, the save's fog, buildings, and player are drawn too\n"
         + "  --fields  with --map, deposits whose fields are marked, comma-separated (\"Crude Oil,Sand\")\n"
         + "  --out     with --map, the PNG to write (default test-output/maps/<timestamp>-seed<n>.png)\n"
-        + "  --trail   with --map and --save, a bot run's <world>-<bot>.snapshots.jsonl: the player's path";
+        + "  --trail   with --map and --save, a bot run's <world>-<bot>.snapshots.jsonl: the player's path\n"
+        + "  --systems list a server seed's solar systems instead: id, name, planets (* the default start), and fields\n"
+        + "  --ids     with --systems, the system ids (\"0-19\", the default)\n"
+        + "  --system  one solar system in full, by id or name (\"Amber Reach\"), with each landable planet's world seed";
 
     public static int Main(string[] args)
     {
@@ -47,6 +51,9 @@ public static class Program
         string? mapOut = null;
         string? trail = null;
         SaveFile? loaded = null;
+        bool systems = false;
+        (int First, int Last) ids = (0, 19);
+        string? system = null;
         for (int i = 0; i < args.Length; i++)
         {
             string value = i + 1 < args.Length ? args[i + 1] : "";
@@ -67,6 +74,18 @@ public static class Program
                     break;
                 case "--rivers":
                     rivers = true;
+                    break;
+                case "--systems":
+                    systems = true;
+                    break;
+                case "--ids":
+                    string[] range = value.Split('-');
+                    ids = (int.Parse(range[0]), int.Parse(range[^1]));
+                    i++;
+                    break;
+                case "--system":
+                    system = value;
+                    i++;
                     break;
                 case "--map":
                     map = true;
@@ -121,6 +140,17 @@ public static class Program
             return 0;
         }
 
+        if (systems || system is not null)
+        {
+            if (seed is not int serverSeed)
+            {
+                Console.Error.WriteLine(Usage);
+                return 2;
+            }
+            return system is not null ? Systems.PrintOne(serverSeed, system) : Systems.PrintList(serverSeed, ids.First, ids.Last);
+        }
+
+        PlanetDef planet = PlanetDefs.Starter;
         if (save is not null)
         {
             string path = ResolveSave(save);
@@ -131,6 +161,7 @@ public static class Program
                 return 1;
             }
             seed = file.Sim.World.Seed;
+            planet = PlanetDefs.Named(file.Sim.World.Planet);
             loaded = file;
             Console.WriteLine($"Save: {path}");
         }
@@ -140,7 +171,7 @@ public static class Program
             return 2;
         }
 
-        var generator = new WorldGenerator(worldSeed, PlanetDefs.Starter);
+        var generator = new WorldGenerator(worldSeed, planet);
         if (map)
         {
             string path = mapOut ?? Path.Combine("test-output", "maps", $"{DateTime.Now:yyyyMMdd-HHmmss}-seed{worldSeed}.png");

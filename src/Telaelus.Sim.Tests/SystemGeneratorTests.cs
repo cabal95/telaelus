@@ -1,124 +1,155 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using Godot;
 using Telaelus.Sim.Space;
 
 namespace Telaelus.Sim.Tests;
 
-/// <summary>The system generator: the same system for a seed, Home and Field A as before, and what it rolls.</summary>
+/// <summary>The system generator: the same system for a key, always, and what it rolls.</summary>
 public class SystemGeneratorTests
 {
-    private static readonly IReadOnlyList<SystemLayout> Many = Enumerable.Range(1, 400).Select(SystemGenerator.Layout).ToList();
+    private static readonly IReadOnlyList<SystemLayout> Many = Enumerable.Range(0, 1_000)
+        .Select(id => SystemGenerator.Layout(new SystemKey(1, (ushort)id))).ToList();
 
     /// <summary>
-    /// Every planet's place, kind, and size, every field, and every point of seeds 1 to 50, as one
-    /// hash. Pinned before planets had looks, so rolling the looks provably changed none of it.
+    /// Everything 50 systems hold, as one hash. If it breaks by mistake, every player's systems have
+    /// moved; if on purpose, raise SaveFormat.Version with the new hash, since saves name planets,
+    /// fields, and rocks by index.
     /// </summary>
     [Fact]
-    public void Systems_AreAsBeforeTheirLooks()
+    public void TheSameKey_MakesTheSameSystem_Always()
     {
-        var text = new System.Text.StringBuilder();
-        foreach (int seed in Enumerable.Range(1, 50))
+        Assert.Equal("A0EF2FB0832B69F7", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Describe())))[..16]);
+    }
+
+    private static string Describe()
+    {
+        var text = new StringBuilder();
+        void Add(FormattableString part) => text.Append(part.ToString(CultureInfo.InvariantCulture)).Append(';');
+        void Place(SpacePos p) => Add($"{p.X:R} {p.Y:R} {p.Z:R}");
+        void Turn(Quaternion q) => Add($"{q.X:R} {q.Y:R} {q.Z:R} {q.W:R}");
+        void Way(Vector3 v) => Add($"{v.X:R} {v.Y:R} {v.Z:R}");
+
+        for (int id = 0; id < 50; id++)
         {
-            SystemLayout layout = SystemGenerator.Layout(seed);
+            var key = new SystemKey(id % 5, (ushort)(id * 1_301));
+            SystemLayout layout = SystemGenerator.Layout(key);
+            Add($"{layout.DefaultStartPlanet?.Index ?? -1} {layout.Points.Count}");
             foreach (PlanetBody planet in layout.PlanetBodies)
             {
-                text.Append($"{planet.Index} {planet.Name} {planet.Kind} {planet.Center.X:R} {planet.Center.Y:R} {planet.Center.Z:R} {planet.Radius:R};");
+                Add($"{planet.Index} {planet.Name} {planet.Kind} {planet.Radius:R} {planet.Look}");
+                Place(planet.Center);
             }
             foreach (AsteroidField field in layout.Fields)
             {
-                text.Append($"{field.Name} {field.Center.X:R} {field.Center.Y:R} {field.Center.Z:R};");
+                Add($"{field.Index} {field.Name} {field.Near}");
+                Place(field.Center);
+                Turn(field.Rotation);
+                PatrolSpec patrol = SystemGenerator.Patrol(key, field);
+                Add($"{patrol.Ships} {patrol.Phase:R}");
+                Way(patrol.Up);
+                foreach (SpacePos waypoint in patrol.Waypoints)
+                {
+                    Place(waypoint);
+                }
+                foreach (RockSpec rock in SystemGenerator.Rocks(key, field))
+                {
+                    Add($"{rock.Points.Length} {rock.Dynamic}");
+                    Way(rock.Points[0]);
+                    Place(rock.Position);
+                    Turn(rock.Rotation);
+                    Way(rock.Velocity);
+                    Way(rock.Spin);
+                }
             }
-            text.Append(layout.Points.Count).Append('|');
         }
-        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text.ToString()));
-
-        Assert.Equal("95C7601A0401858B", Convert.ToHexString(hash)[..16]);
+        return text.ToString();
     }
 
     [Fact]
-    public void TheSameSeed_MakesTheSameSystem()
+    public void Planets_RangeFromOneToSix_OfEveryKind_AndSomeSystemsHaveNoLandableOne()
     {
-        SystemLayout a = SystemGenerator.Layout(5);
-        SystemLayout b = SystemGenerator.Layout(5);
-
-        Assert.Equal(a.PlanetBodies, b.PlanetBodies);
-        Assert.Equal(a.Fields, b.Fields);
-        Assert.Equal(a.Points, b.Points);
-    }
-
-    [Theory]
-    // Values drawn by the generator as it was before the system grew (commit b748b6c).
-    [InlineData(1, 0, 99998492.01147461, 219221.48791503906, -31065.978645324707, -0.36891237f, false)]
-    [InlineData(1, 150, 99999183.70135498, 219791.865524292, -30288.82061767578, 0.5847815f, true)]
-    [InlineData(7, 299, 99999877.93588257, 220319.0916748047, -31812.6435546875, -0.18717715f, true)]
-    [InlineData(42, 0, 100001008.63861084, 219281.8145751953, -31748.963439941406, 0.05816473f, true)]
-    [InlineData(42, 299, 100000679.72113037, 219356.6190185547, -31128.59994506836, 0.23167007f, false)]
-    public void FieldARocks_AreExactlyAsBefore(int seed, int index, double x, double y, double z, float rotationX, bool dynamic)
-    {
-        SystemLayout layout = SystemGenerator.Layout(seed);
-        RockSpec rock = SystemGenerator.Rocks(seed, layout.Fields[0])[index];
-
-        Assert.Equal(new SpacePos(x, y, z), rock.Position);
-        Assert.Equal(rotationX, rock.Rotation.X);
-        Assert.Equal(dynamic, rock.Dynamic);
+        Assert.Equal(Enumerable.Range(1, 6).ToHashSet(), Many.Select(l => l.PlanetBodies.Count).ToHashSet());
+        Assert.Equal(Enum.GetValues<PlanetKind>().ToHashSet(), Many.SelectMany(l => l.PlanetBodies).Select(p => p.Kind).ToHashSet());
+        Assert.Contains(Many, l => l.PlanetBodies.All(p => !p.Landable));
     }
 
     [Fact]
-    public void Home_IsTheFirstPlanet_WhereItAlwaysWas_AndTheOnlyHome()
-    {
-        foreach (SystemLayout layout in Many)
-        {
-            PlanetBody home = layout.PlanetBodies[0];
-            Assert.True(home.Home);
-            Assert.Equal(PlanetKind.Temperate, home.Kind);
-            Assert.Equal(SystemGenerator.PlanetCenter, home.Center);
-            Assert.Equal(SystemGenerator.PlanetRadius, home.Radius);
-            Assert.Single(layout.PlanetBodies, p => p.Home);
-            Assert.Equal("Field A", layout.Fields[0].Name);
-            Assert.Equal(SystemGenerator.FieldCenter, layout.Fields[0].Center);
-        }
-    }
-
-    [Fact]
-    public void RolledPlanets_RangeFromNoneToFive_OfEveryKind_AndSomeSystemsHaveNoLandableOne()
-    {
-        var counts = Many.Select(l => l.PlanetBodies.Count - 1).ToHashSet();
-        Assert.Equal(Enumerable.Range(0, 6).ToHashSet(), counts);
-
-        var kinds = Many.SelectMany(l => l.PlanetBodies.Skip(1)).Select(p => p.Kind).ToHashSet();
-        Assert.Equal(Enum.GetValues<PlanetKind>().ToHashSet(), kinds);
-
-        Assert.Contains(Many, l => l.PlanetBodies.Count > 1 && l.PlanetBodies.Skip(1).All(p => !p.Landable));
-    }
-
-    [Fact]
-    public void RolledPlanets_SitInOrder_InTheirRange_WithTheirKindsSizes()
+    public void Planets_SitInOrder_InTheirRange_WithTheirKindsSizes()
     {
         foreach (SystemLayout layout in Many)
         {
             double previous = 0;
-            foreach (PlanetBody planet in layout.PlanetBodies.Skip(1))
+            foreach (PlanetBody planet in layout.PlanetBodies)
             {
                 double orbit = SpacePos.Distance(planet.Center, SystemGenerator.StarPosition);
                 Assert.InRange(orbit, SystemGenerator.InnerOrbit, SystemGenerator.OuterOrbit);
-                Assert.True(orbit > previous * 1.25, $"orbit {orbit:E2} too near {previous:E2}");
+                Assert.True(orbit > previous * 1.45, $"orbit {orbit:E2} too near {previous:E2}");
                 previous = orbit;
                 (float min, float max) = PlanetKinds.Radius(planet.Kind);
                 Assert.InRange(planet.Radius, min, max);
                 double tilt = Math.Asin(planet.Center.Y / orbit) * 180 / Math.PI;
                 Assert.InRange(Math.Abs(tilt), 0, SystemGenerator.MaxTilt + 1e-6);
             }
-            Assert.Equal(Enumerable.Range(2, layout.PlanetBodies.Count - 1).Select(Numeral), layout.PlanetBodies.Skip(1).Select(p => p.Name));
+            Assert.Equal(new[] { "I", "II", "III", "IV", "V", "VI" }.Take(layout.PlanetBodies.Count), layout.PlanetBodies.Select(p => p.Name));
         }
     }
 
     [Fact]
-    public void Fields_AreTwoToFour_AndNoArrivalSpheresOverlap_ExceptFieldAInsideHomes()
+    public void TheDefaultStartPlanet_IsTheInnermostTemperateOne_ElseTheInnermostBarrenOne_ElseNone()
     {
-        Assert.All(Many, l => Assert.InRange(l.Fields.Count, 2, 4));
-        Assert.Contains(Many, l => l.Fields.Count == 4);
+        int temperate = 0;
+        int barren = 0;
+        int onlyIce = 0;
+        foreach (SystemLayout layout in Many)
+        {
+            List<PlanetKind> kinds = layout.PlanetBodies.Select(p => p.Kind).ToList();
+            int at = kinds.IndexOf(PlanetKind.Temperate);
+            if (at >= 0)
+            {
+                temperate++;
+            }
+            else if ((at = kinds.IndexOf(PlanetKind.Barren)) >= 0)
+            {
+                barren++;
+            }
+            else if (kinds.Contains(PlanetKind.Ice))
+            {
+                onlyIce++;
+            }
+            Assert.Equal(at, layout.DefaultStartPlanet?.Index ?? -1);
+        }
+        Assert.True(temperate > 0 && barren > 0 && onlyIce > 0, $"{temperate} Temperate, {barren} Barren, {onlyIce} only Ice");
+    }
+
+    [Fact]
+    public void FieldA_IsAheadOfTheDefaultStartPlanetsLaunchPoint_WithALonePatrolShip_AndNoOtherFieldIsNear()
+    {
+        for (int id = 0; id < Many.Count; id++)
+        {
+            SystemLayout layout = Many[id];
+            Assert.Equal(new[] { "Field A", "Field B", "Field C", "Field D" }.Take(layout.Fields.Count), layout.Fields.Select(f => f.Name));
+            Assert.All(layout.Fields.Skip(1), f => Assert.False(f.Near));
+            AsteroidField first = layout.Fields[0];
+            Assert.Equal(layout.DefaultStartPlanet is not null, first.Near);
+            if (layout.DefaultStartPlanet is PlanetBody start)
+            {
+                SpacePos launch = SystemGenerator.LaunchPointOver(start);
+                Assert.Equal(SystemGenerator.FieldDistance + SystemGenerator.FieldSize.Z / 2f, SpacePos.Distance(launch, first.Center), 0.01);
+                Assert.Equal(launch.Y, first.Center.Y, 0.01);
+                Assert.True(StarSystem.AltitudeOver(start, first.Center) > SystemGenerator.FieldSize.Y, "Field A dips into its planet");
+                Assert.Equal(1, SystemGenerator.Patrol(new SystemKey(1, (ushort)id), first).Ships);
+            }
+        }
+    }
+
+    [Fact]
+    public void Fields_AreTwoToFour_AndNoArrivalSpheresOverlap_ExceptANearFieldInsideItsPlanets()
+    {
+        Assert.Equal(new HashSet<int> { 2, 3, 4 }, Many.Select(l => l.Fields.Count).ToHashSet());
         foreach (SystemLayout layout in Many)
         {
             IReadOnlyList<PointOfInterest> points = layout.Points;
@@ -128,9 +159,8 @@ public class SystemGeneratorTests
                 {
                     PointOfInterest a = points[i];
                     PointOfInterest b = points[j];
-                    if (a.Planet is { Home: true } && b.Name == "Field A")
+                    if (a.Planet is PlanetBody planet && planet == layout.DefaultStartPlanet && b.Name == "Field A")
                     {
-                        // Field A is 30 km ahead of the launch point, inside Home's arrival sphere, as it always was.
                         continue;
                     }
                     Assert.True(SpacePos.Distance(a.Center, b.Center) > a.ArrivalRadius + b.ArrivalRadius, $"{a.Name} and {b.Name} overlap");
@@ -140,12 +170,12 @@ public class SystemGeneratorTests
     }
 
     [Fact]
-    public void OnlyHome_HasALandingZone_AndAltitudeIsFromTheNearestPlanet()
+    public void OnlyALandablePlanet_HasALandingZone_AndAltitudeIsFromTheNearestPlanet()
     {
-        int seed = Enumerable.Range(1, 400).First(s => SystemGenerator.Layout(s).PlanetBodies.Count > 1);
-        using var system = new StarSystem(seed);
+        int id = Enumerable.Range(0, Many.Count).First(i => Many[i].DefaultStartPlanet is not null && Many[i].PlanetBodies.Any(p => !p.Landable));
+        using var system = new StarSystem(new SystemKey(1, (ushort)id));
         system.PlaceShipAtLaunch(ShipDef.Scout);
-        PlanetBody other = system.PlanetBodies[1];
+        PlanetBody other = system.PlanetBodies.First(p => !p.Landable);
 
         system.MoveShip(other.Center + new Vector3(0f, other.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
 
@@ -153,9 +183,20 @@ public class SystemGeneratorTests
         Assert.Equal(5_000, system.Altitude, 1.0);
         Assert.False(system.InLandingZone);
 
-        system.MoveShip(system.Home.Center + new Vector3(0f, system.Home.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.Start().Center + new Vector3(0f, system.Start().Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(system.InLandingZone);
     }
 
-    private static string Numeral(int n) => new[] { "I", "II", "III", "IV", "V", "VI" }[n - 1];
+    [Fact]
+    public void ASystemWithNoLandablePlanet_IsMadeAndSteps()
+    {
+        int id = Enumerable.Range(0, Many.Count).First(i => Many[i].PlanetBodies.All(p => !p.Landable));
+        using var system = new StarSystem(new SystemKey(1, (ushort)id));
+
+        system.PlaceShipAtLaunch(ShipDef.Scout, system.PlanetBodies[0]);
+        system.Step(1f / 30f);
+
+        Assert.Null(system.LandingPlanet);
+        Assert.Equal(system.Layout.Fields.Count, system.Patrols.Count);
+    }
 }

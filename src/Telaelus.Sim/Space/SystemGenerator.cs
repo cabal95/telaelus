@@ -8,19 +8,16 @@ namespace Telaelus.Sim.Space;
 public sealed record RockSpec(Vector3[] Points, SpacePos Position, Quaternion Rotation, bool Dynamic, Vector3 Velocity, Vector3 Spin);
 
 /// <summary>
-/// Lays out the starter system from a seed: the star at the origin; Home, the starter planet, far
-/// from it, with the launch point above it and Field A ahead of the launch point; and 0 to 5 more
-/// planets of any kind and 1 to 3 more fields (<see cref="Layout"/>). Home, the launch point, and
-/// Field A's rocks are drawn as they were before the rest existed, so older saves keep their
-/// rocks. The same seed always gives the same system.
+/// Makes a solar system from its key: the star at the origin, 1 to 6 planets of any kind in orbit
+/// order, and 2 to 4 asteroid fields, each with a patrol. The same key always gives the same
+/// system, and every system is made by the same rules: where a player starts is not one of them.
+/// Tests pin what it makes; a change that moves anything also raises <c>SaveFormat.Version</c>,
+/// since saves name planets, fields, and rocks by index.
 /// </summary>
 public static class SystemGenerator
 {
-    /// <summary>The home planet's distance from the star (m): far enough that floats could not place a ship.</summary>
-    public const double PlanetDistance = 1e8;
-
-    /// <summary>The home planet's radius (m): a small moon's size.</summary>
-    public const float PlanetRadius = 200_000f;
+    /// <summary>The radius (m) of a planet whose day lasts <c>Simulation.DayLength</c>; a larger one turns more slowly.</summary>
+    public const float ReferenceRadius = 200_000f;
 
     /// <summary>How high above the surface a launched ship appears (m), outside the landing zone.</summary>
     public const float LaunchAltitude = 20_000f;
@@ -28,19 +25,19 @@ public static class SystemGenerator
     /// <summary>The rocks in a field.</summary>
     public const int RockCount = 300;
 
-    /// <summary>The fewest and most planets rolled besides Home.</summary>
-    public const int MinRolledPlanets = 0;
-    public const int MaxRolledPlanets = 5;
+    /// <summary>The fewest and most planets.</summary>
+    public const int MinPlanets = 1;
+    public const int MaxPlanets = 6;
 
-    /// <summary>The fewest and most fields besides Field A.</summary>
-    public const int MinExtraFields = 1;
-    public const int MaxExtraFields = 3;
+    /// <summary>The fewest and most asteroid fields.</summary>
+    public const int MinFields = 2;
+    public const int MaxFields = 4;
 
-    /// <summary>The range of rolled orbits (m from the star).</summary>
-    public const double InnerOrbit = 1e9;
+    /// <summary>The range of orbits (m from the star): even the nearest is far enough that floats could not place a ship.</summary>
+    public const double InnerOrbit = 1e8;
     public const double OuterOrbit = 3e10;
 
-    /// <summary>How far out of the star's plane a rolled planet or field may sit (degrees).</summary>
+    /// <summary>How far out of the star's plane a planet or field may sit (degrees).</summary>
     public const float MaxTilt = 5f;
 
     /// <summary>A planet's arrival sphere reaches this far above its surface (m): above the landing zone.</summary>
@@ -50,7 +47,7 @@ public static class SystemGenerator
     public const float FieldArrivalRadius = 25_000f;
 
     /// <summary>
-    /// The star's radius (m): 1,500 km, so it spans about 1.7° from Home (100,000 km out), 17° from
+    /// The star's radius (m): 1,500 km, so it spans about 1.7° from the innermost orbit, 17° from
     /// its arrival sphere, and more as the ship closes in. Nothing collides with it yet.
     /// </summary>
     public const double StarRadius = 1.5e6;
@@ -58,7 +55,7 @@ public static class SystemGenerator
     /// <summary>The star's arrival sphere's radius (m).</summary>
     public const double StarArrivalRadius = 1e7;
 
-    /// <summary>How far ahead of the launch point the field's near edge is (m).</summary>
+    /// <summary>How far ahead of its planet's launch point a near field's near edge is (m).</summary>
     public const float FieldDistance = 30_000f;
 
     /// <summary>The field's size (m): x across the ship's path, y up, z along it.</summary>
@@ -73,72 +70,82 @@ public static class SystemGenerator
 
     public static SpacePos StarPosition => new(0, 0, 0);
 
-    public static SpacePos PlanetCenter => new(PlanetDistance, 0, 0);
-
-    /// <summary>The launch point: straight up from the planet's center, over its spawn.</summary>
-    public static SpacePos LaunchPoint => PlanetCenter + new Vector3(0f, PlanetRadius + LaunchAltitude, 0f);
-
-    /// <summary>A planet's launch point: straight up (+y) from its center, <see cref="LaunchAltitude"/> above its surface (Home's is <see cref="LaunchPoint"/>).</summary>
+    /// <summary>A planet's launch point: straight up (+y) from its center, <see cref="LaunchAltitude"/> above its surface.</summary>
     public static SpacePos LaunchPointOver(PlanetBody planet) => planet.Center + new Vector3(0f, (float)(planet.Radius + LaunchAltitude), 0f);
 
     /// <summary>A launched ship's rotation: level, nose to the horizon (-z), top away from the planet.</summary>
     public static Quaternion LaunchRotation => Quaternion.Identity;
 
-    /// <summary>The field's center: ahead of the launch point along the launch heading.</summary>
-    public static SpacePos FieldCenter => LaunchPoint + LaunchRotation * new Vector3(0f, 0f, -(FieldDistance + FieldSize.Z / 2f));
+    /// <summary>A planet's near field's center: ahead of its launch point along the launch heading.</summary>
+    public static SpacePos NearFieldCenter(PlanetBody planet) =>
+        LaunchPointOver(planet) + LaunchRotation * new Vector3(0f, 0f, -(FieldDistance + FieldSize.Z / 2f));
 
-    /// <summary>The system for a seed: its planets, fields, and points of interest.</summary>
-    public static SystemLayout Layout(int seed)
+    /// <summary>What a system holds: its planets, fields, and points of interest.</summary>
+    public static SystemLayout Layout(SystemKey key)
     {
-        // Everything past Home and Field A comes from its own generator, so their draws are unchanged.
-        var random = new Random(Mix(seed, 0x5EED));
-        var planets = new List<PlanetBody>
+        var random = SystemRandom.For(key, SystemStream.Layout);
+        List<PlanetBody> planets = RollPlanets(key, random);
+        PlanetBody? start = DefaultStart(planets);
+        List<AsteroidField> fields = RollFields(random, planets, start);
+        return new SystemLayout
         {
-            new()
-            {
-                Index = 0,
-                Name = "Home",
-                Kind = PlanetKind.Temperate,
-                Center = PlanetCenter,
-                Radius = PlanetRadius,
-                Home = true,
-                Look = LookOf(seed, 0, PlanetKind.Temperate)
-            }
+            PlanetBodies = planets,
+            DefaultStartPlanet = start,
+            Fields = fields,
+            Points = ListPoints(planets, fields)
         };
-        int rolled = random.Next(MinRolledPlanets, MaxRolledPlanets + 1);
+    }
+
+    private static List<PlanetBody> RollPlanets(SystemKey key, Random random)
+    {
+        int count = random.Next(MinPlanets, MaxPlanets + 1);
         double span = Math.Log(OuterOrbit / InnerOrbit);
-        for (int i = 0; i < rolled; i++)
+        var planets = new List<PlanetBody>(count);
+        for (int i = 0; i < count; i++)
         {
             // Even in the logarithm, jittered within the middle 60% of each slot, so orbits stay in order and apart.
-            double t = (i + 0.5 + (random.NextDouble() - 0.5) * 0.6) / rolled;
+            double t = (i + 0.5 + (random.NextDouble() - 0.5) * 0.6) / count;
             double orbit = InnerOrbit * Math.Exp(span * t);
             var kind = (PlanetKind)random.Next(5);
             (float min, float max) = PlanetKinds.Radius(kind);
             float radius = min + random.NextSingle() * (max - min);
             planets.Add(new PlanetBody
             {
-                Index = planets.Count,
-                Name = Roman(planets.Count + 1),
+                Index = i,
+                Name = Roman(i + 1),
                 Kind = kind,
                 Center = InOrbit(random, orbit),
                 Radius = radius,
-                Home = false,
-                Look = LookOf(seed, planets.Count, kind)
+                Look = PlanetLook.Roll(SystemRandom.For(key, SystemStream.Look, i), kind)
             });
         }
+        return planets;
+    }
 
-        var fields = new List<AsteroidField>
+    /// <summary>The innermost Temperate planet, else the innermost other one a game can start on, else null.</summary>
+    private static PlanetBody? DefaultStart(List<PlanetBody> planets)
+    {
+        return planets.Find(p => p.Kind == PlanetKind.Temperate) ?? planets.Find(p => PlanetKinds.CanStart(p.Kind));
+    }
+
+    private static List<AsteroidField> RollFields(Random random, List<PlanetBody> planets, PlanetBody? start)
+    {
+        var fields = new List<AsteroidField>();
+        if (start is not null)
         {
-            new()
+            // Within sight of its launch point, so a first flight has somewhere to go.
+            fields.Add(new AsteroidField
             {
                 Index = 0,
-                Name = "Field A",
-                Center = FieldCenter,
-                Rotation = LaunchRotation
-            }
-        };
-        int extra = random.Next(MinExtraFields, MaxExtraFields + 1);
-        for (int attempt = 0; fields.Count < extra + 1 && attempt < 100; attempt++)
+                Name = FieldName(0),
+                Center = NearFieldCenter(start),
+                Rotation = LaunchRotation,
+                Near = true
+            });
+        }
+        double span = Math.Log(OuterOrbit / InnerOrbit);
+        int count = random.Next(MinFields, MaxFields + 1);
+        for (int attempt = 0; fields.Count < count && attempt < 100; attempt++)
         {
             SpacePos center = InOrbit(random, InnerOrbit * Math.Exp(span * random.NextDouble()));
             Quaternion rotation = new Quaternion(RandomInBall(random).Normalized(), random.NextSingle() * MathF.Tau).Normalized();
@@ -147,13 +154,18 @@ public static class SystemGenerator
                 fields.Add(new AsteroidField
                 {
                     Index = fields.Count,
-                    Name = "Field " + (char)('A' + fields.Count),
+                    Name = FieldName(fields.Count),
                     Center = center,
-                    Rotation = rotation
+                    Rotation = rotation,
+                    Near = false
                 });
             }
         }
+        return fields;
+    }
 
+    private static List<PointOfInterest> ListPoints(List<PlanetBody> planets, List<AsteroidField> fields)
+    {
         var points = new List<PointOfInterest>
         {
             new()
@@ -188,12 +200,7 @@ public static class SystemGenerator
                 ArrivalRadius = FieldArrivalRadius
             });
         }
-        return new SystemLayout
-        {
-            PlanetBodies = planets,
-            Fields = fields,
-            Points = points
-        };
+        return points;
     }
 
     /// <summary>The speed patrols fly their loops at (m/s).</summary>
@@ -206,18 +213,17 @@ public static class SystemGenerator
     public const float PatrolMargin = 1_500f;
 
     /// <summary>
-    /// A field's patrol for a seed, from a stream of its own: a loop of <see cref="PatrolWaypoints"/>
-    /// waypoints round the field (an ellipse in the field's plane, <see cref="PatrolMargin"/> outside
-    /// its box, each waypoint jittered), 1 to 3 ships, and where along the loop the leader is when
-    /// the clock reads 0 (a fraction of the loop).
+    /// A field's patrol, from a stream of its own: a loop of <see cref="PatrolWaypoints"/> waypoints
+    /// round the field (an ellipse in the field's plane, <see cref="PatrolMargin"/> outside its box,
+    /// each waypoint jittered), 1 to 3 ships, and where along the loop the leader is when the clock
+    /// reads 0 (a fraction of the loop).
     /// </summary>
-    public static PatrolSpec Patrol(int seed, AsteroidField field)
+    public static PatrolSpec Patrol(SystemKey key, AsteroidField field)
     {
-        var random = new Random(Mix(seed, 0xA7001 + field.Index * 7919));
-        // Field A's patrol, the first the player meets, is a single ship; the draw is made anyway
-        // so its route is the same either way.
+        var random = SystemRandom.For(key, SystemStream.Patrol, field.Index);
+        // A near field's patrol, the first a player who starts here meets, is a single ship.
         int drawn = 1 + random.Next(3);
-        int ships = field.Index == 0 ? 1 : drawn;
+        int ships = field.Near ? 1 : drawn;
         float across = FieldSize.X / 2f + PatrolMargin;
         float along = FieldSize.Z / 2f + PatrolMargin;
         var waypoints = new List<SpacePos>(PatrolWaypoints);
@@ -232,21 +238,12 @@ public static class SystemGenerator
         return new PatrolSpec(waypoints, field.Rotation * Vector3.Up, ships, random.NextDouble());
     }
 
-    /// <summary>A field's rocks for a seed, in index order. Field A's are drawn exactly as they always were.</summary>
-    public static List<RockSpec> Rocks(int seed, AsteroidField field)
+    /// <summary>A field's rocks, in index order.</summary>
+    public static List<RockSpec> Rocks(SystemKey key, AsteroidField field)
     {
-        var random = new Random(field.Index == 0 ? seed : Mix(seed, 0xF1E1D + field.Index));
-        return Rocks(random, field.Center, field.Rotation);
-    }
-
-    /// <summary>Field A's rocks for a seed, in index order.</summary>
-    public static List<RockSpec> Rocks(int seed)
-    {
-        return Rocks(new Random(seed), FieldCenter, LaunchRotation);
-    }
-
-    private static List<RockSpec> Rocks(Random random, SpacePos center, Quaternion orientation)
-    {
+        var random = SystemRandom.For(key, SystemStream.Rocks, field.Index);
+        SpacePos center = field.Center;
+        Quaternion orientation = field.Rotation;
         var rocks = new List<RockSpec>(RockCount);
         for (int i = 0; i < RockCount; i++)
         {
@@ -332,29 +329,13 @@ public static class SystemGenerator
         return true;
     }
 
-    /// <summary>A seed for a sub-generator, the same on every run and platform (unlike string or tuple hashes).</summary>
-    /// <summary>A planet's look, from a stream of its own, so rolling it draws nothing from the layout's.</summary>
-    private static PlanetLook LookOf(int seed, int index, PlanetKind kind)
-    {
-        return PlanetLook.Roll(new Random(Mix(seed, 0x100C + index * 7919)), kind);
-    }
+    /// <summary>A field's name by its index: "Field A", "Field B".</summary>
+    private static string FieldName(int index) => "Field " + (char)('A' + index);
 
-    private static int Mix(int seed, int salt)
-    {
-        unchecked
-        {
-            uint h = (uint)seed * 2654435761u ^ (uint)salt * 2246822519u;
-            h ^= h >> 15;
-            h *= 2246822519u;
-            h ^= h >> 13;
-            return (int)h;
-        }
-    }
-
-    /// <summary>A planet's numeral by orbit order (Home is I).</summary>
+    /// <summary>A planet's numeral by orbit order, from I.</summary>
     private static string Roman(int n)
     {
-        string[] numerals = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
+        string[] numerals = { "I", "II", "III", "IV", "V", "VI" };
         return numerals[n - 1];
     }
 

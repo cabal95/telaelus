@@ -15,8 +15,14 @@ public enum PlanetKind
 
 public static class PlanetKinds
 {
-    /// <summary>Whether a planet of this kind can be landed on (once landing elsewhere than Home exists).</summary>
+    /// <summary>Whether a planet of this kind can be landed on.</summary>
     public static bool Landable(PlanetKind kind) => kind is PlanetKind.Temperate or PlanetKind.Barren or PlanetKind.Ice;
+
+    /// <summary>
+    /// Whether a player may start on a planet of this kind by default: one whose own ground holds all a
+    /// first launch needs. An Ice world has no Crude Oil or Sulfur, so a player could never leave it.
+    /// </summary>
+    public static bool CanStart(PlanetKind kind) => kind is PlanetKind.Temperate or PlanetKind.Barren;
 
     /// <summary>The kind's name as the player reads it.</summary>
     public static string Name(PlanetKind kind) => kind switch
@@ -37,7 +43,7 @@ public static class PlanetKinds
 /// <summary>A planet in a system: where it is, how big, and what kind.</summary>
 public sealed record PlanetBody
 {
-    /// <summary>Its index in <see cref="SystemLayout.PlanetBodies"/> (0 is Home in the starter system).</summary>
+    /// <summary>Its index in <see cref="SystemLayout.PlanetBodies"/>, in orbit order from the star.</summary>
     public required int Index { get; init; }
 
     public required string Name { get; init; }
@@ -47,9 +53,6 @@ public sealed record PlanetBody
     public required SpacePos Center { get; init; }
 
     public required float Radius { get; init; }
-
-    /// <summary>Whether this is the starter planet, the only one a ship can land on for now.</summary>
-    public required bool Home { get; init; }
 
     public bool Landable => PlanetKinds.Landable(Kind);
 
@@ -68,6 +71,9 @@ public sealed record AsteroidField
 
     /// <summary>The box's orientation; its size is <see cref="SystemGenerator.FieldSize"/>.</summary>
     public required Quaternion Rotation { get; init; }
+
+    /// <summary>Whether it is the default start planet's near field, in sight of that planet's launch point.</summary>
+    public required bool Near { get; init; }
 }
 
 public enum PointKind
@@ -103,17 +109,24 @@ public sealed record PointOfInterest
     /// <summary>For a station's point, its planet's index; null for any other.</summary>
     public int? StationOf { get; init; }
 
-    /// <summary>Its name with its kind, as the HUD shows it ("III, Ice"; Home and fields stand alone).</summary>
-    public string Label => Planet is { Home: false } planet ? $"{Name}, {PlanetKinds.Name(planet.Kind)}" : Name;
+    /// <summary>Its name with its kind, as the HUD shows it ("III, Ice"; everything but a planet stands alone).</summary>
+    public string Label => Planet is PlanetBody planet ? $"{Name}, {PlanetKinds.Name(planet.Kind)}" : Name;
 }
 
 /// <summary>Everything a system holds, from <see cref="SystemGenerator.Layout"/>.</summary>
 public sealed record SystemLayout
 {
-    /// <summary>The planets in orbit order (Home first in the starter system).</summary>
+    /// <summary>The planets in orbit order.</summary>
     public required IReadOnlyList<PlanetBody> PlanetBodies { get; init; }
 
-    /// <summary>The asteroid fields; Field A, the home field, first.</summary>
+    /// <summary>
+    /// The planet a player starts on when nothing else chooses (<see cref="StartSystems"/>): the
+    /// innermost Temperate one, else the innermost other one a game can start on
+    /// (<see cref="PlanetKinds.CanStart"/>), else null. The same whether or not anyone starts here.
+    /// </summary>
+    public required PlanetBody? DefaultStartPlanet { get; init; }
+
+    /// <summary>The asteroid fields; the default start planet's near field first, when there is one.</summary>
     public required IReadOnlyList<AsteroidField> Fields { get; init; }
 
     /// <summary>The star, then every planet, then every field.</summary>

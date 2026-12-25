@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Telaelus.Bots.Bot;
 using Telaelus.Bots.Planning;
@@ -5,6 +6,8 @@ using Telaelus.Bots.Run;
 using Telaelus.Sim.Planets;
 using Telaelus.Sim.Planets.Generation;
 using Telaelus.Sim.Resources;
+using Telaelus.Sim.Sessions;
+using Telaelus.Sim.Space;
 
 namespace Telaelus.Bots.Tests;
 
@@ -37,7 +40,7 @@ public class PreCheckTests
         return sim;
     }
 
-    private static PreCheckResult Check(string goal, System.Func<Simulation> world, int radius = 320)
+    private static PreCheckResult Check(string goal, Func<Simulation> world, int radius = 320)
     {
         return PreCheck.Of(Goal.Parse(goal), world, radius, InputPreferences.None);
     }
@@ -53,6 +56,25 @@ public class PreCheckTests
         Assert.False(shortOf.Winnable);
         Assert.Equal($"Quartz: need {needed:0}, {needed - 10:0} in reach (1 field, nearest 11 map cells)", shortOf.Blocker);
         Assert.True(enough.Winnable, enough.Blocker);
+    }
+
+    /// <summary>A player may only be started on a kind of planet whose own ground can launch the first ship.</summary>
+    [Fact]
+    public void AFirstLaunch_IsWinnable_OnEveryKindOfPlanetAPlayerCanStartOn()
+    {
+        foreach (PlanetKind kind in Enum.GetValues<PlanetKind>().Where(PlanetKinds.CanStart))
+        {
+            // The first such planet a server seed starts its player on.
+            PlanetBody planet = Enumerable.Range(1, 200).Select(server => StartRules.Default(server))
+                .Select(start => SystemGenerator.Layout(start.System).PlanetBodies[start.Planet])
+                .First(p => p.Kind == kind);
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                int world = seed;
+                PreCheckResult check = Check("launch", () => new Simulation(WorldSettings.Generated(world, Session.PlanetDefOf(planet))));
+                Assert.True(check.Winnable, $"{kind} world {world}: {check.Blocker}");
+            }
+        }
     }
 
     [Fact]

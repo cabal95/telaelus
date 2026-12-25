@@ -333,8 +333,9 @@ and the flight prototype's results in
   turning stops when the controls are released. Turn-based play, a top-down fleet RTS, and a
   hybrid (commanding other ships while flying) are not part of phase 2; something like the hybrid
   may come much later.
-- **Systems and jumps.** Each solar system is an area flown in (planets, stations, asteroid
-  fields), generated from a seed, with one space sim per system. Players jump between systems on a galaxy map.
+- **Systems and jumps.** Each solar system is an area flown in (planets, stations, asteroid fields),
+  generated from the server's seed and the system's id, with one space sim per system. Each has a
+  name of its own. Players may start in different systems, and jump between systems on a galaxy map.
 - **What you fight.** Space hazards first, then AI hostiles. PvP and boss fights are likely but
   not committed.
 - **Several planets.** The home planet is the full base of Part A. Each planet after it starts
@@ -407,8 +408,8 @@ Two changesets, both done: "A generated system", then "Outposts".
 
 - **A generated system:** a system generator makes a solar system from a seed: its star, 1 to 6
   planets of five kinds (Temperate, Barren, and Ice landable; Gas giant and Molten not), and
-  asteroid fields between them. A system with no landable planet is valid; the starter system
-  always keeps Home as its innermost planet. A cruise drive (C) flies a fixed heading, locks a
+  asteroid fields between them. A system with no landable planet is valid; players start in one that
+  has a Temperate or Barren planet. A cruise drive (C) flies a fixed heading, locks a
   marker within 3° of the nose, and crosses the system in 2 to 3 minutes, dropping out at any
   point of interest. See
   [changesets/completed/2612201018-generated-system.md](changesets/completed/2612201018-generated-system.md).
@@ -452,15 +453,16 @@ Done in two changesets: "Station", then "The hold and upgrades".
   time to reach it.
 - Moved on: station research with its own upgrade tree (the later way to unlock upgrades).
 - **The Outpost Kit as cargo:** the kit is a resource (20 Cargo), made at the Assembly Plant once
-  the tier 4 Outpost Kits project unlocks its recipe (the first project that unlocks a recipe),
-  its bill including the starting stock. Landing on a planet with no base scouts it: the ship
-  hovers and flies like the player walks, over any terrain and into the fog, at twice walking
-  speed and 1.5 times the sight. L leaves (the explored ground stays explored; every landing
-  comes down over the spawn); B deploys a kit from the hold, the HQ and its Landing Pad placed
-  together wherever the player chooses, so a new planet's HQ goes where the player wants it. See
+  the tier 4 Outpost Kits project unlocks its recipe (the first project that unlocks a recipe), its
+  bill including the starting stock. Landing on a planet with no base scouts it: the ship hovers and
+  flies like the player walks, over any terrain and into the fog, at twice walking speed and 1.5
+  times the sight. L leaves (the explored ground stays explored; every landing comes down over the
+  spawn); B deploys a kit from the hold, the HQ and its Landing Pad placed together wherever the
+  player chooses, so a new planet's HQ goes where the player wants it. See
   [changesets/completed/2612201733-outpost-kit.md](changesets/completed/2612201733-outpost-kit.md).
-  The "In space" start leaves Home unclaimed too, so its one kit settles Home or another planet;
-  see [changesets/completed/2612201819-home-unclaimed.md](changesets/completed/2612201819-home-unclaimed.md).
+  The "In space" start leaves the start planet unclaimed too, so its one kit settles that or
+  another; see
+  [changesets/completed/2612201819-home-unclaimed.md](changesets/completed/2612201819-home-unclaimed.md).
 
 ### Part B, Milestone 5: Fuel and hull (done)
 

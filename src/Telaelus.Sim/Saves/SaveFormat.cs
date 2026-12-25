@@ -18,14 +18,17 @@ public sealed class SaveHeader
     /// <summary>When it was saved, as an ISO 8601 local time.</summary>
     public string SavedAt { get; set; } = "";
     public double PlayTimeSeconds { get; set; }
+
+    /// <summary>The server seed.</summary>
     public int Seed { get; set; }
+
     public int ShipsLaunched { get; set; }
     public int Buildings { get; set; }
 }
 
 /// <summary>
-/// A whole save file: its header, the home planet's state, the session's (where the player is and
-/// the home system; absent in older saves), and the presentation's own part (pins, zoom).
+/// A whole save file: its header, the start planet's state, the session's (where the player is and
+/// the system; absent in one made from a planet sim alone), and the presentation's own part (pins, zoom).
 /// </summary>
 public sealed class SaveFile
 {
@@ -66,7 +69,7 @@ public sealed class SaveFormatException : Exception
 /// </summary>
 public static class SaveFormat
 {
-    public const int Version = 3;
+    public const int Version = 4;
 
     private static readonly JsonSerializerOptions Options = new()
     {

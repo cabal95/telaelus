@@ -3,12 +3,14 @@ using System.Collections.Generic;
 namespace Telaelus.Sim.Space;
 
 /// <summary>
-/// One star system's saved state. Its bodies are regenerated from the seed on load and then given
+/// One star system's saved state. Its bodies are regenerated from its key (the server seed and its id) on load and then given
 /// the saved poses and motion.
 /// </summary>
 public sealed class SpaceSaveData
 {
-    public int Seed { get; set; }
+    public int ServerSeed { get; set; }
+
+    public ushort SystemId { get; set; }
 
     /// <summary>The ship, when it is in space; null when it is not.</summary>
     public ShipSaveData? Ship { get; set; }
@@ -16,7 +18,7 @@ public sealed class SpaceSaveData
     /// <summary>The cruise drive while charging or cruising; null when off (and in older saves).</summary>
     public CruiseSaveData? Cruise { get; set; }
 
-    /// <summary>Every dynamic rock's pose and motion, by its index (Field A's first, then each other field's).</summary>
+    /// <summary>Every dynamic rock's pose and motion, by its index (field by field).</summary>
     public List<BodySaveData> Rocks { get; set; } = new();
 
     /// <summary>Every station, in the order deployed (absent in older saves: none).</summary>

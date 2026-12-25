@@ -2,40 +2,53 @@
 
 ## Overview
 
-Space is the game's second context: a solar system the player flies through in a ship. A launch
-from the planet puts the ship in the starter system, generated from the world's seed: Home (the
-starter planet), up to five more planets, and asteroid fields. The player flies the ship in 3D
-from a cockpit, crosses the system with the cruise drive, and lands on any landable planet: back
-on Home, or on a new world, which the ship scouts until an Outpost Kit from its hold founds a base
-there (an HQ and a Landing Pad, placed where the player chooses). A planet's
-Cargo Launcher can put a station in orbit over it, send it cargo, and the ship can dock there.
-This blueprint covers the session that owns the planets and the system, the system's generator,
-sim, and physics, the ship, its flight model and cruise drive, outposts, stations and docking,
-space saves, and the space views.
+Space is the game's second context: a solar system the player flies through in a ship. A launch from
+the planet puts the ship in the system the player started in, one of a server's 65,536, each
+generated from the server seed and its id: a star, one to six planets, and asteroid fields. The
+player flies the ship in 3D from a cockpit, crosses the system with the cruise drive, and lands on
+any landable planet: back where they started, or on a new world, which the ship scouts until an
+Outpost Kit from its hold founds a base there (an HQ and a Landing Pad, placed where the player
+chooses). A planet's Cargo Launcher can put a station in orbit over it, send it cargo, and the ship
+can dock there. This blueprint covers which system it is and where a player starts, the session that
+owns the planets and the system, the system's generator, sim, and physics, the ship, its flight
+model and cruise drive, outposts, stations and docking, space saves, and the space views.
 
 ## Current state
 
 ### The session (`Telaelus.Sim.Sessions`)
 
 - **`Session`** (`src/Telaelus.Sim/Sessions/Session.cs`) owns a planet `Simulation` per planet the
-  player has landed on (`Planets`, by the planet's index in the system: Home, 0, always; any other
-  from its first landing), the starter system's `StarSystem` (`System`, made from the world's
-  seed), and `Location` (`Planet` or `Space`). `Current` is the index of the planet the player is
-  on, or was last on while in space; `Planet` is its sim and `Home` is Home's. It is disposable:
-  disposing it destroys the system's physics world.
+  player has landed on (`Planets`, by the planet's index in the system: the start planet always;
+  any other from its first landing), the `StarSystem` (`System`), and `Location` (`Planet` or
+  `Space`). `Current` is the index of the planet the player is on, or was last on while in space;
+  `Planet` is its sim. It is disposable: disposing it destroys the system's physics world.
+- **`StartPlanet`** is the index of the planet the player started on, and `StartSim` its sim. It
+  belongs to the player, not the system, and may be any landable planet. It always has room to land,
+  and a wreck with nowhere else to go waits over it.
 - **Made by:**
-  - `Session.NewOnPlanet(seed)`: a new generated world, on the planet.
-  - `Session.NewInSpace(seed)`: the same new world (seed, spawn, and terrain) with no base on Home:
-    it is made for scouting (`WorldSettings.Scouting`, no HQ), as any planet not yet settled. The
-    ship is at the launch point with `Location` `Space` and one Outpost Kit in the hold (below), to
-    settle Home or another planet; settling another first leaves Home unclaimed until a kit is
-    carried back. No launch is counted:
-    `ShipsLaunched` stays 0 and no `ShipLaunched` is raised. Home counts as left at tick 0, so the
-    first landing there catches up on the whole flight. This is New Game's "In space"
-    (presentation.md).
-  - `Session.FromSave(SaveData, SessionSaveData?)`: a loaded game (Home's sim from the save's own
-    section, every other planet's from the session's). An absent session section, or one in
-    space with no ship, loads on the planet.
+  - `Session.New(StartPoint)`: a new game at a start point (below), used as given. It throws for a
+    planet the system does not have or that cannot be landed on.
+    - **On the planet:** a new generated world with the HQ.
+    - **In space:** the same world (seed, spawn, and terrain) with no base: it is made for scouting
+      (`WorldSettings.Scouting`, no HQ), as any planet not yet settled. The ship is at the planet's
+      launch point with `Location` `Space` and one Outpost Kit in the hold (below), to settle that
+      planet or another; settling another first leaves the start planet unclaimed until a kit is
+      carried back. No launch is counted: `ShipsLaunched` stays 0 and no `ShipLaunched` is raised.
+      The start planet counts as left at tick 0, so the first landing there catches up on the whole
+      flight. This is New Game's "In space" (presentation.md).
+  - `new Session(Simulation)`: a session over a planet sim made elsewhere (a test map, the demo
+    town), which stands in for the planet the default rule starts on with its world's seed as the
+    server seed.
+  - `Session.FromSave(SaveData, SessionSaveData?)`: a loaded game (the start planet's sim from the
+    save's own section, every other planet's from the session's). An absent session section, or one
+    in space with no ship, loads on the planet.
+- **Where a player starts** is chosen apart from starting them there. A `StartPoint` (`System`, a
+  `SystemKey`; `Planet`, any landable planet's index; `Start`, a `GameStart`, `Planet` or `Space`)
+  is plain data that says nothing about how it was chosen. `StartRules.Default(serverSeed, player,
+  start)` is the only rule so far: player n (from 0; a single-player game is player 0) gets a system
+  of their own (`StartSystems`, below), on its default start planet. One seed always gives the same
+  start. `AppRoot.NewGame` is the one place that calls it; another rule (a player joining a team in
+  a system it knows) is another way to make a `StartPoint`, and changes nothing else.
 - **`Step(dt)`** steps the context the player is in and nothing else, and counts the tick in
   `Ticks`, the game's own time (`TicksPerSecond` 30, `TickSeconds`). Everything else stands still
   (game-plan.md, "Unvisited planets pause"): no planet's time of day, buildings, or trucks move
@@ -60,12 +73,12 @@ space saves, and the space views.
     that planet, and sets `Location` to `Space`.
   - `LandingPlanet`: the planet whose landing zone the ship is in (below). `CannotLand`: why the
     player cannot land there, or null: a planet with a base needs a free Landing Pad ("No free
-    landing pad on III"); Home always has room, and so does a planet with no base (never landed
-    on, or scouted).
+    landing pad on III"); the start planet always has room, and so does a planet with no base (never
+    landed on, or scouted).
   - `CanLand` and `TryLand()`: need the ship in a landing zone, room there, and no catch-up owed.
     Landing removes the ship from the system, sets `Location` to `Planet` and `Current` to that
     planet.
-    - **A planet never landed on** is generated for scouting (its world from `PlanetSeed(seed,
+    - **A planet never landed on** is generated for scouting (its world from `PlanetSeed(key,
       index)` and `PlanetDefOf(planet)`, below, with `WorldSettings.Scouting`: no HQ), and the
       player scouts it from over its spawn (below). Nothing is owed; the landing finishes at once.
     - **A planet visited before** (with a base, or scouted) owes its own time away, up to the cap
@@ -76,14 +89,14 @@ space saves, and the space views.
     It returns an `AwayReport`, or null when nothing was owed.
   - **Finishing a landing** on a planet being scouted brings the ship down over the spawn again
     (`ArriveScouting`: every landing there comes down at the spawn, which holds up with several
-    players). On any other planet it puts the ship down: at the Shipyard it launched from, when it launched
-    from one on this planet (the planet's `LandShip`, player.md); else on a free Landing Pad, the
-    one it launched from if that is on this planet and free, else the one nearest the HQ
-    (`LandShipOnPad`); else (Home with no free pad) beside the HQ, ready to relaunch from a
-    Shipyard for its fuel (`LandShip(null)`). It clears the planet's away tick.
+    players). On any other planet it puts the ship down: at the Shipyard it launched from, when it
+    launched from one on this planet (the planet's `LandShip`, player.md); else on a free Landing
+    Pad, the one it launched from if that is on this planet and free, else the one nearest the HQ
+    (`LandShipOnPad`); else (the start planet with no free pad) beside the HQ, ready to relaunch
+    from a Shipyard for its fuel (`LandShip(null)`). It clears the planet's away tick.
   - Each raises `Happened` (`SessionEvent.Launched` or `Landed`), which the presentation follows. A
     landing with a catch-up raises `Landed` from `CatchUp`, on its thread.
-- **The catch-up cap** (`CatchUpCap`) is 1800 s of game time (3 of Home's days, 3 x
+- **The catch-up cap** (`CatchUpCap`) is 1800 s of game time (3 x
   `Simulation.DayLength`), 54,000 ticks, on every planet. Time away past it is lost, so a planet
   left for a long time does not drain its fields or fill every store. Three days on the largest
   base of a bot batch (89 buildings, 10 trucks) took 1.3 s on the development laptop (arm64,
@@ -93,12 +106,11 @@ space saves, and the space views.
   the catch-up short), `StockBefore` and `StockAfter`, the planet's `Events` during the catch-up,
   and `StockChanges`: each resource that changed by a whole unit or more, rises first, each group
   largest first.
-- **A planet's world.** `PlanetSeed(seed, index)` is Home's world seed for Home and a hash of the
-  seed and the index for every other planet. `PlanetDefOf(planet)` is the planet's kind's biome
-  mix (Temperate the starter planet's, Barren, Ice; world-generation.md) with a day as long as its
-  size gives: `DaySeconds(radius)` is Home's 600 s scaled by the radius over Home's 200 km, so the
-  landable planets' days run from 360 s (120 km) to 900 s (300 km). Home keeps the starter
-  planet's def exactly.
+- **A planet's world.** `PlanetSeed(key, index)` is a hash of the system's content seed and the
+  planet's index. `PlanetDefOf(planet)` is the planet's kind's biome mix (Temperate's, Barren's, or
+  Ice's; world-generation.md) with a day as long as its size gives: `DaySeconds(radius)` is 600 s
+  scaled by the radius over 200 km (`SystemGenerator.ReferenceRadius`), so the landable planets'
+  days run from 360 s (120 km) to 900 s (300 km). The start planet's world is made the same way.
 - **Scouting** (`Simulation.Scouting`, in `SimulationScouting.cs`; `Session.Scouting` while the
   player is on such a planet with no catch-up owed): a planet landed on with no base yet. The
   player is the ship, hovering over the ground:
@@ -134,36 +146,64 @@ space saves, and the space views.
   not launch (`CanLaunchShip` is false): the ship launches from its pad. No building can be removed
   by the player yet, so a pad is never taken from under the ship.
 - **Stations.** Each planet's sim is linked to its station in orbit through a `StationLink` (an
-  `IStationLink`, buildings.md, "Cargo Launcher"), set as the session takes the sim: Home's at
-  the start, another planet's at its first landing, every one on load. It answers whether the
-  planet has a station (`System.StationOf(index)`) and its free room, deploys one
-  (`System.AddStation(body)`) on a core launch, and adds a payload to its storage. A launch during
-  a catch-up goes through the same link on the catch-up's thread, while the system stands still.
+  `IStationLink`, buildings.md, "Cargo Launcher"), set as the session takes the sim: the start
+  planet's at the start, another planet's at its first landing, every one on load. It answers
+  whether the planet has a station (`System.StationOf(index)`) and its free room, deploys one
+  (`System.AddStation(body)`) on a core launch, and adds a payload to its storage. A launch during a
+  catch-up goes through the same link on the catch-up's thread, while the system stands still.
 - **The seam.** `Sessions` is the only namespace that names both `Planets` and `Space`. `Planets`
   never names `Space` or `Sessions`, `Space` never names `Planets` or `Sessions`, and `Sessions`
   is exempt from "shared code never names planets" like `Saves` (simulation.md, testing.md).
 - **One player, one ship.** The session holds one player's location; multiplayer comes after
   phase 2. A pad holding one ship is how a planet will limit ships then.
 
+### Which system (`SystemKey`)
+
+- **`SystemKey(ServerSeed, Id)`** names a system: the server seed (a new game's random seed) and a
+  16-bit id, so a server has 65,536 systems (`SystemKey.Count`). The pair always gives the same
+  system and the same name. No id is special.
+- **`ContentSeed`** is the 32-bit seed everything in the system is drawn from, a hash of the server
+  seed and the id. For one server seed the hash is one to one, so no two of its systems share one.
+- **`Name`** is two words, an adjective and a place ("Amber Reach"), from the two lists of 256 in
+  `SystemNames`, one name per id. `IdShuffle` (a four-round Feistel network on the id's two bytes,
+  keyed by the server seed) shuffles the id, and the result's bytes pick the words, so names are
+  unique on a server and `SystemKey.TryFind(serverSeed, name, out key)` leads back from one,
+  ignoring case. A name is for showing and typing; saves and code hold the id. A word is replaced in
+  place, which renames the 256 systems that use it; the lists are never reordered or resized. Each
+  word is 3 to 10 letters, in one list only, and never a resource, a planet kind, or "Home".
+- **`StartSystems.Pick(serverSeed, player)`** is the system a player starts in by default: the ids
+  shuffled by another constant, counting only systems with a default start planet (about three in
+  four), and player n gets the nth.
+- **Random numbers** come from `SystemRandom`, a `System.Random` over our own SplitMix64 stream
+  (`AiRandom`), since .NET does not promise its own sequence between versions. Each use
+  (`SystemStream`: the layout, each planet's look, each field's rocks, each field's patrol) has its
+  own stream, so a draw added to one changes no other.
+- **Always the same, for a build.** Saves name planets, fields, and rocks by index, so moving any of
+  them breaks saves. Tests pin a hash of 50 systems and some literal names, content seeds, start
+  systems, and draws; a change that breaks the systems' pin on purpose also raises
+  `SaveFormat.Version` (saving.md).
+
 ### The system (`Telaelus.Sim.Space`)
 
 - **`StarSystem`** (`StarSystem.cs`) is one solar system's sim. It owns one physics world, every
-  body in it, and the ship while the ship is in space. `SystemGenerator.Layout(seed)` makes its
-  contents (a `SystemLayout`), so the same world always has the same system.
+  body in it, and the ship while the ship is in space. `SystemGenerator.Layout(key)` makes its
+  contents (a `SystemLayout`), every system by the same rules.
 - **The star** sits at the origin (`StarPosition`). It has a radius (`StarRadius`, 1,500 km, the
   same for every system) that only sizes its drawing: nothing collides with it. The views light
   the scene from it. There is one kind of star.
-- **Planets** (`PlanetBody`: index, name, kind, center, radius, and whether it is Home), in orbit
-  order, each a static sphere in the physics. They do not orbit.
-  - **Home** is always planet 0: the Temperate starter planet, radius 200 km (`PlanetRadius`),
-    1e8 m from the star along +X (`PlanetCenter`), so every flight is at a distance where double
-    precision matters.
-  - **0 to 5 rolled planets** (so 1 to 6 in all; any may be unlandable, and a system with no
-    landable rolled planet is valid). Orbits spread between 1e9 and 3e10 m (`InnerOrbit`,
-    `OuterOrbit`), even in the logarithm with jitter inside the middle 60% of each slot, so each
-    is at least 25% farther out than the one before. Each sits at a random angle in the star's
-    plane (XZ), tilted out of it by up to 5°. Named by Roman numeral in orbit order (Home is I, so
-    the first rolled planet is "II").
+- **Planets** (`PlanetBody`: index, name, kind, center, and radius), in orbit order, each a static
+  sphere in the physics. They do not orbit.
+  - **1 to 6** (`MinPlanets`, `MaxPlanets`), of any kind; a system with no landable planet is valid.
+    Orbits spread between 1e8 and 3e10 m (`InnerOrbit`, `OuterOrbit`), even in the logarithm with
+    jitter inside the middle 60% of each slot, so each is at least 45% farther out than the one
+    before. Even the nearest is at a distance where double precision matters. Each sits at a random
+    angle in the star's plane (XZ), tilted out of it by up to 5°. Named by Roman numeral in orbit
+    order, from "I".
+  - **The default start planet** (`SystemLayout.DefaultStartPlanet`) is the innermost Temperate
+    planet, else the innermost other one a game can start on (`PlanetKinds.CanStart`: Barren), else
+    null. It is a fact of the system, whether or not anyone starts there. Ice is not one: no biome
+    of its mix holds Crude Oil or Sulfur, which the first launch needs, so a player could never
+    leave.
   - **Kinds** (`PlanetKind`, rolled with equal odds):
 
     | Kind | Landable | Radius | Seen from space |
@@ -175,8 +215,7 @@ space saves, and the space views.
     | Molten | no | 100 to 250 km | dark crust with glowing lava, ash haze, orange air |
 
 - **A planet's look** (`PlanetLook`, on each `PlanetBody`) is rolled by the generator from a
-  stream of its own (the seed mixed with the planet's index), so rolling it changed no planet,
-  field, or rock any seed had; it is not saved. It holds numbers the presentation turns into the
+  stream of its own; it is not saved. It holds numbers the presentation turns into the
   planet: which of its kind's three base maps (`Variant`), the map's turn about the pole and the
   pole's lean (up to about 26°, toward any side), which of its kind's four palettes and a hue and
   lightness nudge within it, the kind's own level (Temperate's sea, from 45% to 75% of the
@@ -184,25 +223,22 @@ space saves, and the space views.
   for kinds with weather (Temperate, Ice, Molten) which of three cloud maps, its cover (Temperate
   30% to 55%, Ice 10% to 30%, Molten 15% to 30%) and its turn, and for a Gas giant its band count
   (6 to 14) and its rings (about two in five, from 1.3 to 1.7 radii out to 0.5 to 1.4 radii
-  farther, in its equator). Home is rolled like any Temperate world. Two planets of one kind in a
+  farther, in its equator). Two planets of one kind in a
   system share both map and palette about one time in twelve, and even then turn, lean, and
   shade apart.
 - **Asteroid fields** (`AsteroidField`: index, name, center, orientation), each 300 rocks, each a
   convex hull (a jittered icosahedron) 4 to 80 m across, in a box 6 km long and 2 km by 2 km
   (`FieldSize`). Rocks under 20 m are dynamic (density 30) and drift when hit; the rest are
   static.
-  - **Field A,** the home field, is 30 km ahead of the launch point (`FieldDistance`; ahead is the
-    ship's nose at launch, -Z), its box along the launch heading.
-  - **1 to 3 more** ("Field B" on), each at a random orbit radius in the planets' range and a
-    random angle and orientation, placed only where its arrival sphere clears every other
-    point's (100 tries).
+  - **2 to 4** (`MinFields`, `MaxFields`), "Field A" on, each at a random orbit radius in the
+    planets' range and a random angle and orientation, placed only where its arrival sphere clears
+    every other point's (100 tries).
+  - **The near field** (`AsteroidField.Near`): in a system with a default start planet, Field A is
+    30 km ahead of that planet's launch point instead (`FieldDistance`, `NearFieldCenter`; ahead is
+    the ship's nose at launch, -Z), its box along the launch heading, so a first flight has
+    somewhere to go within sight.
   - Every field's rocks are in the physics all the time: 1,200 rocks (about 730 dynamic) cost 0.2
     to 0.6 ms a tick.
-- **Draws stay stable.** Home, the launch point, Field A, and Field A's rocks come from
-  `System.Random(seed)` exactly as they did before the rest of the system existed (a test pins
-  their values), and every rock's index stays the same (Field A's are first), so saves made
-  before still load with their rocks in place. Everything else is drawn from generators seeded by
-  mixing the seed with a constant (`Mix`, the same on every platform).
 - **Points of interest** (`PointOfInterest`: index, name, kind, center, arrival radius): the star,
   then every planet, then every field (the layout's), then every station in the order deployed
   (`PointKind.Station`, `StationOf` its planet), then every cargo pod (`PointKind.Pod`, below).
@@ -214,12 +250,11 @@ space saves, and the space views.
     (`Station.ArrivalRadius`), and a pod's 2 km (`PodArrivalRadius`)
   - the star's is 1e7 m (`StarArrivalRadius`)
 
-  Field A's sphere lies inside Home's; every other pair is apart. `Label` names a rolled planet
+  A near field's sphere lies inside its planet's; every other pair is apart. `Label` names a planet
   with its kind ("III, Ice").
-- **The launch point** (`LaunchPoint`) is 20 km above Home's surface (`LaunchAltitude`),
-  straight out from its center along +Y, outside the landing zone. Every planet has one the same
-  way (`LaunchPointOver(planet)`), where a launch from it starts. The ship starts there level
-  (`LaunchRotation`, the identity), at rest, throttle 0.
+- **A planet's launch point** (`LaunchPointOver(planet)`) is 20 km above its surface
+  (`LaunchAltitude`), straight out from its center along +Y, outside the landing zone. The ship
+  starts there level (`LaunchRotation`, the identity), at rest, throttle 0.
 - **Altitude** is the height above the nearest planet's surface (`NearestPlanet`, `Altitude`).
   **The landing zone** is over every landable planet (Temperate, Barren, Ice; not a gas giant or
   a molten world): altitude 10 km or less over the nearest planet when it is landable
@@ -356,11 +391,12 @@ space saves, and the space views.
   - the hold goes into a cargo pod where it was wrecked (none for an empty hold);
   - the ship keeps at least 30 Fuel (`WreckFuel`), its hull is set to 10 (`WreckHull`), and its
     upgrades are kept;
-  - it goes to the nearest of the stations and the planets that take it (`TakesTow`: Home, or a
-    planet with a base and a free Landing Pad or a Shipyard; never one being scouted), by distance
-    from the wreck. At a station it is docked at once (`TowTo`); on a planet it lands as a landing
-    does, catching up what it owes; with neither, it waits at rest at Home's launch point;
-  - `WreckNotice` holds "Scout wrecked: towed to Home Station." with, when a pod was left, "Its
+  - it goes to the nearest of the stations and the planets that take it (`TakesTow`: the start
+    planet, or a planet with a base and a free Landing Pad or a Shipyard; never one being scouted),
+    by distance from the wreck. At a station it is docked at once (`TowTo`); on a planet it lands as
+    a landing does, catching up what it owes; with neither, it waits at rest at the start planet's
+    launch point;
+  - `WreckNotice` holds "Scout wrecked: towed to I Station." with, when a pod was left, "Its
     cargo floats where it was wrecked (Lost cargo).", and `SessionEvent.Wrecked` is raised.
 - **Cargo pods** (`CargoPod`, `StarSystemPods.cs`): a name ("Lost cargo", then "Lost cargo 2" and
   on; a destroyed ship's are "Salvage", "Salvage 2", `NextPodName(prefix)`), a position, its goods,
@@ -388,15 +424,15 @@ space saves, and the space views.
   drive arrives at it. (A 1e10 m trip aimed only by eye would miss a planet by thousands of km.)
   With nothing within 3°, the heading never changes.
 - **Speed:** the drive's numbers are stated for a ship of 250 m/s top speed (`ReferenceSpeed`, the
-  stock Scout's), and a ship cruises at its top speed over 250 times them (`SpeedScale`, `SpeedFor`). Each tick,
-  for the stock Scout: the distance to the nearest arrival sphere (of those the ship is outside)
-  over 6 s (`SpeedSeconds`), at least 1,350 m/s and at most 2e9 m/s (`MinSpeed`, `MaxSpeed`); with
-  Thrusters 2 (375 m/s), over 4 s, between 2,025 m/s and 3e9 m/s. The ship speeds up as it leaves
-  everything behind and slows as it nears anything. A tick never moves the ship past the edge of a
-  sphere. A trip takes 1.5 times as long for the stock Scout as with Thrusters 2: trips from Home
-  about 3.3 to 4.4 minutes stock, 2.2 to 2.9 with Thrusters 2. Leaving Home sideways from the
-  launch point is slow at first (about 45 s near 1,350 m/s): the ship is inside Home's sphere and
-  close to Field A's.
+  stock Scout's), and a ship cruises at its top speed over 250 times them (`SpeedScale`,
+  `SpeedFor`). Each tick, for the stock Scout: the distance to the nearest arrival sphere (of those
+  the ship is outside) over 6 s (`SpeedSeconds`), at least 1,350 m/s and at most 2e9 m/s
+  (`MinSpeed`, `MaxSpeed`); with Thrusters 2 (375 m/s), over 4 s, between 2,025 m/s and 3e9 m/s. The
+  ship speeds up as it leaves everything behind and slows as it nears anything. A tick never moves
+  the ship past the edge of a sphere. A trip takes 1.5 times as long for the stock Scout as with
+  Thrusters 2: trips from the start planet stay under 5 minutes stock. Leaving a planet sideways
+  from the launch point is slow at first (about 45 s near 1,350 m/s): the ship is inside the
+  planet's sphere and close to a near field's.
 - **Dropping out:**
   - C again, any time.
   - Entering any arrival sphere from outside, at its surface (a locked target or any other on the
@@ -419,7 +455,7 @@ space saves, and the space views.
 
 - **One per planet,** any planet, kept by its planet's index, with or without a base on it
   (`AddStation(planet)` returns the one there is). Today only a Cargo Launcher's core launch
-  deploys one (buildings.md). It is named for its planet ("Home Station", "III Station").
+  deploys one (buildings.md). It is named for its planet ("I Station", "III Station").
 - **Where:** 8 km along +X from its planet's launch point (`Station.Offset`, `CenterOver`), at the
   same height, so a ship launched there sees it off the right wing. It does not orbit or turn.
 - **Its body:** a static sphere of 22 m (`BodyRadius`) in the physics, so the ship bumps the drum.
@@ -499,10 +535,10 @@ only to the one below:
 
 #### Patrols and their ships
 
-- **One patrol per asteroid field**, generated from the seed (`SystemGenerator.Patrol`, mixed with
-  the field's index): 1 to 3 ships of `ShipDef.Patrol`, except Field A's, which is always one
-  (the first patrol the player meets). `StarSystem.Patrols` lists them by field, then any spawned;
-  `AiShips` lists every ship by id (patrol by patrol, leader first).
+- **One patrol per asteroid field**, generated from the system's key (`SystemGenerator.Patrol`, a
+  stream per field): 1 to 3 ships of `ShipDef.Patrol`, except a near field's, which is always one
+  (the first patrol a player who starts there meets). `StarSystem.Patrols` lists them by field, then
+  any spawned; `AiShips` lists every ship by id (patrol by patrol, leader first).
 - **`PatrolRoute`**: a Catmull-Rom loop through 6 waypoints on an ellipse round the field, outside
   its rock box (the box's half size plus a 1500 m margin, each waypoint scaled 0.95 to 1.1 and up
   to 400 m above or below the field's plane), flown at 100 m/s (`PatrolSpeed`) in the field's
@@ -637,18 +673,18 @@ name. The patrol's tree (`PatrolTree.Tree`, "Patrol"):
 
 The branches it reports: "Grudge/Respond/Flee", "Grudge/Respond/Fight/Defend/Evade",
 "Grudge/Respond/Fight/Turn/BreakCircle", "Grudge/Respond/Fight/Attack/Pursue",
-"Grudge/Respond/Fight/SetUp", "Return", and "FollowRoute".
-The Patrol is armed, so in play a grudge means Fight until its hull is below 30%, then Flee; an
-unarmed ship (the sim tests' `Duel.Unarmed`) always flees. A grudge that runs out, or a target out of range, ends the Grudge branch,
-and the ship returns to its place. Each wingmate fights on its own; they share a grudge but no
-plan. The **blackboard** (`Blackboard`, saved) holds the target (`NoTarget` -1, `PlayerTarget` 0,
-an AI ship's id plus one), the grudge's end, the situation and when it began, the ship's own
-random (`AiRandom`, SplitMix64 seeded from the system's seed and the ship's id), the goal, the
-current jink and its end, the kept break direction, and the branch; and for the dogfight the
-progress window (its start, looks, and looks with the nose on, and whether the ship is stuck), the
-pull's end and side, the current break (its start, its number, its direction, and the threat's
-nose as it began), the last goal, the last nose (for snap shots), and the target's tracked
-velocity and acceleration and the last aim (the lead's turn).
+"Grudge/Respond/Fight/SetUp", "Return", and "FollowRoute". The Patrol is armed, so in play a grudge
+means Fight until its hull is below 30%, then Flee; an unarmed ship (the sim tests' `Duel.Unarmed`)
+always flees. A grudge that runs out, or a target out of range, ends the Grudge branch, and the ship
+returns to its place. Each wingmate fights on its own; they share a grudge but no plan. The
+**blackboard** (`Blackboard`, saved) holds the target (`NoTarget` -1, `PlayerTarget` 0, an AI ship's
+id plus one), the grudge's end, the situation and when it began, the ship's own random (`AiRandom`,
+SplitMix64 seeded from the system's content seed and the ship's id), the goal, the current jink and
+its end, the kept break direction, and the branch; and for the dogfight the progress window (its
+start, looks, and looks with the nose on, and whether the ship is stuck), the pull's end and side,
+the current break (its start, its number, its direction, and the threat's nose as it began), the
+last goal, the last nose (for snap shots), and the target's tracked velocity and acceleration and
+the last aim (the lead's turn).
 
 #### Who is behind whom: the fight geometry (`FightGeometry`)
 
@@ -852,22 +888,21 @@ ship does.
 
 ### Saves
 
-- **`SaveFile.Session`** (`SessionSaveData`, absent in older saves) holds `Location`, where the
-  ship launched from (`LaunchPlanet`, `LaunchShipyard`, `LaunchPad`), the session's `Ticks`, the
-  tick the player left Home (`PlanetLeftAt`, while not on Home; absent in older saves: 0 and
-  none, so an older save in space lands with no catch-up), the planet the player is on or last
-  was (`Current`), every planet but Home (`Planets`: each `PlanetSaveData` holds its index, its
-  sim's `SaveData`, and the tick the player left it; absent in older saves: Home alone; Home's sim
-  is the save's own `Sim`), the ship's `Hold` (type and amount, in order) and `Upgrades` (each
-  fitted upgrade's level; both absent in older saves: an empty hold and none), and `Space`, the
-  system's state (`SpaceSaveData`):
-  - its seed
+- **`SaveFile.Session`** (`SessionSaveData`) holds `Location`, the planet the player started on (`StartPlanet`, whose sim is
+  the save's own `Sim`), where the ship launched from (`LaunchPlanet`, `LaunchShipyard`,
+  `LaunchPad`), the session's `Ticks`, the tick the player left the start planet (`PlanetLeftAt`,
+  while not on it), the planet the player is on or last was (`Current`), every other planet
+  (`Planets`: each `PlanetSaveData` holds its index, its sim's `SaveData`, and the tick the player
+  left it; absent when there is none), the ship's `Hold` (type and amount, in order) and `Upgrades`
+  (each fitted upgrade's level; both absent when empty), and `Space`, the system's state
+  (`SpaceSaveData`):
+  - its key (`ServerSeed` and `SystemId`), from which its layout is made again
   - the ship (`ShipSaveData`) when in space: its type and throttle, with its pose, velocity, and
     angular velocity as a `BodySaveData` (cruising, its velocity is saved as zero: the drive's
     motion is not physics)
   - the cruise drive while charging or cruising (`CruiseSaveData`: state, charge left, heading,
     locked point by index or -1, and the spheres not yet left); absent when off
-  - each dynamic rock's pose, velocity, and angular velocity by index, Field A's first
+  - each dynamic rock's pose, velocity, and angular velocity by index, field by field
     (`BodySaveData`; positions as doubles)
   - each station (`Stations`, `StationSaveData`: its planet and its storage as
     `CargoSaveData` type and amount), and the planet whose station the ship is docked at
@@ -914,10 +949,10 @@ ship does.
     on approach.)
   - the star as a bright disc with a soft halo, with the scene's directional light from it (energy
     0.6), drawn along its direction at a fixed sky distance (800 km), inside the far plane, as the
-    backdrop stars are. The disc is scaled each frame to the angle the star's radius covers from
-    the ship (`PlaceSun`), so it grows on approach: about 14 pixels across from Home (720 lines),
-    about 140 on arriving at the star, more closer in. It covers at least 0.23° of radius (a few
-    pixels from the outer planets) and at most about 64°. The halo is a camera-facing additive
+    backdrop stars are. The disc is scaled each frame to the angle the star's radius covers from the
+    ship (`PlaceSun`), so it grows on approach: about 14 pixels across from the innermost orbit (720
+    lines), about 140 on arriving at the star, more closer in. It covers at least 0.23° of radius (a
+    few pixels from the outer planets) and at most about 64°. The halo is a camera-facing additive
     glow, seven times the disc's radius, fading from warm to nothing.
   - each rock within the far plane, its mesh built from the sim's hull points (a far field shows
     only by its marker)
@@ -1011,7 +1046,7 @@ ship does.
   lava, and clouds equalized so a level of 0.6 covers 60% of the surface). They import
   VRAM-compressed with mipmaps, about 2.8 MB each on the GPU. The first frames in space
   compile the shaders and upload the maps (a few frames of extra CPU time, once);
-  after that a view of II and Home measured 0.8 ms GPU and 0.1 ms renderer CPU a frame.
+  after that a view of two planets measured 0.8 ms GPU and 0.1 ms renderer CPU a frame.
 - **The look sheet:** `<godot.editor> --path src/Telaelus -- --render-planets [--output=<file>]`
   (windowed) draws every kind's three maps with three rolls each (a row per kind, one ringed giant
   in each three), lit from the upper left, in a 2304 x 1280 image at
@@ -1020,17 +1055,15 @@ ship does.
 - **`FlightHud`** (`FlightHud.cs`, an overlay, ui-style.md; its labels carry a dark outline, as
   the debug overlay's do, to read over the planet or the sun) shows:
   - along the bottom: speed (m/s, then km/s, then "1.2M km/s"), the throttle as a bar with its
-    target marked, altitude above the nearest planet (named when not Home) with the hold's fill
-    under it ("Hold 12 / 25"), the controls line ("W/S throttle   F match speed   Mouse turn
-    Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu", shown while the
-    Gameplay setting is on),
-    while in a landing zone "L: Land" (Home), "L: Land on III", or in the short color why not
-    ("No free landing pad on III"); at a station's berth the same line reads "L: Dock at Home
-    Station", then "Docking at Home Station", "L: Undock" while docked, and "Undocking"; beside a
-    cargo pod "L: Recover cargo"; and the
-    cruise line ("No fuel to cruise", dim, on an empty tank): "C: Cruise", "C: Cruise to II" when
-    a point would lock, "Too close to Home to cruise", "Cruise: charging, to II", or "Cruise
-    8,343 km/s to II   C: Drop out"
+    target marked, altitude above the nearest planet with its name ("Altitude 12 km (I)") and the
+    hold's fill under it ("Hold 12 / 25"), the controls line ("W/S throttle   F match speed   Mouse
+    turn Click fire   Q/E roll   C cruise   V view   Tab ride along   Esc menu", shown while the
+    Gameplay setting is on), while in a landing zone "L: Land on III", or in the short color why not
+    ("No free landing pad on III"); at a station's berth the same line reads "L: Dock at I Station",
+    then "Docking at I Station", "L: Undock" while docked, and "Undocking"; beside a cargo pod "L:
+    Recover cargo"; and the cruise line ("No fuel to cruise", dim, on an empty tank): "C: Cruise",
+    "C: Cruise to II" when a point would lock, "Too close to I to cruise", "Cruise: charging, to
+    II", or "Cruise 8,343 km/s to II   C: Drop out"
   - a reticle at the exact center, a crosshair drawn from rectangles (four arms 6 units long
     and 2 thick round a 4-unit gap), marking the line the guns aim down (`SpaceView.AimLine`),
     with the charge as a small bar above it, and a hit marker (an accent
@@ -1094,7 +1127,7 @@ ship does.
 - **A wreck** (`GameRoot`, on `SessionEvent.Wrecked`) closes the panels, cancels any placement,
   and fades in. Once nothing is catching up or handing off, its notice shows: on the flight HUD's
   message line when the ship was left in space, else as a lasting toast "Scout wrecked" ("Towed
-  to Home. Its cargo floats where it was wrecked (Lost cargo).") on the planet it landed on. A
+  to I. Its cargo floats where it was wrecked (Lost cargo).") on the planet it landed on. A
   tow that lands owes its catch-up as a landing does, and `GameRoot` starts it.
 - **Landing on another planet** hands the session to a new game. Every planet view (terrain,
   buildings, panels, the minimap) is built for one planet's sim, so when a landing finishes on a

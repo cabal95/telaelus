@@ -19,7 +19,7 @@ public class FuelAndHullTests
     private static readonly int Seed = Enumerable.Range(1, 200).First(seed =>
     {
         using var system = new StarSystem(seed);
-        return system.PlanetBodies.Any(p => !p.Home && p.Landable);
+        return system.PlanetBodies.Any(p => p != system.Start() && p.Landable);
     });
 
     private static StarSystem Launched(out Ship ship)
@@ -71,9 +71,9 @@ public class FuelAndHullTests
 
     private static Session DockedAtHome(out Station station)
     {
-        Session session = Session.NewInSpace(1);
+        Session session = StartTestHelpers.NewInSpace(1);
         session.Hold.Take(ResourceType.OutpostKit, 1f);
-        station = session.System.AddStation(session.System.Home);
+        station = session.System.AddStation(session.System.Start());
         session.System.MoveShip(station.Berth + new Vector3(-100f, 0f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(session.System.TryDock());
         StepTicks(session, 130);
@@ -97,7 +97,7 @@ public class FuelAndHullTests
             {
                 SaveVersion = SaveFormat.Version
             },
-            Sim = session.Home.Save(),
+            Sim = session.StartSim.Save(),
             Session = session.Save()
         }));
         return Session.FromSave(read.Sim, read.Session);
@@ -108,7 +108,7 @@ public class FuelAndHullTests
     [Fact]
     public void ANewShip_HasAFullTank_AndAWholeHull()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
 
         Assert.Equal(300f, session.System.Fuel);
         Assert.Equal(100f, session.System.Hull);
@@ -218,7 +218,8 @@ public class FuelAndHullTests
         float lost = RunInto(system, rock, 13);
         Assert.InRange(lost, 0.5f, StarSystem.Damage(58.4f, 1f));
         // The wide hull can touch again as it swings off: the last hit is part of the whole.
-        Assert.InRange(system.LastDamage, 0.001f, lost);
+        // (The hull keeps fewer digits of the loss than the hit does, so they agree to a ten-thousandth.)
+        Assert.InRange(system.LastDamage, 0.001f, lost + 1e-4f);
     }
 
     [Fact]
@@ -269,7 +270,7 @@ public class FuelAndHullTests
     [Fact]
     public void Refuelling_AndRepairing_AreRefused_InFlight()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         session.System.SetCondition(fuel: 10f, hull: 10f);
 
         Assert.False(session.AtShipService);
@@ -302,9 +303,9 @@ public class FuelAndHullTests
     [Fact]
     public void LandingAndDocking_AloneChangeNeitherFuelNorHull()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         session.Hold.Take(ResourceType.OutpostKit, 1f);
-        Station station = session.System.AddStation(session.System.Home);
+        Station station = session.System.AddStation(session.System.Start());
         station.Add(new[] { new ResourceAmount(ResourceType.RocketFuel, 50f), new ResourceAmount(ResourceType.LiquidOxygen, 50f), new ResourceAmount(ResourceType.HullPlate, 2f) });
         session.System.SetCondition(fuel: 100f, hull: 40f);
         session.System.MoveShip(station.Berth + new Vector3(-100f, 0f, 0f), Quaternion.Identity, Vector3.Zero);
@@ -338,8 +339,8 @@ public class FuelAndHullTests
     [Fact]
     public void APadLaunch_Burns10Fuel_AndIsRefusedWithLess()
     {
-        using Session session = Session.NewInSpace(Seed);
-        PlanetBody planet = session.System.PlanetBodies.First(p => !p.Home && p.Landable);
+        using Session session = StartTestHelpers.NewInSpace(Seed);
+        PlanetBody planet = session.System.PlanetBodies.First(p => p != session.System.Start() && p.Landable);
         session.System.MoveShip(planet.Center + new Vector3(0f, (float)planet.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(session.TryLand());
         (int x, int z) = session.Planet.KitSpotNear(session.Planet.Player.Position, Facing.South)!.Value;
@@ -360,9 +361,9 @@ public class FuelAndHullTests
     [Fact]
     public void AHitThatEmptiesTheHull_WrecksTheShip_LeavesItsCargoInAPod_AndTowsItToTheNearestStation()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         session.Hold.Add(ResourceType.Iron, 4f);
-        Station station = session.System.AddStation(session.System.Home);
+        Station station = session.System.AddStation(session.System.Start());
         StarSystem system = session.System;
         system.SetCondition(fuel: 12f, hull: 0.5f);
         Rock rock = system.Rocks.First(r => !r.Dynamic);
@@ -395,36 +396,36 @@ public class FuelAndHullTests
         Assert.True(SpacePos.Distance(pod.Position, near) < 30.0);
         Assert.Equal(new[] { "Outpost Kit 1", "Iron 4" }, pod.Items.Select(a => $"{ResourceDefs.For(a.Type).Name} {a.Amount}"));
         Assert.Contains(system.Points, p => p.Kind == PointKind.Pod && p.Name == "Lost cargo" && p.ArrivalRadius == StarSystem.PodArrivalRadius);
-        Assert.Equal("Scout wrecked: towed to Home Station. Its cargo floats where it was wrecked (Lost cargo).", session.TakeWreckNotice());
+        Assert.Equal($"Scout wrecked: towed to {station.Name}. Its cargo floats where it was wrecked (Lost cargo).", session.TakeWreckNotice());
         Assert.Null(session.WreckNotice);
     }
 
     [Fact]
-    public void AWreck_WithNowhereToGo_RestsAtHomesLaunchPoint_KeepingAFullerTank()
+    public void AWreck_WithNowhereToGo_RestsAtTheStartPlanetsLaunchPoint_KeepingAFullerTank()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         session.Hold.Take(ResourceType.OutpostKit, 1f);
-        session.System.MoveShip(SystemGenerator.LaunchPoint + new Vector3(50_000f, 0f, 0f), Quaternion.Identity, new Vector3(0f, 0f, -80f));
+        session.System.MoveShip(session.System.LaunchPoint() + new Vector3(50_000f, 0f, 0f), Quaternion.Identity, new Vector3(0f, 0f, -80f));
         session.System.SetCondition(fuel: 200f);
         session.System.WreckNow();
 
         session.Step(Tick);
 
         Assert.Equal(Location.Space, session.Location);
-        Assert.Equal(SystemGenerator.LaunchPoint, session.System.Ship!.Position);
+        Assert.Equal(session.System.LaunchPoint(), session.System.Ship!.Position);
         Assert.Equal(Vector3.Zero, session.System.Ship.Velocity);
         // Less the one tick of braking before the tow.
         Assert.Equal(200f, session.System.Fuel, 0.05f);
         Assert.Equal(10f, session.System.Hull);
         Assert.Empty(session.System.Pods);
-        Assert.Equal("Scout wrecked: towed to Home orbit.", session.WreckNotice);
+        Assert.Equal($"Scout wrecked: towed to {session.System.Start().Name} orbit.", session.WreckNotice);
     }
 
     [Fact]
     public void AWreck_NearestABase_LandsThere()
     {
-        using Session session = Session.NewInSpace(Seed);
-        PlanetBody planet = session.System.PlanetBodies.First(p => !p.Home && p.Landable);
+        using Session session = StartTestHelpers.NewInSpace(Seed);
+        PlanetBody planet = session.System.PlanetBodies.First(p => p != session.System.Start() && p.Landable);
         session.System.MoveShip(planet.Center + new Vector3(0f, (float)planet.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(session.TryLand());
         (int x, int z) = session.Planet.KitSpotNear(session.Planet.Player.Position, Facing.South)!.Value;
@@ -487,7 +488,7 @@ public class FuelAndHullTests
     [Fact]
     public void ASave_KeepsFuelHullAndPods_AndAnOlderSaveLoadsFull()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         session.System.SetCondition(fuel: 123f, hull: 45f);
         session.System.AddPod(session.System.Ship!.Position, new[] { new ResourceAmount(ResourceType.Glass, 6f) });
 
@@ -502,7 +503,7 @@ public class FuelAndHullTests
         SessionSaveData older = session.Save();
         older.Space!.Fuel = null;
         older.Space.Hull = null;
-        using Session old = Session.FromSave(session.Home.Save(), older);
+        using Session old = Session.FromSave(session.StartSim.Save(), older);
         Assert.Equal(300f, old.System.Fuel);
         Assert.Equal(100f, old.System.Hull);
     }

@@ -27,8 +27,8 @@ public enum SessionEvent
 }
 
 /// <summary>
-/// One game: a planet sim per planet the player has landed on (Home always, the others from their
-/// first landing), the home system's sim, and where the player is. Only the context the player is
+/// One game: a planet sim per planet the player has landed on (the start planet always, the
+/// others from their first landing), the system's sim, and where the player is. Only the context the player is
 /// in is stepped; every other planet is paused (game-plan.md, "Unvisited planets pause"), and
 /// catches up on the time the player was away from it when they land there, up to
 /// <see cref="CatchUpCap"/>. Each planet researches on its own. The only code that names both
@@ -42,7 +42,7 @@ public sealed partial class Session : IDisposable
     /// <summary>Seconds a tick.</summary>
     public const double TickSeconds = 1.0 / TicksPerSecond;
 
-    /// <summary>The most a planet catches up on landing: 1800 s of game time (3 of Home's days).</summary>
+    /// <summary>The most a planet catches up on landing: 1800 s of game time (3 days of <see cref="Simulation.DayLength"/>).</summary>
     public const int CatchUpCap = (int)(3 * Simulation.DayLength) * TicksPerSecond;
 
     private readonly SortedDictionary<int, Simulation> _planets = new();
@@ -55,11 +55,13 @@ public sealed partial class Session : IDisposable
     private int? _launchShipyard;
     private int? _launchPad;
 
-    private Session(Simulation home, StarSystem system, Location location)
+    private Session(Simulation startSim, int startPlanet, StarSystem system, Location location)
     {
         System = system;
         Location = location;
-        AddPlanet(0, home);
+        StartPlanet = startPlanet;
+        Current = startPlanet;
+        AddPlanet(startPlanet, startSim);
         Chat = new ChatCommands(this);
     }
 
@@ -79,48 +81,59 @@ public sealed partial class Session : IDisposable
         sim.Station = new StationLink(this, index);
     }
 
-    /// <summary>A session over a planet sim made elsewhere (a test map, a scenario), on the planet.</summary>
-    public Session(Simulation planet) : this(planet, new StarSystem(planet.World.Seed), Location.Planet)
+    /// <summary>
+    /// A session over a planet sim made elsewhere (a test map, a scenario, the demo town), on the
+    /// planet: the sim, whatever its world, stands in for the planet the default rule starts on
+    /// (<see cref="StartRules.Default"/>) with its world's seed as the server's.
+    /// </summary>
+    public Session(Simulation planet) : this(planet, StartRules.Default(planet.World.Seed))
     {
     }
 
-    /// <summary>A new game on a new world, on the planet with only its HQ.</summary>
-    public static Session NewOnPlanet(int seed)
+    private Session(Simulation planet, StartPoint at) : this(planet, at.Planet, new StarSystem(at.System), Location.Planet)
     {
-        return new Session(new Simulation(WorldSettings.Generated(seed)));
     }
 
     /// <summary>
-    /// A new game that starts in space (for testing the space work): the same new world with no base
-    /// on Home (it is scouted like any planet not yet settled), the ship at the launch point, and one
-    /// Outpost Kit in the hold to settle Home or another planet. No launch is counted.
+    /// A new game at a start point, used as given: on the planet with only its HQ, or in space over
+    /// it. In space the planet has no base (it is scouted like any planet not yet settled), the ship
+    /// is at its launch point with one Outpost Kit in the hold, and no launch is counted. Throws when
+    /// the system has no such planet or it cannot be landed on.
     /// </summary>
-    public static Session NewInSpace(int seed)
+    public static Session New(StartPoint at)
     {
-        var session = new Session(new Simulation(WorldSettings.Generated(seed) with
+        var system = new StarSystem(at.System);
+        IReadOnlyList<PlanetBody> planets = system.PlanetBodies;
+        if (at.Planet < 0 || at.Planet >= planets.Count || !PlanetKinds.Landable(planets[at.Planet].Kind))
         {
-            Scouting = true
-        }));
-        session.Hold.Add(ResourceType.OutpostKit, 1f);
-        session.System.PlaceShipAtLaunch(session.ShipDef);
-        session.Location = Location.Space;
-        // The planet was left at the start, so the first landing catches up on the whole flight.
-        session._leftAt[0] = 0;
+            system.Dispose();
+            throw new ArgumentException($"{at.System} has no planet {at.Planet} to start on", nameof(at));
+        }
+        PlanetBody planet = planets[at.Planet];
+        bool inSpace = at.Start == GameStart.Space;
+        var session = new Session(NewPlanet(at.System, planet, scouting: inSpace), at.Planet, system, inSpace ? Location.Space : Location.Planet);
+        if (inSpace)
+        {
+            session.Hold.Add(ResourceType.OutpostKit, 1f);
+            system.PlaceShipAtLaunch(session.ShipDef, planet);
+            // The planet was left at the start, so the first landing catches up on the whole flight.
+            session._leftAt[at.Planet] = 0;
+        }
         return session;
     }
 
-    /// <summary>A game from a save; without a session section (an older save), on the planet with no ship in space.</summary>
+    /// <summary>A game from a save; without a session section (one made from a planet sim alone), on the planet with no ship in space.</summary>
     public static Session FromSave(SaveData planet, SessionSaveData? session)
     {
-        Simulation home = Simulation.FromSave(planet);
+        Simulation startSim = Simulation.FromSave(planet);
         if (session is null)
         {
-            return new Session(home);
+            return new Session(startSim);
         }
-        StarSystem system = session.Space is SpaceSaveData space ? StarSystem.FromSave(space) : new StarSystem(home.World.Seed);
+        StarSystem system = StarSystem.FromSave(session.Space);
         // A save in space without a ship cannot fly: it loads on the planet.
         Location location = session.Location == Location.Space && system.Ship is null ? Location.Planet : session.Location;
-        var loaded = new Session(home, system, location)
+        var loaded = new Session(startSim, session.StartPlanet, system, location)
         {
             Ticks = session.Ticks,
             AdminCommandsUsed = session.AdminCommandsUsed,
@@ -128,13 +141,13 @@ public sealed partial class Session : IDisposable
             _launchShipyard = session.LaunchShipyard,
             _launchPad = session.LaunchPad
         };
-        loaded._leftAt[0] = session.PlanetLeftAt ?? session.Ticks;
+        loaded._leftAt[session.StartPlanet] = session.PlanetLeftAt ?? session.Ticks;
         foreach (PlanetSaveData other in session.Planets ?? new List<PlanetSaveData>())
         {
             loaded.AddPlanet(other.Index, Simulation.FromSave(other.Sim));
             loaded._leftAt[other.Index] = other.LeftAt ?? session.Ticks;
         }
-        loaded.Current = loaded._planets.ContainsKey(session.Current) ? session.Current : 0;
+        loaded.Current = loaded._planets.ContainsKey(session.Current) ? session.Current : session.StartPlanet;
         loaded.LoadHoldAndUpgrades(session);
         if (location == Location.Planet)
         {
@@ -146,16 +159,23 @@ public sealed partial class Session : IDisposable
     /// <summary>The planet the player is on, or was last on while in space.</summary>
     public Simulation Planet => _planets[Current];
 
-    /// <summary>Home's simulation, the starter planet (planet 0).</summary>
-    public Simulation Home => _planets[0];
+    /// <summary>
+    /// The index in the system of the planet the player started on, from their <see cref="StartPoint"/>:
+    /// it always has room to land, and a wreck with nowhere else to go waits over it. The player's own,
+    /// not the system's.
+    /// </summary>
+    public int StartPlanet { get; }
 
-    /// <summary>Each planet landed on so far, by its index in the system (Home is 0).</summary>
+    /// <summary>The start planet's simulation.</summary>
+    public Simulation StartSim => _planets[StartPlanet];
+
+    /// <summary>Each planet landed on so far, and the start planet, by its index in the system.</summary>
     public IReadOnlyDictionary<int, Simulation> Planets => _planets;
 
     /// <summary>The index in the system of <see cref="Planet"/>.</summary>
     public int Current { get; private set; }
 
-    /// <summary>The home system's simulation.</summary>
+    /// <summary>The simulation of the system the player is in.</summary>
     public StarSystem System { get; }
 
     public Location Location { get; private set; }
@@ -230,7 +250,7 @@ public sealed partial class Session : IDisposable
         : null;
 
     /// <summary>
-    /// Launches into the home system, at the launch point over the planet the player is on: from
+    /// Launches into the system, at the launch point over the planet the player is on: from
     /// scouting or the Landing Pad the ship stands on (for nothing), else from the planet's Shipyard.
     /// </summary>
     public bool TryLaunch()
@@ -277,10 +297,10 @@ public sealed partial class Session : IDisposable
 
     /// <summary>
     /// Why the player cannot land here, or null when they can or are not in a landing zone: a planet
-    /// with a base needs a free Landing Pad (Home always has room); one with no base (never landed
+    /// with a base needs a free Landing Pad (the start planet always has room); one with no base (never landed
     /// on, or scouted) has room.
     /// </summary>
-    public string? CannotLand => LandingPlanet is PlanetBody planet && planet.Index != 0
+    public string? CannotLand => LandingPlanet is PlanetBody planet && planet.Index != StartPlanet
         && _planets.TryGetValue(planet.Index, out Simulation? sim) && !sim.Scouting && sim.FreePad(PreferredPad(planet.Index)) is null
         ? $"No free landing pad on {planet.Name}"
         : null;
@@ -307,7 +327,7 @@ public sealed partial class Session : IDisposable
         Current = planet.Index;
         if (!_planets.ContainsKey(planet.Index))
         {
-            AddPlanet(planet.Index, NewPlanet(planet));
+            AddPlanet(planet.Index, NewPlanet(System.Key, planet, scouting: true));
             _leftAt.Remove(Current);
             Happened?.Invoke(SessionEvent.Landed);
             return true;
@@ -363,8 +383,8 @@ public sealed partial class Session : IDisposable
 
     /// <summary>
     /// The ship comes down: over the spawn to scout a planet with no base, on the Landing Pad it
-    /// launched from when that is on this planet and free, else on Home at the Shipyard it launched
-    /// from, else on a free pad (the nearest the HQ), else (Home only) beside the HQ, ready to
+    /// launched from when that is on this planet and free, else at the Shipyard it launched
+    /// from, else on a free pad (the nearest the HQ), else (the start planet only) beside the HQ, ready to
     /// relaunch from a Shipyard for its fuel.
     /// </summary>
     private void FinishLanding()
@@ -397,28 +417,24 @@ public sealed partial class Session : IDisposable
     private PlanetBody Body(int index) => System.Layout.PlanetBodies[index];
 
     /// <summary>
-    /// A planet's world, made for scouting (no HQ): its own seed from the system's and its index
-    /// (Home keeps the world's), and its kind's biome mix with a day as long as its size gives
+    /// A planet's world, with an HQ or made for scouting (no HQ): its own seed from the system's key
+    /// and its index, and its kind's biome mix with a day as long as its size gives
     /// (<see cref="DaySeconds"/>).
     /// </summary>
-    private Simulation NewPlanet(PlanetBody planet)
+    private static Simulation NewPlanet(SystemKey system, PlanetBody planet, bool scouting)
     {
-        return new Simulation(WorldSettings.Generated(PlanetSeed(System.Seed, planet.Index), PlanetDefOf(planet)) with
+        return new Simulation(WorldSettings.Generated(PlanetSeed(system, planet.Index), PlanetDefOf(planet)) with
         {
-            Scouting = true
+            Scouting = scouting
         });
     }
 
-    /// <summary>A planet's world seed: Home's is the system's; every other planet's is hashed from it and the planet's index.</summary>
-    public static int PlanetSeed(int systemSeed, int index)
+    /// <summary>A planet's world seed, hashed from its system's content seed and its index.</summary>
+    public static int PlanetSeed(SystemKey system, int index)
     {
-        if (index == 0)
-        {
-            return systemSeed;
-        }
         unchecked
         {
-            uint h = (uint)systemSeed * 0x9E3779B1u ^ (uint)index * 0x85EBCA77u ^ 0x0D7A6E7u;
+            uint h = (uint)system.ContentSeed * 0x9E3779B1u ^ (uint)index * 0x85EBCA77u ^ 0x0D7A6E7u;
             h ^= h >> 15;
             h *= 0x2C1B3C6Du;
             h ^= h >> 12;
@@ -426,7 +442,7 @@ public sealed partial class Session : IDisposable
         }
     }
 
-    /// <summary>A landable planet's rules: its kind's biome mix and its day (Home's is the starter planet's, unchanged).</summary>
+    /// <summary>A landable planet's rules: its kind's biome mix and its day.</summary>
     public static PlanetDef PlanetDefOf(PlanetBody planet)
     {
         PlanetDef mix = planet.Kind switch
@@ -435,22 +451,22 @@ public sealed partial class Session : IDisposable
             PlanetKind.Ice => PlanetDefs.Ice,
             _ => PlanetDefs.Starter
         };
-        return planet.Home ? PlanetDefs.Starter : PlanetDefs.WithDay(mix, DaySeconds(planet.Radius));
+        return PlanetDefs.WithDay(mix, DaySeconds(planet.Radius));
     }
 
-    /// <summary>A planet's day: Home's (600 s) scaled by its radius over Home's (200 km), so larger planets turn more slowly.</summary>
+    /// <summary>A planet's day: 600 s scaled by its radius over 200 km, so larger planets turn more slowly.</summary>
     public static float DaySeconds(double radius)
     {
-        return (float)(Simulation.DayLength * radius / SystemGenerator.PlanetRadius);
+        return (float)(Simulation.DayLength * radius / SystemGenerator.ReferenceRadius);
     }
 
-    /// <summary>The session's part of a save: Home's sim is the save's own (<see cref="Simulation.Save"/>); every other planet's is here.</summary>
+    /// <summary>The session's part of a save: the start planet's sim is the save's own (<see cref="Simulation.Save"/>); every other planet's is here.</summary>
     public SessionSaveData Save()
     {
         var others = new List<PlanetSaveData>();
         foreach ((int index, Simulation sim) in _planets)
         {
-            if (index != 0)
+            if (index != StartPlanet)
             {
                 others.Add(new PlanetSaveData
                 {
@@ -464,11 +480,12 @@ public sealed partial class Session : IDisposable
         {
             Location = Location,
             Space = System.Save(),
+            StartPlanet = StartPlanet,
             LaunchPlanet = _launchPlanet,
             LaunchShipyard = _launchShipyard,
             LaunchPad = _launchPad,
             Ticks = Ticks,
-            PlanetLeftAt = _leftAt.TryGetValue(0, out long homeLeft) ? homeLeft : null,
+            PlanetLeftAt = _leftAt.TryGetValue(StartPlanet, out long startLeft) ? startLeft : null,
             Current = Current,
             Planets = others.Count > 0 ? others : null,
             Hold = SaveHold(),
@@ -516,15 +533,18 @@ public sealed partial class Session : IDisposable
 }
 
 /// <summary>
-/// A save's session section: where the player is, the home system, where the ship launched from,
-/// and every planet but Home (whose sim is the save's own).
+/// A save's session section: where the player is, the system, where the ship launched from,
+/// and every planet but the start planet (whose sim is the save's own).
 /// </summary>
 public sealed class SessionSaveData
 {
     public Location Location { get; set; }
-    public SpaceSaveData? Space { get; set; }
+    public SpaceSaveData Space { get; set; } = new();
 
-    /// <summary>The planet the ship launched from (absent in older saves: Home).</summary>
+    /// <summary>The planet the player started on (<see cref="Session.StartPlanet"/>).</summary>
+    public int StartPlanet { get; set; }
+
+    /// <summary>The planet the ship launched from.</summary>
     public int LaunchPlanet { get; set; }
     public int? LaunchShipyard { get; set; }
 
@@ -534,13 +554,13 @@ public sealed class SessionSaveData
     /// <summary>The session's ticks (absent in older saves: 0).</summary>
     public long Ticks { get; set; }
 
-    /// <summary>The tick the player left Home, while not on it (absent in older saves: no catch-up).</summary>
+    /// <summary>The tick the player left the start planet (absent: they are on it).</summary>
     public long? PlanetLeftAt { get; set; }
 
-    /// <summary>The planet the player is on or was last on (absent in older saves: Home).</summary>
+    /// <summary>The planet the player is on or was last on.</summary>
     public int Current { get; set; }
 
-    /// <summary>Every planet but Home (absent: Home alone).</summary>
+    /// <summary>Every planet but the start planet (absent: that one alone).</summary>
     public List<PlanetSaveData>? Planets { get; set; }
 
     /// <summary>What the ship's hold holds, in order (absent: empty).</summary>
@@ -553,7 +573,7 @@ public sealed class SessionSaveData
     public int AdminCommandsUsed { get; set; }
 }
 
-/// <summary>A planet other than Home in a save: its index in the system, its sim, and the tick the player left it (null while on it).</summary>
+/// <summary>A planet other than the start planet in a save: its index in the system, its sim, and the tick the player left it (null while on it).</summary>
 public sealed class PlanetSaveData
 {
     public int Index { get; set; }

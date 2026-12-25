@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "outposts",
-  "description": "Scouting and founding an outpost on a new planet (seed 1's III, a Barren world): the landing zone over III says L: Land on III; the first landing scouts III with no base, the ship hovering over the spawn (the HUD reads Scouting III and B: Deploy Outpost Kit); the ship flies where it is sent, clearing the fog; L leaves for orbit, and landing again comes down over the spawn with the explored ground kept; B shows the kit's ghost (the HQ and its Landing Pad), and a click deploys it (an HQ, a Landing Pad with the Scout on it, and 50 Wood, 50 Stone, and 35 Iron), using the kit; launching from the pad takes nothing; landing again comes down on the same pad after III's own catch-up; Home, with no base in a game started in space, is scouted with no kit left to deploy; a save holds both planets.",
+  "description": "Scouting and founding an outpost on a new planet (the start system's III, a Barren world): the landing zone over III says L: Land on III; the first landing scouts III with no base, the ship hovering over the spawn (the HUD reads Scouting III and B: Deploy Outpost Kit); the ship flies where it is sent, clearing the fog; L leaves for orbit, and landing again comes down over the spawn with the explored ground kept; B shows the kit's ghost (the HQ and its Landing Pad), and a click deploys it (an HQ, a Landing Pad with the Scout on it, and 50 Wood, 50 Stone, and 35 Iron), using the kit; launching from the pad takes nothing; landing again comes down on the same pad after III's own catch-up; planet I, with no base in a game started in space, is scouted with no kit left to deploy; a save holds both planets.",
   "steps": [
     { "newGame": { "start": "Space" } },
     { "wait": 2 },
@@ -16,7 +16,7 @@
     { "wait": 40 },
     { "expect": "space.location", "equals": "Planet" },
     { "expect": "space.planet", "equals": "III" },
-    { "expect": "space.planets", "equals": ["Home", "III"] },
+    { "expect": "space.planets", "equals": ["I", "III"] },
     { "expect": "space.outpost", "equals": false },
     { "expect": "space.shipOnPad", "equals": false },
     { "expect": "space.scouting.title", "equals": "Scouting III" },
@@ -85,16 +85,16 @@
     { "expect": "space.shipOnPad", "equals": true },
     { "screenshot": "back-on-iii" },
 
-    { "comment": "Home has no base in a game started in space, and the one kit is spent: Home is scouted with none to deploy.", "launch": {} },
+    { "comment": "Planet I has no base in a game started in space, and the one kit is spent: it is scouted with none to deploy.", "launch": {} },
     { "wait": 20 },
     { "moveShip": { "altitude": 5000 } },
     { "wait": 2 },
-    { "expect": "space.landText", "equals": "L: Land" },
+    { "expect": "space.landText", "equals": "L: Land on I" },
     { "land": {} },
     { "wait": 40 },
     { "expect": "space.location", "equals": "Planet" },
-    { "expect": "space.planet", "equals": "Home" },
-    { "expect": "space.scouting.title", "equals": "Scouting Home" },
+    { "expect": "space.planet", "equals": "I" },
+    { "expect": "space.scouting.title", "equals": "Scouting I" },
     { "expect": "space.scouting.deploy", "equals": "B: needs an Outpost Kit in the hold" },
     { "expect": "buildings[0]", "exists": false },
     { "screenshot": "home" },
@@ -103,7 +103,7 @@
     { "wait": 2 },
     { "loadGame": { "name": "two-planets" } },
     { "wait": 10 },
-    { "expect": "space.planets", "equals": ["Home", "III"] },
-    { "expect": "space.planet", "equals": "Home" }
+    { "expect": "space.planets", "equals": ["I", "III"] },
+    { "expect": "space.planet", "equals": "I" }
   ]
 }

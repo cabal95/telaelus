@@ -9,13 +9,6 @@ using Godot;
 
 namespace Telaelus.Presentation;
 
-/// <summary>Where a new game starts: on the planet (the game as played), or in space (so work on the ship need not start from nothing).</summary>
-public enum GameStart
-{
-    Planet,
-    Space
-}
-
 /// <summary>
 /// The main scene's root (scenes/App.tscn): the app's stages. It starts on the loading screen, which
 /// runs the one-time startup work (every model loaded once, then the resource icons, building and
@@ -28,7 +21,7 @@ public enum GameStart
 public partial class AppRoot : Node
 {
     /// <summary>The seed a scenario's game starts from when it names none, so every run begins the same.</summary>
-    public const int ScenarioSeed = 1;
+    public const int ScenarioSeed = 10551;
 
     /// <summary>
     /// The game's version, from the latest <c>v*</c> git tag at build time (MinVer; builds.md):
@@ -288,26 +281,25 @@ public partial class AppRoot : Node
     }
 
     /// <summary>
-    /// Goes into a new game, from the menu or replacing the game in play: a new world from the seed (or
-    /// <see cref="ReadSeed"/>), with the trainer running from its first step when <paramref name="trainer"/>,
-    /// starting where <paramref name="start"/> says (else <see cref="ReadStart"/>).
+    /// Goes into a new game, from the menu or replacing the game in play: the default rule's start
+    /// (<see cref="StartRules.Default"/>) for the server seed (or <see cref="ReadSeed"/>), with the trainer running from its first step when <paramref name="trainer"/>,
+    /// on the planet or in space as <paramref name="start"/> says (else <see cref="ReadStart"/>).
     /// </summary>
     public GameRoot NewGame(int? seed, bool trainer = false, GameStart? start = null)
     {
-        return StartGame(seed ?? ReadSeed(), null, trainer, start ?? ReadStart());
+        return StartGame(StartRules.Default(seed ?? ReadSeed(), start: start ?? ReadStart()), null, trainer);
     }
 
-    private GameRoot StartGame(int? seed, SaveFile? save, bool trainer = false, GameStart start = GameStart.Planet)
+    private GameRoot StartGame(StartPoint? start, SaveFile? save, bool trainer = false)
     {
         ClearStage();
         var game = new GameRoot
         {
             Name = "GameRoot"
         };
-        game.Initialize(this, seed ?? 0, save, Icons, BuildingPictures, FieldPictures);
+        game.Initialize(this, start, save, Icons, BuildingPictures, FieldPictures);
         game.AskTrainer = save is null && !UserSettings.TestRun && UserSettings.Current.Gameplay.AskTrainer;
         game.StartTrainer = save is null && trainer;
-        game.StartInSpace = save is null && start == GameStart.Space;
         AddChild(game);
         Game = game;
         Current = Stage.Game;
@@ -448,7 +440,7 @@ public partial class AppRoot : Node
     }
 
     /// <summary>
-    /// The world seed from <c>--seed=&lt;n&gt;</c> after the <c>--</c> separator, else
+    /// The server seed from <c>--seed=&lt;n&gt;</c> after the <c>--</c> separator, else
     /// <see cref="ScenarioSeed"/> for a scenario run, else a random one.
     /// </summary>
     public static int ReadSeed()

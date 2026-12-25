@@ -199,7 +199,8 @@ need in reach).
 
 - `--seeds` (default `1-24`) and `--bot-seeds` (default `1`) are lists of ranges and commas
   (`1-24`, `3,7,10-12`; `Run/SeedList.cs`). Every world seed runs once with every bot seed. Each
-  world is `WorldSettings.Generated(seed)`, as New Game makes it.
+  world is `WorldSettings.Generated(seed)`, a Temperate world with a 600 s day (a game's own start
+  planet may be Barren, with a day of its size; space.md).
 - `--goal` takes the goal syntax above (default `launch`); `--label` (letters, digits, `-`, `_`;
   default `run`) names the output folder and is recorded in every report; `--max-hours` (default
   10) ends a run as Timeout; `--threads` defaults to the processor count; `--force` plays a world the pre-check finds
@@ -763,9 +764,10 @@ station behind the Patrol as Pursue does, which is what matching speed (F) gives
 [--label <name>] [--out <dir>]` (`Space/AiArena.cs`):
 
 - **A fight** is a fresh system of the fight's seed, the fight placed just above Field A's rock box
-  (`Arena.FieldSpot`) and the player's Scout parked 40 km away (`ParkDistance`, so no generated
-  patrol wakes), stepped until one side is destroyed or 5 minutes pass (`MaxSeconds`). Fights run
-  in parallel, each its own system, so a run is the same however many threads it gets.
+  (`Arena.FieldSpot`, in the start system of the fight's seed as a server seed) and the player's
+  Scout parked 40 km away (`ParkDistance`, so no generated patrol wakes), stepped until one side is
+  destroyed or 5 minutes pass (`MaxSeconds`). Fights run in parallel, each its own system, so a run
+  is the same however many threads it gets.
 - **`--set`** changes a named AI number for the first team only (`AiSettings`; space.md):
   `aimError`, `fireCone`, `aimSeconds`, `combatSpeed`, `standoff`, `passOffset`, `jink`,
   `jinkSeconds`, `commitSeconds`, `fleeHull`, `leadNose`, `maxTurn`, `turnSpeed`, `pullSeconds`,

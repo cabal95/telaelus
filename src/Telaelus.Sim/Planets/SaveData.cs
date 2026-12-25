@@ -30,7 +30,7 @@ public sealed class SaveData
     /// <summary>The Landing Pads a ship stands on, by building id (absent: none).</summary>
     public List<int>? ShipPads { get; set; }
 
-    /// <summary>Whether the base came from the outpost kit (absent in older saves: Home).</summary>
+    /// <summary>Whether the base came from an Outpost Kit.</summary>
     public bool Outpost { get; set; }
 
     /// <summary>Whether the planet is being scouted: landed on, with no base yet (older saves: false).</summary>

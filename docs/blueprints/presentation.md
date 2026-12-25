@@ -40,19 +40,20 @@ planned multiplayer feasible.
     `IUiControls` (`MainMenu.Controls`, `mainMenu/<Button>`, `mainMenu/start/<Button>`,
     `mainMenu/load/...`, and the Options screen's `options/...`), as a game's are through its
     `DialogHost`.
-  - **The start choice** (so work on the ship never has to start from nothing on the planet): New Game shows, in place of the
-    buttons as Load Game shows its list, a "New Game" title and **On the planet** (Enter picks it),
-    **In space**, **Learn to Play** (a new game on the planet with the trainer running from its
-    first step, without the question), and **Back**. Either starts a new game (`AppRoot.NewGame(seed, start:)` with a
-    `GameStart`); In space starts with the ship at the launch point over a new world with no base
-    on Home and one Outpost Kit in the hold (space.md, `Session.NewInSpace`). The command line's `--start=space` (`AppRoot.ReadStart`) does the same
-    for a new game started without a choice (a scenario's `newGame`, or the live channel). Learn to
-    Play starts on the planet; Continue and Load Game (the demo too) start where the save is.
-    The game's version sits in the bottom-left corner, `BodySize` in `TextDim`
-    (`AppRoot.VersionLabel`): "v0.2.0" for a release, "v0.2.1-dev.5 (3b42f27)" for a development
-    build. `AppRoot.GameVersion` ("0.2.1-dev.5") and `AppRoot.GameCommit` ("3b42f27") are read
-    once from the game assembly's informational version, which the build stamps from the git tags
-    (builds.md).
+  - **The start choice** (so work on the ship never has to start from nothing on the planet): New
+    Game shows, in place of the buttons as Load Game shows its list, a "New Game" title and **On the
+    planet** (Enter picks it), **In space**, **Learn to Play** (a new game on the planet with the
+    trainer running from its first step, without the question), and **Back**. Either starts a new
+    game (`AppRoot.NewGame(seed, start:)` with a `GameStart`), at the default rule's start point for
+    the server seed (space.md, `StartRules`); In space starts with the ship at the launch point over
+    a new world with no base and one Outpost Kit in the hold (space.md, `Session.New`). The command
+    line's `--start=space` (`AppRoot.ReadStart`) does the same for a new game started without a
+    choice (a scenario's `newGame`, or the live channel). Learn to Play starts on the planet;
+    Continue and Load Game (the demo too) start where the save is. The game's version sits in the
+    bottom-left corner, `BodySize` in `TextDim` (`AppRoot.VersionLabel`): "v0.2.0" for a release,
+    "v0.2.1-dev.5 (3b42f27)" for a development build. `AppRoot.GameVersion` ("0.2.1-dev.5") and
+    `AppRoot.GameCommit` ("3b42f27") are read once from the game assembly's informational version,
+    which the build stamps from the git tags (builds.md).
   - **Game:** New Game (`AppRoot.NewGame(seed)`) frees the menu, or a game already in play, and
     creates a `GameRoot` with a new world (`--seed=<n>`, else the scenario seed for a scenario run,
     else random; `AppRoot.ReadSeed`), handing it the shared pictures (`GameRoot.Initialize`), and
@@ -74,9 +75,9 @@ planned multiplayer feasible.
 - **The demo save:** `<godot.editor> --path src/Telaelus -- --write-demo-save` (windowed) loads as
   usual, then opens the demo town as a game, lets it draw for 30 frames, writes
   `assets/saves/demo.save` and its thumbnail, and quits (`DemoSaveWriter`; saving.md).
-- `GameRoot` (one per game) builds the world in code and owns the `Session` (the home planet's
-  `Simulation` and the home system's `StarSystem`; space.md) and the `SimClock`. `GameRoot.Sim` is
-  the home planet's `Simulation`.
+- `GameRoot` (one per game) builds the world in code and owns the `Session` (the planets'
+  `Simulation`s and the `StarSystem`; space.md) and the `SimClock`. `GameRoot.Sim` is
+  the `Simulation` of the planet the player is on or was last on.
 - Each `_Process(delta)`: read input (through the input actions, input.md) into `PlayerIntent` (camera-relative move, held `harvest`)
   or, in space, `ShipIntent` (space.md, "Controls"), advance the clock and step the session (which
   steps only the context the player is in), then sync the views of that context from read-only

@@ -18,18 +18,18 @@ public class OutpostTests
 {
     private const double Tick = 1.0 / 30.0;
 
-    /// <summary>The first seed whose system has a landable planet besides Home.</summary>
+    /// <summary>The first seed whose system has a landable planet besides the start planet.</summary>
     private static readonly int Seed = Enumerable.Range(1, 200).First(seed =>
     {
         using var system = new StarSystem(seed);
-        return system.PlanetBodies.Any(p => !p.Home && p.Landable);
+        return system.PlanetBodies.Any(p => p != system.Start() && p.Landable);
     });
 
-    /// <summary>A new game in space, with the ship in the landing zone of the first landable planet besides Home.</summary>
+    /// <summary>A new game in space, with the ship in the landing zone of the first landable planet besides the start planet.</summary>
     private static Session OverOutpost(out PlanetBody planet)
     {
-        Session session = Session.NewInSpace(Seed);
-        planet = session.System.PlanetBodies.First(p => !p.Home && p.Landable);
+        Session session = StartTestHelpers.NewInSpace(Seed);
+        planet = session.System.PlanetBodies.First(p => p != session.System.Start() && p.Landable);
         Over(session, planet);
         return session;
     }
@@ -69,7 +69,7 @@ public class OutpostTests
         int other = 0;
         foreach (int seed in Enumerable.Range(1, 12))
         {
-            using Session session = Session.NewInSpace(seed);
+            using Session session = StartTestHelpers.NewInSpace(seed);
             foreach (PlanetBody planet in session.System.PlanetBodies)
             {
                 Over(session, planet);
@@ -94,7 +94,7 @@ public class OutpostTests
     public void AFirstLanding_Scouts_OverTheSpawn_WithNoBase_AndUsesNoKit()
     {
         using Session session = OverOutpost(out PlanetBody planet);
-        Simulation home = session.Home;
+        Simulation start = session.StartSim;
 
         Assert.Null(session.CannotLand);
         Assert.True(session.TryLand());
@@ -103,7 +103,7 @@ public class OutpostTests
         Assert.Equal(Location.Planet, session.Location);
         Assert.Equal(planet.Index, session.Current);
         Simulation outpost = session.Planet;
-        Assert.NotSame(home, outpost);
+        Assert.NotSame(start, outpost);
         Assert.True(session.Scouting);
         Assert.True(outpost.Scouting);
         Assert.False(outpost.IsOutpost);
@@ -112,11 +112,11 @@ public class OutpostTests
         Assert.Equal(outpost.SpawnPoint.X, outpost.Player.Position.X, 3);
         Assert.Equal(outpost.SpawnPoint.Z, outpost.Player.Position.Z, 3);
         Assert.Equal(1f, session.Hold.Amount(ResourceType.OutpostKit));
-        Assert.Equal(Session.PlanetSeed(Seed, planet.Index), outpost.World.Seed);
+        Assert.Equal(Session.PlanetSeed(session.System.Key, planet.Index), outpost.World.Seed);
         Assert.Equal(Session.PlanetDefOf(planet).Name, outpost.Planet.Name);
         Assert.Null(outpost.ShipStandsAt);
         Assert.False(session.HoldOnPlanet);
-        Assert.True(home.Scouting, "an \"In space\" start leaves Home unclaimed too");
+        Assert.True(start.Scouting, "an \"In space\" start leaves the start planet unclaimed too");
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public class OutpostTests
             {
                 SaveVersion = SaveFormat.Version
             },
-            Sim = session.Home.Save(),
+            Sim = session.StartSim.Save(),
             Session = session.Save()
         }));
         using Session loaded = Session.FromSave(read.Sim, read.Session);
@@ -359,23 +359,23 @@ public class OutpostTests
     }
 
     [Fact]
-    public void Home_CatchesUpOnItsOwnTimeAway_AfterAVisitElsewhere()
+    public void TheStartPlanet_CatchesUpOnItsOwnTimeAway_AfterAVisitElsewhere()
     {
         using Session session = OverOutpost(out PlanetBody planet);
-        // NewInSpace left Home at tick 0.
+        // The start planet was left at tick 0.
         StepTicks(session, 60);
         LandAndFound(session);
         StepTicks(session, 120);
         session.TryLaunch();
         StepTicks(session, 30);
-        Over(session, session.System.Home);
+        Over(session, session.System.Start());
 
         Assert.True(session.TryLand());
 
-        Assert.Equal(0, session.Current);
+        Assert.Equal(session.StartPlanet, session.Current);
         Assert.Equal(60 + 120 + 30, session.CatchUpTicks);
         session.CatchUp();
-        Assert.Same(session.Home, session.Planet);
+        Assert.Same(session.StartSim, session.Planet);
     }
 
     [Fact]
@@ -399,19 +399,19 @@ public class OutpostTests
     {
         using Session session = OverOutpost(out _);
         ResearchDef steel = ResearchDefs.For(ResearchProject.SteelWorks);
-        session.Home.Debug.SetResearchProgress(ResearchProject.SteelWorks, steel.Work);
+        session.StartSim.Debug.SetResearchProgress(ResearchProject.SteelWorks, steel.Work);
         LandAndFound(session);
         Simulation outpost = session.Planet;
 
-        // A new outpost starts with nothing researched, whatever Home has.
+        // A new outpost starts with nothing researched, whatever the start planet has.
         Assert.False(outpost.IsResearched(ResearchProject.SteelWorks));
         Assert.Equal(1, outpost.UnlockedTier);
 
         outpost.Debug.SetResearchProgress(ResearchProject.MaterialTransfer, ResearchDefs.For(ResearchProject.MaterialTransfer).Work);
 
         Assert.True(outpost.IsResearched(ResearchProject.MaterialTransfer));
-        Assert.False(session.Home.IsResearched(ResearchProject.MaterialTransfer));
-        Assert.Equal(2, session.Home.UnlockedTier);
+        Assert.False(session.StartSim.IsResearched(ResearchProject.MaterialTransfer));
+        Assert.Equal(2, session.StartSim.UnlockedTier);
     }
 
     [Fact]
@@ -449,8 +449,7 @@ public class OutpostTests
         StepTicks(session, 300);
 
         Assert.Equal(10.0 / day, (outpost.TimeOfDay - start + 1f) % 1f, 4);
-        Assert.Equal(Simulation.DayLength, session.Home.DaySeconds);
-        Assert.Same(PlanetDefs.Starter, Session.PlanetDefOf(session.System.Home));
+        Assert.Equal(Session.DaySeconds(session.System.Start().Radius), session.StartSim.DaySeconds, 0.01f);
     }
 
     [Fact]
@@ -469,14 +468,14 @@ public class OutpostTests
             {
                 SaveVersion = SaveFormat.Version
             },
-            Sim = session.Home.Save(),
+            Sim = session.StartSim.Save(),
             Session = session.Save()
         }));
         using Session loaded = Session.FromSave(read.Sim, read.Session);
 
         Assert.Equal(Location.Space, loaded.Location);
         Assert.Equal(planet.Index, loaded.Current);
-        Assert.Equal(new[] { 0, planet.Index }, loaded.Planets.Keys);
+        Assert.Equal(new[] { session.StartPlanet, planet.Index }.Order(), loaded.Planets.Keys);
         Simulation outpost = loaded.Planets[planet.Index];
         Assert.True(outpost.IsOutpost);
         Assert.Equal(7f, outpost.Stockpile[ResourceType.Coal]);
@@ -487,7 +486,7 @@ public class OutpostTests
 
         // Research stays each planet's own after a load.
         outpost.Debug.SetResearchProgress(ResearchProject.SteelWorks, ResearchDefs.For(ResearchProject.SteelWorks).Work);
-        Assert.False(loaded.Home.IsResearched(ResearchProject.SteelWorks));
+        Assert.False(loaded.StartSim.IsResearched(ResearchProject.SteelWorks));
 
         // And the ship comes back down on the outpost's pad.
         Over(loaded, planet);
@@ -496,16 +495,16 @@ public class OutpostTests
     }
 
     [Fact]
-    public void AnOlderSessionSave_LoadsWithHomeAlone()
+    public void ASaveOfOnePlanet_LoadsWithTheStartPlanetAlone()
     {
-        using Session session = Session.NewOnPlanet(Seed);
+        using Session session = StartTestHelpers.NewOnPlanet(Seed);
         SessionSaveData data = session.Save();
         Assert.Null(data.Planets);
 
-        using Session loaded = Session.FromSave(session.Home.Save(), data);
+        using Session loaded = Session.FromSave(session.StartSim.Save(), data);
 
-        Assert.Equal(new[] { 0 }, loaded.Planets.Keys);
-        Assert.Equal(0, loaded.Current);
+        Assert.Equal(new[] { session.StartPlanet }, loaded.Planets.Keys);
+        Assert.Equal(session.StartPlanet, loaded.Current);
         Assert.Null(loaded.PlanetLeftAt);
     }
 }

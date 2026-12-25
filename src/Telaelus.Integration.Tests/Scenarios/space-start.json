@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "space-start",
-  "description": "A new game started in space: the ship is at the launch point over a new world with no base on Home and one Outpost Kit in the hold, with no launch counted; landing scouts Home over its spawn, and deploying the kit founds Home's base (the HQ, its Landing Pad with the ship on it, and the kit's stock).",
+  "description": "A new game started in space: the ship is at the launch point over a new world with no base on planet I and one Outpost Kit in the hold, with no launch counted; landing scouts it over its spawn, and deploying the kit founds Home's base (the HQ, its Landing Pad with the ship on it, and the kit's stock).",
   "steps": [
     { "newGame": { "start": "Space" } },
     { "wait": 2 },
@@ -16,7 +16,7 @@
     { "press": "L" },
     { "wait": 30 },
     { "expect": "space.location", "equals": "Planet" },
-    { "expect": "space.scouting.title", "equals": "Scouting Home" },
+    { "expect": "space.scouting.title", "equals": "Scouting I" },
     { "expect": "space.scouting.deploy", "equals": "B: Deploy Outpost Kit" },
     { "screenshot": "scouting-home" },
     { "deployKit": {} },

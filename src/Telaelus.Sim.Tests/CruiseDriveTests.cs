@@ -20,6 +20,16 @@ public class CruiseDriveTests
         return system;
     }
 
+    /// <summary>The first server seed whose start system has another planet in the clear from the launch point.</summary>
+    private static int SeedWithAClearTrip()
+    {
+        return Enumerable.Range(1, 100).First(s =>
+        {
+            using var probe = new StarSystem(s);
+            return probe.Points.Any(p => probe.IsOtherPlanet(p) && Clear(probe, probe.LaunchPoint(), p));
+        });
+    }
+
     private static void Step(StarSystem system, ShipIntent intent, int ticks)
     {
         for (int i = 0; i < ticks; i++)
@@ -106,17 +116,17 @@ public class CruiseDriveTests
     public void TheDrive_WillNotEngage_InTheLandingZone_OrInsideAField()
     {
         using StarSystem system = Launched(3, out _);
-        system.MoveShip(system.Home.Center + new Vector3(0f, system.Home.Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.Start().Center + new Vector3(0f, system.Start().Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
         PressCruise(system);
         Assert.Equal(CruiseState.Off, system.Cruise.State);
-        Assert.Equal("Home", system.CruiseBlocker?.Name);
+        Assert.Equal(system.Start().Name, system.CruiseBlocker?.Name);
 
-        system.MoveShip(SystemGenerator.FieldCenter + new Vector3(0f, 0f, 10_000f), Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.Layout.Fields[0].Center + new Vector3(0f, 0f, 10_000f), Quaternion.Identity, Vector3.Zero);
         PressCruise(system);
         Assert.Equal(CruiseState.Off, system.Cruise.State);
         Assert.Equal("Field A", system.CruiseBlocker?.Name);
 
-        system.MoveShip(SystemGenerator.LaunchPoint, Quaternion.Identity, Vector3.Zero);
+        system.MoveShip(system.LaunchPoint(), Quaternion.Identity, Vector3.Zero);
         Assert.Null(system.CruiseBlocker);
     }
 
@@ -145,7 +155,7 @@ public class CruiseDriveTests
     {
         using StarSystem system = Launched(3, out Ship ship);
         // Straight up out of the system's plane: nothing ahead to lock or reach.
-        Aim(system, SystemGenerator.LaunchPoint, SystemGenerator.LaunchPoint + new Vector3(0f, 1e6f, 0f));
+        Aim(system, system.LaunchPoint(), system.LaunchPoint() + new Vector3(0f, 1e6f, 0f));
         ship = system.Ship!;
         Engage(system);
         Assert.Null(system.Cruise.Locked);
@@ -164,7 +174,7 @@ public class CruiseDriveTests
     public void TheSpeed_IsTheDistanceToTheNearestArrivalSphereOverSixSeconds_ForTheScout_WithinItsLimits()
     {
         using StarSystem system = Launched(3, out Ship ship);
-        Aim(system, SystemGenerator.LaunchPoint, SystemGenerator.LaunchPoint + new Vector3(0f, 1e6f, 0f));
+        Aim(system, system.LaunchPoint(), system.LaunchPoint() + new Vector3(0f, 1e6f, 0f));
         ship = system.Ship!;
         Engage(system);
 
@@ -186,15 +196,15 @@ public class CruiseDriveTests
     [Fact]
     public void ThreeDegreesOff_LocksTheTarget_AndFourDoesNot()
     {
-        int seed = Enumerable.Range(1, 100).First(s => SystemGenerator.Layout(s).PlanetBodies.Count > 1);
+        int seed = Enumerable.Range(1, 100).First(s => SystemGenerator.Layout(StartSystems.Pick(s)).PlanetBodies.Count > 1);
         using StarSystem system = Launched(seed, out _);
-        PointOfInterest target = system.Points.First(p => p.Planet is { Home: false });
+        PointOfInterest target = system.Points.First(p => system.IsOtherPlanet(p));
 
-        Aim(system, SystemGenerator.LaunchPoint, target.Center, 2.5f);
+        Aim(system, system.LaunchPoint(), target.Center, 2.5f);
         Engage(system);
         Assert.Equal(target, system.Cruise.Locked);
 
-        Aim(system, SystemGenerator.LaunchPoint, target.Center, 4f);
+        Aim(system, system.LaunchPoint(), target.Center, 4f);
         Engage(system);
         Assert.Null(system.Cruise.Locked);
     }
@@ -207,13 +217,13 @@ public class CruiseDriveTests
         foreach (int seed in new[] { 2, 3, 5, 8 })
         {
             using StarSystem system = Launched(seed, out Ship ship);
-            foreach (PointOfInterest target in system.Points.Where(p => p.Planet is { Home: false }))
+            foreach (PointOfInterest target in system.Points.Where(p => system.IsOtherPlanet(p)))
             {
-                if (!Clear(system, SystemGenerator.LaunchPoint, target))
+                if (!Clear(system, system.LaunchPoint(), target))
                 {
                     continue;
                 }
-                Aim(system, SystemGenerator.LaunchPoint, target.Center, 1f);
+                Aim(system, system.LaunchPoint(), target.Center, 1f);
                 ship = system.Ship!;
                 Engage(system);
                 Assert.Equal(target, system.Cruise.Locked);
@@ -239,15 +249,15 @@ public class CruiseDriveTests
     {
         var upgrades = new ShipUpgrades();
         upgrades.Load(ShipUpgrade.Thrusters, 2);
-        using StarSystem system = Launched(2, out _);
-        PointOfInterest target = system.Points.First(p => p.Planet is { Home: false } && Clear(system, SystemGenerator.LaunchPoint, p));
+        using StarSystem system = Launched(SeedWithAClearTrip(), out _);
+        PointOfInterest target = system.Points.First(p => system.IsOtherPlanet(p) && Clear(system, system.LaunchPoint(), p));
 
-        Aim(system, SystemGenerator.LaunchPoint, target.Center, 1f);
+        Aim(system, system.LaunchPoint(), target.Center, 1f);
         Engage(system);
         float stock = CruiseUntilOff(system, 600f);
 
         system.Refit(ShipDef.Scout.With(upgrades));
-        Aim(system, SystemGenerator.LaunchPoint, target.Center, 1f);
+        Aim(system, system.LaunchPoint(), target.Center, 1f);
         Engage(system);
         float fitted = CruiseUntilOff(system, 600f);
 
@@ -257,14 +267,10 @@ public class CruiseDriveTests
     [Fact]
     public void NearingALockedPlanet_TheNosePitchesUpSmoothly_OnlyOnceThePlanetIsLarge()
     {
-        int seed = Enumerable.Range(1, 100).First(s =>
-        {
-            using var probe = new StarSystem(s);
-            return probe.Points.Any(p => p.Planet is { Home: false } && Clear(probe, SystemGenerator.LaunchPoint, p));
-        });
+        int seed = SeedWithAClearTrip();
         using StarSystem system = Launched(seed, out _);
-        PointOfInterest target = system.Points.First(p => p.Planet is { Home: false } && Clear(system, SystemGenerator.LaunchPoint, p));
-        Aim(system, SystemGenerator.LaunchPoint, target.Center);
+        PointOfInterest target = system.Points.First(p => system.IsOtherPlanet(p) && Clear(system, system.LaunchPoint(), p));
+        Aim(system, system.LaunchPoint(), target.Center);
         Engage(system);
         float previous = 0f;
         float largestStep = 0f;
@@ -288,9 +294,9 @@ public class CruiseDriveTests
     [Fact]
     public void APathThroughAnotherArrivalSphere_DropsOutThere()
     {
-        int seed = Enumerable.Range(1, 100).First(s => SystemGenerator.Layout(s).PlanetBodies.Count > 1);
+        int seed = Enumerable.Range(1, 100).First(s => SystemGenerator.Layout(StartSystems.Pick(s)).PlanetBodies.Count > 1);
         using StarSystem system = Launched(seed, out Ship ship);
-        PointOfInterest target = system.Points.First(p => p.Planet is { Home: false });
+        PointOfInterest target = system.Points.First(p => system.IsOtherPlanet(p));
         PointOfInterest field = system.Points.Last(p => p.Kind == PointKind.Field);
         // Beyond the field from the target, so the field lies on the way.
         // Beyond the field, 15 km off the line through its center, so the target is nearer the nose
@@ -312,7 +318,7 @@ public class CruiseDriveTests
     public void DroppingOut_ReturnsTheShipToThePhysics_AtTheThrottlesSpeed()
     {
         using StarSystem system = Launched(3, out Ship ship);
-        Aim(system, SystemGenerator.LaunchPoint, SystemGenerator.LaunchPoint + new Vector3(0f, 1e6f, 0f));
+        Aim(system, system.LaunchPoint(), system.LaunchPoint() + new Vector3(0f, 1e6f, 0f));
         ship = system.Ship!;
         Step(system, new ShipIntent { ThrottleChange = 1f }, 36);
         float throttle = ship.Throttle;
@@ -332,15 +338,11 @@ public class CruiseDriveTests
     [Fact]
     public void ASaveMidCruise_LoadsMidCruise_AndFinishesTheSameTrip()
     {
-        int seed = Enumerable.Range(1, 100).First(s =>
-        {
-            using var probe = new StarSystem(s);
-            return probe.Points.Any(p => p.Planet is { Home: false } && Clear(probe, SystemGenerator.LaunchPoint, p));
-        });
-        using Session session = Session.NewInSpace(seed);
+        int seed = SeedWithAClearTrip();
+        using Session session = StartTestHelpers.NewInSpace(seed);
         StarSystem system = session.System;
-        PointOfInterest target = system.Points.First(p => p.Planet is { Home: false } && Clear(system, SystemGenerator.LaunchPoint, p));
-        Aim(system, SystemGenerator.LaunchPoint, target.Center);
+        PointOfInterest target = system.Points.First(p => system.IsOtherPlanet(p) && Clear(system, system.LaunchPoint(), p));
+        Aim(system, system.LaunchPoint(), target.Center);
         Engage(system);
         Step(system, new ShipIntent(), 900);
 

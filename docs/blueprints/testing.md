@@ -353,13 +353,25 @@ pausing it and stepping frame by frame.
   nose; speed never past top speed; a ship flown into the planet stopping on its surface; a
   small rock moved by the ship hitting it; systems created on parallel threads; a body 1e8 m out
   keeping its precision; the same seed giving the same rocks, with the field 30 km ahead.
-- `SystemGeneratorTests` (space.md): the same seed making the same system; Field A's rocks
-  exactly as the generator drew them before the system grew (values pinned from commit b748b6c);
-  over 400 seeds, Home first, where it always was, and the only Home; 0 to 5 rolled planets, every
-  kind, and systems with no landable rolled planet; orbits in range, in order, and 25% apart, with
-  each kind's sizes and the tilt; 2 to 4 fields and no arrival spheres overlapping but Field A's
-  inside Home's; only Home having a landing zone, with the altitude from the nearest planet;
-  every planet, field, and point of seeds 1 to 50 hashing as before planets had looks (pinned);
+- `SystemKeyTests` (space.md): for five server seeds, negative ones included, all 65,536 names and
+  content seeds distinct and every name leading back to its id; a few names, content seeds, and
+  start systems pinned; a name found whatever its case, and an unknown one not; the word lists'
+  rules (256 each, 3 to 10 letters, unique, no resource or planet kind); 1,000 players starting in
+  1,000 systems, each with a default start planet; `SystemRandom`'s first draws pinned, and its
+  ranges.
+- `StartPointTests` (space.md): a new game on its system's default start planet with its HQ and
+  starter fields; a start the default rule would never give (an Ice planet that is not planet 0)
+  used as given on the planet and in space, through a save and load; that planet always having room
+  to land, and a wreck with nowhere to go waiting over it; a start on no planet, or one that cannot
+  be landed on, refused.
+- `SystemGeneratorTests` (space.md): 50 systems' planets, looks, fields, rocks, and patrols hashing
+  as pinned; over 1,000 systems, 1 to 6 planets named from "I", every kind, and systems with no
+  landable one; orbits in range, in order, and 45% apart, with each kind's sizes and the tilt; the
+  default start planet the innermost Temperate one, else the innermost Barren one, else none; Field
+  A at its near place with a one-ship patrol when there is a default start planet, and no other
+  field near; 2 to 4 fields and no arrival spheres overlapping but a near field's inside its
+  planet's; only a landable planet having a landing zone, with the altitude from the nearest planet;
+  a system with no landable planet made and stepped;
   looks the same for a seed and different across seeds; over 400 seeds every map, palette, and
   cloud map in use for each kind, clouds only on the kinds with weather, bands only on Gas giants,
   rings on 30% to 50% of them and on no other kind; and two planets of one kind in a system sharing
@@ -384,17 +396,18 @@ pausing it and stepping frame by frame.
   again over the spawn after a catch-up; a scouted planet saving and loading still scouting with
   its fog; a launch from the pad taking nothing, freeing it, and starting 20 km over
   that planet; coming back catching up on that planet's own time away and landing on the same
-  pad; Home catching up on all its time away after a visit elsewhere; no landing, and why, with no
-  free pad; a new outpost starting with no research, and research completed there not counting on Home; a Shipyard not launching while the
-  ship stands on a pad; each planet's day from its radius (360 s to 900 s), setting how fast its
-  time of day runs; a save with two planets loading both where they were, research still each planet's own,
-  and the ship landing back on the outpost's pad; a session save with no other planets loading
-  with Home alone.
+  pad; the start planet catching up on all its time away after a visit elsewhere; no landing, and
+  why, with no free pad; a new outpost starting with no research, and research completed there not
+  counting on the start planet; a Shipyard not launching while the ship stands on a pad; each
+  planet's day from its radius (360 s to 900 s), setting how fast its time of day runs; a save with
+  two planets loading both where they were, research still each planet's own, and the ship landing
+  back on the outpost's pad; a session save with no other planets loading with the start planet
+  alone.
 - `SessionTests` (space.md): a launch taking the bill and putting the ship at the launch point;
   only the current context stepping; landing failing outside the zone and, inside it, parking the
   ship and standing the character beside the Shipyard; a relaunch taking only the fuel; a game
-  started in space (Home with no base and the same spawn, one kit in the hold, no launch counted)
-  scouting Home over its spawn on landing, and the kit founding Home's base; a save in space
+  started in space (the start planet with no base and the same spawn, one kit in the hold, no launch
+  counted) scouting it over its spawn on landing, and the kit founding its base; a save in space
   round-tripping through `SaveFormat`; a save with no session loading on the planet. Away time:
   the session's ticks counting in both contexts; a landing after 5 minutes owing exactly those
   ticks, standing still until `CatchUp`, then matching the same base stepped 5 minutes on the
@@ -487,7 +500,7 @@ pausing it and stepping frame by frame.
     hold, keeping the rest; a salvage pod expiring after 600 s and keeping its time through a
     save, lost cargo never; respawn awake and on rails; a Scout shot to 0 hull towed; saves of
     hulls, aim, the dogfight's blackboard fields, and respawn times; an older save loading.
-  - `PatrolTests`: one patrol per field of 1 to 3 ships (Field A's one), the same for a seed; a
+  - `PatrolTests`: one patrol per field of 1 to 3 ships (a near field's one), the same for a seed; a
     route looping round its field outside the rocks; the rails formula; waking within 20 km at the
     ship's place and sleeping past 30 km; no waking while cruising; away time moving a patrol
     along its loop; landing sleeping every patrol; a ram making an unarmed patrol and its
@@ -556,28 +569,32 @@ pausing it and stepping frame by frame.
     `newGame` `{ seed?, trainer?, start? }` (see above; `trainer: true` starts it as Learn to Play does;
     `start: "Space"` starts it in space as the New Game choice does), `launch` (`{}`; launches as the
     Shipyard's button does; fails when it cannot), `land` (`{}`; lands as L does; fails outside the
-    landing zone; every later command waits while the planet catches up on the time away), `moveShip` `{ altitude, over? }` (debug: the ship straight over Home's center, or
-    the named planet's ("III"), at that altitude in meters, level and at rest, keeping its
-    throttle; fails for an unknown planet; or `{ near, offset? }`: at an offset `[x, y, z]` in
-    meters from a point of interest's center, "Home Station", at rest with its nose toward it), `aimShip` `{ at }` (debug:
-    turns the ship's nose to a point of interest by name, "II", "Field B", or "Star", at rest
-    where it is, keeping its throttle; fails on the planet or for an unknown name), `advanceSpaceTime`
-    `{ seconds, clockOnly? }` (debug: steps the game in space for that much game time within one
-    frame, the ship flying as set; with `clockOnly: true` only counts the time as passed
-    (`Session.AdvanceClock`: the planets' away time grows, nothing moves), for tests of away time
-    that do not need a minute of rock physics; fails on the planet), `saveGame` `{ name, version? }` (a version other than the current one plants an old or newer save; saves the game in play, as the save
-    dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next command runs
-    once the loaded game is in play; fails when the save cannot be loaded), `loadDemo` (`{}`;
-    loads the demo save, as the menu's Demo does), `setTimeOfDay` (a number from 0 up to 1, 0.5 midday), `placeRoad` and `placeBridge`
-    `{ from: [x, z], to: [x, z] }` (lay a road line or bridge span free, as `placeBuilding` places;
-    fail when nothing can be laid), `removeRoad` and `removeBridge` (the same, with the refund), `startResearch` (a project name; fails
-    when it cannot start), `pauseResearch` (`{}`), `startTrainer` (`{}`, or `{ step }` 1-based: start or restart the trainer there), `askTrainer` (`{}`: open the first New Game's question, which test runs never ask on their own), `setResearchProgress` `{ project, seconds }` (at
-    full work it completes; scenarios that select a tier 2 or higher building through the menu
-    complete Steel Works or the tier's project this way first),
-    `placeMotherlode`
-    `{ kind, mapCell }`, `setWorkedOut` `{ mapCell, deposit }`
-    `cameraZoom` `{ size }` (the camera's zoom: world units across 720 pixels
-    of window height, so at the 1280 x 720 scenario resolution it is the visible world height).
+    landing zone; every later command waits while the planet catches up on the time away),
+    `moveShip` `{ altitude, over? }` (debug: the ship straight over the start planet's center, or
+    the named planet's ("III"), at that altitude in meters, level and at rest, keeping its throttle;
+    fails for an unknown planet; or `{ near, offset? }`: at an offset `[x, y, z]` in meters from a
+    point of interest's center, "I Station", at rest with its nose toward it), `aimShip` `{ at }`
+    (debug: turns the ship's nose to a point of interest by name, "II", "Field B", or "Star", at
+    rest where it is, keeping its throttle; fails on the planet or for an unknown name),
+    `advanceSpaceTime` `{ seconds, clockOnly? }` (debug: steps the game in space for that much game
+    time within one frame, the ship flying as set; with `clockOnly: true` only counts the time as
+    passed (`Session.AdvanceClock`: the planets' away time grows, nothing moves), for tests of away
+    time that do not need a minute of rock physics; fails on the planet), `saveGame` `{ name,
+    version? }` (a version other than the current one plants an old or newer save; saves the game in
+    play, as the save dialog does), `loadGame` `{ name }` (loads a save whatever the state; the next
+    command runs once the loaded game is in play; fails when the save cannot be loaded), `loadDemo`
+    (`{}`; loads the demo save, as the menu's Demo does), `setTimeOfDay` (a number from 0 up to 1,
+    0.5 midday), `placeRoad` and `placeBridge` `{ from: [x, z], to: [x, z] }` (lay a road line or
+    bridge span free, as `placeBuilding` places; fail when nothing can be laid), `removeRoad` and
+    `removeBridge` (the same, with the refund), `startResearch` (a project name; fails when it
+    cannot start), `pauseResearch` (`{}`), `startTrainer` (`{}`, or `{ step }` 1-based: start or
+    restart the trainer there), `askTrainer` (`{}`: open the first New Game's question, which test
+    runs never ask on their own), `setResearchProgress` `{ project, seconds }` (at full work it
+    completes; scenarios that select a tier 2 or higher building through the menu complete Steel
+    Works or the tier's project this way first), `placeMotherlode` `{ kind, mapCell }`,
+    `setWorkedOut` `{ mapCell, deposit }` `cameraZoom` `{ size }` (the camera's zoom: world units
+    across 720 pixels of window height, so at the 1280 x 720 scenario resolution it is the visible
+    world height).
   - Input: `press` (key down now, up at the start of the next frame), `keyDown`, `keyUp`, `hold`
     `{ key, frames }` (down, wait, up), `pad` (a controller button by its Xbox name, `A`, `B`, `X`,
     `Y`, `LB`, `RB`, `LT`, `RT` (a trigger pulled fully), `Start`, `View`, `L3`, `R3`, `DpadUp`,
@@ -756,11 +773,11 @@ pausing it and stepping frame by frame.
   (`state`, `off`, `charging`, or `cruising`; `chargeLeft`; `speed`; `locked`; `blockedBy`; the
   HUD's `aimed`; and `streak`, 0 to 1); space.md), with `away` (game seconds since the player
   left the planet, 0 on it), `points` (each point of interest's label, in order), `planet` (the
-  planet the player is on or last was), `planets` (every planet landed on, Home first),
-  `outpost` and `shipOnPad` (that planet's), `landText` (the HUD's land prompt, or null), `hold`
-  (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as `hud`),
-  `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), `fuel` and
-  `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines, and
+  planet the player is on or last was), `planets` (the start planet and every other landed on, in
+  orbit order), `outpost` and `shipOnPad` (that planet's), `landText` (the HUD's land prompt, or
+  null), `hold` (the ship's hold: `used`, `capacity`, `contents`, and in space the HUD's line as
+  `hud`), `upgrades` (`cargoRacks` and `thrusters` levels), `topSpeed` (the fitted ship's), `fuel`
+  and `hull`, `gauges` in space (the HUD's `fuel`, `hull`, `noFuel`, and `message` lines, and
   `controlsLine`, whether the line of keys shows), `pods`
   (each `name`, `contents`, `fuel`, and `timeLeft`, seconds, or null for a pod that never
   expires), `recoverable` (the pod L would recover, or null), `patrols` (each
@@ -857,10 +874,11 @@ pausing it and stepping frame by frame.
   runner processes with `ProcessMode.Always`, so scenarios can use `pause` and `step`, and with a
   process priority after the game's, as when it was the game's child. Its report's perf summary
   samples whichever game is in play.
-- **A fixed start:** a scenario's game is built from `AppRoot.ScenarioSeed` (1) unless `newGame` or
-  `--seed` names another, so the world, spawn, and camera before the next command are the same
-  every run (interactive runs keep a random world). Together with the camera jump in `initMap` and
-  `teleportPlayer`, a scenario's first frames do not depend on chance.
+- **A fixed start:** a scenario's game is built from `AppRoot.ScenarioSeed` (10551, a server seed
+  whose start system has a Temperate planet I, a gas giant II, a Barren III, and clear flight paths)
+  unless `newGame` or `--seed` names another, so the world, spawn, and camera before the next
+  command are the same every run (interactive runs keep a random world). Together with the camera
+  jump in `initMap` and `teleportPlayer`, a scenario's first frames do not depend on chance.
 - **Output:** by default `test-output/runs/<yyMMdd-HHmmss>-<name>/` at the repo root
   (git-ignored), or `--output`. It holds the PNGs and `report.json`: scenario name and file,
   result, exit code, message, frame count, a run-level `perf` summary, and one record per
@@ -1066,38 +1084,38 @@ pausing it and stepping frame by frame.
   nothing; the button launching it, the bill counting down again, and "Ships launched: 1"),
   `first-flight` (a launch from a placed Shipyard putting the ship 20 km up in the cockpit view;
   the throttle climbing and holding; V switching views; in the landing zone, L landing it beside
-  the Shipyard), `space-start` (a new game in space over Home with no base and an Outpost Kit in
-  the hold, no launch counted; landing scouting Home, "Scouting Home", and the kit founding its
-  base: the HQ, the pad with the ship on it, and the kit's stock), `cruise` (seed 1's points of interest; aimed at II, a gas
-  giant 2 million km out, C charging for 3 s and locking it; held W doing nothing while
-  cruising; the streaks at half strength or more after 90 s; dropped out 30 km above II with the
-  streaks gone; C dropping out by hand on the way to Field B; Home's landing zone blocking the
-  drive), `outposts` (seed 1's III, a Barren world: "L: Land on III" over it; the first landing
-  handing over to a game for III, scouting with no base ("Scouting III", "B: Deploy Outpost Kit",
-  the kit in the hold); a right click flying the ship 12 units and exploring 46 more cells; L
-  leaving and a later landing coming down over the spawn with the explored cells kept; B and two
-  R presses showing the kit's ghost placeable facing South, and a click deploying it: the HQ, pad,
-  ship, and 50 Wood, 50 Stone, and 35 Iron, the kit gone; a launch from the pad taking nothing and starting 20 km up; landing back on the same pad;
-  Home, with no base in a game started in space, scouted with no kit left ("B: needs an Outpost
-  Kit in the hold"); a save and load keeping both planets), `away-time` (5 minutes in space leaving the planet still; the
-  landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
-  after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days
-  and 5 minutes catching up only the cap, the summary closed by Escape),
-  `station` (a Cargo Launcher's panel offering only "Launch station core", disabled without a
-  core; the core launch taking the core and fuel, a pod lifting off, and Home Station in orbit;
-  the panel turning to the manifest, two lines picked and stepped, loaded from storage at once, and
-  launched to the station; the ship launched, Home Station off the right wing, "L: Dock at Home
-  Station" within 300 m of the berth and not at 420 m; L switching to the outside view and easing
-  the ship in; the station's panel with 37 / 100 Cargo, Power 15 / 50, and the payload; Undock
-  backing out to rest and closing it),
-  `cargo-hold` (Thruster parts launched to Home Station; no hold before the first launch; the ship
-  landed back at Home, the Shipyard's panel showing the Hold section, Iron and Glass loaded; the
+  the Shipyard), `space-start` (a new game in space over planet I with no base and an Outpost Kit in
+  the hold, no launch counted; landing scouting it, "Scouting I", and the kit founding its
+  base: the HQ, the pad with the ship on it, and the kit's stock), `cruise` (the start system's
+  points of interest; aimed at II, a gas giant 2.6 million km out, C charging for 3 s and locking
+  it; held W doing nothing while cruising; the streaks at half strength or more after 90 s; dropped
+  out 30 km above II with the streaks gone; C dropping out by hand on the way to Field B; planet I's
+  landing zone blocking the drive), `outposts` (the start system's III, a Barren world: "L: Land on
+  III" over it; the first landing handing over to a game for III, scouting with no base ("Scouting
+  III", "B: Deploy Outpost Kit", the kit in the hold); a right click flying the ship 12 units and
+  exploring 46 more cells; L leaving and a later landing coming down over the spawn with the
+  explored cells kept; B and two R presses showing the kit's ghost placeable facing South, and a
+  click deploying it: the HQ, pad, ship, and 50 Wood, 50 Stone, and 35 Iron, the kit gone; a launch
+  from the pad taking nothing and starting 20 km up; landing back on the same pad; planet I, with no
+  base in a game started in space, scouted with no kit left ("B: needs an Outpost Kit in the hold");
+  a save and load keeping both planets), `away-time` (5 minutes in space leaving the planet still;
+  the landing catching it up, half a day of time of day and Iron from a Smelter; the summary opening
+  after the fade with Iron's rise first and adding no toasts, closed by Enter; a trip of 3 days and
+  5 minutes catching up only the cap, the summary closed by Escape), `station` (a Cargo Launcher's
+  panel offering only "Launch station core", disabled without a core; the core launch taking the
+  core and fuel, a pod lifting off, and I Station in orbit; the panel turning to the manifest, two
+  lines picked and stepped, loaded from storage at once, and launched to the station; the ship
+  launched, I Station off the right wing, "L: Dock at I Station" within 300 m of the berth and not
+  at 420 m; L switching to the outside view and easing the ship in; the station's panel with 37 /
+  100 Cargo, Power 15 / 50, and the payload; Undock backing out to rest and closing it),
+  `cargo-hold` (Thruster parts launched to I Station; no hold before the first launch; the ship
+  landed back at planet I, the Shipyard's panel showing the Hold section, Iron and Glass loaded; the
   HUD's "Hold 20 / 25" in space; docked, Glass unloaded into the station, Thrusters 1 fitted (top
   speed 312.5 m/s, its bill gone) and Glass loaded back; at III, scouting, the outpost founded
   without a kit (`deployKit` `free`, the hold being too full for one), the Landing Pad's panel with
   the hold, and Unload everything putting it all in the outpost's storage),
   `fuel-and-hull` (a Shipyard launch filling the tank and the HUD's gauges; an empty tank's
-  warning and no cruise; a wreck with Iron aboard towed to Home with a lasting toast and a "Lost
+  warning and no cruise; a wreck with Iron aboard towed to planet I with a lasting toast and a "Lost
   cargo" pod; the Shipyard's panel repairing 25 hull for a plate and refuelling 200 Fuel for 200
   Rocket Fuel and 80 Liquid Oxygen; L beside the pod bringing the Iron back aboard),
   `ai-ships` (a game started in space: every patrol on rails and none drawn; near Field A its
@@ -1130,7 +1148,7 @@ pausing it and stepping frame by frame.
   `combat-hud` (6 km over Field A, nose toward it: with no target two shots from the left gun
   then the right; a practice Patrol 400 m ahead the target, its corner marks centered on it at
   least 25 units across, the lead marker near the center, the match line below the stick's ring,
-  and Home's and Field A's markers faded; destroyed, no target and nothing faded),
+  and planet I's and Field A's markers faded; destroyed, no target and nothing faded),
   `guns-on-the-reticle` (a practice Patrol 400 m dead ahead: the aim line from the cockpit eye,
   all 8 bolts of a 2 s burst hitting; then in the outside view the aim line from the chase camera,
   the Patrol about 8 units below the reticle, and a burst passing over it),

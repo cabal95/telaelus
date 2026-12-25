@@ -287,7 +287,7 @@ public static class AiArena
         SpacePos center = Arena.FieldSpot(system);
         AsteroidField field = system.Layout.Fields[0];
         Vector3 up = field.Rotation * Vector3.Up;
-        system.PlaceShipAtLaunch(ShipDef.Scout);
+        system.PlaceShipAtLaunch(ShipDef.Scout, system.Layout.DefaultStartPlanet!);
         system.MoveShip(center + up * Arena.ParkDistance, Quaternion.Identity, Vector3.Zero);
         ArenaFight fight = Arena.Place(system, options.Teams, center, seed, firstSettings, personality: !options.Plain);
 

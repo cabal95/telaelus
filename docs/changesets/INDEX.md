@@ -13,6 +13,8 @@ Parked plans, not approved; see `future/`.
 - **graphics-settings** - The renderer choice (Forward+ or Mobile, on restart, with a first-launch
   default by GPU) as a row in the Options screen; the rest of the graphics settings shipped with
   Options Screen.
+- **base-marks** - A small HQ picture beside the marker of every planet where the player has a base,
+  in place of what the name "Home" told them before System Identity.
 
 ## Completed
 
@@ -448,6 +450,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612211658-gamepad-pointer](completed/2612211658-gamepad-pointer.md): part 1 of Gamepad Play (`2612211710-gamepad-play`): the device in use (`InputDevice`), the controller's pointer (`GamepadPointer`: the right stick moves the real mouse pointer, A clicks and drags, the left stick scrolls in menus), B and Start as the menu action, labels by device, a Gamepad heading in Options (deadzone, pointer speed, flight sensitivity, invert, vibration), the `pad`, `padDown`, `padUp`, and `padStick` scenario commands, and the `gamepad-menus` scenario.
 - [2612211703-gamepad-planet](completed/2612211703-gamepad-planet.md): part 2 of Gamepad Play: the left stick walks relative to the view (through the walk command, so pathing is the sim's); LT or RT held turns the stick to zoom or pan; X, Y, RB, LB, the d-pad, R3, and L3 on the planet's actions; dialogs take controller buttons, so B closes them; the trainer worded for the device in use; the `gamepad-planet` scenario.
 - [2612211710-gamepad-play](completed/2612211710-gamepad-play.md): Gamepad Play, the plan for the whole game with a controller, stamped with its part 3: flight (the left stick throttle and roll, the right stick turning through the flight stick's curve with its own sensitivity and invert, RT fire, LT match speed, A cruise, X view, LB ride along), trigger presses counted once (`InputActions.Track`), rumble on hits, the ship destroyed, and the cruise drive engaging, the controller's controls line, and the `gamepad-flight` scenario.
+- [2612251213-system-identity](completed/2612251213-system-identity.md): every solar system identified by the server seed and a 16-bit id (`SystemKey`), which always give the same planets, fields, patrols, and unique two-word name (`SystemNames`, reversible); one generator path with no home system or Home planet, drawn from our own random streams (`SystemRandom`); where a player starts as plain data (`StartPoint`, `StartRules.Default`, `Session.New`) on a Temperate planet, else a Barren one, and `Session.StartPlanet`; the survey tool's `--systems` and `--system`; save version 4.
 
 ## Adding a changeset
 

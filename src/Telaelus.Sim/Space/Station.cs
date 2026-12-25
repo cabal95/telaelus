@@ -56,7 +56,7 @@ public sealed class Station
     /// <summary>The planet's index in its system.</summary>
     public int Planet { get; }
 
-    /// <summary>"Home Station", "III Station".</summary>
+    /// <summary>"III Station".</summary>
     public string Name { get; }
 
     public SpacePos Center { get; }

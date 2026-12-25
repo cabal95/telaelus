@@ -12,7 +12,7 @@ namespace Telaelus.Presentation.Space;
 /// The flight overlay: a reticle at the center; a marker on every point of interest with its name
 /// and distance (at the screen's edge when off screen); and along the bottom (over the cockpit's
 /// console) the speed, the throttle as a bar with the target marked, the altitude above the nearest
-/// planet, "L: Land" in the landing zone ("L: Dock at Home Station" at a station's berth), the
+/// planet, "L: Land on I" in the landing zone ("L: Dock at I Station" at a station's berth), the
 /// cruise drive's line, and the controls.
 /// </summary>
 public partial class FlightHud : UiLayer
@@ -354,8 +354,8 @@ public partial class FlightHud : UiLayer
         float bottom = size.Y - 24f;
         Place(_controls, size.X / 2f, bottom);
         Place(_land, size.X / 2f, bottom - 120f);
-        // At a station's berth: "L: Dock at Home Station", the ease, or "L: Undock" while docked.
-        // In a landing zone: "L: Land on III" (Home's reads "L: Land"), or why not.
+        // At a station's berth: "L: Dock at I Station", the ease, or "L: Undock" while docked.
+        // In a landing zone: "L: Land on III", or why not.
         string? dock = DockText(system) ?? (system.RecoverablePod is not null ? LandKey + "Recover cargo" : null);
         _land.Visible = dock is not null || system.LandingPlanet is not null;
         if (dock is not null)
@@ -365,7 +365,7 @@ public partial class FlightHud : UiLayer
         }
         else if (system.LandingPlanet is PlanetBody landing)
         {
-            _land.Text = cannotLand ?? (landing.Home ? LandKey + "Land" : $"{LandKey}Land on {landing.Name}");
+            _land.Text = cannotLand ?? $"{LandKey}Land on {landing.Name}";
             _land.AddThemeColorOverride("font_color", cannotLand is null ? UiTheme.Accent : UiTheme.Short);
         }
 
@@ -373,7 +373,7 @@ public partial class FlightHud : UiLayer
         _speed.Text = "Speed " + SpeedText(speed);
         double altitude = system.Altitude;
         PlanetBody nearest = system.NearestPlanet;
-        _altitude.Text = "Altitude " + DistanceText(altitude) + (nearest.Home ? "" : $" ({nearest.Name})");
+        _altitude.Text = "Altitude " + DistanceText(altitude) + $" ({nearest.Name})";
 
         Place(_cruise, size.X / 2f, bottom - 150f);
         // Matching speed, under the reticle: "F: match Patrol" while a ship is ahead within reach,

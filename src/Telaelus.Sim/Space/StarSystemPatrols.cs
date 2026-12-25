@@ -48,7 +48,7 @@ public sealed partial class StarSystem
     {
         foreach (AsteroidField field in Layout.Fields)
         {
-            PatrolSpec spec = SystemGenerator.Patrol(Seed, field);
+            PatrolSpec spec = SystemGenerator.Patrol(Key, field);
             var route = new PatrolRoute(spec.Waypoints, spec.Up, SystemGenerator.PatrolSpeed, spec.Phase);
             AddPatrol(field.Index, route, ShipDef.Patrol, spec.Ships);
         }

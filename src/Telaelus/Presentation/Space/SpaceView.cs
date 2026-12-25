@@ -258,7 +258,7 @@ public partial class SpaceView : Node3D
             {
                 Name = "Planet " + planet.Name
             };
-            node.Initialize(planet.Kind, planet.Look, system.Seed * 31 + planet.Index);
+            node.Initialize(planet.Kind, planet.Look, system.Key.ContentSeed * 31 + planet.Index);
             AddChild(node);
             _planets.Add((planet, node));
         }

@@ -26,7 +26,7 @@ public sealed partial class Simulation
     // The pads with a ship standing on them, by building id.
     private readonly HashSet<int> _shipPads = new();
 
-    /// <summary>Whether this planet's base came from an Outpost Kit (any planet but Home).</summary>
+    /// <summary>Whether this planet's base came from an Outpost Kit (rather than the game's start).</summary>
     public bool IsOutpost { get; private set; }
 
     /// <summary>The pad the ship stands on here, or null.</summary>

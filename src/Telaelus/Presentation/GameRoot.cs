@@ -18,7 +18,7 @@ namespace Telaelus.Presentation;
 
 /// <summary>
 /// One game, created by <see cref="AppRoot"/> for New Game or a loaded save. It owns the session (the
-/// home planet's sim and the home system's) and the presentation, reads input into per-tick intent,
+/// planets' sims and the system's) and the presentation, reads input into per-tick intent,
 /// steps the session on a fixed clock (standing still while the game menu or a save or load dialog
 /// is open), mirrors the context the player is in onto visible nodes (the planet's views, or the
 /// space view), and autosaves as often as the Autosave setting says (game minutes of play).
@@ -149,13 +149,11 @@ public partial class GameRoot : Node3D
     /// <summary>Whether a new game starts the trainer at once, without asking (the main menu's Learn to Play).</summary>
     public bool StartTrainer { get; set; }
 
-    /// <summary>Whether a new game starts in space, with the ship at the launch point (temporary, for testing the space work).</summary>
-    public bool StartInSpace { get; set; }
     public InventoryPanel Inventory => _inventory;
     public ResearchTree ResearchTree => _researchTree;
     public FieldDetail FieldDetail => _fieldDetail;
 
-    private int _seed;
+    private StartPoint? _start;
     private SaveFile? _save;
     private GameMenu _gameMenu = null!;
     private SaveDialog _saveDialog = null!;
@@ -188,13 +186,13 @@ public partial class GameRoot : Node3D
     public bool Backgrounded { get; set; }
 
     /// <summary>
-    /// Sets up a game before it enters the tree: its world's seed (or the save it is loaded from), the
+    /// Sets up a game before it enters the tree: where it starts (or the save it is loaded from), the
     /// app, and the pictures every game shares.
     /// </summary>
-    public void Initialize(AppRoot app, int seed, SaveFile? save, ResourceIcons icons, BuildingPictures buildingPictures, FieldPictures fieldPictures)
+    public void Initialize(AppRoot app, StartPoint? start, SaveFile? save, ResourceIcons icons, BuildingPictures buildingPictures, FieldPictures fieldPictures)
     {
         App = app;
-        _seed = seed;
+        _start = start;
         _save = save;
         _icons = icons;
         _buildingPictures = buildingPictures;
@@ -210,7 +208,7 @@ public partial class GameRoot : Node3D
     public void Continue(AppRoot app, Session session, System.Text.Json.Nodes.JsonObject? presentation, double playTime, double savedPlayTime,
         AwayReport? summary, ResourceIcons icons, BuildingPictures buildingPictures, FieldPictures fieldPictures)
     {
-        Initialize(app, session.Home.World.Seed, null, icons, buildingPictures, fieldPictures);
+        Initialize(app, null, null, icons, buildingPictures, fieldPictures);
         _handed = session;
         _handedPresentation = presentation;
         PlayTime = playTime;
@@ -222,8 +220,7 @@ public partial class GameRoot : Node3D
     {
         _session = _handed is Session handed ? handed
             : _save is SaveFile save ? Session.FromSave(save.Sim, save.Session)
-            : StartInSpace ? Session.NewInSpace(_seed)
-            : Session.NewOnPlanet(_seed);
+            : Session.New(_start!);
         _sim = _session.Planet;
         _session.Happened += OnSessionEvent;
         BuildWorld();
@@ -277,8 +274,8 @@ public partial class GameRoot : Node3D
     }
 
     /// <summary>
-    /// The game as a save: its header (the seed is Home's; ships launched and buildings count every
-    /// planet), Home's state and the session's (every other planet's), and the pins and zoom.
+    /// The game as a save: its header (the server seed; ships launched and buildings count every
+    /// planet), the start planet's state and the session's (every other planet's), and the pins and zoom.
     /// </summary>
     public SaveFile MakeSave()
     {
@@ -290,11 +287,11 @@ public partial class GameRoot : Node3D
                 GameVersion = AppRoot.GameVersion,
                 SavedAt = System.DateTime.Now.ToString("s", System.Globalization.CultureInfo.InvariantCulture),
                 PlayTimeSeconds = PlayTime,
-                Seed = _session.Home.World.Seed,
+                Seed = _session.System.Key.ServerSeed,
                 ShipsLaunched = _session.Planets.Values.Sum(p => p.ShipsLaunched),
                 Buildings = _session.Planets.Values.Sum(p => p.Buildings.Count)
             },
-            Sim = _session.Home.Save(),
+            Sim = _session.StartSim.Save(),
             Session = _session.Save(),
             Presentation = MakePresentation()
         };
@@ -992,7 +989,7 @@ public partial class GameRoot : Node3D
 
     /// <summary>
     /// A wreck's notice, once nothing is catching up or handing off: a line on the flight HUD when
-    /// the tow left the ship in space (docked, or at Home's launch point), else a lasting toast on
+    /// the tow left the ship in space (docked, or at the start planet's launch point), else a lasting toast on
     /// the planet it landed on.
     /// </summary>
     private void ShowWreckNotice()
@@ -1010,7 +1007,7 @@ public partial class GameRoot : Node3D
         }
         else
         {
-            // The title says it was wrecked; the detail starts at the tow ("Towed to Home. ...").
+            // The title says it was wrecked; the detail starts at the tow ("Towed to I. ...").
             const string Prefix = "Scout wrecked: ";
             string detail = notice.StartsWith(Prefix, System.StringComparison.Ordinal)
                 ? char.ToUpperInvariant(notice[Prefix.Length]) + notice[(Prefix.Length + 1)..]
@@ -1209,7 +1206,7 @@ public partial class GameRoot : Node3D
             CruiseState.Charging => $"charging {cruise.ChargeLeft:F1} s",
             _ => "cruise off"
         };
-        return $"seed {system.Seed}   {system.Layout.PlanetBodies.Count} planets, {system.Layout.Fields.Count} fields   " +
+        return $"{system.Key}   {system.Layout.PlanetBodies.Count} planets, {system.Layout.Fields.Count} fields   " +
             $"nearest {nearest.Name} ({PlanetKinds.Name(nearest.Kind)}) {FlightHud.DistanceText(system.Altitude)}   {drive}";
     }
 

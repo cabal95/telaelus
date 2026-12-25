@@ -35,7 +35,7 @@ public class StationTests
         }
     }
 
-    /// <summary>Deploys Home's station through the launcher's core launch.</summary>
+    /// <summary>Deploys the start planet's station through the launcher's core launch.</summary>
     private static Station Deploy(Session session, Simulation sim, Building launcher)
     {
         sim.Debug.SeedStockpile(ResourceType.StationCore, 1f);
@@ -132,8 +132,8 @@ public class StationTests
 
         Station station = Assert.Single(session.System.Stations);
         Assert.Equal(0, station.Planet);
-        Assert.Equal("Home Station", station.Name);
-        Assert.Equal(Station.CenterOver(session.System.Home), station.Center);
+        Assert.Equal(session.System.Start().Name + " Station", station.Name);
+        Assert.Equal(Station.CenterOver(session.System.Start()), station.Center);
         Assert.True(sim.HasStation);
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.StationCore));
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.RocketFuel));
@@ -144,11 +144,11 @@ public class StationTests
         // It is a point of interest, after every layout point.
         PointOfInterest point = session.System.Points[^1];
         Assert.Equal(PointKind.Station, point.Kind);
-        Assert.Equal("Home Station", point.Name);
+        Assert.Equal(session.System.Start().Name + " Station", point.Name);
         Assert.Equal(session.System.Layout.Points.Count, point.Index);
         Assert.Equal(25_000, point.ArrivalRadius);
         Assert.Equal(0, point.StationOf);
-        Assert.Same(point, session.System.Point("Home Station"));
+        Assert.Same(point, session.System.Point(session.System.Start().Name + " Station"));
     }
 
     [Fact]
@@ -330,11 +330,11 @@ public class StationTests
         Assert.Equal(10f, SimTestHelpers.Stock(sim, ResourceType.Iron));
     }
 
-    /// <summary>A session in space with Home's station deployed (a debug deploy, as a launch would).</summary>
+    /// <summary>A session in space with the start planet's station deployed (a debug deploy, as a launch would).</summary>
     private static Session InSpaceWithStation(out Station station)
     {
-        Session session = Session.NewInSpace(1);
-        station = session.System.AddStation(session.System.Home);
+        Session session = StartTestHelpers.NewInSpace(1);
+        station = session.System.AddStation(session.System.Start());
         return session;
     }
 
@@ -438,20 +438,20 @@ public class StationTests
             {
                 SaveVersion = SaveFormat.Version
             },
-            Sim = session.Home.Save(),
+            Sim = session.StartSim.Save(),
             Session = session.Save()
         }));
         using Session loaded = Session.FromSave(read.Sim, read.Session);
 
         Station again = Assert.Single(loaded.System.Stations);
         Assert.Equal(new[] { new ResourceAmount(ResourceType.Glass, 12f), new ResourceAmount(ResourceType.Wood, 8f) }, again.Storage);
-        Assert.Equal("Home Station", loaded.System.Points[^1].Name);
+        Assert.Equal(session.System.Start().Name + " Station", loaded.System.Points[^1].Name);
         Assert.Equal(DockState.Docked, loaded.System.Dock);
         Assert.Same(again, loaded.System.DockedAt);
         Assert.True(SpacePos.Distance(loaded.System.Ship!.Position, again.Berth) < 0.01);
-        Assert.True(loaded.Home.HasStation);
+        Assert.True(loaded.StartSim.HasStation);
 
-        Building launcherAgain = loaded.Home.Buildings.Single(b => b.Type == BuildingType.CargoLauncher);
+        Building launcherAgain = loaded.StartSim.Buildings.Single(b => b.Type == BuildingType.CargoLauncher);
         Assert.Equal(launcher.Manifest, launcherAgain.Manifest);
         Assert.Equal(5f, launcherAgain.Payload[ResourceType.Iron]);
         Assert.True(launcherAgain.RepeatLaunch);
@@ -460,11 +460,11 @@ public class StationTests
     [Fact]
     public void AnOlderSave_LoadsWithNoStations()
     {
-        using Session session = Session.NewInSpace(1);
+        using Session session = StartTestHelpers.NewInSpace(1);
         SessionSaveData data = session.Save();
         Assert.Null(data.Space!.Stations);
         Assert.Null(data.Space.DockedAt);
-        using Session loaded = Session.FromSave(session.Home.Save(), data);
+        using Session loaded = Session.FromSave(session.StartSim.Save(), data);
         Assert.Empty(loaded.System.Stations);
         Assert.Equal(loaded.System.Layout.Points.Count, loaded.System.Points.Count);
         Assert.Equal(DockState.None, loaded.System.Dock);
@@ -491,7 +491,7 @@ public class StationTests
         StepTicks(session, 60);
         Assert.Equal(0f, station.Amount(ResourceType.Iron));
 
-        session.System.MoveShip(SystemGenerator.PlanetCenter + new Vector3(0f, SystemGenerator.PlanetRadius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
+        session.System.MoveShip(session.System.Start().Center + new Vector3(0f, session.System.Start().Radius + 5_000f, 0f), Quaternion.Identity, Vector3.Zero);
         Assert.True(session.TryLand());
         session.CatchUp();
         Assert.Equal(20f, station.Amount(ResourceType.Iron));

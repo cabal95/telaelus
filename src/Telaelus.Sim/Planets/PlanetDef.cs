@@ -25,8 +25,8 @@ public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> 
 }
 
 /// <summary>
-/// The planets' biome mixes, one per landable kind of planet: the starter planet's (a Temperate
-/// world, Home), Barren's (dry and rocky: ores, little wood or water), and Ice's (cold and wet). A
+/// The planets' biome mixes, one per landable kind of planet: Temperate's (the
+/// starter mix), Barren's (dry and rocky: ores, little wood or water), and Ice's (cold and wet). A
 /// planet's day length is set where its def is made (<see cref="WithDay"/>), from its size.
 /// </summary>
 public static class PlanetDefs
