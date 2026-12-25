@@ -24,7 +24,7 @@
     { "comment": "A mountain at map cell (11, 2) and a Quarry beside it.", "changeTiles": { "feature": "Mountain", "cells": [[11, 2]] } },
     { "placeBuilding": { "type": "Quarry", "anchor": [48, 8] } },
     { "comment": "A Laterite at map cells (9..10, 1..2) and a Deep Mine beside it to the east.", "placeMotherlode": { "kind": "Laterite", "mapCell": [9, 1] } },
-    { "placeBuilding": { "type": "Mine", "anchor": [44, 2], "level": 3 } },
+    { "placeBuilding": { "type": "Mine", "anchor": [44, 2], "level": 2 } },
     { "setWorkedOut": { "mapCell": [8, 5], "deposit": "CrudeOil" } },
     { "placeBuilding": { "type": "RockCrusher", "anchor": [48, 16] } },
     { "seedStockpile": { "type": "Stone", "amount": 20 } },

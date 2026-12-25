@@ -101,7 +101,7 @@ public static class Makers
     {
         var table = new Dictionary<ResourceType, BuildingKey>();
         IEnumerable<BuildingKey> extractors = Buildable()
-            .Where(key => key.Def.IsExtractor && !key.Def.IsDeep)
+            .Where(key => key.Def.IsExtractor)
             .OrderBy(key => key.Def.Tier)
             .ThenBy(key => key.Level)
             .ThenBy(key => key.Type);

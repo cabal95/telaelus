@@ -84,29 +84,29 @@ public class ProcessSpeedTests
     }
 
     [Fact]
-    public void ADrillRigWithBetterMiningI_AddsItsParts_To200Percent()
+    public void ADeepMineWithBetterMiningI_AddsItsParts_To240Percent()
     {
         Simulation sim = EmptyMap();
-        Building rig = PoweredMine(sim, 2);
+        Building deep = PoweredMine(sim, 2);
         Complete(sim, ResearchProject.BetterMining1);
         SimTestHelpers.Ticks(sim, 1);
 
-        SpeedParts parts = sim.SpeedPartsOf(rig);
-        Assert.Equal(0.75f, parts.Level, 3);
+        SpeedParts parts = sim.SpeedPartsOf(deep);
+        Assert.Equal(1.15f, parts.Level, 3);
         Assert.Equal(0.25f, parts.Research);
         Assert.Equal(1f, parts.Shortage);
-        Assert.Equal(2f, parts.Total, 3);
+        Assert.Equal(2.4f, parts.Total, 3);
 
-        // 16 s a unit at 200% is 8 s: 3 units in a little over 24 s.
-        SimTestHelpers.Seconds(sim, 24.2);
-        Assert.Equal(3f, rig.Output[ResourceType.IronOre]);
+        // 16 s a unit at 240% is 6.7 s: 3 units in a little over 20 s.
+        SimTestHelpers.Seconds(sim, 20.2);
+        Assert.Equal(3f, deep.Output[ResourceType.IronOre]);
     }
 
     [Fact]
     public void ADeepMineWithBetterMiningII_TopsOutAt265Percent_OnAField()
     {
         Simulation sim = EmptyMap();
-        Building deep = PoweredMine(sim, 3);
+        Building deep = PoweredMine(sim, 2);
         Complete(sim, ResearchProject.BetterMining1, ResearchProject.BetterMining2);
         SimTestHelpers.Ticks(sim, 1);
 
@@ -117,16 +117,14 @@ public class ProcessSpeedTests
     [Fact]
     public void AShortage_ScalesTheWholeSum()
     {
-        // Five Refineries (20 each) and two Drill Rigs (10 each) on three Burner Generators (35
-        // each): 120 against 105, a brownout at three quarters speed.
+        // Five Refineries (20 each) and a Deep Mine (20) on three Burner Generators (35 each): 120 against 105, a brownout at three quarters speed.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
         for (int i = 0; i < 5; i++)
         {
             sim.Debug.PlaceBuilding(BuildingType.Refinery, 26 + 8 * i, 34, Facing.North);
         }
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 30, 52, Facing.North, 2);
-        sim.Debug.PlaceBuilding(BuildingType.Mine, 36, 52, Facing.North, 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, 30, 52, Facing.North, 2);
         SimTestHelpers.Burners(sim, 3, 54, 52);
         // A Small Hub among them, within the HQ's link.
         sim.Debug.PlaceBuilding(BuildingType.SmallHub, 44, 46, Facing.North);
@@ -134,7 +132,7 @@ public class ProcessSpeedTests
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(CapacityState.Brownout, sim.Capacity(CapacityType.Power).State);
-        SpeedParts parts = sim.SpeedPartsOf(rig);
+        SpeedParts parts = sim.SpeedPartsOf(deep);
         float speed = 0.75f;
         Assert.Equal(speed, parts.Shortage, 3);
         Assert.Equal(CapacityType.Power, parts.ShortOf);

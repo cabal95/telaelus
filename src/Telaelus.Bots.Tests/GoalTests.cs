@@ -30,7 +30,7 @@ public class GoalTests
     public void ALevelsDisplayNameNamesThatLevel()
     {
         Assert.Equal(new BuildingGoal(BuildingType.Smelter, 2), Goal.Parse("building:Steel Mill"));
-        Assert.Equal(new BuildingGoal(BuildingType.Mine, 2), Goal.Parse("building:drillrig"));
+        Assert.Equal(new BuildingGoal(BuildingType.Mine, 2), Goal.Parse("building:deepmine"));
     }
 
     [Theory]

@@ -44,23 +44,27 @@ public class LevelTests
     }
 
     [Theory]
-    [InlineData(BuildingType.Mine, "Mine", 1, "Drill Rig", 2, "Deep Mine", 3, 6)]
-    [InlineData(BuildingType.LumberCamp, "Lumber Camp", 1, "Lumber Mill", 2, "Advanced Lumber Mill", 3, 6)]
-    [InlineData(BuildingType.WaterPump, "Water Pump", 1, "Pumping Station", 2, "Advanced Pumping Station", 3, 6)]
-    [InlineData(BuildingType.SandCollector, "Sand Collector", 2, "Sand Sifter", 2, "Sand Dredge", 3, 6)]
-    [InlineData(BuildingType.OilWell, "Oil Well", 2, "Oil Rig", 2, "Deep Well", 3, 6)]
+    [InlineData(BuildingType.Mine, "Mine", 1, "Deep Mine", 2, null, 0, 6)]
+    [InlineData(BuildingType.LumberCamp, "Lumber Camp", 1, "Lumber Mill", 2, null, 0, 6)]
+    [InlineData(BuildingType.WaterPump, "Water Pump", 1, "Pumping Station", 2, null, 0, 6)]
+    [InlineData(BuildingType.SandCollector, "Sand Collector", 2, "Sand Dredge", 2, null, 0, 6)]
+    [InlineData(BuildingType.OilWell, "Oil Well", 2, "Deep Well", 2, null, 0, 6)]
     [InlineData(BuildingType.Smelter, "Smelter", 1, "Steel Mill", 2, "Electric Smelter", 2, 8)]
     [InlineData(BuildingType.Kiln, "Charcoal Kiln", 1, "Cement Kiln", 1, "Tile Kiln", 3, 8)]
-    public void EachFamily_HasThreeNamedLevels_OnOneSquareFootprint(BuildingType type, string name1, int tier1, string name2, int tier2, string name3, int tier3, int size)
+    [InlineData(BuildingType.SmallHub, "Small Hub", 1, "Medium Hub", 3, "Large Hub", 4, 4)]
+    public void EachFamily_HasItsNamedLevels_OnOneSquareFootprint(BuildingType type, string name1, int tier1, string name2, int tier2, string? name3, int tier3, int size)
     {
-        Assert.Equal(3, BuildingDefs.Levels(type));
-        (string Name, int Tier)[] expected =
+        var expected = new List<(string Name, int Tier)>
         {
             (name1, tier1),
-            (name2, tier2),
-            (name3, tier3)
+            (name2, tier2)
         };
-        for (int level = 1; level <= 3; level++)
+        if (name3 is not null)
+        {
+            expected.Add((name3, tier3));
+        }
+        Assert.Equal(expected.Count, BuildingDefs.Levels(type));
+        for (int level = 1; level <= expected.Count; level++)
         {
             BuildingDef def = BuildingDefs.For(type, level);
             Assert.Equal(expected[level - 1].Name, def.Name);
@@ -97,19 +101,19 @@ public class LevelTests
         Assert.False(sim.IsUnlocked(BuildingType.Mine, 2));
         Assert.False(sim.IsUnlocked(BuildingType.Kiln, 2));
 
-        Complete(sim, ResearchProject.PoweredMining);
+        Complete(sim, ResearchProject.DeepMining);
         Complete(sim, ResearchProject.Cement);
 
         Assert.True(sim.IsUnlocked(BuildingType.Mine, 2));
         Assert.True(sim.IsUnlocked(BuildingType.Kiln, 2));
-        Assert.False(sim.IsUnlocked(BuildingType.Mine, 3));
+        Assert.False(sim.IsUnlocked(BuildingType.Kiln, 3));
     }
 
     [Fact]
     public void ALevelAboveTheOpenTier_StaysLockedAfterItsProject()
     {
         Simulation sim = EmptyMap();
-        Complete(sim, ResearchProject.PoweredMining);
+        Complete(sim, ResearchProject.DeepMining);
 
         Assert.False(sim.IsUnlocked(BuildingType.Mine, 2));
     }
@@ -119,21 +123,21 @@ public class LevelTests
     {
         Simulation sim = EmptyMap();
         UnlockTier(sim, 2);
-        BuildingDef drillRig = BuildingDefs.For(BuildingType.Mine, 2);
-        foreach (ResourceAmount cost in drillRig.Cost)
+        BuildingDef deepMine = BuildingDefs.For(BuildingType.Mine, 2);
+        foreach (ResourceAmount cost in deepMine.Cost)
         {
             sim.Debug.SeedStockpile(cost.Type, cost.Amount);
         }
         Assert.False(sim.TryPlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North, 2));
 
-        Complete(sim, ResearchProject.PoweredMining);
+        Complete(sim, ResearchProject.DeepMining);
         Assert.True(sim.TryPlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North, 2));
 
-        Building rig = sim.BuildingAt(SimTestHelpers.ClearX, SimTestHelpers.ClearZ)!;
-        Assert.Equal(2, rig.Level);
-        Assert.Same(drillRig, rig.Def);
-        Assert.Equal(drillRig.Cost, rig.Paid);
-        foreach (ResourceAmount cost in drillRig.Cost)
+        Building deep = sim.BuildingAt(SimTestHelpers.ClearX, SimTestHelpers.ClearZ)!;
+        Assert.Equal(2, deep.Level);
+        Assert.Same(deepMine, deep.Def);
+        Assert.Equal(deepMine.Cost, deep.Paid);
+        foreach (ResourceAmount cost in deepMine.Cost)
         {
             Assert.Equal(0f, SimTestHelpers.Stock(sim, cost.Type));
         }
@@ -168,15 +172,13 @@ public class LevelTests
     }
 
     [Fact]
-    public void BuildingAMine_AndUpgradingTwice_CostsWhatADeepMineCosts()
+    public void BuildingAMine_AndUpgradingIt_CostsWhatADeepMineCosts()
     {
         Simulation sim = EmptyMap();
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ, Facing.North);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX + 6, SimTestHelpers.ClearZ, Facing.North, 2);
 
         var paid = new List<ResourceAmount>(BuildingDefs.For(BuildingType.Mine, 1).Cost);
         paid.AddRange(sim.UpgradePrice(mine));
-        paid.AddRange(sim.UpgradePrice(rig));
 
         Assert.Equal(25f, Amount(paid, ResourceType.Wood));
         Assert.Equal(20f, Amount(paid, ResourceType.Stone));
@@ -316,11 +318,11 @@ public class LevelTests
             sim.Debug.SeedStockpile(cost.Type, cost.Amount);
         }
         Assert.True(sim.TryUpgrade(smelter.Id));
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ + 8, Facing.North, 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.ClearX, SimTestHelpers.ClearZ + 8, Facing.North, 2);
 
         Simulation loaded = Simulation.FromSave(sim.Save());
 
-        foreach (Building before in new[] { smelter, rig })
+        foreach (Building before in new[] { smelter, deep })
         {
             Building after = loaded.BuildingById(before.Id)!;
             Assert.Equal(before.Level, after.Level);

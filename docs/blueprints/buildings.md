@@ -11,8 +11,8 @@ ship from a Shipyard, which closes the on-planet loop and flies the ship into sp
 ### Building types and definitions
 
 - `BuildingType` has forty-three values: the leveled families **Mine**, **Lumber Camp**,
-  **Smelter**, **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (three levels each,
-  Levels below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
+  **Smelter**, **Oil Well**, **Water Pump**, **Sand Collector**, and **Kiln** (two or three levels
+  each, Levels below), the **Sand Pit**, the **Refinery**, the **HQ**, the storage buildings **Silo**,
   **Stockyard**, **Tank Farm**, **Warehouse**, and **Vault**, the network buildings **Small Hub**
   (three levels), **Relay**, and **Outpost**, the **Landing Pad**, the **Cargo Launcher**, the generators **Water Wheel** and **Burner
   Generator**, the **Glassworks**, the **Depot**, the renewables **Forester**, **Quarry**, and
@@ -102,19 +102,16 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Building | Tier | Size | Build cost | Draws | Supplies | Burns | Makes |
 |---|---|---|---|---|---|---|---|
 | Mine | 1 | 6 x 6 | 25 Wood, 15 Stone |  |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore (radius 14, speed 1, gather time x2) |
-| Drill Rig | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 18, speed 1.75, gather time x2) |
-| Deep Mine | 3 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 20 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 18, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
+| Deep Mine | 2 | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 20 Power |  |  | works Iron Ore, Copper Ore, Coal, Stone, Bauxite, Quartz, Limestone, Sulfur, Titanium Ore, Rare Earths, Uranium Ore, Crystals (radius 18, speed 2.15, gather time x2)<br>with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it |
 | Sand Pit | 1 | 6 x 6 | 20 Wood, 10 Stone |  |  |  | works Sand (radius 14, speed 1) |
 | Lumber Camp | 1 | 6 x 6 | 10 Wood |  |  |  | works Wood (radius 14, speed 1, gather time x2) |
-| Lumber Mill | 2 | 6 x 6 | 30 Wood, 20 Iron | 5 Power |  |  | works Wood (radius 18, speed 1.75, gather time x2) |
-| Advanced Lumber Mill | 3 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 18, speed 2.15, gather time x2) |
+| Lumber Mill | 2 | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power |  |  | works Wood (radius 18, speed 2.15, gather time x2) |
 | Smelter | 1 | 8 x 8 | 40 Stone, 15 Wood |  |  | fuel: Coal, Charcoal, Wood | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s) |
 | Steel Mill | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron | 15 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s) |
 | Electric Smelter | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 30 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s)<br>2 Bauxite → 1 Aluminum (20 s)<br>1 Quartz + 1 Coal or Charcoal → 1 Silicon (15 s)<br>2 Titanium Ore → 1 Titanium (20 s) |
 | Refinery | 2 | 8 x 8 | 40 Iron, 30 Stone, 20 Wood | 20 Power, 2 Water |  |  | 1 Crude Oil → 1 Kerosene (8 s) |
 | Oil Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood |  |  |  | works Crude Oil (radius 8, speed 1) |
-| Oil Rig | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 30 Steel | 10 Power |  |  | works Crude Oil (radius 8, speed 1.75) |
-| Deep Well | 3 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 8, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
+| Deep Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 8, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
 | HQ | 1 | 10 x 16 | placed by the world |  |  |  | network anchor: covers 80, 4 hub slots within 180 units<br>raises storage limits |
 | Silo | 1 | 6 x 6 | 30 Wood |  |  |  | raises storage limits |
 | Stockyard | 1 | 6 x 6 | 40 Wood, 20 Iron |  |  |  | raises storage limits |
@@ -128,11 +125,9 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Water Wheel | 1 | 6 x 6 | 40 Wood, 20 Stone |  | 10 Power |  |  |
 | Burner Generator | 1 | 6 x 6 | 60 Stone, 40 Iron |  | 35 Power | fuel: Coal, Charcoal, Wood |  |
 | Water Pump | 1 | 6 x 6 | 20 Wood, 10 Stone |  | 4 Water |  |  |
-| Pumping Station | 2 | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 5 Power | 10 Water |  |  |
-| Advanced Pumping Station | 3 | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 10 Power | 16 Water |  |  |
+| Pumping Station | 2 | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 10 Power | 16 Water |  |  |
 | Sand Collector | 2 | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 5 Power |  |  | 1 Sand every 16 s, on Sand ground |
-| Sand Sifter | 2 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 10 Power |  |  | 1 Sand every 12 s, on Sand ground |
-| Sand Dredge | 3 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 15 Power |  |  | 1 Sand every 8 s, on Sand ground |
+| Sand Dredge | 2 | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 15 Power |  |  | 1 Sand every 8 s, on Sand ground |
 | Glassworks | 1 | 8 x 8 | 40 Stone, 20 Wood |  |  | fuel: Coal, Charcoal, Wood | 2 Sand → 1 Glass (12 s) |
 | Depot | 1 | 6 x 6 | 40 Wood, 20 Stone |  |  |  | 4 truck bays |
 | Forester | 2 | 6 x 6 | 30 Wood, 20 Stone | 4 Water |  |  | grows 150 Wood in 180 s, bare 30 s after cutting |
@@ -216,12 +211,12 @@ Recipes marked "(capacity only)" use only the Water they draw.
   | Tier | Name | Buildings (and levels) |
   |---|---|---|
   | 1 | Settlement | Mine, Lumber Camp, Smelter, Glassworks, Charcoal Kiln and Cement Kiln (Kiln levels 1 and 2), Sawmill, Water Wheel, Burner Generator, Water Pump, Sand Pit, Rock Crusher, Depot, Silo, Stockyard, Warehouse, Small Hub, Research Lab (and the HQ, roads, and bridges) |
-  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well, Drill Rig (Mine level 2). Then Electric Smelter (Smelter level 3), Oil Rig (Oil Well level 2), Lumber Mill, Pumping Station, Sand Sifter (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well, and by the Outposts project the Outpost and Relay |
-  | 3 | Components | Gateways: Fabricator, Electronics Works. Then Deep Mine, Deep Well, Advanced Lumber Mill, Advanced Pumping Station, Sand Dredge, Tile Kiln (each a level 3), Medium Hub (Small Hub level 2), Semiconductor Fab, Solar Array, Battery Bank |
+  | 2 | Industry | Gateways: Steel Mill (Smelter level 2), Refinery, Oil Well. Then Electric Smelter (Smelter level 3), Deep Mine, Deep Well, Lumber Mill, Pumping Station, Sand Dredge (each a level 2), Sand Collector (its level 1, by Sand Collection), Tank Farm, Vault, Quarry, Forester, Concrete Mixer, Chemical Plant, Electrolyzer, Fuel Plant, Brine Well, and by the Outposts project the Outpost and Relay |
+  | 3 | Components | Gateways: Fabricator, Electronics Works. Then Tile Kiln (Kiln level 3), Medium Hub (Small Hub level 2), Semiconductor Fab, Solar Array, Battery Bank |
   | 4 | Assembly | Gateway: Assembly Plant. Then Large Hub (Small Hub level 3), Enrichment Plant, Fission Reactor, Shipyard |
-- **Levels**: eight families are one building type with three **levels** each, every level its
-  own definition (`BuildingDefs.For(type, level)`; `Levels(type)` is 3 for them and 1 for every
-  other type; `AllLevels()` lists each type and level). Every level of a family is 6 x 6 (8 x 8 for the Smelter and Kiln families, 4 x 4 for the Small Hub), keeps
+- **Levels**: eight families are one building type with two or three **levels** each (two for the
+  five that bring in raw resources, three for the Smelter, Kiln, and Small Hub), every level its
+  own definition (`BuildingDefs.For(type, level)`; `Levels(type)` is 1 for every other type; `AllLevels()` lists each type and level). Every level of a family is 6 x 6 (8 x 8 for the Smelter and Kiln families, 4 x 4 for the Small Hub), keeps
   the family's placement rule (the Water Pump facing water, the Sand Collector on sand); an upgrade does not check placement again, and keeps
   the level below's recipes in order, adding its own after them (`Recipes.For(type, level)`), so a
   recipe index holds through an upgrade. A placed building has its `Level`, and its `Def` and
@@ -229,18 +224,19 @@ Recipes marked "(capacity only)" use only the Water they draw.
 
   | Family | Level 1 | Level 2 | Level 3 |
   |---|---|---|---|
-  | Mine | Mine (tier 1): unpowered, radius 14, 100% | Drill Rig (2): 10 Power, radius 18, +75%, adds Rare Earths, Uranium Ore, Crystals | Deep Mine (3): 20 Power, +115%, deep (below) |
-  | Lumber Camp | Lumber Camp (1): radius 14, 100% | Lumber Mill (2): 5 Power, radius 18, +75% | Advanced Lumber Mill (3): 10 Power, +115% |
-  | Water Pump | Water Pump (1): 4 Water | Pumping Station (2): 5 Power, 10 Water | Advanced Pumping Station (3): 10 Power, 16 Water |
-  | Sand Collector | Sand Collector (2): 5 Power, 1 Sand every 16 s | Sand Sifter (2): 10 Power, every 12 s | Sand Dredge (3): 15 Power, every 8 s |
-  | Oil Well | Oil Well (2): radius 8, 100% | Oil Rig (2): 10 Power, +75% | Deep Well (3): 15 Power, +115%, deep (below) |
+  | Mine | Mine (tier 1): unpowered, radius 14, 100% | Deep Mine (2): 20 Power, radius 18, +115%, adds Rare Earths, Uranium Ore, Crystals, deep (below) | |
+  | Lumber Camp | Lumber Camp (1): radius 14, 100% | Lumber Mill (2): 10 Power, radius 18, +115% | |
+  | Water Pump | Water Pump (1): 4 Water | Pumping Station (2): 10 Power, 16 Water | |
+  | Sand Collector | Sand Collector (2): 5 Power, 1 Sand every 16 s | Sand Dredge (2): 15 Power, every 8 s | |
+  | Oil Well | Oil Well (2): radius 8, 100% | Deep Well (2): 15 Power, +115%, deep (below) | |
   | Smelter | Smelter (1): burns fuel; Iron, Copper | Steel Mill (2): 15 Power, no fuel; adds Steel | Electric Smelter (2): 30 Power; adds Aluminum, Silicon, Titanium |
   | Kiln | Charcoal Kiln (1): Charcoal | Cement Kiln (1): burns fuel; adds Cement | Tile Kiln (3): 20 Power, no fuel; adds Ceramic Tile |
   | Small Hub | Small Hub (1): covers 32 | Medium Hub (3): covers 44 | Large Hub (4): covers 56 |
 
   Costs per level are in the At a glance table. Each level's cost includes everything the level
   below costs (a test holds this), so building a level directly costs the same as building level
-  1 and upgrading: the Drill Rig is the Mine's 25 Wood and 15 Stone plus its 30 Iron and 5 Stone.
+  1 and upgrading: the Deep Mine is the Mine's 25 Wood and 15 Stone plus 30 Iron, 5 Stone, 60
+  Steel, and 30 Concrete.
   A level above 1 is unlocked by its own research project (research.md), and so is the Sand
   Collector's level 1 (Sand Collection).
 - **Upgrading** (`TryUpgrade(id)`, checked by `CanUpgrade`): a leveled building below its top level
@@ -374,7 +370,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
   `SpeedParts`): parts added to the 100% base, then a shortage multiplying the sum,
   `(1 + level + research + fuel) x shortage`.
   - **Level:** an extractor working a field adds its level's speed over the base
-    (`BuildingDef.Speed` less `BaseSpeed`): +75% at level 2, +115% at level 3. A Smelter's levels
+    (`BuildingDef.Speed` less `BaseSpeed`): +115% at level 2. A Smelter's levels
     and a deep level's site add nothing.
   - **Research:** its family's process speed research (`Simulation.ResearchBonusOf`, research.md):
     +25% after a family's first step, +50% after its second, which replaces the first. Each
@@ -383,11 +379,11 @@ Recipes marked "(capacity only)" use only the Water they draw.
   - **Fuel:** for a fuel-burning building that is not a provider (the Smelter, Glassworks, Kiln),
     the fuel burning now (`FuelSpeed` less 1: Coal +30%, Charcoal +15%, Wood 0; resources.md).
   - **Shortage:** the slowest speed of the types it draws (1 when it draws none), and 0 offline.
-  So a Drill Rig with Better Mining I works at 200%, and at 150% in a brownout. A provider
+  So a Deep Mine with Better Mining I works at 240%, and at 180% in a brownout. A provider
   supplies the same on any fuel. Burn time
   runs on game time whatever the speed, so a better fuel both lasts longer and makes more per unit. A consumer's extractor progress and processor cycle advance at their speed
   times it; at 0 they do not start or advance. A provider that draws capacity supplies times its
-  speed: a Pumping Station in a power brownout supplies 7.5 Water, and none in a power
+  speed: a Pumping Station in a power brownout supplies 12 Water, and none in a power
   blackout, so a power shortage cascades into a water shortage. The order (a provider's draws come
   before what it supplies) makes that speed this tick's.
 
@@ -396,19 +392,18 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Water Wheel | 6 x 6 | 40 Wood, 20 Stone | 10 Power |  | On the bank facing a river (below); runs whenever it stands |
 | Burner Generator | 6 x 6 | 60 Stone, 40 Iron | 35 Power |  | Standard; burns fuel whenever switched on |
 | Water Pump (level 1) | 6 x 6 | 20 Wood, 10 Stone | 4 Water |  | FacingWater |
-| Pumping Station (level 2) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 10 Steel | 10 Water | 5 Power | FacingWater |
-| Advanced Pumping Station (level 3) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 16 Water | 10 Power | FacingWater |
+| Pumping Station (level 2) | 6 x 6 | 20 Wood, 20 Stone, 30 Iron, 40 Steel, 20 Concrete | 16 Water | 10 Power | FacingWater |
 
 | Consumer | Footprint | Cost | Draws | Speed | Works | Buffer |
 |---|---|---|---|---|---|---|
-| Lumber Mill (Lumber Camp level 2) | 6 x 6 | 30 Wood, 20 Iron | 5 Power | +75% | Wood, radius 18 | 40 |
-| Drill Rig (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron | 10 Power | +75% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 18 | 40 |
+| Lumber Mill (Lumber Camp level 2) | 6 x 6 | 40 Wood, 20 Iron, 30 Steel | 10 Power | +115% | Wood, radius 18 | 40 |
+| Deep Mine (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 20 Power | +115% | the Mine's deposits and Rare Earths, Uranium Ore, Crystals, radius 18 | 40 |
 | Refinery | 8 x 8 | as above | 20 Power, 2 Water (its cooling) |  |  |  |
 
 - Early power is small on purpose: Water Wheels and Burner Generators keep a starting base going,
   while the heavy makers (40 to 80 Power each) push a growing base toward the later power
   buildings (Solar Arrays, Battery Banks, the Fission Reactor).
-- The small providers and the Glassworks are tier 1; the Pumping Station, Lumber Mill, Drill Rig,
+- The small providers and the Glassworks are tier 1; the Pumping Station, Lumber Mill, Deep Mine,
   and Refinery tier 2. A Pumping Station is four Pumps' worth for some Power.
 - **The Glassworks** is a furnace: it burns fuel like the Smelter (Coal, Charcoal, or Wood, Best by
   default) and needs no power. It takes 2 Sand from storage each cycle and waits ("Waiting for
@@ -678,7 +673,7 @@ And seven buildings, all processors:
 - **The Fission Reactor** is a fuel-burning provider like the Burner Generator that burns only Fuel
   Rods (300 s each) and draws Water for its cooling; it stands anywhere. Water comes after Power in
   the order, so its Power follows last tick's Water speed: in a Water brownout at three quarters
-  speed it supplies 300. Its 30 Water takes about three Advanced Pumping Stations, or eight Water
+  speed it supplies 300. Its 30 Water takes two Pumping Stations, or eight Water
   Pumps.
 
 ### Renewables
@@ -690,10 +685,9 @@ And seven buildings, all processors:
 | Charcoal Kiln (Kiln level 1) | 8 x 8 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
 | Rock Crusher | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 1; 5 Power | Standard | A processor: 1 Sand from 4 Stone every 30 s (20 s with Better Crushing) |
 | Sand Collector (level 1) | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 2; 5 Power | OnSand | 1 Sand every 16 s; buffer 40 |
-| Sand Sifter (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 10 Steel, 10 Concrete | 2; 10 Power | OnSand | 1 Sand every 12 s; buffer 40 |
-| Sand Dredge (level 3) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 3; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
-| Deep Well (Oil Well level 3) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 3; 15 Power | Standard | Live Crude Oil in radius 8 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
-| Deep Mine (Mine level 3) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 3; 20 Power | Standard | The Drill Rig's fields in radius 18 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
+| Sand Dredge (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 2; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
+| Deep Well (Oil Well level 2) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 2; 15 Power | Standard | Live Crude Oil in radius 8 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
+| Deep Mine (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 2; 20 Power | Standard | The Mine's fields and Rare Earths, Uranium Ore, and Crystals in radius 18 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
 
 - **The Forester's plot:** placed, it plants a Wood field of 150 on the map cell its footprint wraps
   (`ResourceField.Owner` is the Forester, `Growing` with `GrowLeft` 180 s). Growth advances at its
@@ -831,18 +825,15 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Building | Description |
   |---|---|
   | Mine | Digs Iron Ore, Copper Ore, Coal, Stone, and other ore deposits nearby. |
-  | Drill Rig (Mine level 2) | Powered Mine: digs ores plus Rare Earths, Uranium Ore, Crystals. |
-  | Deep Mine (Mine level 3) | Mines on past worked-out ore and motherlodes beside it; needs Power. |
+  | Deep Mine (Mine level 2) | Adds Rare Earths, Uranium Ore, Crystals, and endless ore; needs Power. |
   | Lumber Camp | Cuts Wood from nearby forests. |
   | Lumber Mill (Lumber Camp level 2) | A faster, powered Lumber Camp: cuts nearby Wood; needs Power. |
-  | Advanced Lumber Mill (Lumber Camp level 3) | The fastest Lumber Camp: cuts nearby Wood; needs Power. |
   | Smelter | Smelts Iron Ore or Copper Ore into Iron or Copper; burns fuel. |
   | Steel Mill (Smelter level 2) | Smelts Iron and Copper, and makes Steel; runs on Power. |
   | Electric Smelter (Smelter level 3) | Adds Aluminum, Silicon, and Titanium; needs lots of Power. |
   | Refinery | Refines Crude Oil into Kerosene; needs Power and Water. |
   | Oil Well | Pumps Crude Oil; build it right beside an oil seep. |
-  | Oil Rig (Oil Well level 2) | A faster, powered Oil Well: pumps Crude Oil from a seep. |
-  | Deep Well (Oil Well level 3) | Pumps on past worked-out oil and Salt Domes beside it; needs Power. |
+  | Deep Well (Oil Well level 2) | Pumps on past worked-out oil and Salt Domes beside it; needs Power. |
   | Silo | Raises the storage limit of one chosen Bulk resource, such as Wood. |
   | Stockyard | Raises the Wood, Stone, ore, and other Bulk storage limits. |
   | Tank Farm | Raises the Crude Oil, Kerosene, and other Fluid storage limits. |
@@ -854,12 +845,10 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Water Wheel | Makes Power with no fuel; build it facing a river. |
   | Burner Generator | Makes lots of Power by burning Coal, Charcoal, or Wood. |
   | Water Pump | Supplies a little Water; build it facing water. |
-  | Pumping Station (Water Pump level 2) | Supplies more Water facing water; needs Power. |
-  | Advanced Pumping Station (Water Pump level 3) | Supplies four Pumps' worth of Water facing water; needs Power. |
+  | Pumping Station (Water Pump level 2) | Supplies four Pumps' worth of Water facing water; needs Power. |
   | Sand Pit | Digs Sand from a Sand field. |
   | Sand Collector | Slowly gathers Sand from desert ground; needs Power. |
-  | Sand Sifter (Sand Collector level 2) | Gathers Sand faster than a Collector; needs Power. |
-  | Sand Dredge (Sand Collector level 3) | Gathers Sand twice as fast as a Collector; needs Power. |
+  | Sand Dredge (Sand Collector level 2) | Gathers Sand twice as fast as a Collector; needs Power. |
   | Glassworks | Makes Glass from Sand; burns fuel. |
   | Depot | Its trucks haul resources from collectors back to the HQ. |
   | Forester | Plants a Wood field that regrows on open grass; needs Water. |
@@ -1011,10 +1000,9 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   side wheel on a short axle out of its front wall, hanging past the front edge into the river, a
   gear box and a power pole beside it, blue roof and paddles), Burner Generator (a banded boiler with a chimney, a
   coal hopper at the front, and a yellow junction box, orange-red), Lumber Mill (a saw hall with a
-  yellow powered stripe, logs feeding in at the front, and a plank stack), Drill Rig (a steel
-  derrick over a drill head, an orange motor house at the front with a yellow band, an ore pile),
+  yellow powered stripe, logs feeding in at the front, and a plank stack),
   Water Pump (a plank pump house with a light-blue roof, an intake pipe bending down off the front,
-  and a hand-wheel valve), Pumping Station (a pump hall with two intake pipes off the front, a
+  and a hand-wheel valve), Pumping Station (a pump hall with four intake pipes off the front, a
   banded water tank, light blue), Sand Collector (a hopper on four legs over a sand pile with a
   chute to the front, tan), Sand Dredge (a scoop wheel over a sand pit at the front, a conveyor up
   to a hopper, a motor house, tan), Sand Pit (a shallow pit at the front left, a wooden sluice

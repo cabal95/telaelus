@@ -65,7 +65,7 @@ public class BillOfMaterialsTests
             ResearchProject.Computers,
             ResearchProject.Electronics,
             ResearchProject.SteelWorks,
-            ResearchProject.PoweredMining,
+            ResearchProject.DeepMining,
             ResearchProject.ElectricSmelting,
             ResearchProject.TileFiring,
             ResearchProject.Cement

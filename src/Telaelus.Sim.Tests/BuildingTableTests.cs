@@ -22,7 +22,6 @@ public class BuildingTableTests
     {
         ["Quarry"] = "1 Stone every 6 s (or Limestone beside a Highlands mountain), beside a mountain",
         ["Sand Collector"] = "1 Sand every 16 s, on Sand ground",
-        ["Sand Sifter"] = "1 Sand every 12 s, on Sand ground",
         ["Sand Dredge"] = "1 Sand every 8 s, on Sand ground",
         ["Deep Well"] = "with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it",
         ["Deep Mine"] = "with no live field in range, 1 unit every 20 s from a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it"

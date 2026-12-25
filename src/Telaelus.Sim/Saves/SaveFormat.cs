@@ -69,7 +69,7 @@ public sealed class SaveFormatException : Exception
 /// </summary>
 public static class SaveFormat
 {
-    public const int Version = 4;
+    public const int Version = 5;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -97,7 +97,12 @@ public static class SaveFormat
         {
             using var memory = new MemoryStream(bytes);
             using var zip = new GZipStream(memory, CompressionMode.Decompress);
-            file = JsonSerializer.Deserialize<SaveFile>(zip, Options);
+            using var json = new MemoryStream();
+            zip.CopyTo(json);
+            // The version is checked before the rest is read: another version's save may hold names
+            // (a removed research project) that this build cannot read.
+            CheckVersion(JsonSerializer.Deserialize<HeaderOnly>(json.ToArray(), Options)?.Header);
+            file = JsonSerializer.Deserialize<SaveFile>(json.ToArray(), Options);
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException or NotSupportedException)
         {
@@ -107,15 +112,29 @@ public static class SaveFormat
         {
             throw new SaveFormatException(SaveProblem.Damaged, "The save is damaged");
         }
-        if (file.Header.SaveVersion > Version)
+        return file;
+    }
+
+    private static void CheckVersion(SaveHeader? header)
+    {
+        if (header is null)
+        {
+            throw new SaveFormatException(SaveProblem.Damaged, "The save is damaged");
+        }
+        if (header.SaveVersion > Version)
         {
             throw new SaveFormatException(SaveProblem.Newer, "Saved by a newer version");
         }
-        if (file.Header.SaveVersion < Version)
+        if (header.SaveVersion < Version)
         {
             throw new SaveFormatException(SaveProblem.Older, "Saved by an older version");
         }
-        return file;
+    }
+
+    // A save file read for its header alone; the rest is skipped.
+    private sealed class HeaderOnly
+    {
+        public SaveHeader? Header { get; set; }
     }
 
     /// <summary>The JSON of a sim's state, uncompressed (tests compare these).</summary>

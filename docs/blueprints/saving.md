@@ -75,7 +75,9 @@ Load Game, Options, Main Menu, Quit).
   the session's `SessionSaveData`, and the presentation's object.
 - **Versioned:** the header's `SaveVersion` is the save's version; a file without one is version 0
   (every save from before save versions, which had a `FormatVersion` instead, now ignored).
-  `SaveFormat.Version` is 4 (systems with ids), and the game and the demo writer write it. A save
+  `SaveFormat.Version` is 5 (two-level resource buildings), and the game and the demo writer write
+  it. The version is read before anything else in the file, so a save naming something since removed
+  is `Older` and not `Damaged`. A save
   that cannot be read is a `SaveFormatException` with a `Kind` (`SaveProblem`) and the reason shown:
   `Damaged`, "The save is damaged"; `Newer`, "Saved by a newer version"; `Older`, "Saved by an older
   version". Such a save is listed but cannot be loaded.
@@ -131,10 +133,10 @@ Load Game, Options, Main Menu, Quit).
 - **The town** (`DemoTown`, in the sim): on generated world `DemoTown.Seed`, the world's fields
   within 18 map cells of the spawn are cleared and the town's own placed, then its buildings are
   bought and placed as a player would (each cost put in the stockpile first), waiting out their
-  construction (and its Drill Rig's) before its orders and trucks. It first researches
-  Steel Works and Powered Mining (their fees paid the same way, the work done at once), and its Mine
-  on the Iron Ore is upgraded to a Drill Rig in place, its price paid the same way. It has:
-  - a Drill Rig (a level 2 Mine) and three Mines on Iron Ore, the Drill Rig powered by a Burner
+  construction (and its Deep Mine's) before its orders and trucks. It first researches
+  Steel Works, Cement, and Deep Mining (their fees paid the same way, the work done at once), and its Mine
+  on the Iron Ore is upgraded to a Deep Mine in place, its price paid the same way. It has:
+  - a Deep Mine (a level 2 Mine) and three Mines on Iron Ore, the Deep Mine powered by a Burner
     Generator;
   - Mines on Copper Ore and Coal, and a Lumber Camp;
   - five Smelters (four on Iron, one on Copper) and a Charcoal Kiln (a level 1 Kiln);

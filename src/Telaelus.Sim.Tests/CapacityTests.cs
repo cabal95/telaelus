@@ -98,7 +98,7 @@ public class CapacityTests
     [Fact]
     public void APoweredProvider_SuppliesAtItsPowerSpeed_AndNothingInAPowerBlackout()
     {
-        // Five Refineries (100) and an Advanced Pumping Station (10) on three Burner Generators (105):
+        // Five Refineries (100) and a Pumping Station (10) on three Burner Generators (105):
         // 110 / 105, a brownout, so power runs at 0.75.
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
@@ -107,7 +107,7 @@ public class CapacityTests
             sim.Debug.PlaceBuilding(BuildingType.Refinery, 32 + 8 * i, 8, Facing.North);
         }
         Building[] burners = SimTestHelpers.Burners(sim, 3);
-        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 66, 18, Facing.South, 3);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 66, 18, Facing.South, 2);
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
         SimTestHelpers.Ticks(sim, 1);
 

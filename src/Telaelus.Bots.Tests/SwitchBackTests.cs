@@ -41,10 +41,10 @@ public class SwitchBackTests
     }
 
     [Fact]
-    public void A_shed_Drill_Rig_comes_back_into_the_free_supply_without_Iron_for_a_generator()
+    public void A_shed_Deep_Mine_comes_back_into_the_free_supply_without_Iron_for_a_generator()
     {
         var sim = new Simulation(WorldSettings.Empty);
-        foreach (ResearchProject project in ResearchDefs.All.Where(p => ResearchDefs.For(p).Unlocks is 2).Append(ResearchProject.PoweredMining))
+        foreach (ResearchProject project in ResearchDefs.All.Where(p => ResearchDefs.For(p).Unlocks is 2).Append(ResearchProject.DeepMining))
         {
             sim.Debug.SetResearchProgress(project, ResearchDefs.For(project).Work);
         }
@@ -55,10 +55,10 @@ public class SwitchBackTests
             .OrderBy(c => Math.Abs(c.X - 58) + Math.Abs(c.Z - 10))
             .First(c => sim.CanPlace(BuildingType.LumberCamp, c.X, c.Z, Facing.South) && sim.WouldBeOnline(BuildingType.LumberCamp, c.X, c.Z, Facing.South));
         sim.Debug.PlaceBuilding(BuildingType.LumberCamp, campSpot.X, campSpot.Z, Facing.South);
-        (int X, int Z) rigSpot = Enumerable.Range(50, 46).SelectMany(x => Enumerable.Range(0, 40).Select(z => (X: x, Z: z)))
+        (int X, int Z) deepSpot = Enumerable.Range(50, 46).SelectMany(x => Enumerable.Range(0, 40).Select(z => (X: x, Z: z)))
             .OrderBy(c => Math.Abs(c.X - 72) + Math.Abs(c.Z - 22))
             .First(c => sim.CanPlace(BuildingType.Mine, c.X, c.Z, Facing.South) && sim.WouldBeOnline(BuildingType.Mine, c.X, c.Z, Facing.South));
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, rigSpot.X, rigSpot.Z, Facing.South, level: 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, deepSpot.X, deepSpot.Z, Facing.South, level: 2);
         var generators = new List<Building>();
         for (int i = 0; i < 2; i++)
         {
@@ -67,7 +67,7 @@ public class SwitchBackTests
             sim.Debug.FillBuffer(generator.AnchorX, generator.AnchorZ, ResourceType.Coal, 50f);
             generators.Add(generator);
         }
-        // A Steel Mill (15) and four Rock Crushers (5 each) besides the Drill Rig (10): 45 Power.
+        // A Steel Mill (15) and four Rock Crushers (5 each) besides the Deep Mine (20): 55 Power.
         foreach (BuildingType type in new[] { BuildingType.Smelter, BuildingType.RockCrusher, BuildingType.RockCrusher, BuildingType.RockCrusher, BuildingType.RockCrusher })
         {
             (int x, int z) = Free(sim, type);
@@ -84,26 +84,22 @@ public class SwitchBackTests
         var context = new BotContext(sim, recorder, new BotSettings(), new BotRandom(1));
         var bot = new PlannerBot(Goal.Parse("item:Iron:400"), context);
         Play(sim, bot, context, recorder, 60);
-        // A generator gone: a Power shortfall, in which the idle Drill Rig is switched off.
+        // A generator gone: a Power shortfall, in which the idle Deep Mine is switched off.
         sim.Debug.RemoveBuilding(generators[1].AnchorX, generators[1].AnchorZ);
         Play(sim, bot, context, recorder, 120);
-        // As in 26-2: Iron Ore runs out with the Drill Rig off, its 10 Power fits what is free (35
-        // supplied, 25 drawn by the Steel Mill, one Rock Crusher, and the Lumber Mill) but not the
-        // headroom, and a generator's 40 Iron is not in stock.
-        foreach (Building crusher in sim.Buildings.Where(b => b.Type == BuildingType.RockCrusher).Take(3).ToList())
+        // As in 26-2: Iron Ore runs out with the Deep Mine off, its 20 Power fits what is free (35
+        // supplied, 15 drawn by the Steel Mill) but not the headroom, and a generator's 40 Iron is not in stock.
+        foreach (Building crusher in sim.Buildings.Where(b => b.Type == BuildingType.RockCrusher).ToList())
         {
             sim.Debug.RemoveBuilding(crusher.AnchorX, crusher.AnchorZ);
         }
-        Building camp = sim.Buildings.First(b => b.Type == BuildingType.LumberCamp);
-        sim.Debug.RemoveBuilding(camp.AnchorX, camp.AnchorZ);
-        sim.Debug.PlaceBuilding(BuildingType.LumberCamp, camp.AnchorX, camp.AnchorZ, Facing.South, level: 2);
         foreach (ResourceType type in new[] { ResourceType.IronOre, ResourceType.Iron })
         {
             sim.Debug.SeedStockpile(type, -(sim.Stockpile.TryGetValue(type, out float held) ? held : 0f));
         }
         Play(sim, bot, context, recorder, 600);
-        Assert.Contains(recorder.Log!, line => line.Contains("switch off Drill Rig"));
-        Assert.True(sim.BuildingById(rig.Id)!.Enabled);
+        Assert.Contains(recorder.Log!, line => line.Contains("switch off Deep Mine"));
+        Assert.True(sim.BuildingById(deep.Id)!.Enabled);
         Assert.DoesNotContain(recorder.Log!, line => line.Contains("place Burner Generator"));
     }
 }

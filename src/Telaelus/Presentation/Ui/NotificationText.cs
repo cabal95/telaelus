@@ -73,7 +73,7 @@ public static class NotificationText
         return toasts;
     }
 
-    /// <summary>"A Mine can work it", "A Mine or a Drill Rig can work it", or null when nothing extracts it.</summary>
+    /// <summary>"A Mine can work it", "A Mine or a Deep Mine can work it", or null when nothing extracts it.</summary>
     public static string? WorkedBy(ResourceType type)
     {
         var names = BuildingDefs.AllLevels()

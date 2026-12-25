@@ -17,11 +17,11 @@ public class PowerTests
     }
 
     /// <summary>
-    /// Six Refineries (20 each), two Drill Rigs (10 each), and three Burner Generators (35 each) on
+    /// Six Refineries (20 each), two Lumber Mills (10 each), and three Burner Generators (35 each) on
     /// Coal, around one Small Hub (center (46, 48), 57.4 from the HQ's, inside its 66 link) linked to
     /// the HQ, all online: 140 against 105.
     /// </summary>
-    private static (Simulation Sim, Building[] Refineries, Building[] Rigs) PoweredBlock()
+    private static (Simulation Sim, Building[] Refineries, Building[] Mills) PoweredBlock()
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 60f);
@@ -30,21 +30,21 @@ public class PowerTests
         {
             refineries[i] = sim.Debug.PlaceBuilding(BuildingType.Refinery, 26 + 8 * i, 34, Facing.North);
         }
-        Building[] rigs =
+        Building[] mills =
         {
-            sim.Debug.PlaceBuilding(BuildingType.Mine, 30, 52, Facing.North, 2),
-            sim.Debug.PlaceBuilding(BuildingType.Mine, 36, 52, Facing.North, 2)
+            sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 30, 52, Facing.North, 2),
+            sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 36, 52, Facing.North, 2)
         };
         SimTestHelpers.Burners(sim, 3, 54, 52);
         sim.Debug.PlaceBuilding(BuildingType.SmallHub, 44, 46, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
-        return (sim, refineries, rigs);
+        return (sim, refineries, mills);
     }
 
     [Fact]
     public void Brownout_RunsAtThreeQuarters_HoweverFarOver_AndPastAQuarterOverIsABlackout()
     {
-        (Simulation sim, Building[] refineries, Building[] rigs) = PoweredBlock();
+        (Simulation sim, Building[] refineries, Building[] mills) = PoweredBlock();
         Assert.All(SimTestHelpers.Placed(sim), b => Assert.True(b.Online));
 
         // Demand counts the idle Refineries (no Crude Oil) as well: 140 / 105.
@@ -52,7 +52,7 @@ public class PowerTests
         Assert.Equal(140f, sim.Capacity(CapacityType.Power).Demand);
         Assert.Equal(CapacityState.Blackout, sim.Capacity(CapacityType.Power).State);
         Assert.Equal(0f, sim.Capacity(CapacityType.Power).Speed);
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Power"), sim.BuildingStatusOf(rigs[0]));
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "Blackout: Power"), sim.BuildingStatusOf(mills[0]));
 
         sim.SetBuildingEnabled(refineries[0].Id, false);
         SimTestHelpers.Ticks(sim, 1);
@@ -61,7 +61,7 @@ public class PowerTests
         Assert.Equal(Simulation.BrownoutSpeed, sim.Capacity(CapacityType.Power).Speed);
         Assert.Equal(0.75f, Simulation.BrownoutSpeed);
 
-        sim.SetBuildingEnabled(rigs[0].Id, false);
+        sim.SetBuildingEnabled(mills[0].Id, false);
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(CapacityState.Brownout, sim.Capacity(CapacityType.Power).State);
         Assert.Equal(0.75f, sim.Capacity(CapacityType.Power).Speed);
@@ -77,13 +77,13 @@ public class PowerTests
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 10f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.FarX, SimTestHelpers.FarZ, Facing.North, 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, SimTestHelpers.FarX, SimTestHelpers.FarZ, Facing.North, 2);
         Building burner = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, SimTestHelpers.FarX + 6, SimTestHelpers.FarZ, Facing.North);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(0f, sim.Capacity(CapacityType.Power).Supply);
         Assert.Equal(0f, sim.Capacity(CapacityType.Power).Demand);
-        Assert.Equal(new BuildingStatus(BuildingState.Idle, "No Power: offline"), sim.BuildingStatusOf(rig));
+        Assert.Equal(new BuildingStatus(BuildingState.Idle, "No Power: offline"), sim.BuildingStatusOf(deep));
         // Offline it cannot reach storage for fuel either.
         Assert.Equal(new BuildingStatus(BuildingState.Idle, "Offline: supplies nothing"), sim.BuildingStatusOf(burner));
     }
@@ -195,19 +195,19 @@ public class PowerTests
     }
 
     [Fact]
-    public void ADrillRig_GathersAtItsSpeed_ScaledByPower()
+    public void ADeepMine_GathersAtItsSpeed_ScaledByPower()
     {
         Simulation sim = EmptyMap();
         sim.Debug.SeedStockpile(ResourceType.Coal, 5f);
         sim.Debug.PlaceField(ResourceType.IronOre, 11, 4, 100f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 48, 13, Facing.North, 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, 48, 13, Facing.North, 2);
         sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 54, 13, Facing.North);
-        Assert.True(rig.Online);
+        Assert.True(deep.Online);
 
-        // Iron Ore takes 16 s at a level 1 Mine; at the Drill Rig's 175% that is 9.1 s a unit: 3 units in 28 s.
-        SimTestHelpers.Seconds(sim, 28.0);
+        // Iron Ore takes 16 s at a level 1 Mine; at the Deep Mine's 215% that is 7.4 s a unit: 3 units in 23 s.
+        SimTestHelpers.Seconds(sim, 23.0);
 
-        Assert.Equal(3f, rig.Output[ResourceType.IronOre]);
+        Assert.Equal(3f, deep.Output[ResourceType.IronOre]);
     }
 
     /// <summary>

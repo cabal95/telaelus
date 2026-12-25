@@ -328,8 +328,7 @@ public sealed partial class PlannerBot
         }
         // Water with no online spot for another pump: a level more on a pump already standing comes
         // before the network reaches out (researching that level first when its research can start
-        // now: a fee short of what the Water is for, such as the Electric Motors that need an
-        // Electronics Works' Copper Wire, would wait on it forever).
+        // now: a fee that takes what the Water is for would wait on it forever).
         if (key is null && type == CapacityType.Water && PumpUpgrade() is BuildingKey upgrade && LevelWithin(upgrade) && !OnlinePumpSpot())
         {
             BuildResult raised = Build(upgrade, null, $"supplies {type}");

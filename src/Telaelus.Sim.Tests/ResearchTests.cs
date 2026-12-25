@@ -160,18 +160,18 @@ public class ResearchTests
     public void MaterialTransfer_EmptiesEveryMinesIronOre_ThenOreGoesStraightToStorage_ButNotBauxite()
     {
         Simulation sim = Powered();
-        // An online Mine on Iron Ore beside the HQ, an offline one far away, and an online Drill Rig on Bauxite.
+        // An online Mine on Iron Ore beside the HQ, an offline one far away, and an online Deep Mine on Bauxite.
         sim.Debug.PlaceField(ResourceType.IronOre, 12, 4, 200f);
         Building near = sim.Debug.PlaceBuilding(BuildingType.Mine, 52, 16, Facing.North);
         sim.Debug.PlaceField(ResourceType.IronOre, 2, 21, 200f);
         Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 13, 85, Facing.North);
         far.Output[ResourceType.IronOre] = 8f;
-        // The Bauxite is out of the near Mine's reach, and the Iron Ore out of the Drill Rig's.
+        // The Bauxite is out of the near Mine's reach, and the Iron Ore out of the Deep Mine's.
         sim.Debug.PlaceField(ResourceType.Bauxite, 5, 2, 200f);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 26, 6, Facing.North, 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, 26, 6, Facing.North, 2);
         Assert.True(near.Online);
         Assert.False(far.Online);
-        Assert.True(rig.Online);
+        Assert.True(deep.Online);
 
         SimTestHelpers.Seconds(sim, 80.0);
         float buffered = near.OutputCount;
@@ -186,18 +186,18 @@ public class ResearchTests
         Assert.True(sim.Transfers(ResourceType.IronOre));
         Assert.False(sim.Transfers(ResourceType.Bauxite));
 
-        // New Iron Ore goes straight to storage; Bauxite still waits in the Drill Rig for hands or trucks.
+        // New Iron Ore goes straight to storage; Bauxite still waits in the Deep Mine for hands or trucks.
         SimTestHelpers.Seconds(sim, 80.0);
         Assert.Equal(0f, near.OutputCount);
         Assert.True(SimTestHelpers.Stock(sim, ResourceType.IronOre) >= buffered + 8f + 4f);
-        Assert.True(rig.OutputCount >= 4f);
+        Assert.True(deep.OutputCount >= 4f);
         Assert.Equal(0f, SimTestHelpers.Stock(sim, ResourceType.Bauxite));
 
         // Bauxite keeps only in a Stockyard or Silo, not at the HQ.
         Assert.True(sim.Debug.PlaceBuilding(BuildingType.Stockyard, 52, 8, Facing.North).Online);
-        float bauxite = rig.OutputCount;
+        float bauxite = deep.OutputCount;
         sim.Debug.SetResearchProgress(Advanced, ResearchDefs.For(Advanced).Work);
-        Assert.Equal(0f, rig.OutputCount);
+        Assert.Equal(0f, deep.OutputCount);
         Assert.Equal(bauxite, SimTestHelpers.Stock(sim, ResourceType.Bauxite));
     }
 

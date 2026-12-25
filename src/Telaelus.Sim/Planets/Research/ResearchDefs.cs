@@ -16,15 +16,10 @@ public enum ResearchProject
     Cement,
     Steelmaking,
     ElectricSmelting,
-    PoweredMining,
+    SandCollection,
+    DeepMining,
     PoweredLogging,
     PoweredPumping,
-    SandCollection,
-    SandSifting,
-    OilRigs,
-    DeepMining,
-    AdvancedLogging,
-    AdvancedPumping,
     Dredging,
     DeepDrilling,
     TileFiring,
@@ -259,30 +254,6 @@ public static class ResearchDefs
             },
             2,
             7),
-        [ResearchProject.PoweredMining] = LevelProject("Powered Mining", BuildingType.Mine, 2, 900f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 40f),
-                new(ResourceType.Copper, 30f)
-            },
-            Array.Empty<ResearchProject>(),
-            1,
-            2),
-        [ResearchProject.PoweredLogging] = LevelProject("Powered Logging", BuildingType.LumberCamp, 2, 900f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 30f),
-                new(ResourceType.Wood, 40f)
-            },
-            Array.Empty<ResearchProject>(),
-            1,
-            3),
-        [ResearchProject.PoweredPumping] = LevelProject("Powered Pumping", BuildingType.WaterPump, 2, 900f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 30f),
-                new(ResourceType.Copper, 20f)
-            },
-            Array.Empty<ResearchProject>(),
-            0,
-            4),
         [ResearchProject.SandCollection] = new ResearchDef(
             "Sand Collection",
             $"The Sand Collector can be built. {BuildingDefs.DescriptionOf(BuildingType.SandCollector, 1)}",
@@ -299,10 +270,36 @@ public static class ResearchDefs
             Tier = 2,
             UnlocksLevel = (BuildingType.SandCollector, 1)
         },
-        [ResearchProject.SandSifting] = LevelProject("Sand Sifting", BuildingType.SandCollector, 2, 900f, new ResourceAmount[]
+        [ResearchProject.DeepMining] = LevelProject("Deep Mining", BuildingType.Mine, 2, 1500f, new ResourceAmount[]
             {
-                new(ResourceType.Steel, 30f),
-                new(ResourceType.Glass, 20f)
+                new(ResourceType.Steel, 60f),
+                new(ResourceType.Concrete, 30f),
+                new(ResourceType.Copper, 10f)
+            },
+            Array.Empty<ResearchProject>(),
+            1,
+            2),
+        [ResearchProject.PoweredLogging] = LevelProject("Powered Logging", BuildingType.LumberCamp, 2, 1500f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Copper, 20f)
+            },
+            Array.Empty<ResearchProject>(),
+            1,
+            3),
+        [ResearchProject.PoweredPumping] = LevelProject("Powered Pumping", BuildingType.WaterPump, 2, 1500f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Concrete, 20f),
+                new(ResourceType.Copper, 10f)
+            },
+            Array.Empty<ResearchProject>(),
+            0,
+            4),
+        [ResearchProject.Dredging] = LevelProject("Dredging", BuildingType.SandCollector, 2, 1500f, new ResourceAmount[]
+            {
+                new(ResourceType.Steel, 40f),
+                new(ResourceType.Copper, 10f)
             },
             new[]
             {
@@ -310,70 +307,13 @@ public static class ResearchDefs
             },
             1,
             5),
-        [ResearchProject.OilRigs] = LevelProject("Oil Rigs", BuildingType.OilWell, 2, 900f, new ResourceAmount[]
+        [ResearchProject.DeepDrilling] = LevelProject("Deep Drilling", BuildingType.OilWell, 2, 1500f, new ResourceAmount[]
             {
-                new(ResourceType.Steel, 40f),
-                new(ResourceType.Copper, 20f)
+                new(ResourceType.Steel, 60f),
+                new(ResourceType.Concrete, 20f),
+                new(ResourceType.Copper, 10f)
             },
             Array.Empty<ResearchProject>(),
-            0,
-            6),
-        [ResearchProject.DeepMining] = LevelProject("Deep Mining", BuildingType.Mine, 3, 1500f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 60f),
-                new(ResourceType.Concrete, 30f),
-                new(ResourceType.ElectricMotor, 10f)
-            },
-            new[]
-            {
-                ResearchProject.PoweredMining
-            },
-            0,
-            2),
-        [ResearchProject.AdvancedLogging] = LevelProject("Advanced Logging", BuildingType.LumberCamp, 3, 1500f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 40f),
-                new(ResourceType.ElectricMotor, 20f)
-            },
-            new[]
-            {
-                ResearchProject.PoweredLogging
-            },
-            0,
-            3),
-        [ResearchProject.AdvancedPumping] = LevelProject("Advanced Pumping", BuildingType.WaterPump, 3, 1500f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 40f),
-                new(ResourceType.Concrete, 20f),
-                new(ResourceType.ElectricMotor, 10f)
-            },
-            new[]
-            {
-                ResearchProject.PoweredPumping
-            },
-            0,
-            4),
-        [ResearchProject.Dredging] = LevelProject("Dredging", BuildingType.SandCollector, 3, 1500f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 40f),
-                new(ResourceType.ElectricMotor, 10f)
-            },
-            new[]
-            {
-                ResearchProject.SandSifting
-            },
-            0,
-            5),
-        [ResearchProject.DeepDrilling] = LevelProject("Deep Drilling", BuildingType.OilWell, 3, 1500f, new ResourceAmount[]
-            {
-                new(ResourceType.Steel, 60f),
-                new(ResourceType.Concrete, 20f),
-                new(ResourceType.ElectricMotor, 10f)
-            },
-            new[]
-            {
-                ResearchProject.OilRigs
-            },
             0,
             6),
         [ResearchProject.TileFiring] = LevelProject("Tile Firing", BuildingType.Kiln, 3, 1500f, new ResourceAmount[]

@@ -157,16 +157,16 @@ public class RenewablesTests
         sim.Debug.SetWorkedOut(7, 5, ResourceType.IronOre);
 
         // Beside the oil cell (its south edge), a Deep Well works it; a Deep Mine there finds nothing it digs.
-        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 20, 24, Facing.North, 3);
+        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 20, 24, Facing.North, 2);
         Assert.Equal((null, (ResourceType?)ResourceType.CrudeOil), sim.DeepSiteAround(well));
         // East of the Iron Ore cell, a Deep Mine works it; further east it borders nothing.
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 32, 20, Facing.North, 3);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 32, 20, Facing.North, 2);
         Assert.Equal((null, (ResourceType?)ResourceType.IronOre), sim.DeepSiteAround(mine));
-        Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 40, 20, Facing.North, 3);
+        Building far = sim.Debug.PlaceBuilding(BuildingType.Mine, 40, 20, Facing.North, 2);
         Assert.Null(sim.DeepSiteAround(far));
-        // A Drill Rig (north of the Iron Ore cell) is not deep.
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 26, 14, Facing.North, 2);
-        Assert.Null(sim.DeepSiteAround(rig));
+        // A level 1 Mine (north of the Iron Ore cell) is not deep.
+        Building shallow = sim.Debug.PlaceBuilding(BuildingType.Mine, 26, 14, Facing.North);
+        Assert.Null(sim.DeepSiteAround(shallow));
 
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(ResourceType.CrudeOil, sim.OutputOf(well));
@@ -187,10 +187,10 @@ public class RenewablesTests
         sim.Debug.SetWorkedOut(15, 5, ResourceType.IronOre);
         Building[] mines =
         {
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 54, 18, Facing.North, 3),
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 3),
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 60, 14, Facing.North, 3),
-            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 58, 24, Facing.North, 3)
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 54, 18, Facing.North, 2),
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 2),
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 60, 14, Facing.North, 2),
+            SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 58, 24, Facing.North, 2)
         };
 
         SimTestHelpers.Seconds(sim, 20.5);
@@ -207,7 +207,7 @@ public class RenewablesTests
         SimTestHelpers.Burners(sim, 2);
         sim.Debug.SetWorkedOut(15, 5, ResourceType.IronOre);
         ResourceField copper = sim.Debug.PlaceField(ResourceType.CopperOre, 18, 5, 1f);
-        Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 3);
+        Building mine = SimTestHelpers.PlaceOnline(sim, BuildingType.Mine, 64, 20, Facing.North, 2);
 
         SimTestHelpers.Ticks(sim, 1);
         Assert.Same(copper, SimTestHelpers.OnlyWorked(mine));
@@ -231,7 +231,7 @@ public class RenewablesTests
         ResourceField lode = sim.Debug.PlaceMotherlode(MotherlodeType.Laterite, 12, 2);
         Assert.False(lode.Workable);
         Assert.False(sim.CanPlace(BuildingType.Mine, 48, 8, Facing.North));
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 42, 10, Facing.North, 3);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 42, 10, Facing.North, 2);
         Assert.True(mine.Online);
         SimTestHelpers.Ticks(sim, 1);
 
@@ -259,8 +259,8 @@ public class RenewablesTests
         sim.Debug.ResetToEmptyMap();
         // A Salt Dome at map cells (5..6, 5..6): fine x 20..27, z 20..27; the Deep Well stands east of it.
         ResourceField dome = sim.Debug.PlaceMotherlode(MotherlodeType.SaltDome, 5, 5);
-        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 28, 22, Facing.North, 3);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 22, 28, Facing.North, 3);
+        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 28, 22, Facing.North, 2);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 22, 28, Facing.North, 2);
 
         Assert.Equal(((ResourceField?)dome, (ResourceType?)null), sim.DeepSiteAround(well));
         // A Salt Dome is the Oil Well family's, not the Mine's.
@@ -268,7 +268,7 @@ public class RenewablesTests
     }
 
     [Fact]
-    public void AMotherlode_IsNotWorkedByAMineADrillRigOrHand()
+    public void AMotherlode_IsNotWorkedByAMineOrHand()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
@@ -289,7 +289,7 @@ public class RenewablesTests
         sim.Debug.RemoveBuilding(76, 18);
         sim.Debug.RemoveBuilding(70, 24);
         sim.Debug.PlaceMotherlode(MotherlodeType.Laterite, 12, 2);
-        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 42, 10, Facing.North, 3);
+        Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 42, 10, Facing.North, 2);
         mine.Output[ResourceType.IronOre] = 12f;
         Building depot = sim.Debug.PlaceBuilding(BuildingType.Depot, 36, 10, Facing.North);
 

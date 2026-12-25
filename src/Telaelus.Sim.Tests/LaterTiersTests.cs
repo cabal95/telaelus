@@ -169,7 +169,7 @@ public class LaterTiersTests
         sim.Debug.SetTerrain(18, 8, TerrainType.ShallowWater);
 
         // 215 Power of makers and 20 of Pumping Stations on seven Burner Generators (245) along the
-        // north edge; the four Pumping Stations' 40 Water covers the makers' 30.
+        // north edge; the two Pumping Stations' 32 Water covers the makers' 30.
         SimTestHelpers.Burners(sim, 7);
         (BuildingType Type, int X, int Z, int Recipe)[] placements =
         {
@@ -181,8 +181,6 @@ public class LaterTiersTests
             (BuildingType.EnrichmentPlant, 58, 20, 1),
             (BuildingType.WaterPump, 66, 32, 0),
             (BuildingType.WaterPump, 70, 26, 0),
-            (BuildingType.WaterPump, 72, 36, 0),
-            (BuildingType.WaterPump, 76, 30, 0),
             (BuildingType.Vault, 34, 32, 0)
         };
         foreach ((BuildingType type, int x, int z, int recipe) in placements)

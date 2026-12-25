@@ -13,14 +13,14 @@ public class ExtractorTests
     private const int NearOreZ = 33;
 
     [Fact]
-    public void ALevel1Extractor_IsTheBase_TheLevelsFaster_AndThePlayerFasterByHand()
+    public void ALevel1Extractor_IsTheBase_Level2IsFaster_AndThePlayerFasterByHand()
     {
         foreach ((BuildingType type, int level) in BuildingDefs.AllLevels())
         {
             BuildingDef def = BuildingDefs.For(type, level);
             if (def.IsExtractor)
             {
-                Assert.True((level switch { 2 => 1.75f, 3 => 2.15f, _ => 1f }) == def.Speed, def.Name);
+                Assert.True((level == 1 ? 1f : 2.15f) == def.Speed, def.Name);
             }
         }
         Assert.Equal(4f / 3f, Simulation.HandGatherSpeed);
@@ -106,20 +106,20 @@ public class ExtractorTests
     }
 
     [Fact]
-    public void AMine_WorksTheCommonNewDeposits_AndADrillRigThePreciousOnes()
+    public void AMine_WorksTheCommonNewDeposits_AndADeepMineThePreciousOnes()
     {
         var sim = new Simulation();
         sim.Debug.ResetToEmptyMap();
         sim.Debug.PlaceField(ResourceType.Limestone, 5, 5);
         sim.Debug.PlaceField(ResourceType.Crystals, 10, 5);
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 22, 24, Facing.North);
-        Building rig = sim.Debug.PlaceBuilding(BuildingType.Mine, 41, 24, Facing.North, 2);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, 41, 24, Facing.North, 2);
         SimTestHelpers.Connect(sim, mine.Position.X, mine.Position.Z);
-        SimTestHelpers.Connect(sim, rig.Position.X, rig.Position.Z);
+        SimTestHelpers.Connect(sim, deep.Position.X, deep.Position.Z);
         SimTestHelpers.Ticks(sim, 1);
 
         Assert.Equal(ResourceType.Limestone, SimTestHelpers.OnlyWorked(mine)?.Type);
-        Assert.Equal(ResourceType.Crystals, SimTestHelpers.OnlyWorked(rig)?.Type);
+        Assert.Equal(ResourceType.Crystals, SimTestHelpers.OnlyWorked(deep)?.Type);
         Assert.DoesNotContain(ResourceType.Crystals, BuildingDefs.For(BuildingType.Mine).Works);
     }
 }

@@ -1760,7 +1760,7 @@ public partial class BuildingDetail : Dialog
         return $"{makes}, {recipe.CycleTime:0.#} s";
     }
 
-    // "Upgrade to Drill Rig": the next level's description and its price (the difference in cost),
+    // "Upgrade to Deep Mine": the next level's description and its price (the difference in cost),
     // short amounts marked; disabled, with the research it needs, while that level is locked.
     private void RefreshUpgrade(Building building)
     {

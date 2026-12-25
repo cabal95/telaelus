@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "power-consumers",
-  "description": "Power from the later tiers through a day: at midday a Solar Array supplies its full 50 Power and a Battery Bank charges from it, shown on the top bar with the clock, the bolt, and the battery readout; at night the array gives nothing and the bank carries a Drill Rig, the store falling in the warning color; a Fission Reactor on Fuel Rods and Water then supplies 400 Power.",
+  "description": "Power from the later tiers through a day: at midday a Solar Array supplies its full 50 Power and a Battery Bank charges from it, shown on the top bar with the clock, the bolt, and the battery readout; at night the array gives nothing and the bank carries a Lumber Mill, the store falling in the warning color; a Fission Reactor on Fuel Rods and Water then supplies 400 Power.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -20,7 +20,7 @@
     { "expect": "ui.topBar.power", "equals": "0 / 50" },
     { "screenshot": "midday" },
 
-    { "comment": "Night: the array gives nothing; a Drill Rig's 10 Power comes from the bank.", "placeBuilding": { "type": "Mine", "anchor": [56, 8], "level": 2 } },
+    { "comment": "Night: the array gives nothing; a Lumber Mill's 10 Power comes from the bank.", "placeBuilding": { "type": "LumberCamp", "anchor": [56, 8], "level": 2 } },
     { "setTimeOfDay": 0.95 },
     { "wait": 1 },
     { "expect": "ui.topBar.clock", "equals": "22:48" },

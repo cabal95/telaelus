@@ -50,8 +50,8 @@ public static class DemoTown
     private const float FieldAmount = 2000f;
 
     // Declared before BuildingLayout, which reads it: static fields initialize in order.
-    /// <summary>The anchor (fine cells from the spawn cell's corner) of the Mine the demo upgrades to a Drill Rig.</summary>
-    private static readonly (int X, int Z) DrillRigAnchor = (0, 36);
+    /// <summary>The anchor (fine cells from the spawn cell's corner) of the Mine the demo upgrades to a Deep Mine.</summary>
+    private static readonly (int X, int Z) DeepMineAnchor = (0, 36);
 
     /// <summary>
     /// Each building in placing order: its type, its anchor in fine cells from the spawn cell's
@@ -66,8 +66,8 @@ public static class DemoTown
         (BuildingType.Warehouse, 12, -12, Facing.North),
         (BuildingType.Warehouse, 20, -12, Facing.North),
         (BuildingType.Warehouse, -28, -16, Facing.North),
-        // Mining, matched to what the town uses so the trucks never wait on full storage: the Drill
-        // Rig's and three Mines' Iron Ore feed four Smelters, the Copper Ore Mine one, the Coal Mine and
+        // Mining, matched to what the town uses so the trucks never wait on full storage: the Deep
+        // Mine's and three Mines' Iron Ore feed four Smelters, the Copper Ore Mine one, the Coal Mine and
         // the Charcoal Kiln fuel them and the generator, and the Lumber Camp feeds the Kiln.
         (BuildingType.LumberCamp, 36, -8, Facing.North),
         (BuildingType.Mine, -52, -24, Facing.North),
@@ -81,12 +81,12 @@ public static class DemoTown
         (BuildingType.Smelter, -34, 18, Facing.North),
         (BuildingType.Smelter, -24, 18, Facing.North),
         (BuildingType.Kiln, 24, 2, Facing.North),
-        // Power, the Mine upgraded to a Drill Rig (DrillRigAnchor), and research.
+        // Power, the Mine upgraded to a Deep Mine (DeepMineAnchor), and research.
         (BuildingType.BurnerGenerator, 12, -28, Facing.North),
-        (BuildingType.Mine, DrillRigAnchor.X, DrillRigAnchor.Z, Facing.North),
-        (BuildingType.Mine, DrillRigAnchor.X + 6, DrillRigAnchor.Z, Facing.North),
-        (BuildingType.Mine, DrillRigAnchor.X, DrillRigAnchor.Z - 10, Facing.North),
-        (BuildingType.Mine, DrillRigAnchor.X + 6, DrillRigAnchor.Z - 10, Facing.North),
+        (BuildingType.Mine, DeepMineAnchor.X, DeepMineAnchor.Z, Facing.North),
+        (BuildingType.Mine, DeepMineAnchor.X + 6, DeepMineAnchor.Z, Facing.North),
+        (BuildingType.Mine, DeepMineAnchor.X, DeepMineAnchor.Z - 10, Facing.North),
+        (BuildingType.Mine, DeepMineAnchor.X + 6, DeepMineAnchor.Z - 10, Facing.North),
         (BuildingType.ResearchLab, -14, -30, Facing.North)
     };
 
@@ -146,9 +146,9 @@ public static class DemoTown
             sim.Debug.PlaceField(type, sx + dx, sz + dz, FieldAmount);
         }
 
-        // Its Drill Rig is a tier 2 level, so Steel Works and Powered Mining are researched first, their
+        // Its Deep Mine is a tier 2 level, so Steel Works and Deep Mining are researched first, their
         // fees paid as a player's would be.
-        foreach (ResearchProject project in new[] { ResearchProject.SteelWorks, ResearchProject.PoweredMining })
+        foreach (ResearchProject project in new[] { ResearchProject.Cement, ResearchProject.SteelWorks, ResearchProject.DeepMining })
         {
             ResearchDef def = ResearchDefs.For(project);
             Pay(sim, def.Fee);
@@ -167,14 +167,14 @@ public static class DemoTown
         }
         FinishConstruction(sim);
 
-        // The Mine on the Iron Ore goes up to a Drill Rig in place, its price paid as a player's would be.
-        Building drillRig = sim.Buildings.First(b => b.Type == BuildingType.Mine
-            && b.AnchorX == originX + DrillRigAnchor.X
-            && b.AnchorZ == originZ + DrillRigAnchor.Z);
-        Pay(sim, sim.UpgradePrice(drillRig));
-        if (!sim.TryUpgrade(drillRig.Id))
+        // The Mine on the Iron Ore goes up to a Deep Mine in place, its price paid as a player's would be.
+        Building deepMine = sim.Buildings.First(b => b.Type == BuildingType.Mine
+            && b.AnchorX == originX + DeepMineAnchor.X
+            && b.AnchorZ == originZ + DeepMineAnchor.Z);
+        Pay(sim, sim.UpgradePrice(deepMine));
+        if (!sim.TryUpgrade(deepMine.Id))
         {
-            throw new InvalidOperationException("the demo could not upgrade its Mine to a Drill Rig");
+            throw new InvalidOperationException("the demo could not upgrade its Mine to a Deep Mine");
         }
         FinishConstruction(sim);
 

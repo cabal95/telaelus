@@ -47,8 +47,8 @@ the app, tested by `src/Telaelus.Bots.Tests`.
   Liquid Oxygen). A deposit can have a maker too (`HasMaker`: Sand, from the Rock Crusher), which
   a plan uses only when it makes that deposit instead (Input choices, below).
 - **A deposit's extractor** is the lowest level of the lowest-tier extractor family whose `Works`
-  includes it, deep levels excluded: the Mine for Stone and the Mine's ores, the Sand Pit for Sand,
-  the Lumber Camp for Wood, the Oil Well for Crude Oil, and the Drill Rig (Mine level 2) for Rare Earths, Uranium Ore,
+  includes it: the Mine for Stone and the Mine's ores, the Sand Pit for Sand,
+  the Lumber Camp for Wood, the Oil Well for Crude Oil, and the Deep Mine (Mine level 2) for Rare Earths, Uranium Ore,
   and Crystals. The Quarry, Forester, and Sand Collector family (not extractors) are never chosen,
   so the bots do not build Sand Collectors.
 - **A made item's maker** (`MakerOf`, a building, level, and recipe index) is the buildable
@@ -319,10 +319,9 @@ Each think it runs its needs in order, each spending from the shared budget:
    `HeadroomFraction` (10%) of supply free, building a provider first when it would not. Water
    with no online spot for another pump (checked at most once a minute, over the pump's searches)
    raises a pump already standing instead: one level more on the oldest of the lowest level (a
-   Pumping Station, then an Advanced Pumping Station), researching that level first when it is
+   Pumping Station), researching that level first when it is
    locked and its research can start now (prerequisites done, fee paid or in stock; a fee short of
-   what the Water is for, such as Electric Motors for an Electronics Works, could wait on it
-   forever); with every pump at its top level, or its next level out of reach that way, a new
+   what the Water is for could wait on it forever); with every pump at its top level, or its next level out of reach that way, a new
    pump's search reaches the network out. When that search finds no spot at all and the network
    is not reaching out to one, the bot works toward the next pump level anyway (its research's fee
    and prerequisites, such as Steelmaking for Powered Pumping's Steel) rather than explore for
@@ -563,7 +562,7 @@ up (an extractor of it working, not waited on for a minute), so a hold they keep
 (`RestDroppedMakers`); one whose output the plan uses again (a second fallback to
 Charcoal) is switched back on first.
 
-**Deep sites** (`Bot/PlannerBot.Deep.cs`). From Tier 3 the bot works deposits with no live field
+**Deep sites** (`Bot/PlannerBot.Deep.cs`). From Tier 2 the bot works deposits with no live field
 through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yields the deposit
 (`KnownWorld.Motherlodes`), or a seen worked-out cell of it (`KnownWorld.WorkedOut`). A site is a
 `DeepSite`: its deep level, the deposit, its fine cells, and the seconds one unit takes there
@@ -580,7 +579,7 @@ through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yi
   field takes `OutpostSetupHours` (0.5), then the known fields within an Outpost's coverage of it,
   up to 4, each worked by one extractor of the best level unlocked (`DeepEstimate.FieldHours`). The
   site wins when it is no slower ("pays"). So a little Iron Ore comes from a motherlode at hand,
-  and 2,000 from an Outpost that reaches four fields (1.1 h against 2.8 h).
+  and 2,000 from an Outpost that reaches four fields (1.6 h against 2.8 h).
 - **When a deep site must.** With no live field of a deposit known for `FallbackSearchMinutes` of
   exploring, or no frontier left, the bot builds beside a known site of it (one the network
   reaches first, then the nearest) before any input switch ("must").
@@ -592,7 +591,7 @@ through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yi
 - **In place.** An extractor whose fields ran out (idle "No fields in range" for 60 s), bordering a
   worked-out cell of a deposit the plan still needs, with no unworked live field of it the network
   reaches, is upgraded a level toward its deep level instead of demolished (`UpgradeTowardDeep`,
-  from Tier 3).
+  from Tier 2).
 - **Its yield.** A deep building on a motherlode yields the deposit it was placed for. After that,
   each `DeepSwitchMinutes` (60) of game time at most, it switches to the yield the plan still needs
   most and is not Plenty (`ManageDeepOutputs`, `SetOutputChoice`). `WorkedDeposits` counts it for

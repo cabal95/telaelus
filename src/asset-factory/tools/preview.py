@@ -8,7 +8,8 @@ the game (one directional light with shadows on a grass-colored ground). Several
 drawn together in the same space, which is how arrangement checks are rendered.
 
 With --each COLS the sheet is a family overview instead: every model is framed on its own from
-the game camera only, in a grid COLS wide, in the order given (how previews/items.png is made).
+the game camera only, in a grid COLS wide, in the order given (how previews/items.png is made). A
+"-" in place of a model leaves its tile empty.
 
 Options:
     --size N      pixels per view (default 256), so the sheet is 2N x 2N
@@ -189,8 +190,9 @@ def main():
 
     if a.each:
         game_view = VIEWS[0]
-        tiles = [render_tile(prepare([path], [game_view], a.margin), *game_view, a.size, a.aa) for path in a.models]
-        blank = np.ones_like(tiles[0]) * linear_to_srgb(srgb_to_linear(GROUND_SRGB))
+        blank = np.ones((a.size, a.size, 3)) * linear_to_srgb(srgb_to_linear(GROUND_SRGB))
+        tiles = [blank if path == "-" else render_tile(prepare([path], [game_view], a.margin), *game_view, a.size, a.aa)
+                 for path in a.models]
         tiles += [blank] * (-len(tiles) % a.each)
         sheet = np.vstack([np.hstack(tiles[i:i + a.each]) for i in range(0, len(tiles), a.each)])
     else:

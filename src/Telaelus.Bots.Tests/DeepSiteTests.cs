@@ -19,11 +19,11 @@ namespace Telaelus.Bots.Tests;
 /// </summary>
 public class DeepSiteTests
 {
-    /// <summary>The empty map at Tier 3 with Powered Mining and Deep Mining done, a stocked HQ, and a field each of Wood and Stone.</summary>
+    /// <summary>The empty map at Tier 3 with Deep Mining done, a stocked HQ, and a field each of Wood and Stone.</summary>
     private static Simulation Tier3()
     {
         var sim = new Simulation(WorldSettings.Empty);
-        foreach (ResearchProject project in ResearchDefs.All.Where(p => ResearchDefs.For(p).Unlocks is 2 or 3).Append(ResearchProject.PoweredMining).Append(ResearchProject.DeepMining))
+        foreach (ResearchProject project in ResearchDefs.All.Where(p => ResearchDefs.For(p).Unlocks is 2 or 3).Append(ResearchProject.DeepMining))
         {
             sim.Debug.SetResearchProgress(project, ResearchDefs.For(project).Work);
         }
@@ -68,20 +68,20 @@ public class DeepSiteTests
 
     private static IEnumerable<Building> DeepMines(Simulation sim)
     {
-        return sim.Buildings.Where(b => b.Type == BuildingType.Mine && b.Level == 3);
+        return sim.Buildings.Where(b => b.Type == BuildingType.Mine && b.Level == 2);
     }
 
     [Fact]
     public void Need_A_little_from_a_site_at_hand_but_a_lot_from_an_Outpost_of_fields()
     {
-        // The user's example: an Outpost bringing 4 Iron Ore fields in reach (a Drill Rig, 4.57 s a
+        // The user's example: an Outpost bringing 4 Iron Ore fields in reach (a Mine, 8 s a
         // unit), against a Laterite motherlode the network reaches (Iron Ore every 5 s), Deep Mining done.
-        double FieldHours(float need) => DeepEstimate.FieldHours(need, 8f / 1.75f, fields: 4, setupHours: 0.5);
+        double FieldHours(float need) => DeepEstimate.FieldHours(need, 8f, fields: 4, setupHours: 0.5);
         double DeepHours(float need) => DeepEstimate.DeepHours(need, 5f, researchHours: 0);
 
         Assert.True(DeepHours(100) < FieldHours(100), "a little Iron Ore comes from the motherlode at hand");
         Assert.True(FieldHours(2000) < DeepHours(2000), "a lot of Iron Ore comes from the Outpost's four fields");
-        Assert.Equal(1.135, FieldHours(2000), 3);
+        Assert.Equal(1.611, FieldHours(2000), 3);
         Assert.Equal(2.778, DeepHours(2000), 3);
     }
 
@@ -118,7 +118,7 @@ public class DeepSiteTests
         Simulation sim = Tier3();
         ResourceField laterite = sim.Debug.PlaceMotherlode(MotherlodeType.Laterite, 15, 14);
         // Beside the motherlode's west edge, yielding Iron Ore (its largest share) as placed.
-        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, (int)laterite.MinX - 6, (int)laterite.MinZ, Facing.South, level: 3);
+        Building deep = sim.Debug.PlaceBuilding(BuildingType.Mine, (int)laterite.MinX - 6, (int)laterite.MinZ, Facing.South, level: 2);
         Assert.Equal(ResourceType.IronOre, sim.OutputOf(deep));
 
         ResourceType? before = null;
@@ -144,17 +144,17 @@ public class DeepSiteTests
         Building mine = sim.Debug.PlaceBuilding(BuildingType.Mine, 14 * 4 - 6, 6 * 4, Facing.South);
         sim.Debug.SetWorkedOut(14, 6, ResourceType.IronOre);
 
-        RunRecorder recorder = Play(sim, "item:Iron Ore:300", minutes: 20, _ => sim.BuildingById(mine.Id) is not { Level: < 3 });
+        RunRecorder recorder = Play(sim, "item:Iron Ore:300", minutes: 20, _ => sim.BuildingById(mine.Id) is not { Level: < 2 });
 
         Building upgraded = Assert.IsType<Building>(sim.BuildingById(mine.Id));
-        Assert.Equal(3, upgraded.Level);
+        Assert.Equal(2, upgraded.Level);
         Assert.DoesNotContain(recorder.Log!, line => line.Contains("demolish"));
     }
 
     [Fact]
     public void The_pre_check_counts_a_motherlode_in_reach_as_unlimited_once_Deep_Mining_is_reachable()
     {
-        Goal goal = Goal.Parse("building:Mine:3");
+        Goal goal = Goal.Parse("building:Mine:2");
         BillOfMaterials bill = BillOfMaterials.For(goal);
         Assert.Contains(bill.Raw, r => r.Resource == ResourceType.Coal);
         Simulation World(bool motherlode)

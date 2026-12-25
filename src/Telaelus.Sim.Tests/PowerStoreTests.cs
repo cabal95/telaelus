@@ -149,9 +149,9 @@ public class PowerStoreTests
         Simulation sim = EmptyMap();
         Building bank = sim.Debug.PlaceBuilding(BuildingType.BatteryBank, 48, 4, Facing.North);
         bank.Charge = 100f;
-        sim.Debug.PlaceBuilding(BuildingType.Mine, 40, 4, Facing.North, 2);
+        sim.Debug.PlaceBuilding(BuildingType.LumberCamp, 40, 4, Facing.North, 2);
 
-        // A Drill Rig draws 10 Power: the bank gives it, so the network stays Normal.
+        // A Lumber Mill draws 10 Power: the bank gives it, so the network stays Normal.
         SimTestHelpers.Ticks(sim, 1);
         Assert.Equal(CapacityState.Normal, Power(sim).State);
         Assert.Equal(10f, Power(sim).Supply, 1);

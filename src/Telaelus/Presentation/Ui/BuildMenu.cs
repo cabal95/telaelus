@@ -44,7 +44,7 @@ public partial class BuildMenu : Dialog
     private Label _lockedNote = null!;
     private int _tier;
     private readonly Dictionary<LineTool, InfraCell> _infra = new();
-    // Each building level's cell, by its id: the level's name without spaces ("DrillRig").
+    // Each building level's cell, by its id: the level's name without spaces ("DeepMine").
     private readonly Dictionary<string, Cell> _cells = new();
     private string _signature = "";
 
@@ -59,7 +59,7 @@ public partial class BuildMenu : Dialog
             : (_cells[key].Type.ToString(), _cells[key].Level, _cells[key].State, _cells[key].Label.Text))
         .ToList();
 
-    /// <summary>A level's cell id: its name without spaces ("DrillRig").</summary>
+    /// <summary>A level's cell id: its name without spaces ("DeepMine").</summary>
     public static string CellId(BuildingType type, int level) => BuildingDefs.For(type, level).Name.Replace(" ", "");
 
     /// <summary>The tier shown, 1 to 4 (for the snapshot).</summary>
@@ -256,8 +256,8 @@ public partial class BuildMenu : Dialog
 
     /// <summary>
     /// Why a level cannot be built yet, as tooltip lines: "Needs Steel Works research" while its tier is
-    /// locked, "Needs Powered Mining research" while its project is not complete, and for each of that
-    /// project's own unfinished prerequisites "Deep Mining needs Powered Mining". Empty once unlocked.
+    /// locked, "Needs Dredging research" while its project is not complete, and for each of that
+    /// project's own unfinished prerequisites "Dredging needs Sand Collection". Empty once unlocked.
     /// </summary>
     public static List<TipLine> LockLines(Simulation sim, BuildingType type, int level)
     {

@@ -145,8 +145,7 @@ public class SandTests
 
     [Theory]
     [InlineData(1, 16.0)]
-    [InlineData(2, 12.0)]
-    [InlineData(3, 8.0)]
+    [InlineData(2, 8.0)]
     public void EachSandCollectorLevel_GathersAtItsRate_OnSandGround(int level, double seconds)
     {
         Simulation sim = Powered();
@@ -185,7 +184,7 @@ public class SandTests
         Complete(sim, ResearchProject.SandCollection);
         Assert.True(sim.IsUnlocked(BuildingType.SandCollector));
         Assert.False(sim.IsUnlocked(BuildingType.SandCollector, 2));
-        Assert.Contains(ResearchProject.SandCollection, ResearchDefs.For(ResearchProject.SandSifting).Prerequisites);
+        Assert.Contains(ResearchProject.SandCollection, ResearchDefs.For(ResearchProject.Dredging).Prerequisites);
     }
 
     [Fact]

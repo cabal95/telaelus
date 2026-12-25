@@ -175,7 +175,6 @@ public sealed record BuildingDef(
     /// <summary>A collector: it fills its output buffer, from fields (an extractor) or on its own.</summary>
     public bool IsCollector => IsExtractor || ProduceSeconds > 0f;
 
-
     public bool IsExtractor => Works.Count > 0;
 
     /// <summary>
@@ -224,7 +223,7 @@ public sealed record BuildingDef(
 /// <summary>The definition table for every building type.</summary>
 public static class BuildingDefs
 {
-    // The Mine family: Mine, Drill Rig, Deep Mine.
+    // The Mine family: Mine, Deep Mine.
     private static readonly BuildingDef Mine = new("Mine", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 25f),
@@ -256,7 +255,7 @@ public static class BuildingDefs
     {
         OutputBuffer = 20f
     };
-    // The Lumber Camp family: Lumber Camp, Lumber Mill, Advanced Lumber Mill.
+    // The Lumber Camp family: Lumber Camp, Lumber Mill.
     private static readonly BuildingDef LumberCamp = new("Lumber Camp", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 10f)
@@ -268,7 +267,7 @@ public static class BuildingDefs
         GatherTimeFactor = 2f,
         OutputBuffer = 20f
     };
-    // The Oil Well family: Oil Well, Oil Rig, Deep Well.
+    // The Oil Well family: Oil Well, Deep Well.
     private static readonly BuildingDef OilWell = new("Oil Well", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Iron, 25f),
@@ -283,25 +282,6 @@ public static class BuildingDefs
         OutputBuffer = 20f
     };
 
-    private static readonly BuildingDef OilRig = new("Oil Rig", 6, 6, new ResourceAmount[]
-    {
-        new(ResourceType.Iron, 25f),
-        new(ResourceType.Stone, 20f),
-        new(ResourceType.Wood, 10f),
-        new(ResourceType.Steel, 30f)
-    }, new[]
-    {
-        ResourceType.CrudeOil
-    }, 8f)
-    {
-        Tier = 2,
-        Speed = 1.75f,
-        OutputBuffer = 20f,
-        Draws = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Power] = 10f
-        }
-    };
     // The Smelter family: Smelter, Steel Mill, Electric Smelter.
     private static readonly BuildingDef Smelter = new("Smelter", 8, 8, new ResourceAmount[]
     {
@@ -485,26 +465,8 @@ public static class BuildingDefs
         },
         BurnsFuel = true
     };
-    private static readonly BuildingDef LumberMill = new("Lumber Mill", 6, 6, new ResourceAmount[]
-    {
-        new(ResourceType.Wood, 30f),
-        new(ResourceType.Iron, 20f)
-    }, new[]
-    {
-        ResourceType.Wood
-    }, 18f)
-    {
-        GatherTimeFactor = 2f,
-        Tier = 2,
-        Speed = 1.75f,
-        OutputBuffer = 40f,
-        Draws = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Power] = 5f
-        }
-    };
 
-    private static readonly BuildingDef AdvancedLumberMill = new("Advanced Lumber Mill", 6, 6, new ResourceAmount[]
+    private static readonly BuildingDef LumberMill = new("Lumber Mill", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 40f),
         new(ResourceType.Iron, 20f),
@@ -515,7 +477,7 @@ public static class BuildingDefs
     }, 18f)
     {
         GatherTimeFactor = 2f,
-        Tier = 3,
+        Tier = 2,
         Speed = 2.15f,
         OutputBuffer = 40f,
         Draws = new Dictionary<CapacityType, float>
@@ -523,38 +485,8 @@ public static class BuildingDefs
             [CapacityType.Power] = 10f
         }
     };
-    private static readonly BuildingDef DrillRig = new("Drill Rig", 6, 6, new ResourceAmount[]
-    {
-        new(ResourceType.Wood, 25f),
-        new(ResourceType.Stone, 20f),
-        new(ResourceType.Iron, 30f)
-    }, new[]
-    {
-        ResourceType.IronOre,
-        ResourceType.CopperOre,
-        ResourceType.Coal,
-        ResourceType.Stone,
-        ResourceType.Bauxite,
-        ResourceType.Quartz,
-        ResourceType.Limestone,
-        ResourceType.Sulfur,
-        ResourceType.TitaniumOre,
-        ResourceType.RareEarths,
-        ResourceType.UraniumOre,
-        ResourceType.Crystals
-    }, 18f)
-    {
-        GatherTimeFactor = 2f,
-        Tier = 2,
-        Speed = 1.75f,
-        OutputBuffer = 40f,
-        Draws = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Power] = 10f
-        }
-    };
 
-    // The Water Pump family: Water Pump, Pumping Station, Advanced Pumping Station.
+    // The Water Pump family: Water Pump, Pumping Station.
     private static readonly BuildingDef WaterPump = new("Water Pump", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
@@ -567,27 +499,8 @@ public static class BuildingDefs
         },
         Placement = Placement.FacingWater
     };
-    private static readonly BuildingDef PumpingStation = new("Pumping Station", 6, 6, new ResourceAmount[]
-    {
-        new(ResourceType.Wood, 20f),
-        new(ResourceType.Stone, 20f),
-        new(ResourceType.Iron, 30f),
-        new(ResourceType.Steel, 10f)
-    }, Array.Empty<ResourceType>(), 0f)
-    {
-        Tier = 2,
-        Supplies = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Water] = 10f
-        },
-        Placement = Placement.FacingWater,
-        Draws = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Power] = 5f
-        }
-    };
 
-    private static readonly BuildingDef AdvancedPumpingStation = new("Advanced Pumping Station", 6, 6, new ResourceAmount[]
+    private static readonly BuildingDef PumpingStation = new("Pumping Station", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Wood, 20f),
         new(ResourceType.Stone, 20f),
@@ -596,7 +509,7 @@ public static class BuildingDefs
         new(ResourceType.Concrete, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        Tier = 3,
+        Tier = 2,
         Supplies = new Dictionary<CapacityType, float>
         {
             [CapacityType.Water] = 16f
@@ -607,7 +520,7 @@ public static class BuildingDefs
             [CapacityType.Power] = 10f
         }
     };
-    // The Sand Collector family: Sand Collector, Sand Sifter, Sand Dredge.
+    // The Sand Collector family: Sand Collector, Sand Dredge.
     // Collectors without a field: each gathers Sand from the desert ground it stands on.
     private static readonly BuildingDef SandCollector = new("Sand Collector", 6, 6, new ResourceAmount[]
     {
@@ -626,24 +539,6 @@ public static class BuildingDefs
         OutputBuffer = 40f
     };
 
-    private static readonly BuildingDef SandSifter = new("Sand Sifter", 6, 6, new ResourceAmount[]
-    {
-        new(ResourceType.Lumber, 20f),
-        new(ResourceType.Stone, 10f),
-        new(ResourceType.Iron, 20f),
-        new(ResourceType.Steel, 10f),
-        new(ResourceType.Concrete, 10f)
-    }, Array.Empty<ResourceType>(), 0f)
-    {
-        Tier = 2,
-        Placement = Placement.OnSand,
-        Draws = new Dictionary<CapacityType, float>
-        {
-            [CapacityType.Power] = 10f
-        },
-        ProduceSeconds = 12f,
-        OutputBuffer = 40f
-    };
     private static readonly BuildingDef SandDredge = new("Sand Dredge", 6, 6, new ResourceAmount[]
     {
         new(ResourceType.Lumber, 20f),
@@ -653,7 +548,7 @@ public static class BuildingDefs
         new(ResourceType.Concrete, 20f)
     }, Array.Empty<ResourceType>(), 0f)
     {
-        Tier = 3,
+        Tier = 2,
         Placement = Placement.OnSand,
         Draws = new Dictionary<CapacityType, float>
         {
@@ -734,7 +629,7 @@ public static class BuildingDefs
         ResourceType.CrudeOil
     }, 8f)
     {
-        Tier = 3,
+        Tier = 2,
         Speed = 2.15f,
         DeepSites = new[]
         {
@@ -771,7 +666,7 @@ public static class BuildingDefs
     }, 18f)
     {
         GatherTimeFactor = 2f,
-        Tier = 3,
+        Tier = 2,
         Speed = 2.15f,
         DeepSites = new[]
         {
@@ -1130,16 +1025,11 @@ public static class BuildingDefs
     /// <summary>The descriptions of the leveled families' higher levels (level 1's is in <see cref="Descriptions"/>).</summary>
     private static readonly Dictionary<(BuildingType Type, int Level), string> LevelDescriptions = new()
     {
-        [(BuildingType.Mine, 2)] = "Powered Mine: digs ores plus Rare Earths, Uranium Ore, Crystals.",
-        [(BuildingType.Mine, 3)] = "Mines on past worked-out ore and motherlodes beside it; needs Power.",
+        [(BuildingType.Mine, 2)] = "Adds Rare Earths, Uranium Ore, Crystals, and endless ore; needs Power.",
         [(BuildingType.LumberCamp, 2)] = "A faster, powered Lumber Camp: cuts nearby Wood; needs Power.",
-        [(BuildingType.LumberCamp, 3)] = "The fastest Lumber Camp: cuts nearby Wood; needs Power.",
-        [(BuildingType.WaterPump, 2)] = "Supplies more Water facing water; needs Power.",
-        [(BuildingType.WaterPump, 3)] = "Supplies four Pumps' worth of Water facing water; needs Power.",
-        [(BuildingType.SandCollector, 2)] = "Gathers Sand faster than a Collector; needs Power.",
-        [(BuildingType.SandCollector, 3)] = "Gathers Sand twice as fast as a Collector; needs Power.",
-        [(BuildingType.OilWell, 2)] = "A faster, powered Oil Well: pumps Crude Oil from a seep.",
-        [(BuildingType.OilWell, 3)] = "Pumps on past worked-out oil and Salt Domes beside it; needs Power.",
+        [(BuildingType.WaterPump, 2)] = "Supplies four Pumps' worth of Water facing water; needs Power.",
+        [(BuildingType.SandCollector, 2)] = "Gathers Sand twice as fast as a Collector; needs Power.",
+        [(BuildingType.OilWell, 2)] = "Pumps on past worked-out oil and Salt Domes beside it; needs Power.",
         [(BuildingType.Smelter, 2)] = "Smelts Iron and Copper, and makes Steel; runs on Power.",
         [(BuildingType.Smelter, 3)] = "Adds Aluminum, Silicon, and Titanium; needs lots of Power.",
         [(BuildingType.Kiln, 2)] = "Adds Cement from Limestone; burns fuel.",
@@ -1157,17 +1047,17 @@ public static class BuildingDefs
     /// <summary>The leveled families' definitions by level, level 1 first.</summary>
     private static readonly Dictionary<BuildingType, BuildingDef[]> LevelTable = new()
     {
-        [BuildingType.Mine] = new[] { Mine, DrillRig, DeepMine },
-        [BuildingType.LumberCamp] = new[] { LumberCamp, LumberMill, AdvancedLumberMill },
-        [BuildingType.WaterPump] = new[] { WaterPump, PumpingStation, AdvancedPumpingStation },
-        [BuildingType.SandCollector] = new[] { SandCollector, SandSifter, SandDredge },
-        [BuildingType.OilWell] = new[] { OilWell, OilRig, DeepWell },
+        [BuildingType.Mine] = new[] { Mine, DeepMine },
+        [BuildingType.LumberCamp] = new[] { LumberCamp, LumberMill },
+        [BuildingType.WaterPump] = new[] { WaterPump, PumpingStation },
+        [BuildingType.SandCollector] = new[] { SandCollector, SandDredge },
+        [BuildingType.OilWell] = new[] { OilWell, DeepWell },
         [BuildingType.Smelter] = new[] { Smelter, SteelMill, ElectricSmelter },
         [BuildingType.Kiln] = new[] { CharcoalKiln, CementKiln, TileKiln },
         [BuildingType.SmallHub] = new[] { SmallHub, MediumHub, LargeHub }
     };
 
-    /// <summary>How many levels a type has: 3 for a leveled family, 1 for every other building.</summary>
+    /// <summary>How many levels a type has: 2 or 3 for a leveled family, 1 for every other building.</summary>
     public static int Levels(BuildingType type)
     {
         return LevelTable.TryGetValue(type, out BuildingDef[]? levels) ? levels.Length : 1;

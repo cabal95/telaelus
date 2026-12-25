@@ -1,7 +1,7 @@
 {
   "$schema": "../scenario.schema.json",
   "name": "process-speed",
-  "description": "A building's Speed entry in its detail panel's status strip: a level 1 Mine at the 100% base shows none; after Better Mining I it reads +25% in green with the research named; a Drill Rig in a blackout reads -100% in the warning tone, its tooltip adding its level and research parts and the blackout's share; powered, it reads +100% in green.",
+  "description": "A building's Speed entry in its detail panel's status strip: a level 1 Mine at the 100% base shows none; after Better Mining I it reads +25% in green with the research named; a Deep Mine in a blackout reads -100% in the warning tone, its tooltip adding its level and research parts and the blackout's share; powered, it reads +140% in green.",
   "steps": [
     { "newGame": {} },
     { "initMap": {} },
@@ -22,20 +22,20 @@
     { "press": "Escape" },
     { "wait": 1 },
 
-    { "comment": "A Drill Rig with no Power supply is in a blackout.", "placeBuilding": { "type": "Mine", "anchor": [34, 34], "level": 2 } },
+    { "comment": "A Deep Mine with no Power supply is in a blackout.", "placeBuilding": { "type": "Mine", "anchor": [34, 34], "level": 2 } },
     { "wait": 2 },
     { "aimAt": { "world": [36, 36] } },
     { "wait": 2 },
     { "click": {} },
     { "wait": 2 },
-    { "expect": "ui.title", "equals": "Drill Rig" },
-    { "expect": "ui.strip[3]", "equals": { "id": "speed", "value": "-100%", "tone": "warning", "tip": "+75% from level 2 building, +25% from Better Mining I, x0% from Power blackout: -100%" } },
-    { "screenshot": "rig-blackout" },
+    { "expect": "ui.title", "equals": "Deep Mine" },
+    { "expect": "ui.strip[3]", "equals": { "id": "speed", "value": "-100%", "tone": "warning", "tip": "+115% from level 2 building, +25% from Better Mining I, x0% from Power blackout: -100%" } },
+    { "screenshot": "deep-blackout" },
 
-    { "comment": "A Burner Generator on Coal powers it: 200%.", "seedStockpile": { "type": "Coal", "amount": 20 } },
+    { "comment": "A Burner Generator on Coal powers it: 240%.", "seedStockpile": { "type": "Coal", "amount": 20 } },
     { "placeBuilding": { "type": "BurnerGenerator", "anchor": [40, 28] } },
     { "wait": 2 },
-    { "expect": "ui.strip[3]", "equals": { "id": "speed", "value": "+100%", "tone": "good", "tip": "+75% from level 2 building, +25% from Better Mining I" } },
-    { "screenshot": "rig-powered" }
+    { "expect": "ui.strip[3]", "equals": { "id": "speed", "value": "+140%", "tone": "good", "tip": "+115% from level 2 building, +25% from Better Mining I" } },
+    { "screenshot": "deep-powered" }
   ]
 }

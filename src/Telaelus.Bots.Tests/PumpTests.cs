@@ -118,7 +118,7 @@ public class PumpTests
         }
         Building generator = sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, 44, 20, Facing.South);
         sim.Debug.FillBuffer(generator.AnchorX, generator.AnchorZ, ResourceType.Wood, 40f);
-        foreach (ResourceType type in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Iron, ResourceType.Steel, ResourceType.Copper })
+        foreach (ResourceType type in new[] { ResourceType.Wood, ResourceType.Stone, ResourceType.Iron, ResourceType.Steel, ResourceType.Concrete, ResourceType.Copper })
         {
             if (steel || type != ResourceType.Steel)
             {

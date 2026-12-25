@@ -555,32 +555,6 @@ def lumber_mill():
     return m, mat.mats
 
 
-def drill_rig():
-    """A steel derrick over a drill head, a motor house in the mine's orange, and a power pole."""
-    m, mat = Mesh(), Materials()
-    hx, hz = half(3), half(3)
-    box(m, mat("stone_dark"), -hx, 0, -hz, hx, 0.08, hz, mat_top=mat("stone"))
-    top = 2.4
-    legs = [(-0.55, -0.55), (0.55, -0.55), (0.55, 0.55), (-0.55, 0.55)]
-    for x, z in legs:
-        cylinder(m, mat("metal_dark"), (x, 0.08, z), (x * 0.3, top, z * 0.3), 0.05, segs=5)
-    for y in (0.7, 1.4):
-        s = 0.55 - (y - 0.08) / (top - 0.08) * 0.385
-        for i in range(4):
-            (ax, az), (bx, bz) = legs[i], legs[(i + 1) % 4]
-            cylinder(m, mat("metal"), (ax / 0.55 * s, y, az / 0.55 * s), (bx / 0.55 * s, y, bz / 0.55 * s), 0.03, segs=4)
-    box(m, mat("mine_accent"), -0.25, top - 0.1, -0.25, 0.25, top + 0.15, 0.25, mat_top=mat("power_accent"))
-    cylinder(m, mat("metal"), (0, 0.08, 0), (0, top - 0.1, 0), 0.08, segs=6)
-    cylinder(m, mat("metal_dark"), (0, 0.08, 0), (0, 0.3, 0), 0.22, segs=8)
-    # motor house at the front with a yellow band
-    box(m, mat("mine_accent"), -1.2, 0.08, -1.25, -0.25, 0.75, -0.7, mat_top=mat("mine_accent", 0.85))
-    box(m, mat("power_accent"), -1.22, 0.55, -1.27, -0.23, 0.63, -0.68)
-    # ore pile beside the head
-    spike(m, mat("iron_rust"), (0.85, 0.08, 0.7), (0.85, 0.45, 0.7), 0.35, segs=6)
-    power_pole(m, mat, 1.15, -1.1)
-    return m, mat.mats
-
-
 def water_pump():
     """A small pump house at the back, its intake pipe reaching down toward the water at the front,
     and a hand-wheel valve."""
@@ -1778,7 +1752,7 @@ def bridge_pier():
     return m, mat.mats
 
 
-# The leveled families' old models (mine, drill_rig, deep_mine, smelter, ...) are not exported: their
+# The leveled families' old models (mine, deep_mine, smelter, ...) are not exported: their
 # functions draw the level models' parts (LEVELS, below).
 BUILDINGS = {"refinery": refinery,
              "hq": hq, "silo": silo, "stockyard": stockyard, "tank_farm": tank_farm,
@@ -1864,15 +1838,6 @@ def mine_1():
 
 
 def mine_2():
-    """Today's Drill Rig, 1.1x, on the plot, with an ore heap at the front."""
-    m, mat = Mesh(), Materials()
-    _plot(m, mat)
-    _place(m, mat, drill_rig, 1.1, z=0.25)
-    _heap(m, mat, "iron_rust", -1.35, -1.55, 0.35, 0.38)
-    return m, mat.mats
-
-
-def mine_3():
     """Today's Deep Mine, already 4 x 4."""
     return deep_mine()
 
@@ -1892,17 +1857,6 @@ def lumber_camp_1():
 
 
 def lumber_camp_2():
-    """Today's Lumber Camp, 1.2x, with a larger log yard at the front and a power pole."""
-    m, mat = Mesh(), Materials()
-    _plot(m, mat, "wood_dark", "mud")
-    _place(m, mat, lumber_camp, 1.2, z=0.6)
-    _log_pile(m, mat, -0.95, -1.25, 1.0)
-    _log_pile(m, mat, 0.6, -1.4, 0.9)
-    power_pole(m, mat, 1.65, 1.65)
-    return m, mat.mats
-
-
-def lumber_camp_3():
     """Today's Lumber Mill, 1.1x, with stacked lumber at the front."""
     m, mat = Mesh(), Materials()
     _plot(m, mat, "wood_dark", "mud")
@@ -1942,24 +1896,6 @@ def water_pump_1():
 
 
 def water_pump_2():
-    """Today's Water Pump at 1.2x, with two intake pipes leaving its side walls, one at each end,
-    running to the water at the front edge; a valve and a power pole."""
-    m, mat = Mesh(), Materials()
-    _plot(m, mat)
-    s = 1.2
-    z0 = 0.0
-    _pump_house(m, mat, s, z0)
-    y = PAD + 0.4
-    for side in (-1, 1):
-        wall = side * 0.65 * s
-        _pipe(m, mat, [(wall, y, 0.5), (side * 1.35, y, 0.5), (side * 1.35, y, -1.65), (side * 1.35, PAD, -1.78)],
-              0.08, band="water_accent")
-    _valve(m, mat, 0.0, -0.9)
-    power_pole(m, mat, 1.65, 1.65)
-    return m, mat.mats
-
-
-def water_pump_3():
     """A pump hall like today's Pumping Station, with four intake pipes out of its front edge to the
     water, its door moved to the left side wall, a water tank at the back, and a power pole."""
     m, mat = Mesh(), Materials()
@@ -1990,24 +1926,6 @@ def sand_collector_1():
 
 
 def sand_collector_2():
-    """Today's Sand Collector at 1.2x, a tilted sieve frame on legs beside it, and a power pole."""
-    m, mat = Mesh(), Materials()
-    _plot(m, mat, "sand", "sand")
-    _place(m, mat, sand_collector, 1.2, x=-0.35, z=0.35)
-    # the sieve: a mesh screen tilted down to the front on four legs, sand heaped under its foot
-    for x in (0.85, 1.6):
-        cylinder(m, mat("wood_dark"), (x, PAD, -0.9), (x, PAD + 0.45, -0.9), 0.04, segs=5)
-        cylinder(m, mat("wood_dark"), (x, PAD, 0.3), (x, PAD + 0.95, 0.3), 0.04, segs=5)
-    quad(m, mat("metal"), (0.8, PAD + 0.47, -0.95), (1.65, PAD + 0.47, -0.95), (1.65, PAD + 0.97, 0.35),
-         (0.8, PAD + 0.97, 0.35), (0, 0.93, -0.36))
-    for x0, x1 in ((0.78, 0.84), (1.61, 1.67)):
-        box(m, mat("sand_accent"), x0, PAD + 0.44, -0.97, x1, PAD + 0.5, 0.37)
-    _heap(m, mat, "sand", 1.22, -1.35, 0.45, 0.35)
-    power_pole(m, mat, -1.65, -1.65)
-    return m, mat.mats
-
-
-def sand_collector_3():
     """Today's Sand Dredge at 1.1x on the sand plot."""
     m, mat = Mesh(), Materials()
     _plot(m, mat, "sand", "sand")
@@ -2030,35 +1948,7 @@ def oil_well_1():
     return m, mat.mats
 
 
-def _derrick(m, mat, top, base, bands):
-    legs = [(-base, -base), (base, -base), (base, base), (-base, base)]
-    for x, z in legs:
-        cylinder(m, mat("metal_dark"), (x, PAD, z), (x * 0.25, top, z * 0.25), 0.05, segs=5)
-    for y in bands:
-        s = base - (y - PAD) / (top - PAD) * base * 0.75
-        for i in range(4):
-            (ax, az), (bx, bz) = legs[i], legs[(i + 1) % 4]
-            cylinder(m, mat("oil_well_accent"), (ax / base * s, y, az / base * s), (bx / base * s, y, bz / base * s),
-                     0.03, segs=4)
-    box(m, mat("oil_well_accent"), -0.22, top - 0.05, -0.22, 0.22, top + 0.13, 0.22, mat_top=mat("metal_dark"))
-
-
 def oil_well_2():
-    """A simplified Deep Well: a shorter derrick over the wellhead on an oil-stained pad, one tank,
-    and a power pole."""
-    m, mat = Mesh(), Materials()
-    _plot(m, mat, "stone_dark", "stone")
-    _oil_stain(m, mat, 0.0, 0.0, 0.9)
-    _derrick(m, mat, 2.2, 0.6, (0.8, 1.5))
-    cylinder(m, mat("metal"), (0, PAD, 0), (0, PAD + 0.4, 0), 0.16, segs=8, mat_cap=mat("metal_dark"))
-    cylinder(m, mat("metal"), (1.25, PAD, 1.05), (1.25, PAD + 0.8, 1.05), 0.38, segs=12)
-    cylinder(m, mat("oil_well_accent"), (1.25, PAD + 0.5, 1.05), (1.25, PAD + 0.62, 1.05), 0.39, segs=12, caps=False)
-    _pipe(m, mat, [(0.15, PAD + 0.25, 0.1), (1.25, PAD + 0.25, 0.1), (1.25, PAD + 0.25, 0.67)], 0.04)
-    power_pole(m, mat, -1.65, -1.65, 1.5)
-    return m, mat.mats
-
-
-def oil_well_3():
     """Today's Deep Well, already 4 x 4."""
     return deep_well()
 
@@ -2248,12 +2138,11 @@ def kiln_3():
     return m, mat.mats
 
 
-LEVELS = {"mine_1": mine_1, "mine_2": mine_2, "mine_3": mine_3,
-          "lumber_camp_1": lumber_camp_1, "lumber_camp_2": lumber_camp_2, "lumber_camp_3": lumber_camp_3,
-          "water_pump_1": water_pump_1, "water_pump_2": water_pump_2, "water_pump_3": water_pump_3,
+LEVELS = {"mine_1": mine_1, "mine_2": mine_2,
+          "lumber_camp_1": lumber_camp_1, "lumber_camp_2": lumber_camp_2,
+          "water_pump_1": water_pump_1, "water_pump_2": water_pump_2,
           "sand_collector_1": sand_collector_1, "sand_collector_2": sand_collector_2,
-          "sand_collector_3": sand_collector_3,
-          "oil_well_1": oil_well_1, "oil_well_2": oil_well_2, "oil_well_3": oil_well_3,
+          "oil_well_1": oil_well_1, "oil_well_2": oil_well_2,
           "smelter_1": smelter_1, "smelter_2": smelter_2, "smelter_3": smelter_3,
           "kiln_1": kiln_1, "kiln_2": kiln_2, "kiln_3": kiln_3,
           "small_hub_1": small_hub, "small_hub_2": medium_hub, "small_hub_3": large_hub}

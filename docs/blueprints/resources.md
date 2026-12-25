@@ -30,10 +30,10 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   | CopperOre | Deposit | yes | 8 s | Copper Ore fields |
   | Coal | Deposit | yes | 6 s | Coal fields |
   | CrudeOil | Deposit | no | 4 s | Crude Oil fields (oil seeps), by an Oil Well only |
-  | Bauxite, Quartz | Deposit | yes | 8 s | fields (Mine, Drill Rig) |
-  | Limestone, Sulfur | Deposit | yes | 6 s | fields (Mine, Drill Rig) |
-  | TitaniumOre | Deposit | yes | 10 s | fields (Mine, Drill Rig) |
-  | RareEarths, UraniumOre, Crystals | Deposit | no | 12 s | fields (Drill Rig only) |
+  | Bauxite, Quartz | Deposit | yes | 8 s | fields (Mine, Deep Mine) |
+  | Limestone, Sulfur | Deposit | yes | 6 s | fields (Mine, Deep Mine) |
+  | TitaniumOre | Deposit | yes | 10 s | fields (Mine, Deep Mine) |
+  | RareEarths, UraniumOre, Crystals | Deposit | no | 12 s | fields (Deep Mine only) |
   | Sand | Deposit | yes | 4 s | Sand fields (Sand Pit); also made by the Rock Crusher and gathered by a Sand Collector on Sand ground (buildings.md) |
   | Water | TerrainSourced | no | | capacity from a Water Pump or Pumping Station facing water (buildings.md) |
   | Lithium | TerrainSourced | no | | a Brine Well on a salt flat (buildings.md) |
@@ -150,10 +150,10 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
 
   | Kind | Biomes | Yields (share) | Worked by |
   |---|---|---|---|
-  | Laterite | Grassland, Desert | Iron Ore 60%, Bauxite 40% | Deep Mine (Mine level 3) |
+  | Laterite | Grassland, Desert | Iron Ore 60%, Bauxite 40% | Deep Mine (Mine level 2) |
   | Porphyry | Highlands | Copper Ore 55%, Iron Ore 25%, Quartz 20% | Deep Mine |
   | Coal Measures | Highlands, Forest | Coal 50%, Iron Ore 30%, Limestone 20% | Deep Mine |
-  | Salt Dome | Desert | Crude Oil 75%, Sulfur 25% | Deep Well (Oil Well level 3) |
+  | Salt Dome | Desert | Crude Oil 75%, Sulfur 25% | Deep Well (Oil Well level 2) |
   | Mineral Sands | Tundra | Titanium Ore 50%, Quartz 40%, Rare Earths 10% | Deep Mine |
   | Massive Sulfide | Volcanic, Swamp | Sulfur 45%, Copper Ore 35%, Iron Ore 20% | Deep Mine |
 

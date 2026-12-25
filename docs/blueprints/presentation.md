@@ -221,7 +221,7 @@ ui-style.md. There is no text HUD; the screen holds:
 - **Notifications** (`Notifications`, look in ui-style.md): `GameRoot` collects the sim's
   `Happened` events and, once a frame, turns them into toasts (`NotificationText`): a resource
   discovered for the first time (brief, its icon, "Discovered: Coal", and what can work it, "A
-  Mine or a Drill Rig can work it", or no detail when nothing extracts it); a research project
+  Mine or a Deep Mine can work it", or no detail when nothing extracts it); a research project
   complete (lasting, the project's icon, "Research complete: Material Transfer", its description),
   and for a tier's unlock project a second lasting toast after it (its icon, "Tier 2 buildings and
   research are now available", "[B] to build"); a
@@ -368,7 +368,7 @@ ui-style.md. There is no text HUD; the screen holds:
   choice is not saved and starts again with a new game or a load. Below, a grid of 112-unit square
   cells, as many columns as fit, scrolling when taller than the panel allows: the chosen tier's
   buildings (never the HQ), each level of a leveled family its own cell in its level's tier
-  ("Drill Rig" in Tier 2, `buildMenu/DrillRig`, a cell's id being its name without spaces), by
+  ("Deep Mine" in Tier 2, `buildMenu/DeepMine`, a cell's id being its name without spaces), by
   name, and on Tier 1 the Road and Bridge cells sorted in among them
   (pictures drawn from `road_icon` and `bridge_deck` as UI icons, in color when a 2 x 2 road patch or
   one bridge tile is affordable on plain ground, grayscale when not; a hover names the tool and its price; clicking
@@ -378,8 +378,8 @@ ui-style.md. There is no text HUD; the screen holds:
   does the Sand Collector) is a **locked** cell, after the others (by name): its picture
   grayscale and dimmed, its name in `TextDim` (every cell of a locked tier is one). Hovering a cell outlines it and shows its tooltip:
   its description (buildings.md) in `TextDim` broken into lines of about 44 characters
-  (`TipLine.Wrapped`), then its cost, or for a locked cell what it needs ("Needs Powered Mining
-  research", and "Deep Mining needs Powered Mining" while that project's own prerequisite is not
+  (`TipLine.Wrapped`), then its cost, or for a locked cell what it needs ("Needs Dredging
+  research", and "Dredging needs Sand Collection" while that project's own prerequisite is not
   done; `BuildMenu.LockLines`). Clicking a cell, affordable or not, closes the menu and selects the
   building at that level for placement (`BuildController.Select(type, level)`), so the player can
   position it while materials build up; clicking a locked cell does nothing. The cells refresh while the menu is open, so a cell turns from gray to color
@@ -542,7 +542,7 @@ ui-style.md. There is no text HUD; the screen holds:
      - **Research** (a Research Lab): the Research tree [T] button (`buildingDetail/openResearch`),
        sized to its label, opening the research tree.
   7. **Upgrade** (a leveled building below its top level, `buildingDetail/upgrade`): "Upgrade to
-     Drill Rig", sized to its label, above Destroy. Its tooltip is the next level's description,
+     Deep Mine", sized to its label, above Destroy. Its tooltip is the next level's description,
      then its price (the difference in cost, short amounts marked) or, while that level is
      locked, what it needs (as a locked build menu cell). It is disabled while locked or short;
      pressing it upgrades the building in place (`Simulation.TryUpgrade`): its title and picture

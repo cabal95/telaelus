@@ -245,8 +245,9 @@ public class SaveTests
         var older = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file)));
         Assert.Equal(SaveProblem.Older, older.Kind);
         Assert.Equal("Saved by an older version", older.Message);
-        // Version 2 is from before the building sizes grew, and 3 from before systems had ids.
-        foreach (int version in new[] { 2, 3 })
+        // Version 2 is from before the building sizes grew, 3 from before systems had ids,
+        // and 4 from when the extractors had three levels.
+        foreach (int version in new[] { 2, 3, 4 })
         {
             file.Header.SaveVersion = version;
             Assert.Equal(SaveProblem.Older, Assert.Throws<SaveFormatException>(() => SaveFormat.Read(SaveFormat.Write(file))).Kind);
@@ -254,6 +255,27 @@ public class SaveTests
         var damaged = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(Encoding.UTF8.GetBytes("not a save")));
         Assert.Equal(SaveProblem.Damaged, damaged.Kind);
         Assert.Equal("The save is damaged", damaged.Message);
+    }
+
+    [Fact]
+    public void AnOlderSave_NamingAProjectSinceRemoved_IsRefusedAsOlder_NotDamaged()
+    {
+        var sim = new Simulation();
+        sim.Debug.ResetToEmptyMap();
+        string json = System.Text.Json.JsonSerializer.Serialize(new SaveFile
+        {
+            Header = new SaveHeader
+            {
+                SaveVersion = 4
+            }
+        });
+        JsonObject file = JsonNode.Parse(json)!.AsObject();
+        file["Sim"] = JsonNode.Parse(SaveFormat.Json(sim.Save()).Replace("\"DeepMining\"", "\"PoweredMining\""));
+        Assert.Contains("PoweredMining", file.ToJsonString());
+
+        var old = Assert.Throws<SaveFormatException>(() => SaveFormat.Read(Gzip(file.ToJsonString())));
+        Assert.Equal(SaveProblem.Older, old.Kind);
+        Assert.Equal("Saved by an older version", old.Message);
     }
 
     [Fact]

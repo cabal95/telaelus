@@ -222,7 +222,8 @@ previews in the same commit:
   shows every variant.
 - **Its family overview,** where one exists, at the top of `previews/`: `previews/items.png` (every resource item, in
   `ResourceType` order, `--each 8 --size 160 --colors 256`), `previews/building_levels.png` (each
-  leveled building family's `<family>_1` to `_3` as a row, `--each 3 --size 300 --colors 256`),
+  leveled building family's levels as a row, with `-` for the empty third tile of a two-level
+  family, `--each 3 --size 300 --colors 256`),
   `previews/ships.png` (every ship model, in `SHIPS` order, `--each 2 --size 300 --colors 256`), and
   the terrain arrangements (`arrangement_<name>.png`, see below). Rerender the whole overview so it always shows every
   model of the family. The construction pieces' overview is their stage sheets,

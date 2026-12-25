@@ -16,7 +16,6 @@ public class TierTests
         (BuildingType.Smelter, 2),
         (BuildingType.Refinery, 1),
         (BuildingType.OilWell, 1),
-        (BuildingType.Mine, 2),
         (BuildingType.Fabricator, 1),
         (BuildingType.ElectronicsWorks, 1),
         (BuildingType.AssemblyPlant, 1)

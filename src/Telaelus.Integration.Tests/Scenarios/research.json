@@ -43,9 +43,9 @@
     { "expect": "ui.drawer.fee", "equals": "Fee: 40 Steel, 20 Copper" },
     { "expect": "ui.drawer.time", "equals": "2 days at 1 lab; 2 days left" },
 
-    { "comment": "Selecting another card shows it in the drawer.", "clickUi": { "id": "researchTree/card/PoweredMining" } },
+    { "comment": "Selecting another card shows it in the drawer.", "clickUi": { "id": "researchTree/card/DeepMining" } },
     { "wait": 2 },
-    { "expect": "ui.drawer.project", "equals": "PoweredMining" },
+    { "expect": "ui.drawer.project", "equals": "DeepMining" },
     { "expect": "ui.drawer.state", "equals": "Available" },
     { "clickUi": { "id": "researchTree/card/MaterialTransfer" } },
     { "wait": 2 },

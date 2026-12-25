@@ -76,7 +76,7 @@ public class LaunchTests
 
         // Collectors: a Mine on the Iron Ore, two on the Coal, an Oil Well at each seep. The chain:
         // a Smelter for Iron; two Refineries for Kerosene; three Electrolyzers (two on Hydrogen, one
-        // on Liquid Oxygen); two Fuel Plants for Rocket Fuel; four Pumping Stations (40 Water) for their
+        // on Liquid Oxygen); two Fuel Plants for Rocket Fuel; two Pumping Stations (32 Water) for their
         // 22 Water; five Burner Generators on Coal (along the north edge, 175) for the 155 Power all of
         // them draw; three Tank Farms for the fluids.
         // Collectors never deliver on their own, so the player walks round every 20 seconds.
@@ -98,8 +98,6 @@ public class LaunchTests
             (BuildingType.Electrolyzer, 66, 34),
             (BuildingType.WaterPump, 50, 20),
             (BuildingType.WaterPump, 50, 26),
-            (BuildingType.WaterPump, 60, 20),
-            (BuildingType.WaterPump, 60, 26),
             (BuildingType.TankFarm, 50, 44),
             (BuildingType.TankFarm, 56, 44),
             (BuildingType.TankFarm, 62, 44)

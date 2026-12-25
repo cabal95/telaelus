@@ -94,7 +94,7 @@ pausing it and stepping frame by frame.
   hand-harvest rules.
 - `WorldGenTests` (added for the field rebalance): the starter set on ten seeds (two Wood and one
   Stone in the ring, on open cells, touching no other field, 350 each); every newer deposit
-  generating on some seed. `ExtractorTests`: a Mine working Limestone and a Drill Rig Crystals.
+  generating on some seed. `ExtractorTests`: a Mine working Limestone and a Deep Mine Crystals.
   `ResourceTests`: the new amounts and densities, and every deposit offered by some biome.
 - `RenewablesTests`: a depleted Iron Ore field leaving a worked-out record and Wood none; a
   Forester only on an open Grass cell, its field unworkable while growing, cut by a Lumber Camp,
@@ -146,17 +146,17 @@ pausing it and stepping frame by frame.
   only Iron Ore; a Glassworks waiting for Sand, then making Glass from stored Sand on Coal; a Rock Crusher
   turning 4 Stone into 1 Sand each 30 s (20 s after Better Crushing) and stopping at the Sand limit
   ("Storage full: Sand");
-  each Sand Collector level gathering one Sand at its rate (16, 12, and 8 s) on Sand ground, with
+  each Sand Collector level gathering one Sand at its rate (16 and 8 s) on Sand ground, with
   Sand its only output; Sand Collectors only wholly on Sand; the Sand Pit open at tier 1 and the
   Sand Collector locked until Sand Collection, even at tier 2, its level 2 still locked, and Sand
-  Collection a prerequisite of Sand Sifting; a save from when Sand was capacity loading with its
+  Collection a prerequisite of Dredging; a save from when Sand was capacity loading with its
   Glassworks waiting for Sand.
 - `PowerTests`: a brownout at three quarters speed however far over, and a blackout past a quarter over, demand counting idle
   consumers; offline buildings neither drawing nor supplying; the Burner Generator burning whenever
   on, Best fuel first, stopping when switched off, its burning unit not refunded; a fuel choice
   burning only that fuel; the Smelter's cycle advancing only while fuel burns, and finishing in
-  16 s on Wood, 13.9 s on Charcoal, 12.3 s on Coal; a Burner Generator supplying no more on Coal; a Drill Rig's speed
-  2; the Water Wheel only on a bank facing river channel (not still water, not across the river),
+  16 s on Wood, 13.9 s on Charcoal, 12.3 s on Coal; a Burner Generator supplying no more on Coal; a Deep Mine's speed
+  215%; the Water Wheel only on a bank facing river channel (not still water, not across the river),
   supplying 5 online; a wheel across the river in an older save removed on load with its whole
   cost back and one `BuildingsRemoved` event.
 - `NetworkTests` (on a 64-cell empty map, wide enough to pass the HQ's 180 hub reach): a hub linking to an anchor within its reach and never to another hub; hub slots
@@ -248,7 +248,7 @@ pausing it and stepping frame by frame.
   research speed at 0, 1, 2, 3, and 5 labs; one lab finishing Material Transfer in two game days;
   two labs at 1.5x; no lab working leaving research waiting; completing Material Transfer moving
   every Mine's buffered Iron Ore into storage (the offline one's too), then new ore going straight to
-  storage while a Drill Rig's Bauxite buffers until Advanced Material Transfer; completing a
+  storage while a Deep Mine's Bauxite buffers until Advanced Material Transfer; completing a
   transfer emptying buffers past the storage limit and leaving Titanium Ore; with storage full a
   transferred resource not worked ("Storage full: Iron Ore") so spending is not refilled from a
   buffer, and work starting again once there is room; a Mine still buffering Titanium Ore (and using its buffer) after every transfer;
@@ -271,14 +271,18 @@ pausing it and stepping frame by frame.
   field was removed saving and loading with no worked field, and a save naming a missing one
   loading with none; an older save's input buffer and fuel slot going to storage; an older save's buffered processor
   output and transferred ore going to storage while its Titanium Ore stays buffered; and the file
-  format's round trip, a newer version refused (`Newer`), an older one (version 0, or 2 from before the building sizes grew) refused
+  format's round trip, a newer version refused (`Newer`), an older one (version 0, or 4 from before the resource buildings had two levels) refused
   (`Older`, "Saved by an older version"), and a damaged file refused (`Damaged`); a file written
-  before save versions (a `FormatVersion` and no `SaveVersion`) refused as `Older`.
+  before save versions (a `FormatVersion` and no `SaveVersion`) refused as `Older`; an older save naming a research project since removed refused as `Older`, not
+  `Damaged`.
+- `ProgressionTests`: from an empty start, every research project and every building level can be
+  reached with goods that can be made before it is done, so no fee or cost locks the game; the Deep
+  Well reached with no Crude Oil or Sand fields.
 - `DemoTownTests`: the demo town (saving.md) built and run as the demo save is: every building
   online and working, power normal, four trucks, Material Transfer running; every collector on a
   field and the Smelters fed by truck; no truck waiting on storage and every Smelter working 15
-  minutes later; and every building it has unlocked (Steel Works complete, so its tier 2 Drill
-  Rig).
+  minutes later; and every building it has unlocked (Steel Works complete, so its tier 2 Deep
+  Mine).
 - `TierTests`: tier 1 unlocked from the start and nothing above it; holding a tier 2 cost not
   unlocking it; each unlock project raising the unlocked tier by one; a Steel Mill placeable after
   Steel Works; a project in a locked tier locked until its tier unlocks; a loaded building in a
@@ -291,8 +295,7 @@ pausing it and stepping frame by frame.
   and the commit, never the SDK's default `1.0.0`.
 - `ProcessSpeedTests`: each speed project's family, part, tier, place, and needs; a level 1 Mine
   at today's rate and 25% faster after Better Mining I; Better Mining II replacing I (150%, not
-  175%); a Drill Rig with Better Mining I at 200%, gathering 3 units in a little over 12 s; a Deep
-  Mine with Better Mining II at 265% on a field; a brownout scaling the whole sum; a Smelter on
+  175%); a Deep Mine with Better Mining I at 240% and with Better Mining II at 265% on a field; a brownout scaling the whole sum; a Smelter on
   Coal with Better Smelting I at 155%; a faster Steel Mill drawing the same Power; a second step
   locked until its first is done; a save keeping the boost.
 - `LevelTests`: each family's level names, tiers, one square footprint (6 x 6, or 8 x 8 for the Smelter and Kiln), and unlocking projects; the
@@ -300,7 +303,7 @@ pausing it and stepping frame by frame.
   above 1 waiting for research, and the Sand Collector's level 1 too; a level above 1 locked with
   its tier open until its project is done, and still locked while the tier is closed; placing at a level paying and recording that level's cost; `UpgradePrice` as the
   difference per resource, empty at the top level; each level's cost including the level below's,
-  so a Mine upgraded twice pays what a Deep Mine costs; `TryUpgrade` refused while locked or one unit
+  so a Smelter upgraded twice pays what an Electric Smelter costs; `TryUpgrade` refused while locked or one unit
   short; an upgrade paying, keeping the id, queue, hold, and input choices, and adding the new
   recipes; a Smelter upgraded mid-cycle to a Steel Mill putting out its fire while the running
   cycle finishes; `DestroyRefund` half of the placing cost plus the upgrade price, rounded up; and
@@ -621,7 +624,7 @@ pausing it and stepping frame by frame.
     a scroll container must be hovered into view first), and `scrollUi` `{ id, ticks }` (turns the wheel over one: positive ticks down,
     negative up). When a scroll container clips the control, `clickUi` and `hoverUi` first scroll
     it into view, as a player would, and act a frame later, once the layout has settled. Keys are Godot `Key` names (`R`, `E`, `B`, `Escape`). UI ids are a dialog's id and a
-    control's name: `buildMenu/<level name without spaces>` for a cell (`buildMenu/Mine`, `buildMenu/DrillRig`; `buildMenu/Road` and `buildMenu/Bridge` for the line tools), `buildingDetail/toggle` (the on/off icon
+    control's name: `buildMenu/<level name without spaces>` for a cell (`buildMenu/Mine`, `buildMenu/DeepMine`; `buildMenu/Road` and `buildMenu/Bridge` for the line tools), `buildingDetail/toggle` (the on/off icon
     toggle), `buildingDetail/upgrade`, and `buildingDetail/destroy` for the detail panel's actions, `buildingDetail/siloResource` for the
     Silo picker, `buildingDetail/mode`, `buildingDetail/input`, and `buildingDetail/fuel` for its
     segmented pickers (for `selectUi`) and `buildingDetail/mode/Hold` and the like for a picker's
@@ -1006,7 +1009,7 @@ pausing it and stepping frame by frame.
   empty map, then shows each discovery pinned in table order as amounts, Crude Oil dim with no storage, with tooltips of name, amount, and limit, and no Power, Water, or ship bill with none on the network; the hint overlay shows the harvest hint
   and its bar; I opens and closes the inventory, grouped by tier with discovered resources first;
   the inventory and a building's detail replace each other; a panel covers the debug overlay),
-  `power` (a Drill Rig with no supply is in a blackout; two Burner Generators on Coal power it; three
+  `power` (a Lumber Mill with no supply is in a blackout; two Burner Generators on Coal power it; three
   Refineries and a Chemical Plant push demand into a brownout at 75%, and an Electrolyzer into a
   blackout, on the top bar; the
   generator's panel shows its supply and Best fuel),
@@ -1066,13 +1069,13 @@ pausing it and stepping frame by frame.
   Stone),
   `research` (a Research Lab and every Tier 1 project complete; T opening the tree on Material
   Transfer, the tree in Tier 1 to 4 sections, Tier 1's heading checked and Tiers 3 and 4 headed with
-  the research that unlocks them; selecting Powered Mining showing it in the drawer; starting
+  the research that unlocks them; selecting Deep Mining showing it in the drawer; starting
   Material Transfer from the drawer taking its fee; pausing keeping progress; resuming without a
   second fee; the project completing, Advanced Material Transfer staying locked until Electronics
   unlocks tier 3; a running card outlined `running` and a complete one `complete`; then Advanced
   Material Transfer's card selected, available; and an online Mine's Iron Ore reaching storage),
   `power-consumers` (at midday a Solar Array's 50 Power charging a Battery Bank at 50, with the
-  clock, power, and store readouts; at night the bank carrying a Drill Rig at Normal; a Fission
+  clock, power, and store readouts; at night the bank carrying a Lumber Mill at Normal; a Fission
   Reactor on Fuel Rods and eight Water Pumps' Water adding 400),
   `later-tiers` (a Sawmill's Lumber; a Cement Kiln's Cement and stored Sand turned into Concrete by
   a Concrete Mixer on Power and Water; a Brine Well on a salt flat pumping Lithium into a Stockyard; a
@@ -1210,14 +1213,14 @@ pausing it and stepping frame by frame.
   description and then the cost; B, Escape, and Close close it; clicking an unaffordable cell
   selects it with the placement tooltip),
   `process-speed` (a level 1 Mine with no Speed entry, then "+25%" in green after Better Mining I;
-  a Drill Rig in a blackout at "-100%" in the warning tone, its tooltip naming its level and
-  research parts and the blackout's share; powered, "+100%" in green),
-  `building-upgrade` (a Mine's Upgrade to Drill Rig disabled and naming Powered Mining while
+  a Deep Mine in a blackout at "-100%" in the warning tone, its tooltip naming its level and
+  research parts and the blackout's share; powered, "+140%" in green),
+  `building-upgrade` (a Mine's Upgrade to Deep Mine disabled and naming Deep Mining while
   locked, then marking the short amounts, then enabled; pressing it pays the difference and builds
   the upgrade, its panel showing only the turntable, Under construction, the progress bar, and
   Cancel (refunding the upgrade's price); once built it keeps the
-  id and anchor, makes a level 2 Drill Rig whose panel title and picture follow, offers Upgrade to
-  Deep Mine, and raises the refund to half of all it has cost),
+  id and anchor, makes a level 2 Deep Mine whose panel title and picture follow, offers no further
+  upgrade, and raises the refund to half of all it has cost),
   `construction` (a Mine and a Burner Generator clicked into place show their scaffolding and
   crane scenes rising stage by stage; the Mine's panel under construction shows only the turntable,
   Under construction, the progress bar, and Cancel with its full refund; Cancel on the Generator
@@ -1250,7 +1253,7 @@ pausing it and stepping frame by frame.
   zoom, nine clicks of walking for about 30 seconds; in the suite it is a smoke test of a long walk
   across chunks that checks the walk ended where it should), `showcase` (the README's screenshot:
   a town of 57 buildings of 36 types on the demo save's world, placed providers first so the
-  Fission Reactor has its Water (two more Advanced Pumping Stations come last, for the Water the
+  Fission Reactor has its Water (two more Pumping Stations come last, for the Water the
   rest draws), every queueing processor given an order, Material Transfer done
   and Steel Works running; after 20 seconds power and water are normal and the last
   building is online, then a shot at zoom 50 that is copied to `docs/images/showcase.png` by hand).
