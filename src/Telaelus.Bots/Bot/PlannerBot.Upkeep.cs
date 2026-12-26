@@ -113,7 +113,8 @@ public sealed partial class PlannerBot
     /// works: burners on Best would eat it as it is harvested by hand. One burner a think that
     /// would burn it is set to another fuel it can burn with <see cref="SpareFuelMargin"/> to spare
     /// over what is held for that fuel; a moved burner goes back to Best, one a think, once the
-    /// fuel it burns is down to what is held for it or an extractor of the fuel it spares works.
+    /// fuel it burns has run out or is down to what is held for it, or an extractor of the fuel it
+    /// spares works.
     /// </summary>
     private void SpareWantedFuel()
     {
@@ -129,7 +130,7 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            if ((Stock(burning) < HeldFuel(burning) || Worked(spared))
+            if ((Stock(burning) < Math.Max(1f, HeldFuel(burning)) || Worked(spared))
                 && _context.Act("burn", $"Best at {building.Def.Name} #{id} (done sparing {Names.Of(spared)})", () => Sim.SetFuelChoice(id, null), building.Def.Name))
             {
                 _sparing.Remove(id);

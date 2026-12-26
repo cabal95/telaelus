@@ -155,9 +155,14 @@ public sealed partial class PlannerBot
         ProposeHarvestUntilOnline(type);
     }
 
+    /// <summary>
+    /// Harvests a deposit by hand while no extractor of it is online and something waits on it or it
+    /// fills less than half its storage: past that, the player is free for what is short.
+    /// </summary>
     private void ProposeHarvestUntilOnline(ResourceType type)
     {
-        if (ResourceDefs.For(type).HandHarvestable && !ExtractorsOf(type).Any(b => b.Built && b.Online))
+        if (ResourceDefs.For(type).HandHarvestable && !ExtractorsOf(type).Any(b => b.Built && b.Online)
+            && (WaitedOn(type) || Stock(type) < Sim.StorageLimit(type) * RecoveredFraction))
         {
             ProposeHarvest(type, FarHarvestPriority, $"harvest {Names.Of(type)} (no extractor online)");
         }

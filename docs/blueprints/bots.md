@@ -308,8 +308,8 @@ Each think it runs its needs in order, each spending from the shared budget:
    (providers first, then by id) is set to the other fuel it can burn with the most in storage, if
    that fuel holds 50 over what is held for it (its extractor's cost of it or what is wanted of it,
    capped at its storage, whichever is more). A moved burner goes back to Best, one a think, once
-   the fuel it burns is below what is held for it or an extractor of the spared fuel works; one
-   upgraded to a level that burns nothing is forgotten. Sparing switches nothing off.
+   the fuel it burns has run out (under 1 in storage) or is below what is held for it, or an
+   extractor of the spared fuel works; one upgraded to a level that burns nothing is forgotten. Sparing switches nothing off.
 2. **Capacity** (`PlannerBot.Capacity.cs`): for each type in Blackout, or in Brownout past
    `BrownoutToleranceMinutes` (2): fix a supply that fell first (wake a rested burner; get fuel to
    a burner "Waiting for fuel", collecting a buffer of it by hand; reconnect an offline provider),
@@ -373,7 +373,8 @@ or hub, or within an anchor's hub reach plus a hub's coverage while it has a fre
 is known, since a nearer field that waits for an Outpost may wait on Steel this very deposit
 supplies (Wood for Charcoal); while no extractor of it stands built and online (the first is not affordable
 yet, or the network cannot reach the field until an Outpost and its Relays stand) the player
-harvests it by hand. A kept field beyond the network is chosen again 30 s after it was chosen
+harvests it by hand, as long as something waits on it or it fills less than half its storage (past
+that, the player is free for what is short). A kept field beyond the network is chosen again 30 s after it was chosen
 (`RechooseSeconds`), so one in reach, or come in reach, is found. With every forest beyond the network (those at home cut out), a Forester goes up
 in reach, one at a time, only on a spot where a Lumber Camp could also stand and reach its plot.
 The camp goes up right after the Forester, while the plot is still growing, so later buildings do
