@@ -9,16 +9,21 @@ namespace Telaelus.Bots.Bot;
 /// A way around what a straight line cannot cross (a lake, a lava field): the shortest run of
 /// explored, passable map cells from a target back to a cell that counts as reached, searched
 /// breadth-first over 8 neighbours (so it never visits more cells than are explored). A hub chain
-/// passes over buildable cells; the player's walk over walkable ones.
+/// passes over buildable cells; the player's walk over walkable ones, never between two that touch
+/// only at a blocked corner.
 /// </summary>
 public static class MapRoute
 {
     /// <summary>How far along a route over explored ground a leg walks, in map cells: well within one path search.</summary>
     public const int WaypointLead = 40;
 
-    /// <summary>The cells from the reached one to the target's, or null when explored ground joins none.</summary>
+    /// <summary>
+    /// The cells from the reached one to the target's, or null when explored ground joins none. A
+    /// <paramref name="walked"/> route passes no blocked corner, but for the step to the target, which
+    /// the player stops short of.
+    /// </summary>
     public static List<(int X, int Z)>? Find(Simulation sim, (int X, int Z) target, Func<int, int, bool> reached,
-        Func<Simulation, int, int, bool> passable)
+        Func<Simulation, int, int, bool> passable, bool walked = false)
     {
         var from = new Dictionary<(int X, int Z), (int X, int Z)>
         {
@@ -45,7 +50,8 @@ public static class MapRoute
                 {
                     (int X, int Z) next = (x + dx, z + dz);
                     if ((dx != 0 || dz != 0) && !from.ContainsKey(next) && sim.MapInBounds(next.X, next.Z)
-                        && sim.IsExplored(next.X, next.Z) && passable(sim, next.X, next.Z))
+                        && sim.IsExplored(next.X, next.Z) && passable(sim, next.X, next.Z)
+                        && (!walked || (x, z) == target || Joined(sim, (x, z), next)))
                     {
                         from[next] = (x, z);
                         queue.Enqueue(next);
@@ -62,7 +68,14 @@ public static class MapRoute
         Vector3 at = sim.Player.Position;
         int atX = Simulation.MapCellOf((int)MathF.Floor(at.X));
         int atZ = Simulation.MapCellOf((int)MathF.Floor(at.Z));
-        return Find(sim, target, (x, z) => Math.Abs(x - atX) <= 1 && Math.Abs(z - atZ) <= 1, Walkable);
+        return Find(sim, target, (x, z) => Math.Abs(x - atX) <= 1 && Math.Abs(z - atZ) <= 1 && Joined(sim, (atX, atZ), (x, z)),
+            Walkable, walked: true);
+    }
+
+    /// <summary>Whether the player can step between two neighbouring cells: across an edge, or past a corner with a walkable cell beside it.</summary>
+    private static bool Joined(Simulation sim, (int X, int Z) a, (int X, int Z) b)
+    {
+        return a.X == b.X || a.Z == b.Z || Walkable(sim, a.X, b.Z) || Walkable(sim, b.X, a.Z);
     }
 
     /// <summary>The cell a walk along a route heads for next: a lead's length on, else the one beside the target.</summary>

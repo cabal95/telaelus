@@ -390,10 +390,14 @@ where it stands so it follows the edge around, and only one beside explored grou
 (one of its eight neighbours): fog seen only across a lake or lava is left alone, as a player
 leaves it, while a shore cell touching dry ground is still taken; up to `MaxExploreRadius` (320 map cells), which
 also covers a deposit whose known fields the network could not reach, since the way round to them
-may lie farther out. The walk follows the route over explored map cells the
-player can walk (tested at each cell's center, so rocks and trees count as well as terrain) to the frontier cell (`Bot/MapRoute.cs`): to a waypoint 40 map cells along it while the route
-is longer, then to the explored cell beside the frontier cell, from where its sight shows the strip
-beyond. It never aims into the fog, where a path search cannot arrive and so searches its whole
+may lie farther out. The walk follows the route over explored map cells the player can walk (tested
+at each cell's center, so rocks and trees count as well as terrain) to the frontier cell
+(`Bot/MapRoute.cs`): to a waypoint 40 map cells along it while the route is longer, then to the
+explored cell beside the frontier cell, from where its sight shows the strip beyond. A walked route
+passes between two cells that touch only at a corner when at least one of the two cells beside that
+corner can be walked, from the player's own cell on (a river running diagonally bars it, as it bars
+the game's own paths). Only the step onto the target itself is free of this, since the player stops
+short of it. It never aims into the fog, where a path search cannot arrive and so searches its whole
 limit (and, cut short, may stop on a lake shore without a step taken). With no route it walks
 straight at the cell. The walk goes on in legs while each leg leaves less of the route to go, up to
 40 legs; a frontier cell the player stops short of without seeing is given up for good.
@@ -499,8 +503,8 @@ reach), it researches Outposts, places an Outpost within its coverage of the tar
 Outpost, each nearer it than every one standing and within link reach, until one links it. When
 no Relay can step straight toward the Outpost (a lake wider than a Relay's link),
 the bot finds the shortest run of explored, buildable map cells from a cell the network reaches to
-the Outpost (`Bot/MapRoute.cs` over buildable cells, breadth-first over 8 neighbours, worked out
-again whenever a Relay or anchor is added). A cell counts as reached within a Relay's search reach
+the Outpost (`Bot/MapRoute.cs` over buildable cells, breadth-first over 8 neighbours, past any
+corner since Relays link by distance, worked out again whenever a Relay or anchor is added). A cell counts as reached within a Relay's search reach
 (`LinkRadius - 10`, 170 units) of an online Relay or anchor, the margin the straight step keeps.
 The next Relay goes within 10 units of the route's step, its farthest reached cell
 (`RouteStep`, `PlaceOnRoute`), with no nearer-the-Outpost test: a route bending round a lake can
