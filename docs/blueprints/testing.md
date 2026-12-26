@@ -377,9 +377,12 @@ pausing it and stepping frame by frame.
   used as given on the planet and in space, through a save and load; that planet always having room
   to land, and a wreck with nowhere to go waiting over it; a start on no planet, or one that cannot
   be landed on, refused.
-- `SystemGeneratorTests` (space.md): 50 systems' planets, looks, fields, rocks, and patrols hashing
-  as pinned; over 1,000 systems, 1 to 6 planets named from "I", every kind, and systems with no
-  landable one; orbits in range, in order, and 45% apart, with each kind's sizes and the tilt; the
+- `SystemGeneratorTests` (space.md): 50 systems' planets, looks, fields, patrols, and three rocks a
+  field as recorded in `Fixtures/systems.txt`, names, kinds, and counts exactly, positions within
+  1 cm, and other numbers within 0.0001 (a mismatch writes `systems.actual.txt` beside the built
+  copy, to copy over the sample when the change is meant); over 1,000 systems, 1 to 6 planets named
+  from "I", every kind, and systems with no landable one; orbits in range, in order, and
+  45% apart, with each kind's sizes and the tilt; the
   default start planet the innermost Temperate one, else the innermost Barren one, else none; Field
   A at its near place with a one-ship patrol when there is a default start planet, and no other
   field near; 2 to 4 fields and no arrival spheres overlapping but a near field's inside its

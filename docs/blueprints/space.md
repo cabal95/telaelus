@@ -179,9 +179,11 @@ model and cruise drive, outposts, stations and docking, space saves, and the spa
   (`SystemStream`: the layout, each planet's look, each field's rocks, each field's patrol) has its
   own stream, so a draw added to one changes no other.
 - **Always the same, for a build.** Saves name planets, fields, and rocks by index, so moving any of
-  them breaks saves. Tests pin a hash of 50 systems and some literal names, content seeds, start
-  systems, and draws; a change that breaks the systems' pin on purpose also raises
-  `SaveFormat.Version` (saving.md).
+  them breaks saves. Tests check 50 systems against a recorded sample and pin some literal names,
+  content seeds, start systems, and draws; a change that breaks the sample on purpose also raises
+  `SaveFormat.Version` (saving.md). Between processors and operating systems the last digits of a
+  position or rotation may differ (.NET does not promise its sines and powers to the last bit), so
+  the sample is compared within a tolerance.
 
 ### The system (`Telaelus.Sim.Space`)
 

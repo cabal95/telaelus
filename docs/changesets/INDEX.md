@@ -457,6 +457,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612251649-bot-wood-stall](completed/2612251649-bot-wood-stall.md): a bot's burners go back to any fuel once the one they were set to runs out, and its player cuts Wood by hand only while Wood is needed or low, which had stalled games with no forest in reach
 - [2612261013-barren-without-grassland](completed/2612261013-barren-without-grassland.md): Barren worlds have no Grassland and little grass, dead trees in Volcanic and Barren's Highlands give a little Wood, no planet has a starter set, and Foresters stand on any buildable ground
 - [2612261048-bot-make-room](completed/2612261048-bot-make-room.md): a bot that needs a switched-off building back switches off an idle machine to free Water or Power for it, and one that does not fit holds up none behind it, which had stalled Barren World 8
+- [2612261230-system-sample-tolerance](completed/2612261230-system-sample-tolerance.md): the test that generated systems never move compares 50 systems with a recorded sample within a small tolerance, since an exact hash of their numbers differs between processors and operating systems and failed in the GitHub build
 
 ## Adding a changeset
 
