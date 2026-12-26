@@ -256,28 +256,36 @@ public static class Placement
         {
             return false;
         }
-        if (!ClearRing(sim, def, spot))
+        if (!ClearRing(sim, type, spot))
         {
             return false;
         }
         return !requireOnline || sim.WouldBeOnline(type, spot.X, spot.Z, spot.Facing);
     }
 
-    /// <summary>Whether no building or field touches the ring of cells around the footprint.</summary>
-    public static bool ClearRing(Simulation sim, BuildingDef def, Spot spot)
+    /// <summary>
+    /// Whether no building or field touches the ring of cells around the footprint, but for a
+    /// motherlode the building's family works: its deep level has to stand against one.
+    /// </summary>
+    public static bool ClearRing(Simulation sim, BuildingType type, Spot spot)
     {
-        (int width, int depth) = def.Footprint(spot.Facing);
+        (int width, int depth) = BuildingDefs.For(type).Footprint(spot.Facing);
         for (int x = spot.X - 1; x <= spot.X + width; x++)
         {
             for (int z = spot.Z - 1; z <= spot.Z + depth; z++)
             {
                 bool ring = x == spot.X - 1 || x == spot.X + width || z == spot.Z - 1 || z == spot.Z + depth;
-                if (ring && (sim.BuildingAt(x, z) is not null || sim.FieldAt(x, z) is not null))
+                if (ring && (sim.BuildingAt(x, z) is not null || sim.FieldAt(x, z) is ResourceField field && !WorksMotherlode(type, field)))
                 {
                     return false;
                 }
             }
         }
         return true;
+    }
+
+    private static bool WorksMotherlode(BuildingType type, ResourceField field)
+    {
+        return field.Motherlode is MotherlodeType kind && MotherlodeDefs.For(kind).WorkedBy == type;
     }
 }

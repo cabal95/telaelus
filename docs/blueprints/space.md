@@ -200,10 +200,10 @@ model and cruise drive, outposts, stations and docking, space saves, and the spa
     angle in the star's plane (XZ), tilted out of it by up to 5°. Named by Roman numeral in orbit
     order, from "I".
   - **The default start planet** (`SystemLayout.DefaultStartPlanet`) is the innermost Temperate
-    planet, else the innermost other one a game can start on (`PlanetKinds.CanStart`: Barren), else
-    null. It is a fact of the system, whether or not anyone starts there. Ice is not one: no biome
-    of its mix holds Crude Oil or Sulfur, which the first launch needs, so a player could never
-    leave.
+    planet, else the innermost other one a game can start on (`PlanetKinds.CanStart`: any landable
+    one, Barren or Ice), else null. It is a fact of the system, whether or not anyone starts there.
+    Of the systems with one, about 57% start on Temperate, 22% on Barren, and 21% on Ice, whose
+    Crude Oil and Sulfur come from its Tar Pit (world-generation.md).
   - **Kinds** (`PlanetKind`, rolled with equal odds):
 
     | Kind | Landable | Radius | Seen from space |

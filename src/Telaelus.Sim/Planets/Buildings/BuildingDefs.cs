@@ -1029,7 +1029,7 @@ public static class BuildingDefs
         [(BuildingType.LumberCamp, 2)] = "A faster, powered Lumber Camp: cuts nearby Wood; needs Power.",
         [(BuildingType.WaterPump, 2)] = "Supplies four Pumps' worth of Water facing water; needs Power.",
         [(BuildingType.SandCollector, 2)] = "Gathers Sand twice as fast as a Collector; needs Power.",
-        [(BuildingType.OilWell, 2)] = "Pumps on past worked-out oil and Salt Domes beside it; needs Power.",
+        [(BuildingType.OilWell, 2)] = "Works worked-out oil, Salt Domes, and Tar Pits beside it; needs Power.",
         [(BuildingType.Smelter, 2)] = "Smelts Iron and Copper, and makes Steel; runs on Power.",
         [(BuildingType.Smelter, 3)] = "Adds Aluminum, Silicon, and Titanium; needs lots of Power.",
         [(BuildingType.Kiln, 2)] = "Adds Cement from Limestone; burns fuel.",

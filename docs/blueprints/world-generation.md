@@ -89,8 +89,10 @@ the survey tool):
 | Volcanic | 4 | 20 | |
 
 Deposits follow the biomes, so a Barren world is rich in ores and short of wood and water, and an
-Ice world the reverse. A biome with no weight gets no band and never appears. Every world has the
-starter set (Wood, Wood, Stone) by its spawn.
+Ice world the reverse. No field on an Ice world holds Crude Oil or Sulfur, so it has a motherlode of
+its own for them, the Tar Pit (`PlanetDef.OwnMotherlode`; "Motherlodes" below). A biome with no
+weight gets no band and never appears. Every world has the starter set (Wood, Wood, Stone) by its
+spawn.
 
 **Biome regions.** Region sites sit on a grid every `RegionSpacing` (24) map cells, each nudged by a
 hash; every map cell belongs to its nearest site, measured after a noise warp of up to about 7
@@ -228,18 +230,31 @@ second hash picks the type by weight, and the field takes the biome's amount for
   the lowest cell hash; the kind is the block's biome's, a second hash picking where the biome hosts
   two. Rolled fields on or touching the block are dropped. `GeneratedChunk.Motherlodes` carries
   it to the world.
+- **The sure motherlode** (`WorldGeneratorSureMotherlode.cs`): every world of a planet with an
+  `OwnMotherlode` holds one of that kind, chosen with the spawn (`SureMotherlode`). On Ice it is a
+  Tar Pit, which also forms by chance: a block in Tundra there is a Tar Pit or Mineral Sands, half
+  and half.
+  - It lies `SureMotherlodeMin` (60) to `SureMotherlodeMax` (150) map cells from the spawn, on a
+    block that hosts its kind and that the player can walk to from the spawn. Terrain, mountains,
+    and rivers bar that walk; fields do not, since they can be walked round or worked out.
+  - The chunks the walk reaches are tried in an order hashed from the seed (`SaltSureMotherlode`),
+    and the first with a block that fits gives the one with the lowest cell hash. When none fits, the
+    range widens a chunk at a time up to `SureMotherlodeLimit` (600).
+  - A start with no such ground (a small island or a walled-in pocket, about 1 in 200) takes it
+    from `MotherlodeSpawnDistance` (24) out, in any biome.
+  - Its chunk holds it in place of any it would have rolled.
 
 ### Survey tool
 
 `src/Telaelus.Survey` is a console tool that reports what generation puts around a world's spawn,
-for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n>
-| --save <name or path>) [--radius <r>] [--find <resource>]...`, `--map [--fields <a,b>] [--out
-<file>] [--trail <file>]`, `--rivers [--seeds <a-b>] [--radius <r>]`,
-or for a server seed's solar systems `--seed <n> --systems [--ids <a-b>]` and `--seed <n> --system
-<id or name>`.
+for checking spawn rates without playing: `dotnet run --project src/Telaelus.Survey -- (--seed <n> |
+--save <name or path>) [--planet <name>] [--radius <r>] [--find <resource>]...`, `--map [--fields
+<a,b>] [--out <file>] [--trail <file>]`, `--rivers [--seeds <a-b>] [--radius <r>]`, or for a server
+seed's solar systems `--seed <n> --systems [--ids <a-b>]` and `--seed <n> --system <id or name>`.
 
 - **The world:** `--seed` takes a planet's world seed (as F3 on the planet and
-  `--system` show it), read as a Temperate world; `--save` reads the start planet's seed and kind
+  `--system` show it), read as a Temperate world unless `--planet <Starter|Barren|Ice>` says
+  otherwise; `--save` reads the start planet's seed and kind
   from a `.save` file, given as a
   path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
   A save whose world is not generated is refused. The tool builds the `WorldGenerator`

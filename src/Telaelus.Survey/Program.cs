@@ -19,9 +19,10 @@ namespace Telaelus.Survey;
 public static class Program
 {
     private const string Usage =
-        "Usage: dotnet run --project src/Telaelus.Survey -- (--seed <n> | --save <name or path>) [--radius <r>]\n"
+        "Usage: dotnet run --project src/Telaelus.Survey -- (--seed <n> | --save <name or path>) [--radius <r>] [--planet <name>]\n"
         + "  --seed    a world seed (a server seed with --systems and --system)\n"
         + "  --save    a save name in the game's saves folder (\"Save 1\") or a path to a .save file\n"
+        + "  --planet  with --seed, the planet: Starter (the default), Barren, or Ice\n"
         + "  --radius  chunks from the spawn chunk on each side (default 2, a 5 x 5 grid)\n"
         + "  --find    a resource (\"Quartz\", \"Iron Ore\", \"IronOre\"); lists every field of it in the grid,\n"
         + "            nearest the spawn first, plus motherlodes that yield it. Repeat for more resources.\n"
@@ -42,6 +43,7 @@ public static class Program
         int? seed = null;
         string? save = null;
         int radius = 2;
+        PlanetDef planet = PlanetDefs.Starter;
         var finds = new List<ResourceType>();
         bool rivers = false;
         IReadOnlyList<int> seeds = Enumerable.Range(1, 8).ToList();
@@ -65,6 +67,15 @@ public static class Program
                     break;
                 case "--save":
                     save = value;
+                    i++;
+                    break;
+                case "--planet":
+                    if (PlanetDefs.Find(value) is not PlanetDef named)
+                    {
+                        Console.Error.WriteLine($"Unknown planet \"{value}\": Starter, Barren, or Ice.");
+                        return 2;
+                    }
+                    planet = named;
                     i++;
                     break;
                 case "--radius":
@@ -150,7 +161,6 @@ public static class Program
             return system is not null ? Systems.PrintOne(serverSeed, system) : Systems.PrintList(serverSeed, ids.First, ids.Last);
         }
 
-        PlanetDef planet = PlanetDefs.Starter;
         if (save is not null)
         {
             string path = ResolveSave(save);

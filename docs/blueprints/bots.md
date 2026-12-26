@@ -157,9 +157,10 @@ fields the bot could ever reach, and the run ends at once as **Unwinnable** when
 - **What counts.** Only fields the bot can work (`Workable`), each adding its amount, and the HQ's
   starting stock. Motherlodes add no amount.
 - **Unlimited.** When the goal's bill reaches a deep level's tier and that level's own bill
-  (`building:Mine:3`, `building:Oil Well:3`) is covered by what is in reach, what the level works
-  without end counts as unlimited (`PreCheckLine.Unlimited`, ratio `unlimited` in `check`): each
-  yield of a motherlode it works in reach, and each of its `DeepSites` deposits with a field in
+  (`building:Mine:2`, `building:Oil Well:2`) is covered by what is in reach (a deposit with too
+  little in reach that can be made, as Sand can, counts as what it is made from), what the level
+  works without end counts as unlimited (`PreCheckLine.Unlimited`, ratio `unlimited` in `check`):
+  each yield of a motherlode it works in reach, and each of its `DeepSites` deposits with a field in
   reach (whose worked-out cells it works). An unlimited resource is never short, and can always be
   switched to.
 - **What is needed.** Each raw resource's total in the bill of materials for the goal and the
@@ -183,24 +184,27 @@ fields the bot could ever reach, and the run ends at once as **Unwinnable** when
 ### The `check` command
 
 `dotnet run --project src/Telaelus.Bots -- check [--seeds <list>] [--goal <goal>] [--prefer
-<resource>]... [--radius <map cells>] [--json]` runs the pre-check on each world seed (default
-`1-24`, in parallel) without playing it, for tuning how often deposits appear and how much each
-field holds. It prints (`Run/PreCheckReport.cs`) how many worlds are winnable, a line per world
-(verdict, tightest resource as in reach over needed, preferences), and per resource how many worlds
-are short, the lowest and median ratio, and the three tightest worlds; `--json` prints each world's
-verdict as JSON. The 24 default worlds take about 4 seconds. At the current amounts every world
-passes the launch with plenty to spare (the tightest, Coal and Crude Oil, have about 90 times the
-need in reach).
+<resource>]... [--radius <map cells>] [--planet <Starter|Barren|Ice>] [--json]` runs the pre-check
+on each world seed (default `1-24`, in parallel) without playing it, for tuning how often deposits
+appear and how much each field holds. It prints (`Run/PreCheckReport.cs`) how many worlds are
+winnable, a line per world (verdict, tightest resource as in reach over needed, preferences), and
+per resource how many worlds are short, the lowest and median ratio, and the three tightest worlds;
+`--json` prints each world's verdict as JSON. The 24 default worlds take about 4 seconds. At the
+current amounts every world passes the launch with plenty to spare (the tightest, Coal and Crude
+Oil, have about 90 times the need in reach).
 
 ### Bot runs
 
 `dotnet run --project src/Telaelus.Bots -c Release -- run [--seeds <list>] [--bot-seeds <list>]
-[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--force] [--out <dir>]`
+[--goal <goal>] [--label <name>] [--max-hours <h>] [--threads <n>] [--planet <Starter|Barren|Ice>]
+[--force] [--out <dir>]`
 
 - `--seeds` (default `1-24`) and `--bot-seeds` (default `1`) are lists of ranges and commas
   (`1-24`, `3,7,10-12`; `Run/SeedList.cs`). Every world seed runs once with every bot seed. Each
-  world is `WorldSettings.Generated(seed)`, a Temperate world with a 600 s day (a game's own start
-  planet may be Barren, with a day of its size; space.md).
+  world is `WorldSettings.Generated(seed, planet)` with a 600 s day (a game's own start planet has a
+  day of its size; space.md).
+- `--planet` picks the planet whose rules make every world: `Starter` (Temperate, the default),
+  `Barren`, or `Ice`. Each report records it (`Planet`), and the summary names it after the goal.
 - `--goal` takes the goal syntax above (default `launch`); `--label` (letters, digits, `-`, `_`;
   default `run`) names the output folder and is recorded in every report; `--max-hours` (default
   10) ends a run as Timeout; `--threads` defaults to the processor count; `--force` plays a world the pre-check finds
@@ -311,7 +315,8 @@ Each think it runs its needs in order, each spending from the shared budget:
    a burner "Waiting for fuel", collecting a buffer of it by hand; reconnect an offline provider),
    then **shed** idle consumers (a Research Lab with no project first, then by the latest plan
    step served, then id; a collector of only Plenty resources counts as idle; never a provider,
-   hub, store, Depot, or anything needed now), then build the type's provider when shedding cannot
+   hub, store, Depot, or anything needed now; an extractor is needed when something waits on what it
+   works, a deep building's yield included), then build the type's provider when shedding cannot
    help or has happened `ShedLimit` (3) times in `ShedWindowMinutes` (10). Shed buildings are
    switched back on when needed and their draw fits what is free (no headroom: a generator for
    it may need what it makes); a needed one whose draw does not fit even so builds the provider
@@ -584,10 +589,13 @@ through the deep levels (the Deep Mine and Deep Well): a seen motherlode that yi
   exploring, or no frontier left, the bot builds beside a known site of it (one the network
   reaches first, then the nearest) before any input switch ("must").
 - **Placing.** The deep level goes where its footprint touches or borders the site, online, with no
-  live field of its family in its work radius (it would work that field instead). A site that has
-  no such spot is left alone for `NoSpotSeconds`, unless its own search found one offline that the
-  network is reaching out to (another build reaching out earlier in the think does not count). The first deep building per deposit records a
-  milestone ("Iron Ore from the Laterite motherlode", detail "pays" or "must").
+  live field of its family in its work radius (it would work that field instead). The clear ring a
+  building keeps (`Placement.ClearRing`) ignores a motherlode its family works. A site that has no
+  such spot is left alone for `NoSpotSeconds` (first, a deep building already standing at a
+  motherlode switches to the deposit, unless what it yields now is wanted and short:
+  `SwitchStanding`), unless its own search found one offline that the network is reaching out to
+  (another build reaching out earlier in the think does not count). The first deep building per
+  deposit records a milestone ("Iron Ore from the Laterite motherlode", detail "pays" or "must").
 - **In place.** An extractor whose fields ran out (idle "No fields in range" for 60 s), bordering a
   worked-out cell of a deposit the plan still needs, with no unworked live field of it the network
   reaches, is upgraded a level toward its deep level instead of demolished (`UpgradeTowardDeep`,

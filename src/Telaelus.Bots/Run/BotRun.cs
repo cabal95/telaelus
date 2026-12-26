@@ -21,6 +21,9 @@ public sealed record RunSpec(
 {
     public BotSettings Settings { get; init; } = new();
 
+    /// <summary>The planet whose rules make the world.</summary>
+    public PlanetDef Planet { get; init; } = PlanetDefs.Starter;
+
     /// <summary>Plays the run even when the pre-check finds the goal cannot be met.</summary>
     public bool Force { get; init; }
 
@@ -57,10 +60,10 @@ public static class BotRun
         };
     }
 
-    /// <summary>A run on the Starter planet generated from the world seed, as New Game makes it.</summary>
+    /// <summary>A run on the spec's planet generated from the world seed, as New Game makes it.</summary>
     public static RunReport Play(RunSpec spec)
     {
-        return Play(spec, () => new Simulation(WorldSettings.Generated(spec.WorldSeed)));
+        return Play(spec, () => new Simulation(WorldSettings.Generated(spec.WorldSeed, spec.Planet)));
     }
 
     /// <summary>A run on a world the caller makes (tests hand in one prepared with the sim's debug tools).</summary>
@@ -71,7 +74,7 @@ public static class BotRun
         BotSettings settings = spec.Settings.Drawn(random);
         var recorder = new RunRecorder();
         var snapshots = new SnapshotTaker();
-        var header = new RunHeader(spec.Label, spec.Goal.ToString(), spec.WorldSeed, spec.BotSeed, spec.Commit, settings);
+        var header = new RunHeader(spec.Label, spec.Goal.ToString(), spec.WorldSeed, spec.BotSeed, spec.Commit, settings, spec.Planet.Name);
         PlannerBot? bot = null;
         Simulation? sim = null;
         // The reason held longest since plan progress last moved: the last think's reason alone can be a passing dip.

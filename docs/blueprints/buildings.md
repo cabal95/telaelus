@@ -111,7 +111,7 @@ Recipes marked "(capacity only)" use only the Water they draw.
 | Electric Smelter | 2 | 8 x 8 | 60 Stone, 15 Wood, 40 Iron, 50 Steel, 20 Copper | 30 Power |  |  | 1 Iron Ore → 1 Iron (16 s)<br>1 Copper Ore → 1 Copper (16 s)<br>2 Iron + 1 Coal or Charcoal + 1 Limestone → 1 Steel (20 s)<br>2 Bauxite → 1 Aluminum (20 s)<br>1 Quartz + 1 Coal or Charcoal → 1 Silicon (15 s)<br>2 Titanium Ore → 1 Titanium (20 s) |
 | Refinery | 2 | 8 x 8 | 40 Iron, 30 Stone, 20 Wood | 20 Power, 2 Water |  |  | 1 Crude Oil → 1 Kerosene (8 s) |
 | Oil Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood |  |  |  | works Crude Oil (radius 8, speed 1) |
-| Deep Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 8, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell or Salt Dome beside it |
+| Deep Well | 2 | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 15 Power |  |  | works Crude Oil (radius 8, speed 2.15)<br>with no live field in range, 1 Crude Oil every 26.67 s from a worked-out oil cell, or a Salt Dome or Tar Pit beside it |
 | HQ | 1 | 10 x 16 | placed by the world |  |  |  | network anchor: covers 80, 4 hub slots within 180 units<br>raises storage limits |
 | Silo | 1 | 6 x 6 | 30 Wood |  |  |  | raises storage limits |
 | Stockyard | 1 | 6 x 6 | 40 Wood, 20 Iron |  |  |  | raises storage limits |
@@ -686,7 +686,7 @@ And seven buildings, all processors:
 | Rock Crusher | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 1; 5 Power | Standard | A processor: 1 Sand from 4 Stone every 30 s (20 s with Better Crushing) |
 | Sand Collector (level 1) | 6 x 6 | 20 Lumber, 10 Stone, 10 Concrete | 2; 5 Power | OnSand | 1 Sand every 16 s; buffer 40 |
 | Sand Dredge (level 2) | 6 x 6 | 20 Lumber, 10 Stone, 20 Iron, 40 Steel, 20 Concrete | 2; 15 Power | OnSand | 1 Sand every 8 s; buffer 40 |
-| Deep Well (Oil Well level 2) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 2; 15 Power | Standard | Live Crude Oil in radius 8 at +115%, else a worked-out oil cell or Salt Dome beside it, 1 Crude Oil every 26.7 s; buffer 20 |
+| Deep Well (Oil Well level 2) | 6 x 6 | 25 Iron, 20 Stone, 10 Wood, 50 Steel, 30 Concrete | 2; 15 Power | Standard | Live Crude Oil in radius 8 at +115%, else a worked-out oil cell, or a Salt Dome or Tar Pit, beside it, 1 Crude Oil every 26.7 s; buffer 20 |
 | Deep Mine (Mine level 2) | 6 x 6 | 25 Wood, 20 Stone, 30 Iron, 60 Steel, 30 Concrete | 2; 20 Power | Standard | The Mine's fields and Rare Earths, Uranium Ore, and Crystals in radius 18 at +115%, else a worked-out Iron Ore, Copper Ore, Bauxite, Titanium Ore, Quartz, or Limestone cell or a motherlode beside it, 1 unit every 20 s; buffer 40 |
 
 - **The Forester's plot:** placed, it plants a Wood field of 150 on the map cell its footprint wraps
@@ -833,7 +833,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Electric Smelter (Smelter level 3) | Adds Aluminum, Silicon, and Titanium; needs lots of Power. |
   | Refinery | Refines Crude Oil into Kerosene; needs Power and Water. |
   | Oil Well | Pumps Crude Oil; build it right beside an oil seep. |
-  | Deep Well (Oil Well level 2) | Pumps on past worked-out oil and Salt Domes beside it; needs Power. |
+  | Deep Well (Oil Well level 2) | Works worked-out oil, Salt Domes, and Tar Pits beside it; needs Power. |
   | Silo | Raises the storage limit of one chosen Bulk resource, such as Wood. |
   | Stockyard | Raises the Wood, Stone, ore, and other Bulk storage limits. |
   | Tank Farm | Raises the Crude Oil, Kerosene, and other Fluid storage limits. |

@@ -269,6 +269,10 @@ public sealed partial class PlannerBot
         _reachingOut |= wasReachingOut;
         if (result == BuildResult.Blocked && !reachingOut)
         {
+            if (SwitchStanding(site))
+            {
+                return BuildResult.Waiting;
+            }
             _deepNoSpotUntil[(site.MapX, site.MapZ)] = _context.Time + NoSpotSeconds;
         }
         if (result != BuildResult.Placed)
@@ -285,6 +289,42 @@ public sealed partial class PlannerBot
             _context.Recorder.Milestone($"{Names.Of(site.Deposit)} from the {site.Name}", reason);
         }
         return result;
+    }
+
+    /// <summary>
+    /// With no room for another deep building at a motherlode, one that stands there yields the
+    /// site's deposit instead, unless what it yields now is wanted and short too. True when one was
+    /// switched, or yields the deposit already.
+    /// </summary>
+    private bool SwitchStanding(DeepSite site)
+    {
+        if (site.Motherlode is not ResourceField motherlode)
+        {
+            return false;
+        }
+        List<Building> standing = Sim.Buildings
+            .Where(b => b.Def.IsDeep && b.Built && Sim.DeepSiteAround(b) is (ResourceField lode, _) && lode.Id == motherlode.Id)
+            .OrderBy(b => b.Id)
+            .ToList();
+        if (standing.Any(b => Sim.OutputOf(b) == site.Deposit))
+        {
+            return true;
+        }
+        foreach (Building building in standing)
+        {
+            if (Sim.OutputOf(building) is ResourceType current && WantOf(current) > Stock(current) + 0.01f)
+            {
+                continue;
+            }
+            int id = building.Id;
+            if (_context.Act("set output", $"{building.Def.Name} #{id} to {Names.Of(site.Deposit)}", () => Sim.SetOutputChoice(id, site.Deposit), building.Def.Name))
+            {
+                _deepOutputs[id] = (null, _context.Time);
+                _worked = null;
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>

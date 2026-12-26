@@ -144,9 +144,9 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   motherlode, and not depleted.
 - **Motherlodes** (`MotherlodeDefs`): a field of `Size` 2 (2 x 2 map cells, 8 x 8 units) with a
   `Motherlode` kind instead of an amount. It never depletes; only the Deep Mines (or, for a Salt
-  Dome, the Deep Wells) beside it work it, any number of them. Its `Type` is its largest yield. The field index lists it under all
-  four of its map cells, so `FieldAt`, walking, and placement treat its 64 fine cells as the field.
-  Seeing it discovers every resource it yields.
+  Dome or Tar Pit, the Deep Wells) beside it work it, any number of them. Its `Type` is its largest
+  yield. The field index lists it under all four of its map cells, so `FieldAt`, walking, and
+  placement treat its 64 fine cells as the field. Seeing it discovers every resource it yields.
 
   | Kind | Biomes | Yields (share) | Worked by |
   |---|---|---|---|
@@ -156,9 +156,12 @@ buildings.md). A single global stockpile holds all amounts, within storage limit
   | Salt Dome | Desert | Crude Oil 75%, Sulfur 25% | Deep Well (Oil Well level 2) |
   | Mineral Sands | Tundra | Titanium Ore 50%, Quartz 40%, Rare Earths 10% | Deep Mine |
   | Massive Sulfide | Volcanic, Swamp | Sulfur 45%, Copper Ore 35%, Iron Ore 20% | Deep Mine |
+  | Tar Pit | Tundra, on Ice worlds only | Crude Oil 75%, Sulfur 25% | Deep Well |
 
-  A unit of the largest share takes 5 s (`MotherlodeDef.BaseSeconds`); a smaller share takes 5 s
-  times the largest share over its own (Laterite Bauxite 7.5 s, Mineral Sands Rare Earths 25 s).
+  A unit of the largest share takes `MotherlodeDef.BaseSeconds` (5 s; 10 s for a Tar Pit); a
+  smaller share takes that times the largest share over its own (Laterite Bauxite 7.5 s, Mineral
+  Sands Rare Earths 25 s, Tar Pit Sulfur 30 s). A kind marked `OnlyWhereNamed` (the Tar Pit) forms
+  only on a planet that names it (`PlanetDef.OwnMotherlode`, world-generation.md).
 - **Charcoal** comes from the Kiln (the Charcoal Kiln, its level 1; 2 Wood to 3).
 
 ### Range to a field

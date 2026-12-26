@@ -13,10 +13,11 @@ public enum MotherlodeType
     CoalMeasures,
     SaltDome,
     MineralSands,
-    MassiveSulfide
+    MassiveSulfide,
+    TarPit
 }
 
-/// <summary>A motherlode kind: its name, its yields (largest share first), where it forms, and the family whose deep level (level 3) works it.</summary>
+/// <summary>A motherlode kind: its name, its yields (largest share first), where it forms, and the family whose deep level works it.</summary>
 public sealed record MotherlodeDef(
     string Name,
     IReadOnlyList<(ResourceType Type, float Share)> Yields,
@@ -24,7 +25,10 @@ public sealed record MotherlodeDef(
     BuildingType WorkedBy)
 {
     /// <summary>Seconds a unit of the largest share takes; a smaller share takes longer in proportion.</summary>
-    public const float BaseSeconds = 5f;
+    public float BaseSeconds { get; init; } = 5f;
+
+    /// <summary>Whether it forms only on a planet that names it (<see cref="PlanetDef.OwnMotherlode"/>), rather than on every planet with its biomes.</summary>
+    public bool OnlyWhereNamed { get; init; }
 
     public bool HasYield(ResourceType type)
     {
@@ -38,7 +42,7 @@ public sealed record MotherlodeDef(
         return false;
     }
 
-    /// <summary>Seconds a unit of one yield takes: 5 s times the largest share over its share.</summary>
+    /// <summary>Seconds a unit of one yield takes: <see cref="BaseSeconds"/> times the largest share over its share.</summary>
     public float UnitSeconds(ResourceType type)
     {
         foreach ((ResourceType yield, float share) in Yields)
@@ -74,7 +78,14 @@ public static class MotherlodeDefs
             new[] { BiomeType.Tundra }, BuildingType.Mine),
         [MotherlodeType.MassiveSulfide] = new MotherlodeDef("Massive Sulfide",
             new[] { (ResourceType.Sulfur, 0.45f), (ResourceType.CopperOre, 0.35f), (ResourceType.IronOre, 0.20f) },
-            new[] { BiomeType.Volcanic, BiomeType.Swamp }, BuildingType.Mine)
+            new[] { BiomeType.Volcanic, BiomeType.Swamp }, BuildingType.Mine),
+        [MotherlodeType.TarPit] = new MotherlodeDef("Tar Pit",
+            new[] { (ResourceType.CrudeOil, 0.75f), (ResourceType.Sulfur, 0.25f) },
+            new[] { BiomeType.Tundra }, BuildingType.OilWell)
+        {
+            BaseSeconds = 10f,
+            OnlyWhereNamed = true
+        }
     };
 
     public static MotherlodeDef For(MotherlodeType type)
@@ -82,13 +93,14 @@ public static class MotherlodeDefs
         return Table[type];
     }
 
-    /// <summary>The kinds that form in a biome, in enum order.</summary>
-    public static List<MotherlodeType> In(BiomeType biome)
+    /// <summary>The kinds that form in a biome of a planet, in enum order.</summary>
+    public static List<MotherlodeType> In(BiomeType biome, PlanetDef planet)
     {
         var kinds = new List<MotherlodeType>();
         foreach (MotherlodeType kind in Enum.GetValues<MotherlodeType>())
         {
-            if (((IList<BiomeType>)Table[kind].Biomes).Contains(biome))
+            MotherlodeDef def = Table[kind];
+            if (((IList<BiomeType>)def.Biomes).Contains(biome) && (!def.OnlyWhereNamed || planet.OwnMotherlode == kind))
             {
                 kinds.Add(kind);
             }

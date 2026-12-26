@@ -20,9 +20,9 @@ public static class PlanetKinds
 
     /// <summary>
     /// Whether a player may start on a planet of this kind by default: one whose own ground holds all a
-    /// first launch needs. An Ice world has no Crude Oil or Sulfur, so a player could never leave it.
+    /// first launch needs. (An Ice world's Crude Oil and Sulfur come from its Tar Pit.)
     /// </summary>
-    public static bool CanStart(PlanetKind kind) => kind is PlanetKind.Temperate or PlanetKind.Barren;
+    public static bool CanStart(PlanetKind kind) => Landable(kind);
 
     /// <summary>The kind's name as the player reads it.</summary>
     public static string Name(PlanetKind kind) => kind switch

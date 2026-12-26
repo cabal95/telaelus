@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Telaelus.Sim.Planets.Surface;
 
@@ -12,6 +13,12 @@ public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> 
 {
     /// <summary>Seconds of game time in a day and night: <see cref="Simulation.DayLength"/> (600) on the starter planet.</summary>
     public float DaySeconds { get; init; } = Simulation.DayLength;
+
+    /// <summary>
+    /// A motherlode kind that forms here beside those of the planet's biomes, for what its fields
+    /// lack; every world of the planet holds one the player can walk to (<see cref="Generation.WorldGenerator.SureMotherlode"/>).
+    /// </summary>
+    public MotherlodeType? OwnMotherlode { get; init; }
 
     public float Share(BiomeType biome)
     {
@@ -35,6 +42,12 @@ public static class PlanetDefs
     public static PlanetDef Named(string? name)
     {
         return name == Barren.Name ? Barren : name == Ice.Name ? Ice : Starter;
+    }
+
+    /// <summary>The def a name gives, whatever its case, or null when no planet has it.</summary>
+    public static PlanetDef? Find(string name)
+    {
+        return Array.Find(new[] { Starter, Barren, Ice }, def => string.Equals(def.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>A def with its day lasting the given seconds (the same def when it already does).</summary>
@@ -62,7 +75,11 @@ public static class PlanetDefs
         [BiomeType.Highlands] = 20,
         [BiomeType.Ocean] = 25,
         [BiomeType.Tundra] = 40
-    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f));
+    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f))
+    {
+        // No field in this mix holds the Crude Oil and Sulfur a first launch needs.
+        OwnMotherlode = MotherlodeType.TarPit
+    };
 
     public static PlanetDef Starter { get; } = new("Starter", new Dictionary<BiomeType, int>
     {

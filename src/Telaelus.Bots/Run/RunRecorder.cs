@@ -298,9 +298,12 @@ public sealed class RunRecorder
             _commandCount,
             preCheck,
             bridges.Count,
-            bridges.Sum(b => b.Tiles.Count));
+            bridges.Sum(b => b.Tiles.Count))
+        {
+            Planet = header.Planet
+        };
     }
 }
 
 /// <summary>What a run is: its label, goal, seeds, commit, and settings.</summary>
-public sealed record RunHeader(string Label, string Goal, int WorldSeed, int BotSeed, string Commit, BotSettings Settings);
+public sealed record RunHeader(string Label, string Goal, int WorldSeed, int BotSeed, string Commit, BotSettings Settings, string Planet = "Starter");

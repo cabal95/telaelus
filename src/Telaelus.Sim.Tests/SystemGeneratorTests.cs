@@ -22,7 +22,7 @@ public class SystemGeneratorTests
     [Fact]
     public void TheSameKey_MakesTheSameSystem_Always()
     {
-        Assert.Equal("A0EF2FB0832B69F7", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Describe())))[..16]);
+        Assert.Equal("3621CE2FEBE63C0F", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Describe())))[..16]);
     }
 
     private static string Describe()
@@ -99,11 +99,12 @@ public class SystemGeneratorTests
     }
 
     [Fact]
-    public void TheDefaultStartPlanet_IsTheInnermostTemperateOne_ElseTheInnermostBarrenOne_ElseNone()
+    public void TheDefaultStartPlanet_IsTheInnermostTemperateOne_ElseTheInnermostLandableOne_ElseNone()
     {
         int temperate = 0;
         int barren = 0;
-        int onlyIce = 0;
+        int ice = 0;
+        int none = 0;
         foreach (SystemLayout layout in Many)
         {
             List<PlanetKind> kinds = layout.PlanetBodies.Select(p => p.Kind).ToList();
@@ -112,17 +113,18 @@ public class SystemGeneratorTests
             {
                 temperate++;
             }
-            else if ((at = kinds.IndexOf(PlanetKind.Barren)) >= 0)
+            else if ((at = kinds.FindIndex(k => k is PlanetKind.Barren or PlanetKind.Ice)) >= 0)
             {
-                barren++;
+                barren += kinds[at] == PlanetKind.Barren ? 1 : 0;
+                ice += kinds[at] == PlanetKind.Ice ? 1 : 0;
             }
-            else if (kinds.Contains(PlanetKind.Ice))
+            else
             {
-                onlyIce++;
+                none++;
             }
             Assert.Equal(at, layout.DefaultStartPlanet?.Index ?? -1);
         }
-        Assert.True(temperate > 0 && barren > 0 && onlyIce > 0, $"{temperate} Temperate, {barren} Barren, {onlyIce} only Ice");
+        Assert.True(temperate > 0 && barren > 0 && ice > 0 && none > 0, $"{temperate} Temperate, {barren} Barren, {ice} Ice, {none} none");
     }
 
     [Fact]

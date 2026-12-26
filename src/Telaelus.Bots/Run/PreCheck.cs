@@ -164,7 +164,13 @@ public static class PreCheck
                 continue;
             }
             BillOfMaterials reaching = BillOfMaterials.For(Goal.Parse($"building:{type}:{level}"), preferences);
-            if (reaching.Raw.Any(r => r.Total > available.GetValueOrDefault(r.Resource) + 1e-6))
+            List<ResourceType> made = reaching.Raw.Select(r => r.Resource).Where(r => Short(reaching, r) && Makers.HasMaker(r)).ToList();
+            if (made.Count > 0)
+            {
+                // A deposit with too little in reach can be made instead (Sand, from Stone).
+                reaching = BillOfMaterials.For(Goal.Parse($"building:{type}:{level}"), made.Aggregate(preferences, (p, r) => p.Making(r)));
+            }
+            if (reaching.Raw.Any(r => Short(reaching, r.Resource)))
             {
                 continue;
             }
@@ -178,6 +184,11 @@ public static class PreCheck
             unlimited.UnionWith(def.DeepSites.Where(deposit => fields.GetValueOrDefault(deposit) > 0));
         }
         return unlimited;
+
+        bool Short(BillOfMaterials bill, ResourceType type)
+        {
+            return bill.Raw.Any(r => r.Resource == type && r.Total > available.GetValueOrDefault(type) + 1e-6);
+        }
     }
 
     /// <summary>Whether an option can be sourced from what is in reach: a deposit with any (or unlimited), or a made item whose chosen raw inputs can.</summary>

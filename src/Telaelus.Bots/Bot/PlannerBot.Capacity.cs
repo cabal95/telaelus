@@ -151,8 +151,12 @@ public sealed partial class PlannerBot
         {
             return false;
         }
-        IEnumerable<ResourceType> types = building.WorkedFields.Count > 0 ? building.WorkedFields.Keys : building.Def.Works;
-        return types.All(IsPlenty);
+        if (building.WorkedFields.Count > 0)
+        {
+            return building.WorkedFields.Keys.All(IsPlenty);
+        }
+        List<ResourceType> worked = WorkedBy(building).ToList();
+        return (worked.Count > 0 ? worked : building.Def.Works).All(IsPlenty);
     }
 
     private int StepServed(Building building)
@@ -171,7 +175,7 @@ public sealed partial class PlannerBot
         }
         if (building.Def.IsExtractor)
         {
-            return building.Def.Works.Any(r => WaitedOn(r) && ExtractorsOf(r).Any(b => b.Id == building.Id));
+            return WorkedBy(building).Any(WaitedOn);
         }
         return building.Recipes.Any(recipe => WaitedOn(recipe.Outputs[0].Type) && !CollectsOnlyPlenty(building));
     }

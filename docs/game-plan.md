@@ -312,7 +312,8 @@ pumping slowly, and a Deep Mine works a worked-out ore field forever at a slow r
 are rare, large fields that only these infinite collectors can work, each yielding several
 resources by biome (Laterite: Iron Ore and Bauxite; Porphyry: Copper Ore, Iron Ore, Quartz; Coal
 Measures: Coal, Iron Ore, Limestone; Salt Dome: Crude Oil and Sulfur; Mineral Sands: Titanium Ore,
-Quartz, a little Rare Earths; Massive Sulfide: Sulfur, Copper Ore, Iron Ore). Uranium Ore and
+Quartz, a little Rare Earths; Massive Sulfide: Sulfur, Copper Ore, Iron Ore;
+Tar Pit, on Ice only: Crude Oil and Sulfur, slowly). Uranium Ore and
 Crystals stay finite on the planet; asteroid mining and other planets supply them later.
 
 **Build order** (one changeset each): storage limits, the HQ network, power, Water and Sand

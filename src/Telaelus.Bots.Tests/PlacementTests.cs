@@ -24,7 +24,7 @@ public class PlacementTests
         Assert.NotNull(spot);
         Spot found = spot!.Value;
         Assert.True(sim.CanPlace(BuildingType.Mine, found.X, found.Z, found.Facing));
-        Assert.True(Bot.Placement.ClearRing(sim, BuildingDefs.For(BuildingType.Mine), found));
+        Assert.True(Bot.Placement.ClearRing(sim, BuildingType.Mine, found));
     }
 
     [Fact]

@@ -106,6 +106,10 @@ pausing it and stepping frame by frame.
   beside the motherlode by the player and a truck; one on walkable Swamp mud; a motherlode not
   worked by a Mine or by hand, and discovered with its yields. `WorldGenTests` adds motherlodes
   being rare, one a chunk at most, and far from the spawn.
+- `TarPitTests`: on 48 Ice worlds the sure Tar Pit in its range, on Tundra, in its chunk alone, and
+  reached on foot from the spawn; the same pit whatever order chunks are made in; pits only on Ice,
+  with more by chance; Starter and Barren chunks hashing to values recorded before it existed.
+  `RenewablesTests` has a Deep Well beside one at 10 s per Crude Oil and 30 s per Sulfur.
 - `PathTests`: a straight path on open ground; a path round a building ending beside its target;
   no path to a collector on an island; a path round slow ground when that is cheaper.
 - `WalkGraphTests`: the `WalkGraph` alone over a fake ground drawn as text (or, for the long trip,

@@ -99,6 +99,81 @@ public class DeepSiteTests
     }
 
     [Fact]
+    public void With_no_field_at_all_the_bot_builds_a_Deep_Mine_beside_a_motherlode()
+    {
+        Simulation sim = Tier3();
+        ResourceField laterite = sim.Debug.PlaceMotherlode(MotherlodeType.Laterite, 15, 14);
+
+        RunRecorder recorder = Play(sim, "item:Iron Ore:300", minutes: 40, _ => DeepMines(sim).Any());
+
+        Building deep = Assert.Single(DeepMines(sim));
+        Assert.Same(laterite, sim.DeepSiteAround(deep)!.Value.Motherlode);
+        Assert.Contains(recorder.Milestones, m => m.Name == "Iron Ore from the Laterite motherlode" && m.Detail == "must");
+    }
+
+    [Fact]
+    public void A_Deep_Well_giving_the_Sulfur_wanted_is_switched_back_on_after_a_power_cut()
+    {
+        Simulation sim = Tier3();
+        sim.Debug.SetResearchProgress(ResearchProject.DeepDrilling, ResearchDefs.For(ResearchProject.DeepDrilling).Work);
+        ResourceField pit = sim.Debug.PlaceMotherlode(MotherlodeType.TarPit, 15, 14);
+        sim.Debug.PlaceField(ResourceType.IronOre, 4, 14, 5000f);
+        sim.Debug.PlaceField(ResourceType.Coal, 8, 17, 5000f);
+        int x = (int)pit.MinX;
+        int z = (int)pit.MinZ;
+        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, x - 6, z, Facing.South, level: 2);
+        Assert.True(sim.SetOutputChoice(well.Id, ResourceType.Sulfur));
+        // Full, and all that an Oil Well's own list of deposits holds.
+        sim.Debug.SeedStockpile(ResourceType.CrudeOil, sim.StorageLimit(ResourceType.CrudeOil));
+
+        bool wasOff = false;
+
+        Play(sim, "item:Sulfur:20", minutes: 40, time =>
+        {
+            wasOff |= !well.Enabled;
+            if (time == 60)
+            {
+                sim.Debug.PlaceBuilding(BuildingType.BurnerGenerator, x - 14, z, Facing.South);
+            }
+            return sim.Stockpile.GetValueOrDefault(ResourceType.Sulfur) >= 20f;
+        });
+
+        Assert.True(wasOff);
+        Assert.InRange(sim.Stockpile.GetValueOrDefault(ResourceType.Sulfur), 20f, float.MaxValue);
+    }
+
+    [Fact]
+    public void With_no_room_for_a_second_Deep_Well_the_one_on_the_pit_switches_to_the_Sulfur_wanted()
+    {
+        Simulation sim = Tier3();
+        sim.Debug.SetResearchProgress(ResearchProject.DeepDrilling, ResearchDefs.For(ResearchProject.DeepDrilling).Work);
+        ResourceField pit = sim.Debug.PlaceMotherlode(MotherlodeType.TarPit, 15, 14);
+        sim.Debug.PlaceField(ResourceType.IronOre, 4, 14, 5000f);
+        sim.Debug.PlaceField(ResourceType.Coal, 8, 17, 5000f);
+        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, (int)pit.MinX - 6, (int)pit.MinZ, Facing.South, level: 2);
+        Assert.Equal(ResourceType.CrudeOil, sim.OutputOf(well));
+        // Fields of Uranium Ore, which nothing here wants, fill the rest of the ring round the pit.
+        for (int x = 14; x <= 17; x++)
+        {
+            for (int z = 13; z <= 16; z++)
+            {
+                bool onPit = x is 15 or 16 && z is 14 or 15;
+                bool underWell = x == 14 && z is 14 or 15;
+                if (!onPit && !underWell)
+                {
+                    sim.Debug.PlaceField(ResourceType.UraniumOre, x, z, 100f);
+                }
+            }
+        }
+
+        // Well inside the hour a well keeps its yield otherwise.
+        Play(sim, "item:Sulfur:20", minutes: 45, _ => sim.OutputOf(well) == ResourceType.Sulfur);
+
+        Assert.Equal(ResourceType.Sulfur, sim.OutputOf(well));
+        Assert.Single(sim.Buildings, b => b.Type == BuildingType.OilWell);
+    }
+
+    [Fact]
     public void A_live_field_the_network_reaches_comes_before_a_motherlode()
     {
         Simulation sim = Tier3();

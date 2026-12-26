@@ -1528,6 +1528,13 @@ public sealed partial class PlannerBot
         return _worked.Where(pair => pair.Type == type).Select(pair => pair.Building);
     }
 
+    /// <summary>What an extractor works: its fields' deposits, or a deep level's yield, which its def's list may lack (Sulfur from a Deep Well).</summary>
+    private IEnumerable<ResourceType> WorkedBy(Building building)
+    {
+        _worked ??= WorkedDeposits();
+        return _worked.Where(pair => pair.Building.Id == building.Id).Select(pair => pair.Type);
+    }
+
     private List<(Building Building, ResourceType Type)> WorkedDeposits()
     {
         var worked = new List<(Building, ResourceType)>();

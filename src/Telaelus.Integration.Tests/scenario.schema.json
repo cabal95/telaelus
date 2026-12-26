@@ -645,7 +645,7 @@
           "required": ["kind", "mapCell"],
           "additionalProperties": false,
           "properties": {
-            "kind": { "enum": ["Laterite", "Porphyry", "CoalMeasures", "SaltDome", "MineralSands", "MassiveSulfide"] },
+            "kind": { "enum": ["Laterite", "Porphyry", "CoalMeasures", "SaltDome", "MineralSands", "MassiveSulfide", "TarPit"] },
             "mapCell": { "$ref": "#/definitions/pair" }
           }
         },

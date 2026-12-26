@@ -41,7 +41,7 @@ public class StationTests
         sim.Debug.SeedStockpile(ResourceType.StationCore, 1f);
         SeedFuel(sim);
         Assert.True(sim.TryLaunchCargo(launcher.Id));
-        return session.System.StationOf(0)!;
+        return session.System.StationOf(session.StartPlanet)!;
     }
 
     private static void StepTicks(Session session, int ticks)
@@ -131,7 +131,7 @@ public class StationTests
         Assert.True(sim.TryLaunchCargo(launcher.Id));
 
         Station station = Assert.Single(session.System.Stations);
-        Assert.Equal(0, station.Planet);
+        Assert.Equal(session.StartPlanet, station.Planet);
         Assert.Equal(session.System.Start().Name + " Station", station.Name);
         Assert.Equal(Station.CenterOver(session.System.Start()), station.Center);
         Assert.True(sim.HasStation);
@@ -147,7 +147,7 @@ public class StationTests
         Assert.Equal(session.System.Start().Name + " Station", point.Name);
         Assert.Equal(session.System.Layout.Points.Count, point.Index);
         Assert.Equal(25_000, point.ArrivalRadius);
-        Assert.Equal(0, point.StationOf);
+        Assert.Equal(session.StartPlanet, point.StationOf);
         Assert.Same(point, session.System.Point(session.System.Start().Name + " Station"));
     }
 

@@ -100,7 +100,8 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
 - Draw a world's map around its spawn as a PNG (terrain, chunk lines, the spawn, and the fields of
   the deposits listed): `dotnet run --project src/Telaelus.Survey -- --seed <n> --map [--radius 2]
   [--fields "Crude Oil,Sand"] [--out <file.png>]` (`--radius 0` is the spawn chunk only; default
-  output `test-output/maps/<timestamp>-seed<n>.png`). With `--save <name or path>` instead of
+  output `test-output/maps/<timestamp>-seed<n>.png`). `--planet Ice` or `Barren` with `--seed` makes
+  that kind of world. With `--save <name or path>` instead of
   `--seed`, the save's fog, buildings, and player are drawn too; add `--trail
   <run dir>/runs/<world>-<bot>.snapshots.jsonl` for a bot run's path.
 - Work out what a goal costs from the definitions alone (buildings, research, items, and raw
@@ -110,13 +111,14 @@ later (`dotnet test` runs the xunit.v3 test projects on the Microsoft Testing Pl
   [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Check whether generated worlds can meet a goal from the fields in the bot's reach, without
   playing them (seconds; use it when tuning field frequency or amounts): `dotnet run --project
-  src/Telaelus.Bots -- check [--seeds 1-24] [--goal launch]`. See "Pre-check" in
+  src/Telaelus.Bots -- check [--seeds 1-24] [--goal launch] [--planet Ice]`. See "Pre-check" in
   [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Play generated worlds headless with the planner bot and measure the playthroughs: `dotnet run
   --project src/Telaelus.Bots -c Release -- run [--seeds 1-24] [--bot-seeds 1] [--goal launch]
-  [--label <name>] [--force]` (reports, each run's end state as a `.save`, and `summary.md` in
-  `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`; a world the pre-check finds unwinnable ends at
-  once unless `--force`). See "Bot runs" in [docs/blueprints/bots.md](docs/blueprints/bots.md).
+  [--label <name>] [--planet Ice] [--force]` (reports, each run's end state as a `.save`, and
+  `summary.md` in `test-output/bots/<yyyyMMdd-HHmmss>-<label>/`; a world the pre-check finds
+  unwinnable ends at once unless `--force`). See "Bot runs" in
+  [docs/blueprints/bots.md](docs/blueprints/bots.md).
 - Compare two bot batches (a row per run, totals, and milestones that moved): `dotnet run --project
   src/Telaelus.Bots -- compare <baseline dir> <run dir>`. Each run also writes a task log
   (`runs/<world>-<bot>.tasks.jsonl`, why the player does what it does) beside its snapshots.

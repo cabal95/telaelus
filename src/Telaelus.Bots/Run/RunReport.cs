@@ -84,6 +84,9 @@ public sealed record RunReport(
     /// <summary>The bot's placement searches by building, purpose, and outcome, costliest first (the seconds vary run to run).</summary>
     public IReadOnlyList<SearchRow> SpotSearches { get; init; } = Array.Empty<SearchRow>();
 
+    /// <summary>The planet whose rules made the world.</summary>
+    public string Planet { get; init; } = "Starter";
+
     /// <summary>Wall seconds in each pass of the bot's thinks, by pass name (varies run to run).</summary>
     public SortedDictionary<string, double> WallPassSeconds { get; init; } = new();
 

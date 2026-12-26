@@ -75,7 +75,7 @@ Load Game, Options, Main Menu, Quit).
   the session's `SessionSaveData`, and the presentation's object.
 - **Versioned:** the header's `SaveVersion` is the save's version; a file without one is version 0
   (every save from before save versions, which had a `FormatVersion` instead, now ignored).
-  `SaveFormat.Version` is 5 (two-level resource buildings), and the game and the demo writer write
+  `SaveFormat.Version` is 6 (games can start on Ice), and the game and the demo writer write
   it. The version is read before anything else in the file, so a save naming something since removed
   is `Older` and not `Damaged`. A save
   that cannot be read is a `SaveFormatException` with a `Kind` (`SaveProblem`) and the reason shown:

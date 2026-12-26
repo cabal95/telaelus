@@ -73,6 +73,7 @@ public sealed partial class WorldGenerator
     private const int SaltMotherlodeKind = 23000;
     private const int SaltSaltFlat = 24000;
     private const int SaltSaltFlatSite = 25000;
+    private const int SaltSureMotherlode = 26000;
 
     /// <summary>
     /// Salt-flat sites lie one to a square of this many map cells on a side; with the sites that land
@@ -165,6 +166,7 @@ public sealed partial class WorldGenerator
         SetSpawn(cell);
         _ready = checkedChunks;
         SpawnAttemptsUsed = attempts;
+        PlaceSureMotherlode();
         PlaceStarterSet();
     }
 
@@ -689,7 +691,11 @@ public sealed partial class WorldGenerator
         {
             return ready;
         }
+        return Make(chunkX, chunkZ);
+    }
 
+    private GeneratedChunk Make(int chunkX, int chunkZ)
+    {
         int n = Chunk.Size + 2 * Pad;
         int ox = Chunk.Origin(chunkX) - Pad;
         int oz = Chunk.Origin(chunkZ) - Pad;
@@ -837,11 +843,17 @@ public sealed partial class WorldGenerator
     /// A chunk's motherlode, if its hash passes <see cref="MotherlodeChance"/>: the 2 x 2 block of
     /// open map cells (walkable, no feature), all of biomes that host its kind, at least
     /// <see cref="MotherlodeSpawnDistance"/> from the spawn, whose block and ring lie inside the chunk,
-    /// with the lowest cell hash. Where a biome hosts two kinds a second hash picks.
+    /// with the lowest cell hash. Where a biome hosts two kinds a second hash picks. The chunk of the
+    /// planet's sure motherlode holds that one instead.
     /// </summary>
     private List<(MotherlodeType, int, int)> MotherlodeIn(int chunkX, int chunkZ, int ox, int oz, BiomeType[,] biome, TerrainType[,] terrain, MapFeature[,] feature)
     {
         var found = new List<(MotherlodeType, int, int)>();
+        if (SureMotherlode is (MotherlodeType, int, int) sure && Chunk.Of(sure.MapX) == chunkX && Chunk.Of(sure.MapZ) == chunkZ)
+        {
+            found.Add(sure);
+            return found;
+        }
         if (Noise.Hash01(Seed, SaltMotherlode, chunkX, chunkZ) >= MotherlodeChance)
         {
             return found;
@@ -871,14 +883,14 @@ public sealed partial class WorldGenerator
                 {
                     continue;
                 }
-                List<MotherlodeType> kinds = MotherlodeDefs.In(biome[i, j]);
+                List<MotherlodeType> kinds = MotherlodeDefs.In(biome[i, j], Planet);
                 if (kinds.Count == 0)
                 {
                     continue;
                 }
                 MotherlodeType kind = kinds[Math.Min(kinds.Count - 1, (int)(Noise.Hash01(Seed, SaltMotherlodeKind, x, z) * kinds.Count))];
-                if (!MotherlodeDefs.In(biome[i + 1, j]).Contains(kind) || !MotherlodeDefs.In(biome[i, j + 1]).Contains(kind)
-                    || !MotherlodeDefs.In(biome[i + 1, j + 1]).Contains(kind))
+                if (!MotherlodeDefs.In(biome[i + 1, j], Planet).Contains(kind) || !MotherlodeDefs.In(biome[i, j + 1], Planet).Contains(kind)
+                    || !MotherlodeDefs.In(biome[i + 1, j + 1], Planet).Contains(kind))
                 {
                     continue;
                 }

@@ -9,6 +9,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Telaelus.Bots.Bot;
+using Telaelus.Sim.Planets;
 using Telaelus.Sim.Saves;
 
 namespace Telaelus.Bots.Run;
@@ -24,7 +25,14 @@ public sealed record RunnerOptions(
     string OutDir,
     bool Force = false,
     double SnapshotMinutes = 5,
-    double ThinkSeconds = 5);
+    double ThinkSeconds = 5)
+{
+    /// <summary>The planet whose rules make every world.</summary>
+    public PlanetDef Planet { get; init; } = PlanetDefs.Starter;
+
+    /// <summary>The goal as the summary names it, with the planet when it is not the Starter one.</summary>
+    public string GoalName => Planet.Name == PlanetDefs.Starter.Name ? Goal.ToString() : $"{Goal} on {Planet.Name}";
+}
 
 /// <summary>
 /// Runs every (world seed, bot seed) pair in parallel, each its own <see cref="BotRun"/>, writes
@@ -63,6 +71,7 @@ public static class Runner
             var spec = new RunSpec(options.Goal, world, bot, options.Label, options.MaxHours, commit)
             {
                 Force = options.Force,
+                Planet = options.Planet,
                 SnapshotMinutes = options.SnapshotMinutes,
                 Settings = BotSettings.AtCadence(options.ThinkSeconds)
             };
@@ -101,7 +110,7 @@ public static class Runner
                 }
             }
         });
-        Summary summary = Summary.Of(options.Label, options.Goal.ToString(), commit, reports);
+        Summary summary = Summary.Of(options.Label, options.GoalName, commit, reports);
         File.WriteAllText(Path.Combine(options.OutDir, "summary.json"), JsonSerializer.Serialize(summary, Json));
         File.WriteAllText(Path.Combine(options.OutDir, "summary.md"), summary.Markdown());
         console.WriteLine(string.Join(", ", summary.Outcomes.Select(pair => $"{pair.Value} {pair.Key}")) + $" in {watch.Elapsed.TotalSeconds:0.0}s");

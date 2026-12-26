@@ -28,11 +28,13 @@ public static class Program
         + "      --goal    launch (default), tier:<n>, item:<resource>:<count>, building:<type>[:<level>]\n"
         + "      --prefer  a resource to pick wherever it is an option (\"Charcoal\"); repeatable\n"
         + "      --json    print JSON instead of Markdown\n"
-        + "  check [--seeds <list>] [--goal <goal>] [--prefer <resource>]... [--radius <map cells>] [--json]\n"
+        + "  check [--seeds <list>] [--goal <goal>] [--prefer <resource>]... [--radius <map cells>]\n"
+        + "      [--planet <Starter|Barren|Ice>] [--json]\n"
         + "      Whether each world can meet the goal from the fields within the bot's explore radius\n"
         + "      (default 320), without playing it: the verdict and the tightest resource per world.\n"
         + "  run [--seeds <list>] [--bot-seeds <list>] [--goal <goal>] [--label <name>] [--max-hours <h>]\n"
-        + "      [--snapshot-minutes <m>] [--think-seconds <s>] [--threads <n>] [--force] [--out <dir>]\n"
+        + "      [--snapshot-minutes <m>] [--think-seconds <s>] [--threads <n>] [--planet <Starter|Barren|Ice>]\n"
+        + "      [--force] [--out <dir>]\n"
         + "      Plays every world seed with every bot seed (lists like 1-24 or 3,7,10-12; defaults 1-24 and 1).\n"
         + "      A world the pre-check finds unwinnable ends at once; --force plays it anyway.\n"
         + "      --think-seconds sets how often the bot thinks (default 5), and sooner when the player's walk ends;\n"
@@ -373,6 +375,7 @@ public static class Program
         double thinkSeconds = 5;
         int threads = Environment.ProcessorCount;
         bool force = false;
+        PlanetDef planet = PlanetDefs.Starter;
         string? outDir = null;
         try
         {
@@ -421,6 +424,10 @@ public static class Program
                         threads = int.TryParse(value, out int n) && n > 0 ? n : throw new FormatException($"Bad --threads \"{value}\".");
                         i++;
                         break;
+                    case "--planet":
+                        planet = ParsePlanet(value);
+                        i++;
+                        break;
                     case "--force":
                         force = true;
                         break;
@@ -444,7 +451,10 @@ public static class Program
         string dir = outDir is null
             ? Path.Combine(root, "test-output", "bots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{label}")
             : Path.GetFullPath(outDir, root);
-        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force, snapshotMinutes, thinkSeconds);
+        var options = new RunnerOptions(goal, seeds, botSeeds, label, maxHours, threads, dir, force, snapshotMinutes, thinkSeconds)
+        {
+            Planet = planet
+        };
         IReadOnlyList<RunReport> reports = Runner.RunAll(options, Console.Out);
         return reports.Any(r => r.Outcome == RunOutcome.Crashed) ? 1 : 0;
     }
@@ -455,6 +465,7 @@ public static class Program
         IReadOnlyList<int> seeds = SeedList.Parse("1-24");
         var preferred = new List<ResourceType>();
         int radius = new Bot.BotSettings().MaxExploreRadius;
+        PlanetDef planet = PlanetDefs.Starter;
         bool json = false;
         try
         {
@@ -473,6 +484,10 @@ public static class Program
                         break;
                     case "--prefer":
                         preferred.Add(ParsePreference(value));
+                        i++;
+                        break;
+                    case "--planet":
+                        planet = ParsePlanet(value);
                         i++;
                         break;
                     case "--radius":
@@ -498,7 +513,7 @@ public static class Program
         List<(int World, PreCheckResult Result)> results = seeds
             .AsParallel()
             .AsOrdered()
-            .Select(seed => (seed, PreCheck.Of(goal, () => new Simulation(WorldSettings.Generated(seed)), radius, preferences)))
+            .Select(seed => (seed, PreCheck.Of(goal, () => new Simulation(WorldSettings.Generated(seed, planet)), radius, preferences)))
             .ToList();
         Console.WriteLine(json
             ? System.Text.Json.JsonSerializer.Serialize(results.Select(r => new
@@ -506,8 +521,13 @@ public static class Program
                 r.World,
                 r.Result
             }), Runner.Json)
-            : PreCheckReport.Markdown(goal.ToString(), results));
+            : PreCheckReport.Markdown(planet.Name == PlanetDefs.Starter.Name ? goal.ToString() : $"{goal} on {planet.Name}", results));
         return 0;
+    }
+
+    private static PlanetDef ParsePlanet(string text)
+    {
+        return PlanetDefs.Find(text) ?? throw new FormatException($"Unknown planet \"{text}\": Starter, Barren, or Ice.");
     }
 
     /// <summary>A resource that is an option somewhere: an alternative recipe input or a fuel.</summary>

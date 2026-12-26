@@ -268,6 +268,25 @@ public class RenewablesTests
     }
 
     [Fact]
+    public void ADeepWellBesideATarPit_IsHalfAsFastAsBesideASaltDome()
+    {
+        Simulation sim = Powered();
+        sim.Debug.RemoveBuilding(76, 18);
+        sim.Debug.RemoveBuilding(70, 24);
+        ResourceField pit = sim.Debug.PlaceMotherlode(MotherlodeType.TarPit, 12, 2);
+        Building well = sim.Debug.PlaceBuilding(BuildingType.OilWell, 42, 10, Facing.North, 2);
+        SimTestHelpers.Ticks(sim, 1);
+
+        Assert.Same(pit, well.SiteMotherlode);
+        Assert.Equal(new[] { ResourceType.CrudeOil, ResourceType.Sulfur }, sim.OutputChoices(well));
+        Assert.Equal(10f, sim.UnitSeconds(well));
+        SimTestHelpers.Seconds(sim, 20.1);
+        Assert.Equal(2f, well.Output[ResourceType.CrudeOil]);
+        Assert.True(sim.SetOutputChoice(well.Id, ResourceType.Sulfur));
+        Assert.Equal(30f, sim.UnitSeconds(well));
+    }
+
+    [Fact]
     public void AMotherlode_IsNotWorkedByAMineOrHand()
     {
         var sim = new Simulation();
