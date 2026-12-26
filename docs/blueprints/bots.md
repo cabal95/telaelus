@@ -319,8 +319,10 @@ Each think it runs its needs in order, each spending from the shared budget:
    works, a deep building's yield included), then build the type's provider when shedding cannot
    help or has happened `ShedLimit` (3) times in `ShedWindowMinutes` (10). Shed buildings are
    switched back on when needed and their draw fits what is free (no headroom: a generator for
-   it may need what it makes); a needed one whose draw does not fit even so builds the provider
-   (switched off, its draw is no demand, so no shortfall would). Before placing a consumer, the bot keeps
+   it may need what it makes), the first that fits, so one that does not fit holds up none behind
+   it. When none fits, the capacity the first one lacks gets room: an idle consumer of it is shed
+   by the same choice (not counted toward `ShedLimit`), and only with none left is the provider
+   built (a switched-off building's draw is no demand, so no shortfall would build it). Before placing a consumer, the bot keeps
    `HeadroomFraction` (10%) of supply free, building a provider first when it would not. Water
    with no online spot for another pump (checked at most once a minute, over the pump's searches)
    raises a pump already standing instead: one level more on the oldest of the lowest level (a

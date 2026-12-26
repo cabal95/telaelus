@@ -102,4 +102,121 @@ public class SwitchBackTests
         Assert.True(sim.BuildingById(deep.Id)!.Enabled);
         Assert.DoesNotContain(recorder.Log!, line => line.Contains("place Burner Generator"));
     }
+
+    [Fact]
+    public void A_needed_building_with_no_Water_holds_up_none_behind_it()
+    {
+        (Simulation sim, PlannerBot bot, BotContext context, Building electrolyzer, Building refinery) = BothSwitchedOff();
+        // A growing Forester, which is not idle, leaves 4 of the 8 Water: enough for the Refinery only.
+        Building forester = Place(sim, BuildingType.Forester);
+        Empty(sim, ResourceType.Hydrogen);
+        Empty(sim, ResourceType.Kerosene);
+
+        Play(sim, bot, context, context.Recorder, 60);
+
+        Assert.True(refinery.Enabled);
+        Assert.False(electrolyzer.Enabled);
+        Assert.True(forester.Enabled);
+    }
+
+    [Fact]
+    public void An_idle_machine_goes_off_to_give_a_needed_building_its_Water()
+    {
+        (Simulation sim, PlannerBot bot, BotContext context, Building electrolyzer, Building refinery) = BothSwitchedOff();
+        // Two idle Chemical Plants, whose products nothing needs, leave 4 of the 8 Water.
+        Place(sim, BuildingType.ChemicalPlant);
+        Place(sim, BuildingType.ChemicalPlant);
+        Empty(sim, ResourceType.Hydrogen);
+
+        Play(sim, bot, context, context.Recorder, 60);
+
+        Assert.True(electrolyzer.Enabled);
+        Assert.False(refinery.Enabled);
+        Assert.Single(sim.Buildings, b => b.Type == BuildingType.ChemicalPlant && !b.Enabled);
+    }
+
+    /// <summary>
+    /// A base with everything a Rocket Fuel goal builds and two Water Pumps (8 Water) at a pond with
+    /// no room for a third. In a Power shortfall, over by now, the bot switched off the Electrolyzer
+    /// (6 Water) and then the Refinery (2), idle with Hydrogen and Kerosene in stock.
+    /// </summary>
+    private static (Simulation Sim, PlannerBot Bot, BotContext Context, Building Electrolyzer, Building Refinery) BothSwitchedOff()
+    {
+        var sim = new Simulation(WorldSettings.Empty);
+        foreach (ResearchProject project in ResearchDefs.All)
+        {
+            sim.Debug.SetResearchProgress(project, ResearchDefs.For(project).Work);
+        }
+        for (int x = 13; x <= 19; x++)
+        {
+            for (int z = 12; z <= 20; z++)
+            {
+                if (x is < 15 or > 17 || z == 16)
+                {
+                    sim.Debug.SetTerrain(x, z, TerrainType.Mud);
+                }
+            }
+        }
+        sim.Debug.SetTerrain(16, 16, TerrainType.ShallowWater);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 63, 68, Facing.North);
+        sim.Debug.PlaceBuilding(BuildingType.WaterPump, 63, 58, Facing.South);
+        foreach (BuildingType type in new[] { BuildingType.Mine, BuildingType.SandPit, BuildingType.LumberCamp, BuildingType.Smelter, BuildingType.Warehouse,
+            BuildingType.Glassworks, BuildingType.ResearchLab, BuildingType.OilWell, BuildingType.TankFarm, BuildingType.TankFarm, BuildingType.FuelPlant, BuildingType.FuelPlant })
+        {
+            Place(sim, type);
+        }
+        Place(sim, BuildingType.Smelter, level: 2);
+        Building electrolyzer = Place(sim, BuildingType.Electrolyzer);
+        Building refinery = Place(sim, BuildingType.Refinery);
+        List<Building> generators = Enumerable.Range(0, 4).Select(_ => PlaceGenerator(sim)).ToList();
+        foreach (ResourceType type in new[] { ResourceType.Hydrogen, ResourceType.Kerosene, ResourceType.CrudeOil, ResourceType.Wood, ResourceType.Stone,
+            ResourceType.Iron, ResourceType.Copper, ResourceType.Steel, ResourceType.Coal })
+        {
+            sim.Debug.SeedStockpile(type, 300f);
+        }
+        var recorder = new RunRecorder()
+        {
+            Log = new List<string>()
+        };
+        // The idle Research Lab and Steel Mill go off first.
+        var settings = new BotSettings()
+        {
+            ShedLimit = 4
+        };
+        var context = new BotContext(sim, recorder, settings, new BotRandom(1));
+        var bot = new PlannerBot(Goal.Parse("item:RocketFuel:400"), context);
+        Play(sim, bot, context, recorder, 15);
+        foreach (Building generator in generators.Skip(1))
+        {
+            sim.Debug.RemoveBuilding(generator.AnchorX, generator.AnchorZ);
+        }
+        Play(sim, bot, context, recorder, 30);
+        string log = string.Join("\n", recorder.Log!);
+        int first = log.IndexOf("switch off Electrolyzer", StringComparison.Ordinal);
+        int second = log.IndexOf("switch off Refinery", StringComparison.Ordinal);
+        Assert.True(first >= 0 && second > first, log);
+        for (int i = 0; i < 5; i++)
+        {
+            PlaceGenerator(sim);
+        }
+        return (sim, bot, context, electrolyzer, refinery);
+    }
+
+    private static void Empty(Simulation sim, ResourceType type)
+    {
+        sim.Debug.TakeFromStockpile(type, 1000f);
+    }
+
+    private static Building PlaceGenerator(Simulation sim)
+    {
+        Building generator = Place(sim, BuildingType.BurnerGenerator);
+        sim.Debug.FillBuffer(generator.AnchorX, generator.AnchorZ, ResourceType.Coal, 50f);
+        return generator;
+    }
+
+    private static Building Place(Simulation sim, BuildingType type, int level = 1)
+    {
+        (int x, int z) = Free(sim, type);
+        return sim.Debug.PlaceBuilding(type, x, z, Facing.South, level: level);
+    }
 }

@@ -180,10 +180,15 @@ public sealed partial class PlannerBot
         return building.Recipes.Any(recipe => WaitedOn(recipe.Outputs[0].Type) && !CollectsOnlyPlenty(building));
     }
 
-    /// <summary>Switches a building the bot switched off back on once it is needed and its draws fit, building supply for a draw that does not.</summary>
+    /// <summary>
+    /// Switches the first needed building the bot switched off whose draws fit back on; one that does
+    /// not fit holds up none behind it. With none that fits, the first one's lacking capacity gets
+    /// room: an idle consumer of it that nothing needs is switched off, or else supply is built.
+    /// </summary>
     private void SwitchBackOn()
     {
         _shed.RemoveAll(entry => Sim.BuildingById(entry.Id) is not Building b || b.Enabled);
+        CapacityType? lacking = null;
         foreach ((int id, CapacityType _) in _shed.ToList())
         {
             Building building = Sim.BuildingById(id)!;
@@ -191,13 +196,12 @@ public sealed partial class PlannerBot
             {
                 continue;
             }
-            // Switched off, its draw counts as no demand, so no shortfall would ever build the supply it needs.
             // It comes back into the supply that is free: the headroom is for new consumers, and a
             // generator for it may need what it makes (Iron Ore for the generator's Iron).
             if (building.Def.Draws.OrderBy(pair => pair.Key).FirstOrDefault(pair => !CapacityFits(pair.Key, pair.Value, headroom: false)) is { Value: > 0f } unfit)
             {
-                BuildProvider(unfit.Key, forShortfall: false, null);
-                return;
+                lacking ??= unfit.Key;
+                continue;
             }
             if (_context.Act("switch on", $"{building.Def.Name} #{id}", () => Sim.SetBuildingEnabled(id, true), building.Def.Name))
             {
@@ -205,6 +209,22 @@ public sealed partial class PlannerBot
             }
             return;
         }
+        if (lacking is not CapacityType type)
+        {
+            return;
+        }
+        // Not counted in ShedTimesOf: that limit is for shortfalls that keep coming back.
+        if (ShedCandidate(type) is Building idle)
+        {
+            if (_context.Act("switch off", $"{idle.Def.Name} #{idle.Id} (making room, {type})", () => Sim.SetBuildingEnabled(idle.Id, false), idle.Def.Name))
+            {
+                _shed.Add((idle.Id, type));
+                _context.Recorder.Shed(type);
+            }
+            return;
+        }
+        // Switched off, a building's draw counts as no demand, so no shortfall would ever build the supply it needs.
+        BuildProvider(type, forShortfall: false, null);
     }
 
     /// <summary>
