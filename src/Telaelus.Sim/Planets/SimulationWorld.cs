@@ -213,10 +213,6 @@ public sealed partial class Simulation
         {
             AddField(type, mapX, mapZ);
         }
-        foreach ((ResourceType type, int mapX, int mapZ) in generated.StarterFields)
-        {
-            AddField(type, mapX, mapZ, WorldGenerator.StarterFieldAmount);
-        }
         foreach ((MotherlodeType kind, int mapX, int mapZ) in generated.Motherlodes)
         {
             AddMotherlode(kind, mapX, mapZ);

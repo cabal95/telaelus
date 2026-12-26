@@ -78,6 +78,6 @@ public enum Placement
     /// <summary>The standard rule, with at least one cell edge-adjacent to a mountain (the Quarry).</summary>
     BesideMountain,
 
-    /// <summary>The footprint is exactly one map cell, every fine cell Grass, by the standard rule (the Forester).</summary>
-    OpenGrassCell
+    /// <summary>The footprint wraps exactly one map cell with a one-cell ring, on any ground, by the standard rule (the Forester).</summary>
+    OpenCell
 }

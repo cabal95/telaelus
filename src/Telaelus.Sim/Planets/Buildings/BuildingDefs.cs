@@ -574,7 +574,7 @@ public static class BuildingDefs
     }, Array.Empty<ResourceType>(), 0f)
     {
         Tier = 2,
-        Placement = Placement.OpenGrassCell,
+        Placement = Placement.OpenCell,
         Draws = new Dictionary<CapacityType, float>
         {
             [CapacityType.Water] = 4f
@@ -999,7 +999,7 @@ public static class BuildingDefs
         [BuildingType.SandCollector] = "Slowly gathers Sand from desert ground; needs Power.",
         [BuildingType.Glassworks] = "Makes Glass from Sand; burns fuel.",
         [BuildingType.Depot] = "Its trucks haul resources from collectors back to the HQ or an Outpost.",
-        [BuildingType.Forester] = "Plants a Wood field that regrows on open grass; needs Water.",
+        [BuildingType.Forester] = "Plants a Wood field that regrows; needs Water.",
         [BuildingType.Quarry] = "Cuts Stone (or Limestone) beside a mountain; needs Power.",
         [BuildingType.Kiln] = "Turns Wood into Charcoal for fuel and steelmaking.",
         [BuildingType.RockCrusher] = "Crushes Stone into Sand; needs Power.",

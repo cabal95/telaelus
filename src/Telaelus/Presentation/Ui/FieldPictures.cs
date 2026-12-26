@@ -47,7 +47,7 @@ public partial class FieldPictures : Node
         RenderAll();
     }
 
-    /// <summary>One biome per picture: Grassland for every deposit, plus Forest and Swamp for Wood's other families.</summary>
+    /// <summary>One biome per picture: Grassland for every deposit, plus Forest, Swamp, and Volcanic for Wood's other families.</summary>
     private static IEnumerable<(ResourceType Type, BiomeType Biome)> Pictures()
     {
         foreach (ResourceType type in Enum.GetValues<ResourceType>().Where(t => ResourceDefs.For(t).HasFields))
@@ -56,6 +56,7 @@ public partial class FieldPictures : Node
         }
         yield return (ResourceType.Wood, BiomeType.Forest);
         yield return (ResourceType.Wood, BiomeType.Swamp);
+        yield return (ResourceType.Wood, BiomeType.Volcanic);
     }
 
     private async void RenderAll()

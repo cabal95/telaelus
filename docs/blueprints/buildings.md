@@ -185,8 +185,8 @@ Recipes marked "(capacity only)" use only the Water they draw.
   FacingRiver (the Water Wheel's) is FacingWater with only river channel counting, so its wheel
   turns in flowing water: lakes and other still water do not. The renewables add three
   (Renewables, below): BesideMountain (the standard rule, with a cell edge-adjacent to a mountain)
-  and OpenGrassCell (the 6 x 6 footprint wraps one map cell with a one-cell ring: the map cell is
-  all Grass and the ring is buildable ground). The Forester is **wrapped**:
+  and OpenCell (the 6 x 6 footprint wraps one map cell with a one-cell ring, on any buildable
+  ground: grass, sand, snow, or rock). The Forester is **wrapped**:
   its anchor sits one cell before a map cell's corner on both axes (`WrappedCell`), and
   `SnapAnchor` gives the ghost that anchor for the map cell under the pointer. The deep levels place by the standard rule
   and work what is beside them (Levels, above).
@@ -680,7 +680,7 @@ And seven buildings, all processors:
 
 | Building | Footprint | Cost | Tier, draws | Placement | Does |
 |---|---|---|---|---|---|
-| Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 4 Water | OpenGrassCell | Grows a 150-Wood field on its own cell (`Plot`) |
+| Forester | 6 x 6 | 30 Wood, 20 Stone | 2; 4 Water | OpenCell | Grows a 150-Wood field on its own cell (`Plot`) |
 | Quarry | 6 x 6 | 40 Iron, 30 Wood | 2; 10 Power | BesideMountain | 1 Stone (or Limestone) every 6 s; buffer 40 |
 | Charcoal Kiln (Kiln level 1) | 8 x 8 | 30 Stone, 10 Wood | 1 | Standard | Its recipe above |
 | Rock Crusher | 6 x 6 | 30 Iron, 20 Stone, 20 Lumber | 1; 5 Power | Standard | A processor: 1 Sand from 4 Stone every 30 s (20 s with Better Crushing) |
@@ -851,7 +851,7 @@ of what it makes or gives and what it needs, shown in the build menu's tooltip (
   | Sand Dredge (Sand Collector level 2) | Gathers Sand twice as fast as a Collector; needs Power. |
   | Glassworks | Makes Glass from Sand; burns fuel. |
   | Depot | Its trucks haul resources from collectors back to the HQ. |
-  | Forester | Plants a Wood field that regrows on open grass; needs Water. |
+  | Forester | Plants a Wood field that regrows; needs Water. |
   | Quarry | Cuts Stone (or Limestone) beside a mountain; needs Power. |
   | Charcoal Kiln | Turns Wood into Charcoal for fuel and steelmaking. |
   | Cement Kiln (Kiln level 2) | Adds Cement from Limestone; burns fuel. |

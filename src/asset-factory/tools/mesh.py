@@ -133,6 +133,9 @@ PALETTE = {
     "swamp_leaf": (0.40, 0.46, 0.21),
     "swamp_leaf_light": (0.49, 0.54, 0.26),
     "swamp_leaf_dark": (0.31, 0.37, 0.17),
+    "deadwood": (0.27, 0.23, 0.21),
+    "deadwood_dark": (0.19, 0.16, 0.15),
+    "deadwood_break": (0.62, 0.52, 0.40),
     "moss": (0.34, 0.40, 0.19),
     # resource items (UI icons)
     "log_end": (0.80, 0.66, 0.45),

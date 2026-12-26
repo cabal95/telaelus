@@ -85,30 +85,36 @@ pausing it and stepping frame by frame.
   biomes match the generator; rivers flow into rivers or water across chunk borders; the spawn is
   open ground of its region's own base terrain at the center of chunk (0, 0) for seed 1 (Grassland)
   and seed 3 (Forest); the spawn moves when the center has no exit (seed 8) or lies in a region
-  nothing is built on (seed 2's Ocean, seed 7's Swamp); the spawn search takes the first candidate with an exit or settles for the last;
-  deposits sit on free walkable cells, apart, from their biome, at its amount (the starter fields at their own); the biome mix follows the
-  planet's weights on average (the starter planet's, Barren's, and Ice's); chunks generate around the player and on demand; a generated world
-  has no edge while bounded worlds keep theirs; resets switch the world kind.
+  nothing is built on (seed 2's Ocean, seed 7's Swamp); the spawn search takes the first candidate
+  with an exit or settles for the last; deposits sit on free walkable cells, apart, from their
+  biome, at its amount; the biome mix follows the planet's weights on average (the starter planet's,
+  Barren's, and Ice's); chunks generate around the player and on demand; a generated world has no
+  edge while bounded worlds keep theirs; resets switch the world kind.
 - `ResourceTests`: the resource definitions (65 by tier, raw resources at tier 0, the new
   deposits' gather times, an item model file for each, `items/<resource>.glb`), biome deposits, the Mine and Oil Well, and
   hand-harvest rules.
-- `WorldGenTests` (added for the field rebalance): the starter set on ten seeds (two Wood and one
-  Stone in the ring, on open cells, touching no other field, 350 each); every newer deposit
-  generating on some seed. `ExtractorTests`: a Mine working Limestone and a Deep Mine Crystals.
-  `ResourceTests`: the new amounts and densities, and every deposit offered by some biome.
-- `RenewablesTests`: a depleted Iron Ore field leaving a worked-out record and Wood none; a
-  Forester only on an open Grass cell, its field unworkable while growing, cut by a Lumber Camp,
-  regrowing 30 s after, stopping in a Water blackout, gone with the building; a Quarry only beside a
-  mountain, Stone every 6 s, Limestone only in the Highlands, served by a truck; the Charcoal
-  Kiln's recipe; the deep buildings only exactly
-  over a worked-out cell they work, at their rates; a Deep Mine on a Laterite's center (snapping,
-  refused off-center or twice), yielding its chosen resource at its share's rate, collected from
-  beside the motherlode by the player and a truck; one on walkable Swamp mud; a motherlode not
-  worked by a Mine or by hand, and discovered with its yields. `WorldGenTests` adds motherlodes
-  being rare, one a chunk at most, and far from the spawn.
+- `BarrenWorldTests`: no Grassland and no standing water near a Barren start or far from it, nor any
+  Grassland over 24,000 map cells; a little grass in Barren's Highlands and more in Temperate's;
+  Wood in Volcanic and the Highlands, 35 a field, and none in other planets' Highlands; a save from
+  when Barren had Grassland keeping its ground and fields and exploring new ground without any
+  (`Fixtures/barren-with-grassland.save`).
+- `WorldGenTests` (added for the field rebalance): every newer deposit generating on some seed.
+  `ExtractorTests`: a Mine working Limestone and a Deep Mine Crystals. `ResourceTests`: the new
+  amounts and densities, and every deposit offered by some biome.
+- `RenewablesTests`: a depleted Iron Ore field leaving a worked-out record and Wood none; a Forester
+  wrapping one map cell, on grass, sand, snow, or rock but not mud or water, its field unworkable
+  while growing, cut by a Lumber Camp, regrowing 30 s after, stopping in a Water blackout, gone with
+  the building; a Quarry only beside a mountain, Stone every 6 s, Limestone only in the Highlands,
+  served by a truck; the Charcoal Kiln's recipe; the deep buildings only exactly over a worked-out
+  cell they work, at their rates; a Deep Mine on a Laterite's center (snapping, refused off-center
+  or twice), yielding its chosen resource at its share's rate, collected from beside the motherlode
+  by the player and a truck; one on walkable Swamp mud; a motherlode not worked by a Mine or by
+  hand, and discovered with its yields. `WorldGenTests` adds motherlodes being rare, one a chunk at
+  most, and far from the spawn.
 - `TarPitTests`: on 48 Ice worlds the sure Tar Pit in its range, on Tundra, in its chunk alone, and
   reached on foot from the spawn; the same pit whatever order chunks are made in; pits only on Ice,
-  with more by chance; Starter and Barren chunks hashing to values recorded before it existed.
+  with more by chance; Starter and Barren chunks hashing to recorded values, recorded again
+  only when a change means to alter their ground.
   `RenewablesTests` has a Deep Well beside one at 10 s per Crude Oil and 30 s per Sulfur.
 - `PathTests`: a straight path on open ground; a path round a building ending beside its target;
   no path to a collector on an island; a path round slow ground when that is cheaper.
@@ -366,8 +372,8 @@ pausing it and stepping frame by frame.
   rules (256 each, 3 to 10 letters, unique, no resource or planet kind); 1,000 players starting in
   1,000 systems, each with a default start planet; `SystemRandom`'s first draws pinned, and its
   ranges.
-- `StartPointTests` (space.md): a new game on its system's default start planet with its HQ and
-  starter fields; a start the default rule would never give (an Ice planet that is not planet 0)
+- `StartPointTests` (space.md): a new game on its system's default start planet with its HQ;
+  a start the default rule would never give (an Ice planet that is not planet 0)
   used as given on the planet and in space, through a save and load; that planet always having room
   to land, and a wreck with nowhere to go waiting over it; a start on no planet, or one that cannot
   be landed on, refused.

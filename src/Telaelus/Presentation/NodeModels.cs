@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Telaelus.Sim.Planets;
 using Telaelus.Sim.Planets.Surface;
 using Telaelus.Sim.Resources;
 using Godot;
@@ -138,12 +139,14 @@ public static class NodeModels
     {
         ["conifer"] = TreeFamily("conifer"),
         ["swamp"] = TreeFamily("swamp"),
+        ["dead"] = TreeFamily("dead"),
         ["broadleaf"] = TreeFamily("broadleaf")
     };
 
     /// <summary>
     /// The tree family a biome's Wood fields draw: conifers in Forest, swamp trees in
-    /// Swamp, and broadleaf trees in Grassland and anywhere else.
+    /// Swamp, dead trees in Volcanic and the Highlands, and broadleaf trees in Grassland and
+    /// anywhere else.
     /// </summary>
     public static string TreeFamilyOf(BiomeType biome)
     {
@@ -151,8 +154,19 @@ public static class NodeModels
         {
             BiomeType.Forest => "conifer",
             BiomeType.Swamp => "swamp",
+            BiomeType.Volcanic or BiomeType.Highlands => "dead",
             _ => "broadleaf"
         };
+    }
+
+    /// <summary>
+    /// The biome a field takes its look from: its own cell's, except that a Forester's plot where
+    /// only dead trees stand grows living ones (Grassland's).
+    /// </summary>
+    public static BiomeType LookOf(Simulation sim, ResourceField field)
+    {
+        BiomeType biome = sim.MapBiomeAt(field.MapX, field.MapZ);
+        return field.Owner is not null && TreeFamilyOf(biome) == "dead" ? BiomeType.Grassland : biome;
     }
 
     /// <summary>
@@ -226,7 +240,7 @@ public static class NodeModels
         return (path, transform);
     }
 
-    /// <summary>Tree height for a Wood field: 2.5 units at 150 or less (a Grassland or Swamp field, or a Forester's), rising to 3.5 at 250 or more (a Forest field).</summary>
+    /// <summary>Tree height for a Wood field: 2.5 units at 150 or less (a Grassland, Swamp, or Volcanic field, or a Forester's), rising to 3.5 at 250 or more (a Forest field).</summary>
     public static float WoodHeight(float initialAmount)
     {
         return 2.5f + Mathf.Clamp((initialAmount - 150f) / 100f, 0f, 1f);

@@ -81,6 +81,8 @@ or 1.05 for facet variation). A new material extends the table.
 | leaf, leaf_light, leaf_dark | 0.33, 0.56, 0.26 / 0.44, 0.66, 0.31 / 0.25, 0.45, 0.21 | Broadleaf crowns (Grassland) |
 | swamp_leaf, swamp_leaf_light, swamp_leaf_dark | 0.40, 0.46, 0.21 / 0.49, 0.54, 0.26 / 0.31, 0.37, 0.17 | Swamp tree crowns |
 | moss | 0.34, 0.40, 0.19 | Swamp tree hanging fringe |
+| deadwood, deadwood_dark | 0.27, 0.23, 0.21 / 0.19, 0.16, 0.15 | Dead tree trunks and branches (Volcanic, Barren's Highlands) |
+| deadwood_break | 0.62, 0.52, 0.40 | Dead tree broken ends |
 | log_end | 0.80, 0.66, 0.45 | Wood item: cut log ends |
 | coal_facet | 0.36, 0.36, 0.40 | Coal item: the upper facets that catch the light |
 | barrel, barrel_lid, barrel_band | 0.24, 0.24, 0.27 / 0.38, 0.38, 0.42 / 0.45, 0.30, 0.18 | Crude Oil item |

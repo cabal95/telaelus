@@ -5,6 +5,7 @@
   "steps": [
     { "newGame": {} },
     { "wait": 2 },
+    { "comment": "Trees in sight of the spawn, for the gathering step to point at.", "placeResource": { "type": "Wood", "mapCell": [29, 37] } },
     { "comment": "Test runs never ask on their own.", "expect": "ui.open", "equals": null },
     { "expect": "ui.trainer", "equals": null },
     { "askTrainer": {} },
@@ -40,7 +41,7 @@
     { "comment": "4: bring the view back.", "press": "Space" },
     { "wait": 40 },
     { "expect": "ui.trainer.step", "equals": 5 },
-    { "comment": "The ring marks the nearest Wood: after the walk, the starter field at map cell (29, 37).", "expect": "ui.trainer.pointer", "equals": [118, 150] },
+    { "comment": "The ring marks the nearest Wood: after the walk, the field placed at map cell (29, 37).", "expect": "ui.trainer.pointer", "equals": [118, 150] },
     { "screenshot": "gather" },
 
     { "comment": "5: gather Wood; 14 seeded, the 15th by hand (3 s).", "seedStockpile": { "type": "Wood", "amount": 14 } },

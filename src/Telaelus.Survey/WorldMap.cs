@@ -99,7 +99,7 @@ public static class WorldMap
                         png.Fill((originX + x - minX) * CellPixels, (originZ + z - minZ) * CellPixels, CellPixels, CellPixels, color);
                     }
                 }
-                found.AddRange(generated.Fields.Concat(generated.StarterFields).Where(f => fields.Contains(f.Type)));
+                found.AddRange(generated.Fields.Where(f => fields.Contains(f.Type)));
             }
         }
 

@@ -61,15 +61,10 @@ public sealed partial class Simulation
     {
         switch (def.Placement)
         {
-            case Placement.OpenGrassCell:
+            case Placement.OpenCell:
                 {
-                    // The footprint wraps one map cell with a one-cell ring: that cell is all Grass (its plot).
-                    if (WrappedCell(anchorX, anchorZ) is not (int mapX, int mapZ))
-                    {
-                        return false;
-                    }
-                    return CellsFree(def, anchorX, anchorZ, facing, null,
-                        (x, z) => (MapCellOf(x), MapCellOf(z)) != (mapX, mapZ) || TerrainAt(x, z) == TerrainType.Grass);
+                    // The footprint wraps one map cell (its plot) with a one-cell ring, all of it buildable.
+                    return WrappedCell(anchorX, anchorZ) is not null && CellsFree(def, anchorX, anchorZ, facing, null);
                 }
             case Placement.BesideMountain:
                 {
@@ -115,7 +110,7 @@ public sealed partial class Simulation
     public (int X, int Z)? SnapAnchor(BuildingType type, float worldX, float worldZ)
     {
         BuildingDef def = BuildingDefs.For(type);
-        if (def.Placement != Placement.OpenGrassCell)
+        if (def.Placement != Placement.OpenCell)
         {
             return null;
         }

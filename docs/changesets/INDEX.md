@@ -455,6 +455,7 @@ Newest last. One line each; open the file for the full spec.
 - [2612251500-winnable-ice](completed/2612251500-winnable-ice.md): every Ice world holds a Tar Pit, an endless motherlode of Crude Oil and a little Sulfur within reach of the start, so a new game may start on Ice; the bots build beside motherlodes, switch a standing Deep Well's yield, and take `--planet`; saves are version 6
 - [2612251613-bot-route-corners](completed/2612251613-bot-route-corners.md): a bot's walking routes no longer pass between two map cells that touch only at a blocked corner (a river running diagonally), which had stalled every game on Ice World 15
 - [2612251649-bot-wood-stall](completed/2612251649-bot-wood-stall.md): a bot's burners go back to any fuel once the one they were set to runs out, and its player cuts Wood by hand only while Wood is needed or low, which had stalled games with no forest in reach
+- [2612261013-barren-without-grassland](completed/2612261013-barren-without-grassland.md): Barren worlds have no Grassland and little grass, dead trees in Volcanic and Barren's Highlands give a little Wood, no planet has a starter set, and Foresters stand on any buildable ground
 
 ## Adding a changeset
 

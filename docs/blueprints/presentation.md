@@ -251,8 +251,9 @@ ui-style.md. There is no text HUD; the screen holds:
      player)
   3. "Scroll the mouse wheel to zoom in and out." (the zoom has gone both ways)
   4. "Press [Space] to bring the view back to you." (the camera follows again)
-  5. "Walk to the trees and hold [E] to gather Wood." (hint "Gather 15 to build the Lumber Camp.";
-     done when the Lumber Camp is affordable; the ring on the nearest explored Wood field)
+  5. "Find some trees, walk to them, and hold [E] to gather Wood." (hint "Walking uncovers the map.
+     Gather 15 to build the Lumber Camp."; done when the Lumber Camp is affordable; the ring on the
+     nearest explored Wood field)
   6. "Press [I] to see what you have." (the inventory is open)
   7. "Press [B] and choose the Lumber Camp." (build mode with it)
   8. "Press [R] to turn it." (its facing has changed)

@@ -96,7 +96,7 @@ public partial class FieldDetail : Dialog
         }
 
         // The picture may arrive after the panel opens (it is drawn once at startup).
-        _picture.Texture ??= _pictures.For(field.Type, _sim.MapBiomeAt(field.MapX, field.MapZ));
+        _picture.Texture ??= _pictures.For(field.Type, NodeModels.LookOf(_sim, field));
         if (field.Motherlode is MotherlodeType kind)
         {
             // A motherlode: its yields with their rates, endless, and its one building and what it is set to.

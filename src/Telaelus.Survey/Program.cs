@@ -224,7 +224,7 @@ public static class Program
         var totalFields = new Dictionary<ResourceType, int>();
         var totalBiomes = new Dictionary<BiomeType, int>();
         var totalLodes = new Dictionary<MotherlodeType, int>();
-        var allFields = new List<(ResourceType Type, int X, int Z, BiomeType Biome, bool Starter)>();
+        var allFields = new List<(ResourceType Type, int X, int Z, BiomeType Biome)>();
         var allLodes = new List<(MotherlodeType Kind, int X, int Z)>();
         for (int dz = -radius; dz <= radius; dz++)
         {
@@ -244,11 +244,7 @@ public static class Program
                 }
                 foreach ((ResourceType type, int x, int z) in generated.Fields)
                 {
-                    allFields.Add((type, x, z, BiomeOf(generated.Chunk, x, z), false));
-                }
-                foreach ((ResourceType type, int x, int z) in generated.StarterFields)
-                {
-                    allFields.Add((type, x, z, BiomeOf(generated.Chunk, x, z), true));
+                    allFields.Add((type, x, z, BiomeOf(generated.Chunk, x, z)));
                 }
 
                 int fieldCount = fields.Values.Sum();
@@ -294,13 +290,12 @@ public static class Program
             {
                 Console.WriteLine($"    {"map cell",-14} {"chunk",-10} {"from spawn",-16} {"distance",8}  biome");
             }
-            foreach ((ResourceType _, int x, int z, BiomeType biome, bool starter) in matches)
+            foreach ((ResourceType _, int x, int z, BiomeType biome) in matches)
             {
                 string cell = $"({x}, {z})";
                 string chunk = $"({Chunk.Of(x)}, {Chunk.Of(z)})";
                 string offset = $"({x - spawn.X:+0;-0;0}, {z - spawn.Z:+0;-0;0})";
-                string note = starter ? "  starter set" : "";
-                Console.WriteLine($"    {cell,-14} {chunk,-10} {offset,-16} {Distance(spawn, x, z),8:0.0}  {biome}{note}");
+                Console.WriteLine($"    {cell,-14} {chunk,-10} {offset,-16} {Distance(spawn, x, z),8:0.0}  {biome}");
             }
             var lodes = allLodes
                 .Where(l => MotherlodeDefs.For(l.Kind).Yields.Any(y => y.Type == find))
@@ -388,11 +383,11 @@ public static class Program
         return counts;
     }
 
-    /// <summary>The chunk's fields by type: rolled fields and the starter set (motherlodes are listed apart).</summary>
+    /// <summary>The chunk's fields by type (motherlodes are listed apart).</summary>
     private static Dictionary<ResourceType, int> CountFields(GeneratedChunk generated)
     {
         var counts = new Dictionary<ResourceType, int>();
-        foreach ((ResourceType type, int _, int _) in generated.Fields.Concat(generated.StarterFields))
+        foreach ((ResourceType type, int _, int _) in generated.Fields)
         {
             counts[type] = counts.GetValueOrDefault(type) + 1;
         }

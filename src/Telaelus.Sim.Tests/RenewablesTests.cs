@@ -86,6 +86,21 @@ public class RenewablesTests
         Assert.Null(sim.FieldAt(50, 14));
     }
 
+    [Theory]
+    [InlineData(TerrainType.Grass, true)]
+    [InlineData(TerrainType.Sand, true)]
+    [InlineData(TerrainType.Snow, true)]
+    [InlineData(TerrainType.Rock, true)]
+    [InlineData(TerrainType.Mud, false)]
+    [InlineData(TerrainType.ShallowWater, false)]
+    public void AForester_StandsOnAnyBuildableGround(TerrainType terrain, bool allowed)
+    {
+        Simulation sim = Powered();
+        sim.Debug.SetTerrain(12, 3, terrain);
+
+        Assert.Equal(allowed, sim.CanPlace(BuildingType.Forester, 47, 11, Facing.North));
+    }
+
     [Fact]
     public void AForester_GrowsOnlyWithItsWater()
     {

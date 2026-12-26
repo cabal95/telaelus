@@ -59,7 +59,7 @@ public class StartPointTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void ANewGame_IsOnItsSystemsDefaultStartPlanet_WithItsHqAndStarterFields(int serverSeed)
+    public void ANewGame_IsOnItsSystemsDefaultStartPlanet_WithItsHq(int serverSeed)
     {
         StartPoint start = StartRules.Default(serverSeed);
         using Session session = Session.New(start);
@@ -72,8 +72,6 @@ public class StartPointTests
         Assert.Single(session.Planet.Buildings, b => b.Type == BuildingType.Hq);
         Assert.Equal(Session.PlanetSeed(start.System, planet.Index), session.Planet.World.Seed);
         Assert.Equal(Session.DaySeconds(planet.Radius), session.Planet.DaySeconds, 0.01f);
-        Assert.True(session.Planet.Fields.Count(f => f.Type == ResourceType.Wood) >= 2);
-        Assert.Contains(session.Planet.Fields, f => f.Type == ResourceType.Stone);
     }
 
     [Fact]

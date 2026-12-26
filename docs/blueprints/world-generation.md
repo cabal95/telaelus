@@ -79,7 +79,7 @@ the survey tool):
 
 | Biome | Starter (Temperate) | Barren | Ice |
 |---|---|---|---|
-| Grassland | 25 | 5 | 5 |
+| Grassland | 25 | | 5 |
 | Forest | 20 | | 10 |
 | Highlands | 15 | 35 | 20 |
 | Ocean | 12 | | 25 |
@@ -91,8 +91,7 @@ the survey tool):
 Deposits follow the biomes, so a Barren world is rich in ores and short of wood and water, and an
 Ice world the reverse. No field on an Ice world holds Crude Oil or Sulfur, so it has a motherlode of
 its own for them, the Tar Pit (`PlanetDef.OwnMotherlode`; "Motherlodes" below). A biome with no
-weight gets no band and never appears. Every world has the starter set (Wood, Wood, Stone) by its
-spawn.
+weight gets no band and never appears.
 
 **Biome regions.** Region sites sit on a grid every `RegionSpacing` (24) map cells, each nudged by a
 hash; every map cell belongs to its nearest site, measured after a noise warp of up to about 7
@@ -101,7 +100,8 @@ continentalness, temperature, moisture, ruggedness, and volcanic hot spots (frac
 features 60 to 140 map cells across). Climate bands are carved in order, each taking the sites
 highest on its key among those not yet taken: Ocean (low continentalness), Volcanic (hot spots),
 Highlands (ruggedness), Tundra (cold), Desert (hot and dry), Swamp (wet), Forest (moist), and the
-rest is Grassland. Each band's threshold is set from a fixed sample of 9,216 sites so the band takes
+rest is Grassland (on Barren, which has none, the rest is the last band with a share, Desert).
+Each band's threshold is set from a fixed sample of 9,216 sites so the band takes
 the planet's share. Neighbors follow the climate (tundra and desert sit at opposite ends of
 temperature), regions are typically 15 to 40 cells across, and a biome often spans chunk borders.
 Averaged over seeds, each biome's share is within a few points of its weight (a fifth of a large
@@ -115,7 +115,7 @@ few chunks varies, as large biomes do.
 |---|---|---|
 | Grassland | Grass | ShallowWater ponds |
 | Forest | Grass | none |
-| Highlands | Rock | Grass in the lower parts |
+| Highlands | Rock | Grass in the lower parts (`PlanetDef.HighlandsGrass`: about a fifth of the cells, 3% on Barren) |
 | Desert | Sand | Rock outcrops; salt flats (below) |
 | Swamp | Mud | ShallowWater pockets |
 | Tundra | Snow | Rock outcrops |
@@ -176,18 +176,21 @@ and `FieldWeights`):
 | Desert | 0.013 | Sand (3), Copper Ore (1), Crude Oil (2), Bauxite (1), Titanium Ore (1) |
 | Swamp | 0.02 | Wood (2), Sulfur (1) |
 | Tundra | 0.01 | Iron Ore (2), Quartz (1), Titanium Ore (1), Rare Earths (1), Uranium Ore (1) |
-| Volcanic | 0.013 | Iron Ore (2), Stone (2), Sulfur (2), Crystals (1) |
+| Volcanic | 0.013 | Iron Ore (2), Stone (2), Sulfur (2), Wood (2), Crystals (1) |
 | Ocean | 0 | none |
 
 Amounts are 350 for most Grassland, Desert, Swamp, and Tundra fields, 550 in Highlands and
 Volcanic (400 for Highlands Copper Ore), 700 for Crude Oil, 200 for Rare Earths and Uranium Ore,
-and 150 for Crystals. Wood is a stand of trees: 250 in Forest, 150 elsewhere. A field lasts part of
+and 150 for Crystals. Wood is a stand of trees: 250 in Forest, 35 in
+Volcanic and the Highlands (dead trees), 150 elsewhere. A field lasts part of
 a stage of the game, not most of it, so a base keeps finding and claiming new fields.
 
 A cell is a candidate when a hash falls below its biome's density, its terrain is walkable and not
 a salt flat, it has no feature, and it is not within 2 cells of the spawn; a candidate becomes a field only if none of
 its 8 neighbors is a candidate with a lower hash, so fields never touch and paths stay open. A
-second hash picks the type by weight, and the field takes the biome's amount for it.
+second hash picks the type by weight, and the field takes the biome's amount for it. On Barren, 1 in
+13 of the Highlands' fields is a stand of dead trees instead (`PlanetDef.HighlandsDeadTrees`, a hash
+of its own); no other planet's Highlands have Wood.
 
 ### Spawn
 
@@ -213,15 +216,10 @@ second hash picks the type by weight, and the field takes the biome's amount for
   scouting (`WorldSettings.Scouting`: a planet landed on with no base, space.md) is generated the
   same, ground kept clear under where the HQ would go, but no HQ is placed; the player places one
   later from an Outpost Kit.
-- **The starter set** (`StarterSet`: Wood, Wood, Stone; `StarterFields` lists where they went) is
-  the one thing placed for the player: building materials only, so ores, Coal, and Crude Oil are
-  found by exploring. With the spawn chosen, its already generated chunks are searched for open
-  cells (walkable, no feature, not near the spawn or under the HQ, no rolled field) between
-  `StarterRingMin` (4) and `StarterRingMax` (6) map cells of the spawn, inside the starting sight;
-  the ring widens a cell at a time up to `StarterRingLimit` (16) if too few are open. Cells are
-  taken in an order hashed from the seed (`SaltStarter`), none touching another starter field;
-  each holds `StarterFieldAmount` (350) whatever its biome. Rolled fields touching a starter field
-  are dropped, so fields still never touch. The bounded maps have no starter set.
+- Nothing is placed for the player: a start has only the fields its biomes put there, so even the
+  first Wood and Stone may take a walk to find. Over 48 worlds of each kind the nearest Wood is
+  typically 6 map cells away on a Temperate world (31 at worst), 16 on a Barren one (80), and 53 on
+  an Ice one (195).
 - **Motherlodes:** each chunk has a `MotherlodeChance` (1 in 5, by a hash of the seed and the
   chunk) of one motherlode (resources.md). It goes on the 2 x 2 block of map cells, with its ring
   of cells around it inside the chunk, whose four cells are open (walkable, not a salt flat, no
@@ -258,16 +256,16 @@ seed's solar systems `--seed <n> --systems [--ids <a-b>]` and `--seed <n> --syst
   from a `.save` file, given as a
   path or as a save name in the game's saves folder (`%APPDATA%/Godot/app_userdata/Telaelus/saves`).
   A save whose world is not generated is refused. The tool builds the `WorldGenerator`
-  as the game does, so the spawn, starter set, and chunks match the game's.
+  as the game does, so the spawn and chunks match the game's.
 - **The grid:** the chunks within `--radius` (default 2, a 5 x 5 grid) of the spawn chunk. For
-  each it prints the field count (rolled fields plus the starter set), the biomes by cell count
+  each it prints the field count, the biomes by cell count
   and share, the fields by type and share, and any motherlode with its yields and cell; then the
   grid's totals: field count, biome shares, each resource's count and share, and motherlodes by
   kind.
 - **Find:** each `--find <resource>` (the enum name or display name, ignoring case and spaces)
   lists every field of that resource in the grid, nearest the spawn first, with its map cell,
-  chunk, offset from the spawn cell, straight-line distance in map cells, biome, and whether it is
-  a starter-set field, then the grid's motherlodes that yield it. An unknown name prints the valid
+  chunk, offset from the spawn cell, straight-line distance in map cells, and biome,
+  then the grid's motherlodes that yield it. An unknown name prints the valid
   names and exits with code 2.
 - **Rivers:** `--rivers` measures the rivers within `--radius` (default 5, an 11 x 11 grid) of
   each spawn over `--seeds` (a range, default 1-8): river counts joined across edges and across
@@ -282,7 +280,7 @@ seed's solar systems `--seed <n> --systems [--ids <a-b>]` and `--seed <n> --syst
   terrain type, a faint line along each chunk's edge, the spawn (where a new game's HQ stands) as a
   white circle, and a legend strip under it. `--radius 0` draws only the spawn chunk (128 x 128
   pixels). `--fields` takes a comma-separated list of deposits (names as `--find` takes them) and
-  marks each field of them, starter set included, with a small square in a color per deposit
+  marks each field of them with a small square in a color per deposit
   (magenta, yellow, cyan, orange, white, black, purple, pink, in the order listed); the legend
   names each with its count in the grid. A name that is not a deposit prints the deposits and
   exits with code 2. `--out` names the file (relative to the repo root; default

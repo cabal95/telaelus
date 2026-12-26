@@ -1,0 +1,9 @@
+newmtl deadwood
+Kd 0.270 0.230 0.210
+
+newmtl deadwood_break
+Kd 0.620 0.520 0.400
+
+newmtl deadwood_dark
+Kd 0.190 0.160 0.150
+

@@ -34,7 +34,7 @@ public class HeldSpotTests
         return (sim, new PlannerBot(Goal.Parse("launch"), context), context);
     }
 
-    /// <summary>World 13 as New Game makes it, its HQ stocked so that its first buildings wait on nothing but an action.</summary>
+    /// <summary>World 13 with Wood and Stone in sight of its spawn, its HQ stocked so that its first buildings wait on nothing but an action.</summary>
     private static (Simulation Sim, PlannerBot Bot, BotContext Context) Stocked()
     {
         var sim = new Simulation(WorldSettings.Generated(13));
@@ -42,6 +42,9 @@ public class HeldSpotTests
         {
             sim.Debug.SeedStockpile(type, 500f);
         }
+        (int x, int z) = sim.Generator!.SpawnCell;
+        sim.Debug.PlaceField(ResourceType.Wood, x + 5, z, 350f);
+        sim.Debug.PlaceField(ResourceType.Stone, x, z + 5, 350f);
         var context = new BotContext(sim, new RunRecorder() { Log = new List<string>() }, new BotSettings(), new BotRandom(1));
         return (sim, new PlannerBot(Goal.Parse("launch"), context), context);
     }

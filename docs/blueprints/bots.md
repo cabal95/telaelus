@@ -148,7 +148,7 @@ fields the bot could ever reach, and the run ends at once as **Unwinnable** when
   generates every chunk overlapping the square within reach of the HQ (`GenerateChunksWithin`,
   which explores nothing; a bounded world already holds all its chunks). The run's own world never
   sees those chunks, so a checked run plays exactly as a forced one. Amounts are the sim's own: a
-  biome's amount for the type, `StarterFieldAmount` for starters, any debug amount a test set.
+  biome's amount for the type, any debug amount a test set.
 - **Reach.** A field counts when its nearest cell lies within the drawn `MaxExploreRadius` (320)
   plus `SightMargin` (`SightRadius` in map cells, plus one: 7) of the HQ's map cell, measured in a
   straight line as the explorer measures it, since the explorer sees that far past the last

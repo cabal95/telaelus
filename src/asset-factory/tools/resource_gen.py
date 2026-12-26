@@ -425,10 +425,58 @@ def swamp_tree(seed):
     return m, mat.mats
 
 
+def dead_tree(seed):
+    """A bare, charred trunk snapped off in splinters, with a few broken, leafless branches."""
+    rnd = random.Random(seed)
+    m, mat = Mesh(), Materials()
+
+    def limb(p0, p1, r0, r1, segs):
+        """A tapered limb from p0 to p1 with alternating shades, closed by a pale broken end."""
+        def ring(p, r):
+            return [(p[0] + math.cos(2 * math.pi * i / segs) * r, p[1], p[2] + math.sin(2 * math.pi * i / segs) * r)
+                    for i in range(segs)]
+        low, high = ring(p0, r0), ring(p1, r1)
+        for i in range(segs):
+            j = (i + 1) % segs
+            a = 2 * math.pi * (i + 0.5) / segs
+            quad(m, mat("deadwood_dark" if i % 2 else "deadwood"), low[i], low[j], high[j], high[i],
+                 (math.cos(a), 0, math.sin(a)))
+            m.tri(mat("deadwood_break"), p1, high[i], high[j], outward=(0, 1, 0))
+
+    knee = (rnd.uniform(-0.1, 0.1), rnd.uniform(0.75, 0.95), rnd.uniform(-0.1, 0.1))
+    top = (knee[0] + rnd.uniform(-0.22, 0.22), rnd.uniform(1.6, 1.9), knee[2] + rnd.uniform(-0.22, 0.22))
+    limb((0, 0, 0), knee, 0.17, 0.12, 6)
+    limb(knee, top, 0.12, 0.085, 6)
+    # Splinters where the trunk snapped.
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + rnd.uniform(-0.4, 0.4)
+        base = (top[0] + math.cos(a) * 0.045, top[1] - 0.03, top[2] + math.sin(a) * 0.045)
+        tip = (base[0] + math.cos(a) * 0.03, top[1] + rnd.uniform(0.14, 0.38), base[2] + math.sin(a) * 0.03)
+        spike(m, mat("deadwood_break" if k == 0 else "deadwood"), base, tip, 0.05, segs=4)
+    # Roots gripping the rock.
+    for k in range(4):
+        a = 2 * math.pi * k / 4 + rnd.uniform(-0.3, 0.3)
+        spike(m, mat("deadwood_dark"), (math.cos(a) * 0.08, 0.03, math.sin(a) * 0.08),
+              (math.cos(a) * 0.4, 0.0, math.sin(a) * 0.4), 0.075, segs=4)
+    # Broken branches, each forking once into a bare twig.
+    turn = rnd.uniform(0, 2 * math.pi)
+    for k in range(rnd.choice((3, 4))):
+        a = turn + 2.2 * k + rnd.uniform(-0.3, 0.3)
+        t = 0.1 + 0.24 * k
+        root = tuple(knee[i] + (top[i] - knee[i]) * t for i in range(3))
+        reach = rnd.uniform(0.4, 0.62) * (1 - 0.12 * k)
+        elbow = (root[0] + math.cos(a) * reach, root[1] + rnd.uniform(0.14, 0.32), root[2] + math.sin(a) * reach)
+        cylinder(m, mat("deadwood"), root, elbow, 0.045, segs=5, mat_cap=mat("deadwood_break"))
+        spike(m, mat("deadwood_dark"), elbow, (elbow[0] + math.cos(a + 0.5) * 0.16, elbow[1] + rnd.uniform(0.25, 0.42),
+                                               elbow[2] + math.sin(a + 0.5) * 0.16), 0.04, segs=4)
+    return m, mat.mats
+
+
 TREES = {
     "tree_conifer": (conifer, (201, 213, 227)),
     "tree_broadleaf": (broadleaf, (231, 243, 257)),
     "tree_swamp": (swamp_tree, (261, 273, 287)),
+    "tree_dead": (dead_tree, (311, 323, 337)),
 }
 
 

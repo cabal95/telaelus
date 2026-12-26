@@ -94,7 +94,9 @@ public static class BiomeDefs
             [ResourceType.Stone] = 550f,
             [ResourceType.Bauxite] = 550f,
             [ResourceType.Limestone] = 550f,
-            [ResourceType.Quartz] = 550f
+            [ResourceType.Quartz] = 550f,
+            // Dead trees, on a planet that grows them there (PlanetDef.HighlandsDeadTrees).
+            [ResourceType.Wood] = 35f
         },
         0.023f,
         new Dictionary<ResourceType, int>
@@ -169,7 +171,8 @@ public static class BiomeDefs
             [ResourceType.IronOre] = 550f,
             [ResourceType.Stone] = 550f,
             [ResourceType.Sulfur] = 550f,
-            [ResourceType.Crystals] = 150f
+            [ResourceType.Crystals] = 150f,
+            [ResourceType.Wood] = 35f
         },
         0.013f,
         new Dictionary<ResourceType, int>
@@ -177,7 +180,8 @@ public static class BiomeDefs
             [ResourceType.IronOre] = 2,
             [ResourceType.Stone] = 2,
             [ResourceType.Sulfur] = 2,
-            [ResourceType.Crystals] = 1
+            [ResourceType.Crystals] = 1,
+            [ResourceType.Wood] = 2
         });
 
     private static readonly BiomeDef Ocean = new(

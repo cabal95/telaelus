@@ -11,9 +11,6 @@ namespace Telaelus.Sim.Planets.Generation;
 /// <summary>A freshly generated chunk and the deposit fields to add for it.</summary>
 public sealed record GeneratedChunk(Chunk Chunk, IReadOnlyList<(ResourceType Type, int MapX, int MapZ)> Fields)
 {
-    /// <summary>The starter set's fields in this chunk, each holding <see cref="WorldGenerator.StarterFieldAmount"/>.</summary>
-    public IReadOnlyList<(ResourceType Type, int MapX, int MapZ)> StarterFields { get; init; } = Array.Empty<(ResourceType, int, int)>();
-
     /// <summary>The motherlode in this chunk, if any: its kind and its minimum-corner map cell (it spans 2 x 2).</summary>
     public IReadOnlyList<(MotherlodeType Kind, int MapX, int MapZ)> Motherlodes { get; init; } = Array.Empty<(MotherlodeType, int, int)>();
 }
@@ -67,13 +64,13 @@ public sealed partial class WorldGenerator
     private const int SaltDeposit = 17000;
     private const int SaltDepositType = 18000;
     private const int SaltSpawn = 19000;
-    private const int SaltStarter = 20000;
     private const int SaltMotherlode = 21000;
     private const int SaltMotherlodeCell = 22000;
     private const int SaltMotherlodeKind = 23000;
     private const int SaltSaltFlat = 24000;
     private const int SaltSaltFlatSite = 25000;
     private const int SaltSureMotherlode = 26000;
+    private const int SaltDeadTrees = 27000;
 
     /// <summary>
     /// Salt-flat sites lie one to a square of this many map cells on a side; with the sites that land
@@ -92,30 +89,15 @@ public sealed partial class WorldGenerator
     /// <summary>No motherlode lies closer than this many map cells to the spawn.</summary>
     public const int MotherlodeSpawnDistance = 24;
 
-    /// <summary>The fields every generated world gets near its spawn: building materials only.</summary>
-    public static readonly IReadOnlyList<ResourceType> StarterSet = new[]
-    {
-        ResourceType.Wood,
-        ResourceType.Wood,
-        ResourceType.Stone
-    };
-
-    /// <summary>What each starter field holds, whatever biome it lands in.</summary>
-    public const float StarterFieldAmount = 350f;
-
-    /// <summary>Starter fields lie this many map cells from the spawn cell or more...</summary>
-    public const int StarterRingMin = 4;
-
-    /// <summary>...and this many or fewer (inside the starting sight of 6 map cells), widening a cell at a time up to <see cref="StarterRingLimit"/> when the ring has too few open cells.</summary>
-    public const int StarterRingMax = 6;
-
-    public const int StarterRingLimit = 16;
-
     private readonly record struct Climate(float Continental, float Temperature, float Moisture, float Rugged, float Hotspot);
 
     private sealed record Band(BiomeType Biome, Func<Climate, float> Key, float Threshold);
 
     private readonly List<Band> _bands = new();
+
+    // The biome of ground no band takes: Grassland, or the last band's on a planet without any.
+    private BiomeType _rest = BiomeType.Grassland;
+
     private readonly Dictionary<(int I, int J), BiomeType> _siteBiomes = new();
     private (int I, int J) _spawnSite;
 
@@ -167,90 +149,6 @@ public sealed partial class WorldGenerator
         _ready = checkedChunks;
         SpawnAttemptsUsed = attempts;
         PlaceSureMotherlode();
-        PlaceStarterSet();
-    }
-
-    /// <summary>The starter set's cells, chosen with the spawn.</summary>
-    public IReadOnlyList<(ResourceType Type, int MapX, int MapZ)> StarterFields { get; private set; } = Array.Empty<(ResourceType, int, int)>();
-
-    /// <summary>
-    /// Chooses the starter set's cells among the spawn's chunks (already generated for the spawn
-    /// check): open cells (walkable, no feature, not near the spawn or under the HQ, no rolled
-    /// field) in the ring around the spawn, in an order hashed from the seed, none touching another
-    /// starter field. Rolled fields touching a starter field are dropped, so fields never touch.
-    /// </summary>
-    private void PlaceStarterSet()
-    {
-        var rolled = new HashSet<(int, int)>();
-        foreach (GeneratedChunk generated in _ready.Values)
-        {
-            foreach ((ResourceType _, int x, int z) in generated.Fields)
-            {
-                rolled.Add((x, z));
-            }
-        }
-
-        var chosen = new List<(ResourceType Type, int MapX, int MapZ)>();
-        for (int ring = StarterRingMax; ring <= StarterRingLimit && chosen.Count < StarterSet.Count; ring++)
-        {
-            chosen.Clear();
-            var candidates = new List<(int X, int Z)>();
-            for (int x = SpawnCell.X - ring; x <= SpawnCell.X + ring; x++)
-            {
-                for (int z = SpawnCell.Z - ring; z <= SpawnCell.Z + ring; z++)
-                {
-                    int dx = x - SpawnCell.X;
-                    int dz = z - SpawnCell.Z;
-                    int squared = dx * dx + dz * dz;
-                    if (squared >= StarterRingMin * StarterRingMin && squared <= ring * ring && IsStarterOpen(x, z, rolled))
-                    {
-                        candidates.Add((x, z));
-                    }
-                }
-            }
-            candidates.Sort((a, b) => Noise.Hash01(Seed, SaltStarter, a.X, a.Z).CompareTo(Noise.Hash01(Seed, SaltStarter, b.X, b.Z)));
-            foreach (ResourceType type in StarterSet)
-            {
-                foreach ((int x, int z) in candidates)
-                {
-                    if (!chosen.Exists(c => Math.Abs(c.MapX - x) <= 1 && Math.Abs(c.MapZ - z) <= 1))
-                    {
-                        chosen.Add((type, x, z));
-                        break;
-                    }
-                }
-            }
-        }
-        StarterFields = chosen;
-
-        foreach ((int, int) key in new List<(int, int)>(_ready.Keys))
-        {
-            GeneratedChunk generated = _ready[key];
-            var kept = generated.Fields
-                .Where(f => !chosen.Exists(c => Math.Abs(c.MapX - f.MapX) <= 1 && Math.Abs(c.MapZ - f.MapZ) <= 1))
-                .ToList();
-            var starters = chosen
-                .Where(c => Chunk.Of(c.MapX) == generated.Chunk.ChunkX && Chunk.Of(c.MapZ) == generated.Chunk.ChunkZ)
-                .ToList();
-            _ready[key] = generated with
-            {
-                Fields = kept,
-                StarterFields = starters
-            };
-        }
-    }
-
-    private bool IsStarterOpen(int x, int z, HashSet<(int, int)> rolled)
-    {
-        if (NearSpawn(x, z) || rolled.Contains((x, z))
-            || !_ready.TryGetValue((Chunk.Of(x), Chunk.Of(z)), out GeneratedChunk? generated))
-        {
-            return false;
-        }
-        Chunk chunk = generated.Chunk;
-        int lx = x - Chunk.Origin(chunk.ChunkX);
-        int lz = z - Chunk.Origin(chunk.ChunkZ);
-        return TerrainDefs.For(chunk.TerrainAt(lx, lz)).Walkable && chunk.FeatureAt(lx, lz) == MapFeature.None;
     }
 
     // Chunks generated while checking the chosen spawn, handed out once by Generate.
@@ -368,14 +266,15 @@ public sealed partial class WorldGenerator
                 return band.Biome;
             }
         }
-        return BiomeType.Grassland;
+        return _rest;
     }
 
     /// <summary>
     /// Sets each climate band's threshold so its biome takes the planet's share of
     /// region sites: bands are carved in order (Ocean, Volcanic, Highlands, Tundra,
     /// Desert, Swamp, Forest), each taking the sites highest on its key among those
-    /// not yet taken, and whatever is left is Grassland. Thresholds come from a fixed
+    /// not yet taken, and whatever is left is Grassland (on a planet with no Grassland, the last
+    /// band's biome). Thresholds come from a fixed
     /// sample of sites, so they depend only on the seed and the planet.
     /// </summary>
     private void BuildBands()
@@ -423,6 +322,10 @@ public sealed partial class WorldGenerator
             float threshold = take == 0 ? float.PositiveInfinity : keys[take - 1];
             _bands.Add(new Band(biome, key, threshold));
             remaining.RemoveAll(c => key(c) >= threshold);
+            if (Planet.Share(BiomeType.Grassland) <= 0f)
+            {
+                _rest = biome;
+            }
         }
     }
 
@@ -570,7 +473,7 @@ public sealed partial class WorldGenerator
         return biome switch
         {
             BiomeType.Grassland when patch > 0.55f => TerrainType.ShallowWater,
-            BiomeType.Highlands when patch < -0.3f => TerrainType.Grass,
+            BiomeType.Highlands when patch < Planet.HighlandsGrass => TerrainType.Grass,
             BiomeType.Desert when patch > 0.45f => TerrainType.Rock,
             BiomeType.Swamp when patch > 0.2f => TerrainType.ShallowWater,
             BiomeType.Tundra when patch > 0.45f => TerrainType.Rock,
@@ -830,7 +733,11 @@ public sealed partial class WorldGenerator
                 }
                 int x = ox + i;
                 int z = oz + j;
-                if (BiomeDefs.For(biome[i, j]).PickDeposit(Noise.Hash01(Seed, SaltDepositType, x, z)) is ResourceType type)
+                if (biome[i, j] == BiomeType.Highlands && Noise.Hash01(Seed, SaltDeadTrees, x, z) < Planet.HighlandsDeadTrees)
+                {
+                    fields.Add((ResourceType.Wood, x, z));
+                }
+                else if (BiomeDefs.For(biome[i, j]).PickDeposit(Noise.Hash01(Seed, SaltDepositType, x, z)) is ResourceType type)
                 {
                     fields.Add((type, x, z));
                 }

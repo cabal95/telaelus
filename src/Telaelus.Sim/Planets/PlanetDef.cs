@@ -20,6 +20,15 @@ public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> 
     /// </summary>
     public MotherlodeType? OwnMotherlode { get; init; }
 
+    /// <summary>
+    /// A Highlands cell is Grass where its patch noise is below this, so a lower level leaves less
+    /// grass: -0.3 makes about a fifth of the Highlands Grass, -0.58 about 3%.
+    /// </summary>
+    public float HighlandsGrass { get; init; } = -0.3f;
+
+    /// <summary>The share of the Highlands' fields that are dead trees (Wood) in place of the biome's own deposits.</summary>
+    public float HighlandsDeadTrees { get; init; }
+
     public float Share(BiomeType biome)
     {
         int total = 0;
@@ -33,7 +42,7 @@ public sealed record PlanetDef(string Name, IReadOnlyDictionary<BiomeType, int> 
 
 /// <summary>
 /// The planets' biome mixes, one per landable kind of planet: Temperate's (the
-/// starter mix), Barren's (dry and rocky: ores, little wood or water), and Ice's (cold and wet). A
+/// starter mix), Barren's (dry and rocky: ores, no Grassland, and little wood or water), and Ice's (cold and wet). A
 /// planet's day length is set where its def is made (<see cref="WithDay"/>), from its size.
 /// </summary>
 public static class PlanetDefs
@@ -61,12 +70,15 @@ public static class PlanetDefs
 
     public static PlanetDef Barren { get; } = new("Barren", new Dictionary<BiomeType, int>
     {
-        [BiomeType.Grassland] = 5,
         [BiomeType.Highlands] = 35,
         [BiomeType.Desert] = 35,
         [BiomeType.Tundra] = 5,
         [BiomeType.Volcanic] = 20
-    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f));
+    }, new DayCycle(LightHours: 14f, TwilightHours: 1.5f))
+    {
+        HighlandsGrass = -0.58f,
+        HighlandsDeadTrees = 1f / 13f
+    };
 
     public static PlanetDef Ice { get; } = new("Ice", new Dictionary<BiomeType, int>
     {

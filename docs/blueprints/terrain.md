@@ -145,13 +145,14 @@ offers, following the signature resources in docs/game-plan.md:
 | Desert | Sand | Sand 1000, Copper Ore 1000, Crude Oil 2000, Bauxite 1000, Titanium Ore 1000 |
 | Swamp | Mud | Wood 250 |
 | Tundra | Snow | Iron Ore 250 |
-| Volcanic | Rock | Iron Ore 400, Stone 400 |
+| Volcanic | Rock | Iron Ore 550, Stone 550, Sulfur 550, Crystals 150, Wood 35 |
 | Ocean | DeepWater | none |
 
 - A field placed without an amount takes its biome's amount for its type (see resources.md).
 - Every tree that matters is a Wood field: a forest is Grass dense with large Wood fields, a
-  grassland has a few smaller ones. Fields block movement until depleted, so a dense forest is a
-  wall that clearing opens, and a cleared field shows the cell's terrain beneath.
+  grassland has a few smaller ones, and Volcanic rock has thin stands of dead trees. Fields block
+  movement until depleted, so a dense forest is a wall that clearing opens, and a cleared field
+  shows the cell's terrain beneath.
 
 ### Test map
 

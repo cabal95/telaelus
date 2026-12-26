@@ -184,7 +184,7 @@ public sealed class Trainer
                 () => _zoomedIn && _zoomedOut),
             new($"Press {InputActions.Bracketed(InputActions.Recenter)} to bring the view back to you.", null,
                 () => !camera.Detached),
-            new($"Walk to the trees and hold {InputActions.Bracketed(InputActions.Harvest)} to gather Wood.", "Gather 15 to build the Lumber Camp.",
+            new($"Find some trees, walk to them, and hold {InputActions.Bracketed(InputActions.Harvest)} to gather Wood.", "Walking uncovers the map. Gather 15 to build the Lumber Camp.",
                 () => _game.Sim.CanAfford(BuildingType.LumberCamp), NearestWood),
             new($"Press {InputActions.Bracketed(InputActions.Inventory)} to see what you have.", null,
                 () => dialogs.Current == _game.Inventory),
